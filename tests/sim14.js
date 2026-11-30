@@ -1,0 +1,143 @@
+const { chromium } = require('playwright');
+const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/', CAPT = path.resolve(__dirname, '..', 'captures') + '/'; require('fs').mkdirSync(CAPT, { recursive: true });
+const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), level = process.argv[4] || 'DEBUTANT', maxT = +(process.argv[5] || 0), verbose = process.argv[6] === 'v';
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
+  for (let r = 0; r < runs; r++) {
+    const page = await browser.newPage({ viewport: { width: 800, height: 500 } });
+    const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack||'').split('\n').slice(1,3).join(' ')));
+    await page.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html') + ''); await page.waitForTimeout(200); if (process.env.FT) await page.evaluate(() => window.FORCE_TERRIER = true);
+    await page.evaluate(([a, l, hm, M, S]) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: M || pickMapFor(a), season: S || undefined, seed: (Math.random() * 1e9) | 0, animal: a, level: l, hareMount: hm || 'PIED', autostart: true })), [animal, level, process.env.HM, process.env.MAP, process.env.SEASON]);
+    await page.reload(); await page.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 180000 });
+    if (process.env.FT) await page.evaluate(() => window.FORCE_TERRIER = true);
+    await page.evaluate(() => { window.BOT_EFFORT = true; });
+    if (process.env.PASSIVE) await page.evaluate(() => { window.PASSIVE = true; });
+    if (process.env.LAG) await page.evaluate(() => { window.LAG = true; });
+    await page.evaluate(() => { const _sb = showBanner; window.showBanner = showBanner = (t, d) => { if (/dérobe/.test(t)) window._derobe = (window._derobe || 0) + 1; _sb(t, d); }; });
+    if (process.env.BOIS) { const rb = await page.evaluate(() => { startBois('VALETS'); const r = BOIS.reports[Math.floor(Math.random() * BOIS.reports.length)] || null; const info = r ? `${r.who}: ${r.name} ${r.right ? 'juste' : 'FAUX'} comp=${r.cand.comp} vidé=${r.cand.exited} (${BOIS.reports.length} brisées)` : 'aucune brisée'; decoupleHere(r); return info + ' -> ' + state.profile.name + ' nuit=' + state.nightLen + 'm'; }); console.log('  BOIS', rb); }
+    else await page.evaluate(() => startGame());
+    await page.waitForFunction(() => state.gameStarted, null, { timeout: 300000 }).catch(() => {});
+    await page.evaluate(() => { window._prof = {}; for (const n of ['findCover', 'breakSight', 'rebuildPathFrom', 'rebuildPathTowards', 'extendMainPath', 'ultimateRuse', 'startDouble', 'crochet', 'startTapiFin', 'startRoadRuse', 'startWaterRun', 'startRabat', 'retainTick', 'houndLead', 'threatInfo', 'circumstance', 'showAlert', 'showBanner', 'bstat', 'chron', 'playFanfare', 'updateDouble', 'nextPathPoint', 'edgeSteer', 'updateCircumstances', 'updatePack', 'updateAnimal']) { const f = window[n]; if (typeof f !== 'function') continue; window[n] = function () { const t = performance.now(); const r = f.apply(this, arguments); const d = performance.now() - t; const P = window._prof[n] || (window._prof[n] = { n: 0, tot: 0, mx: 0 }); P.n++; P.tot += d; if (d > P.mx) P.mx = d; return r; }; } });
+    await page.waitForTimeout(100);
+    const out = await page.evaluate(({maxT, verbose, process_env_NAIVE}) => {
+      state.isPaused = true; document.getElementById('pause-screen').style.display = 'none';
+      const ev = {}; const add = s => { ev[s] = (ev[s] || 0) + 1; };
+      const fan = []; const _pf = playFanfare; window.playFanfare = playFanfare = (k, src) => { fan.push(k + (src ? '*' : '')); };
+      const _sa = showAlert; window.showAlert = showAlert = (tx) => { if (/FERME ROULANT|ROMPT|REFUSE|CHUTE|HARDE|COMPAGNIE|À DEUX|SÉPARENT|TAPI|SÉPARE|SEUL/.test(tx)) add(tx.slice(0, 26)); _sa(tx); };
+      const _ta = tryAirScent; window.tryAirScent = tryAirScent = (h, m) => { const r = _ta(h, m); if (r) add('air'); return r; };
+      const _tr = tryRallyToPack; window.tryRallyToPack = tryRallyToPack = (h) => { const r = _tr(h); if (r) add('rallie-meute'); return r; };
+      window._modes = {}; { const _sd = startDouble; window.startDouble = startDouble = () => { const b = state.animalState; _sd(); add('dbl-appel:' + (state.animalState === 'DOUBLE' && b !== 'DOUBLE' ? 'ok' : 'non') + ':' + Math.round(threatInfo().d / 50) * 50); }; } window._spdS = []; { const _ua = updateAnimal; window.updateAnimal = updateAnimal = (dt) => { _ua(dt); if (state.animalState === 'FLUSH' && Math.random() < 0.05) { window._spdS.push(state.animSpeed); (window._ld = window._ld || []).push(houndLead()); } if (state.ronde && Math.random() < 0.05) { const a = animalGroup.position; (window._rd = window._rd || []).push([Math.hypot(a.x - state.ronde.c.x, a.z - state.ronde.c.z), woodDensity(a.x, a.z), state.ronde.r]); } }; }
+      if (typeof crochet === 'function') { const _cr = crochet; window.crochet = crochet = (p) => { add('crochet'); return _cr(p); }; }
+      if (typeof injureHound === 'function') { const _ih = injureHound; window.injureHound = injureHound = (h, w, d) => { add('blessé-charge'); return _ih(h, w, d); }; }
+      const _pp = playPibole; window.playPibole = playPibole = () => add('pibole');
+      { const _aj = animalJump; let was = false; window.animalJump = animalJump = (a, dt) => { const y = _aj(a, dt); const j = y > 0.05; if (j && !was) add('saut-animal'); was = j; return y; }; }
+      if (typeof startRailRuse === 'function') { const _srr = startRailRuse; window.startRailRuse = startRailRuse = () => { add('rail-essai'); const a = animalGroup.position; let dm = 1e9; for (const p of RAIL.pts) dm = Math.min(dm, Math.hypot(p.x - a.x, p.z - a.z)); add('rail-dist<' + (dm < 700 ? 'ok' : 'loin')); const r = _srr(); if (r) add('rail-ok'); return r; }; }
+      const log = [];
+      const T = GAME_TYPES[selectedAnimal]; if (window.FORCE_TERRIER) state.foxWillGoToGround = true; let boltT = null, terreT = null; const limit = maxT || (state.dayTotal || T.timeLimit) + 5;
+      let t = 0, ms = 0, steps = 0, vTimer = 0, rTimer = 0, prevSt = '';
+      const face = (x, z) => { const c = camera.position; camera.rotation.y = Math.atan2(-(x - c.x), -(z - c.z)); };
+      while (state.gameStarted && t < limit) {
+        const c = camera.position; keys.w = keys.s = keys.a = keys.d = keys.shift = keys.dig = false; state.isSniffing = false;
+        if (!state.inAbois && state.animalState === 'BAYED' && state.bayDeep && !state.inBoat) {
+          // abois en eau profonde : aller chercher la barque
+          const b = boats.slice().sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z))[0];
+          if (b) { face(b.x, b.z); keys.w = Math.hypot(b.x - c.x, b.z - c.z) > 5; keys.shift = true; if (!keys.w) { toggleBoat(); add('barque'); } }
+        } else if (state.inBoat && !state.inAbois) {
+          const a = animalGroup.position; face(a.x, a.z); keys.w = true;
+          if (state.animalState !== 'BAYED') { toggleBoat(); }
+        } else if (state.inAbois) {
+          const a = animalGroup.position, s = serveStatus();
+          // viser le corps
+          const ty = a.y + animObj.mesh.userData.baseY; const dx = a.x - c.x, dz = a.z - c.z, hd = Math.hypot(dx, dz);
+          camera.rotation.y = Math.atan2(-dx, -dz); camera.rotation.x = Math.atan2(ty - c.y, hd);
+          if (state.aboisPhase === 'CHARGE') { if (s.r < 7 && !window._dodged) { handleDodge(1); window._dodged = true; } }
+          else { window._dodged = false;
+            if (s.ang < 60) { keys.d = true; if (s.r < 7) keys.s = true; }
+            else if (s.ang > 120) keys.a = true;
+            else if (s.r > CONFIG.serveRange - 0.3) keys.w = true;
+            else if (state.serveCooldown <= 0) { tryServe(); add('dague'); } }
+        } else if (state.useTruck && state.hasLaunched && pack.some(h => h.mode === 'CAMION')) {
+          // le bot fait venir le camion, puis découple la meute
+          if (!window._truckCalled) { window._truckCalled = true; const L = truckComeToMe(); add('camion-appelé:' + Math.round(L) + 'm'); window._truckT = t; }
+          const dT = Math.hypot(truck.x - c.x, truck.z - c.z); face(truck.x, truck.z); keys.w = dT > 8; activeBody().effort = 75;
+          if (dT < 12 && !truck.path) { releaseTruck(); add('meute-découplée@' + Math.round(t) + 's'); }
+        } else if (isHorseHunt() && !isMounted() && parkedHorse.visible) {
+          // le bot retourne à son cheval
+          const ph = parkedHorse.position; face(ph.x, ph.z); keys.w = true; keys.shift = true;
+          if (Math.hypot(ph.x - c.x, ph.z - c.z) < 6) { toggleMount(); add('remonte'); }
+        } else if (state.animalState === 'TERRE' && state.terre) {
+          const Tt = state.terre, tt = state.terrierTarget, d = terrierDog;
+          const goal = (Tt.phase === 'DIG' || Tt.phase === 'SONDE') ? Tt.spot : { x: tt.hx, z: tt.hz };
+          const dist = Math.hypot(goal.x - c.x, goal.z - c.z); face(goal.x, goal.z); keys.w = dist > 1.2; keys.shift = dist > 30;
+          window._tAct = (window._tAct || 0) - 1 / 30;
+          if (dist < 2.5 && window._tAct <= 0) { window._tAct = 0.6;
+            const wantDog = Tt.lap || (Tt.kind === 'TERRIER' && Tt.phase === 'ATTENTE') || ((Tt.kind === 'EPAVE' || Tt.kind === 'RUINE') && Tt.dog && !Tt.dogUsed);
+            if (Tt.phase === 'ROC' || (Tt.canAbandon && Tt.pokes > 25)) { add('rompu-' + Tt.kind + (Tt.phase === 'ROC' ? '-roc' : '')); sendTerrierDog(); }
+            else if (wantDog) { if (d && d.mode === 'HEEL') { add('chien-terre-' + Tt.kind); sendTerrierDog(); } }
+            else { if (!window._ta) { window._ta = 1; add('action-' + Tt.kind + '-' + Tt.phase); } terreAction(); } }
+        } else if (state.animalState === 'TERRE' && terrierDog) {
+          const tt = state.terrierTarget, d = terrierDog, goal = d.digSpot ? d.digSpot : { x: tt.hx, z: tt.hz };
+          const dist = Math.hypot(goal.x - c.x, goal.z - c.z);
+          face(goal.x, goal.z); keys.w = dist > (d.digSpot ? 1.5 : 6); keys.shift = dist > 30;
+          if (!d.digSpot && dist < 8 && d.mode === 'HEEL') sendTerrierDog();
+          if (d.digSpot && dist < 2.5) keys.dig = true;
+        } else {
+          const onV = pack.filter(h => h.mode === 'VOIE' && !h.prey);
+          let tx, tz;
+          if (state.animalState === 'BAYED') { tx = animalGroup.position.x; tz = animalGroup.position.z; }
+          else if (onV.length) { tx = onV.reduce((s,h)=>s+h.mesh.position.x,0)/onV.length; tz = onV.reduce((s,h)=>s+h.mesh.position.z,0)/onV.length; window._lastV = { x: tx, z: tz }; }
+          else if (!state.hasLaunched) { const lv = window._lastV || c; tx = lv.x; tz = lv.z; }
+          else { const rep = state.reports.filter(r => r.genuine && state.elapsed - r.t < 90).pop();
+                 if (rep) { tx = rep.x; tz = rep.z; } else if (mainLog.length) { const pt = mainLog[mainLog.length - 1]; tx = pt.x; tz = pt.z; } else { tx = animalGroup.position.x; tz = animalGroup.position.z; } }
+          const d = Math.hypot(tx - c.x, tz - c.z);
+          face(tx, tz); keys.w = d > 25; const B = activeBody();
+          if (process_env_NAIVE) { B.effort = 85; keys.shift = d > 80 || state.animalState === 'BAYED'; }
+          else if (window.LAG) { B.effort = 60; keys.shift = false; } else { B.effort = B.fond < 30 ? 55 : d > 200 ? 85 : d > 90 ? 78 : d > 40 ? 70 : 60; keys.shift = (d > 120 && B.anaer > 60) || (state.animalState === 'BAYED' && d < 150 && B.anaer > 20); }
+          vTimer -= 1/30; rTimer -= 1/30;
+          window._rmT = (window._rmT || 0) - 1/30;
+          if (!window.PASSIVE && window._rmT <= 0 && pack.some(h => h.mode === 'VOIE' && h.prey && h.mesh.position.distanceTo(c) < 35)) { rompreChiens(); window._rmT = 8; add('rompre'); }
+          const idx = findTrailNear(mainLog, c.x, c.z, CONFIG.voiceTrailDist, 0, 0.15);
+          const lost = pack.filter(h => !(h.mode === 'VOIE' && !h.prey) && !['REPOS','ABOIS','TENU'].includes(h.mode)).length;
+          if (!window.PASSIVE && idx >= 0 && lost >= Math.max(2, pack.length * 0.2) && vTimer <= 0) { voicePack(); vTimer = 6; add('V'); }
+          if (!window.PASSIVE && rTimer <= 0 && pack.filter(h => h.mode === 'VOIE' && h.prey && h.prey.identified).length >= 2) { callPack(); rTimer = 25; add('R'); }
+        }
+        window._stk = window._stk || { x: c.x, z: c.z, t: 0, side: 1, esc: 0 };
+        const S = window._stk; S.t += 1/30;
+        if (S.esc > 0) { S.esc -= 1/30; camera.rotation.y += S.side * 1.4; keys.w = true; }
+        if (S.t > 2) { const moved = Math.hypot(c.x - S.x, c.z - S.z); if ((keys.w) && moved < 1.5) { S.side = -S.side; S.esc = 1.5; S.n = (S.n || 0) + 1; } else S.n = 0; S.x = c.x; S.z = c.z; S.t = 0;
+          if (S.n >= 5 && !state.inAbois) { const v = pack.filter(h => h.mode !== 'REPOS'); const h = v[Math.floor(Math.random() * v.length)] || { mesh: animalGroup };
+            let px = h.mesh.position.x + 8, pz = h.mesh.position.z + 8; for (let k = 0; k < 20 && isBlocked(px, pz); k++) { px += (Math.random() - 0.5) * 20; pz += (Math.random() - 0.5) * 20; }
+            if (!isBlocked(px, pz)) { c.x = px; c.z = pz; add('teleport-bot'); } S.n = 0; } }
+        { const B = activeBody(); window._minF = Math.min(window._minF ?? 100, B.fond); if (B.bout) add('~A-BOUT'); if (keys.shift && canSprint(B)) add('~sprint'); window._dist = (window._dist||0) + state.playerSpeed/30; }
+        if (isMounted() && state.moveDir && state.playerSpeed > 2.5 && !(state.jumpT > 0)) { const ob = obstacleAheadDist(state.moveDir, 14); if (ob) { const tti = ob.d / state.playerSpeed; if (tti < 0.33 && tti > 0.14) jumpKey(); } }
+        { const v = pack.filter(h => h.mode === 'VOIE' && !h.prey); if (v.length) { window._hH = (window._hH || 0) + v.filter(h => h.haut).length; window._hN = (window._hN || 0) + v.length; } if (state.retain) window._ret = (window._ret || 0) + 1/30; }
+        if (state.hc) { if (!window._hcT0) window._hcT0 = t; window._hcLast = t; window._hcCro = state.hc.cro; window._hcMax = state.hc.max; if (steps % 60 === 0) (window._hcLd = window._hcLd || []).push(Math.round(houndLead())); }
+        if (state.hcBurst > 0 && !window._hb) { window._hb = 1; (window._hcLd = window._hcLd || []).push('R'); } if (!(state.hcBurst > 0)) window._hb = 0;
+        const t0 = performance.now(); simStep(1/30); { const dd = performance.now() - t0; ms += dd; window._mx = Math.max(window._mx || 0, dd); if (dd > 12) window._slow = (window._slow || 0) + 1; if (dd > 60) (window._spk = window._spk || []).push(`${Math.round(dd)}ms@${Math.round(t)}s ${state.animalState}${state.hc ? ' hc' : ''}${state.seekCover ? ' couvert' : ''} log=${mainLog.length} pts=${mainCurve.points.length} chron=${(state.chron || []).length}`); }; steps++; t += 1/30;
+        if (state.hasLaunched && !window._launchT) { window._launchT = t; add('lancé@' + Math.round(t) + 's'); }
+        if (state.animalState === 'TIRED' && !window._tiredT) window._tiredT = t;
+        const st = state.animalState; if (st !== prevSt) { if (st === 'TERRE') terreT = t; if (prevSt === 'TERRE') boltT = t; add(st); prevSt = st; }
+        if (pack.some(h => h.mode === 'VOIE' && h.prey && h.prey.same)) add('~change');
+        if (pack.some(h => h.mode === 'VOIE' && h.prey && !h.prey.same)) add('~riot');
+        if (pack.some(h => h.mode === 'REPOS')) add('~fourbu'); if (pack.some(h => h.mode === 'BOTTE')) add('~botte'); if (state.fermeDepart && state.animalState === 'BAYED') add('~ferme-départ'); if (wildlife.some(w => w.compagnie) && !window._comp) { window._comp = 1; add('compagnie:' + wildlife.filter(w => w.compagnie).length); } if (state.hasLaunched && !['HIDE','BAYED','TERRE'].includes(state.animalState) && !pack.some(h => onTrueVoie(h) && h.dir > 0)) { add('~sansVoie'); for (const h of pack) { const k = h.mode + (h.percer ? '-percer' : '') + (h.mode==='VOIE' && h.prey ? '-change' : ''); window._modes[k] = (window._modes[k] || 0) + 1; } } if (state.lostTimer > 15) add('~alerte-perdue'); for (const h of pack) if (h.injured && !h._inj) { h._inj = 1; add('blessé:' + h.injured.why); }
+        if (state.animalState === 'BAYED' && window._prevSt2 !== 'BAYED') add('ferme'); window._prevSt2 = state.animalState;
+        if (state.dbl && state.dbl.water && !window._wr) { add('prend-l-eau'); window._wr = true; } if (!state.dbl) window._wr = false;
+        if (state.waterHide && !window._wh) { add('tapi-dans-l-eau'); window._wh = true; } if (!state.waterHide) window._wh = false;
+        for (const h of pack) if (h.water && !h._wseen) { h._wseen = true; add('chien-' + h.water.plan); } else if (!h.water) h._wseen = false;
+        if (state.bayDeep && state.animalState === 'BAYED') add('~abois-eau-profonde');
+        if (verbose && steps % 1800 === 0) { const a = animalGroup.position; const nd = Math.min(...pack.map(h => h.mesh.position.distanceTo(a)));
+          log.push(`t=${Math.round(t)} ${state.animalState} [${activeBody().kind} fond=${Math.round(activeBody().fond)} sprint=${Math.round(activeBody().anaer)} hr=${Math.round(activeBody().hr)} cons=${activeBody().effort}] fond=${Math.round(state.enduAnim)}/${Math.round(state.enduAnimMax)} chien=${nd.toFixed(0)}m joueur=${a.distanceTo(c).toFixed(0)}m voie=${pack.filter(h=>h.mode==='VOIE'&&!h.prey).length} déf=${pack.filter(h=>h.mode==='DEFAUT').length} chg=${pack.filter(h=>h.prey).length} énergie=${Math.round(pack.reduce((s,h)=>s+h.stamina,0)/pack.length)} perdu=${Math.round(state.lostTimer)}`); }
+      }
+      Object.keys(ev).forEach(k => { if (k[0] === '~') ev[k] = Math.round(ev[k] / 30) + 's'; });
+      { const S = window._spdS || []; const m = S.reduce((a, b) => a + b, 0) / (S.length || 1), sd = Math.sqrt(S.reduce((a, b) => a + (b - m) ** 2, 0) / (S.length || 1)); ev.voie = (state.hareDist / 1000).toFixed(1) + ' km'; ev.allure = (window._ld ? 'avance médiane ' + Math.round(window._ld.slice().sort((a,b)=>a-b)[window._ld.length>>1]) + ' m — ' : '') + JSON.stringify(state.bstats || {}) + (window._rd ? ` lapiner: ${window._rd.length} échantillons, dist max ${Math.round(Math.max(...window._rd.map(q => q[0])))} m (r=${Math.round(window._rd[0][2])}), au bois ${Math.round(100 * window._rd.filter(q => q[1] > 0.35).length / window._rd.length)} %` : '') + ` vitesse moy ${m.toFixed(1)} écart ${sd.toFixed(1)} m/s (${S.length})`; }
+      const BB = state.body; ev.modes = JSON.stringify(window._modes); ev.physio = `fondMin=${Math.round(window._minF)} piqueux=${Math.round(BB.foot.fond)}% cheval=${Math.round(BB.horse.fond)}% dist=${Math.round(window._dist)}m`;
+      ev.hallali = window._hcT0 ? `début ${Math.round(window._hcT0)}s, fin ${Math.round(t)}s (${Math.round(t - window._hcT0)}s), crochets ${window._hcCro}/${window._hcMax}, avance [${(window._hcLd || []).slice(-30).join(',')}]` : 'aucun'; ev.prof = Object.entries(window._prof || {}).filter(([k, v]) => v.mx > 15).map(([k, v]) => `${k}: max ${Math.round(v.mx)} ms (${v.n})`).join(' | '); ev.pics = (window._spk || []).slice(0, 12).join(' ; '); ev.lent = `max ${Math.round(window._mx || 0)} ms, ${window._slow || 0} pas > 12 ms`; ev.teteHaute = Math.round(100 * (window._hH || 0) / Math.max(1, window._hN || 0)) + '%'; ev.retenue = Math.round(window._ret || 0) + 's'; ev.defauts = (state.defauts || []).join(',') + (state.quietT > 20 ? ' +' + Math.round(state.quietT) : ''); ev.taille = CONFIG.mapSize; ev.carte = MAP_KEY; ev.derobe = window._derobe || 0; ev.rapp = pack.filter(h => h.rapp).length; ev.auCamion = pack.filter(h => h.mode === 'CAMION').length; ev.durHallali = window._tiredT ? Math.round(t - window._tiredT) + 's' : '-'; ev.rapprocher = Math.round(state.nightLen) + 'm'; ev.change = wildlife.filter(w => w.same).length;
+      return { rail: (typeof RAIL !== 'undefined' ? RAIL.pts.length + ' m de voie ferrée, ' : '') + ((state.chron || state.journal || []).filter ? '' : '') + 'ruses rail=' + (state.chron || []).filter(c => c.k === 'rail').length + ' (défauts ensuite : ' + (state.chron || []).filter((c, i, A) => c.k === 'defaut' && A.slice(0, i).some(d => d.k === 'rail' && c.t - d.t < 90)).length + ')', suiv: followers.length + ' suiveurs, adresse moy. ' + (followers.reduce((a, f) => a + f.skill, 0) / Math.max(1, followers.length)).toFixed(2) + ', rapports ' + (state.reports || []).length + ' (lui ' + (state.reports || []).filter(r => r.truth === 'LUI').length + ')' + ' superposés ' + followers.filter(f => followers.some(o => o !== f && Math.hypot(o.x - f.x, o.z - f.z) < 2)).length, prof: state.profile ? state.profile.name + ' (fond x' + state.profile.robust.toFixed(2) + ', ' + state.profile.habit + ')' : '', t: Math.round(t), fin: state.gameStarted ? '(en cours)' : document.getElementById('start-screen').innerText.split('\n').filter(Boolean).slice(0,2).join(' — '),
+        terrier: terreT ? `terré à ${Math.round(terreT)}s, sauté à ${Math.round(boltT||0)}s, fin à ${Math.round(t)}s (${boltT ? Math.round(t - boltT) + ' s après le saut' : '-'})` : 'pas de terrier', hd: (state.chron||[]).filter(e=>/harde|change/.test(e.k)).map(e=>e.k+'@'+Math.round(e.t)).join(',') + ' | fin@' + Math.round(window._tiredT||0) + ' ' + JSON.stringify(Object.fromEntries(Object.entries(state.bstats||{}).filter(([k])=>/ultime|tapi|fins/.test(k)))), ms: (ms/steps).toFixed(2), ev: JSON.stringify(ev), fan: fan.join(','), log };
+    }, {maxT, verbose, process_env_NAIVE: !!process.env.NAIVE});
+    if (verbose) out.log.forEach(l => console.log('   ' + l));
+    console.log('HARDE', out.hd); console.log('SUIVEURS', out.suiv); console.log('RAIL', out.rail); console.log(`RES ${animal} ${level} ${/VICTOIRE|PRIS|hallali/i.test(out.fin) ? 'PRIS' : 'RATÉ'} ${Math.round(out.t/60)}min voie=${JSON.parse(out.ev).voie} déf=[${JSON.parse(out.ev).defauts}] carte=${JSON.parse(out.ev).carte}/${JSON.parse(out.ev).taille} | ${out.fin.slice(0,110)}`); console.log('   TERRIER: ' + out.terrier); console.log('   ' + out.prof); console.log(`[${animal} ${level} #${r+1}] ${Math.floor(out.t/60)}min${out.t%60}s | ${out.fin} | ${out.ms} ms/pas\n   ${out.ev}\n   fanfares: ${out.fan}${errors.length ? '\n   ERREURS: ' + errors.slice(0,3).join(' ; ') : ''}`);
+    await page.close();
+  }
+  await browser.close();
+})();

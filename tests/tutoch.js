@@ -1,0 +1,34 @@
+const { chromium } = require('playwright');
+const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/', CAPT = path.resolve(__dirname, '..', 'captures') + '/'; require('fs').mkdirSync(CAPT, { recursive: true });
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
+  const p = await b.newPage({ viewport: { width: 1280, height: 760 } }); const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
+  await p.goto(JEU + 'simulateur_venerie_pro.html', { timeout: 240000 }); await p.waitForFunction(() => typeof startTutorial === 'function', null, { timeout: 300000 });
+  await p.waitForTimeout(1200); await p.screenshot({ path: CAPT + 'apercu_v877_menu.png' });
+  await p.evaluate(() => startTutorial('CHEVAL'));
+  await p.waitForFunction(() => typeof BOOT !== 'undefined' && BOOT && BOOT.tuto && document.getElementById('map-preview'), null, { timeout: 300000 });
+  console.log('écran prêt :', await p.evaluate(() => [...document.querySelectorAll('#start-screen button')].map(x => x.textContent).join(' | ')));
+  await p.evaluate(() => startGame()); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
+  await p.evaluate(() => { state.isPaused = false; document.getElementById('pause-screen').style.display = 'none'; });
+  for (let k = 0; k < 120 && !(await p.evaluate(() => TUTO.on)); k++) { await p.evaluate(() => { state.isPaused = true; for (let i = 0; i < 15; i++) simStep(1 / 30); if (state.phase === 'ASSEMBLEE') { try { showBriseeMap(); } catch (e) {} } state.isPaused = false; document.getElementById('pause-screen').style.display = 'none'; }); await p.waitForTimeout(700); }
+  const st = () => p.evaluate(() => `étape ${TUTO.i + 1}/${tutoSteps().length} « ${(tutoSteps()[TUTO.i] || {}).t} » monté=${isMounted()} lancé=${state.hasLaunched} kind=${TUTO.kind}`);
+  const run = (sec, f) => p.evaluate(([sec, f]) => { state.isPaused = true; for (let i = 0; i < sec * 30; i++) { if (f) eval(f); simStep(1 / 30); } state.isPaused = false; }, [sec, f || null]);
+  const L = x => console.log(x);
+  L(await st());
+  await run(8, 'keys.w = true; if (!state.gait) state.gait = 2'); await p.evaluate(() => { keys.w = false; }); await run(2.2); L('chevauché → ' + await st());
+  await p.screenshot({ path: CAPT + 'apercu_v877_allures.png' });
+  await p.evaluate(() => { state.gait = 3; }); await run(0.5, 'keys.w = true'); await p.evaluate(() => { keys.w = false; }); await run(2.2); L('galop → ' + await st());
+  await p.evaluate(() => { const q = packCentroid(); camera.position.x = q.x + 20; camera.position.z = q.z + 15; }); await run(2.4); L('près des chiens → ' + await st());
+  await p.evaluate(() => { const a = animalGroup.position; camera.position.x = a.x + 6; camera.position.z = a.z + 3; }); await run(6); L('à 6 m de la remise → ' + await st());
+  await run(2, 'state.isSniffing = true'); await run(2.2); L('espace → ' + await st());
+  await p.evaluate(() => toggleAutoRide()); await run(2.4); L('I → ' + await st());
+  let t = 0; while (!(await p.evaluate(() => state.hasLaunched)) && t < 300) { await run(2); t += 2; } await run(2.2); L(`lancé ${t} s après l'étape 6 → ` + await st());
+  await p.evaluate(() => tutoEv('jump')); await run(2.2); L('saut → ' + await st());
+  await p.evaluate(() => { state.sonne = {}; sonner(2); }); await run(2.2); L('sonner → ' + await st());
+  await p.evaluate(() => { packMapKey(); closePackMap(); state.isPaused = false; }); await run(2.2); L('carte → ' + await st());
+  await p.evaluate(() => voicePack()); await run(2.2); L('V → ' + await st());
+  await p.screenshot({ path: CAPT + 'apercu_v877_cheval.png' });
+  await run(26); L('ménager (lecture 22 s) → ' + await st());
+  await p.evaluate(() => { state.animalState = 'TIRED'; }); await run(2.2); L('sur ses fins → ' + await st());
+  console.log('errors', errs.slice(0, 4)); await b.close();
+})();

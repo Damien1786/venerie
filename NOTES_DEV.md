@@ -1,0 +1,193 @@
+# Carnet de développement — Simulateur Vénerie Pro
+
+Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
+À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
+
+Version décrite : **v8.81** (30 novembre 2026).
+
+---
+
+## 1. Le projet en deux mots
+
+Un simulateur de **vénerie** (chasse à courre) en 3D, en français, joué dans le navigateur.
+Le joueur est le **piqueux** : il mène la meute, à pied (lapin, lièvre) ou à cheval (lièvre, renard, chevreuil, sanglier, cerf, loup).
+Trois niveaux (Débutant, Intermédiaire, Expert), une chasse libre, un **mode carrière** sur plusieurs saisons, deux **chasses guidées**.
+
+- **Tout tient dans un seul fichier** : `simulateur_venerie_pro.html` (≈ 9,7 Mo). Il s'ouvre en double-cliquant, dans Chrome, Edge ou Firefox, sans connexion.
+- Moteur 3D : **Three.js r128**, inclus dans le fichier (avec le chargeur glTF et SkeletonUtils).
+- Les modèles 3D (glb, en base64) et un son (mp3) sont inclus dans le fichier, dans deux blocs `<script type="application/json">`.
+
+### Ce que le propriétaire du projet attend (à respecter)
+- **Tout en français** : l'interface, les messages, les commentaires du code, et les réponses.
+- **Le réalisme de la vénerie** passe avant tout : vocabulaire juste (voie, défaut, change, relancer, hallali, brisée, rapprocher, menée, récri, abois, curée…), comportements crédibles.
+- **Photos Kynoweb** (robes des chiens) : protégées par le droit d'auteur. On s'en sert comme **modèles pour dessiner**, on ne les met **jamais** telles quelles dans le jeu.
+- **Sons** : les enregistrements du propriétaire (YouTube, téléphone) sont à lui ; on peut les intégrer. Pas d'extracteur YouTube.
+- Le jeu doit rester **jouable sur un ordinateur portable** (voir § 7).
+
+---
+
+## 2. Organiser le travail
+
+- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.81) et un nom court (`v8.81_legende_carte_k`). Dans le dépôt Git, c'est un commit marqué d'une étiquette (`git tag v8.81`).
+- **Livrer** : le fichier du jeu + des captures d'écran de ce qui a changé + un résumé en français de ce qui a changé et de ce qui reste à surveiller.
+- **Modifier le fichier** : il fait 19 000 lignes, dont plusieurs lignes géantes (Three.js, les modèles en base64). Ne jamais l'ouvrir en entier.
+  - On repère le code avec `grep -n` (les sections ont des titres `// --- TITRE ---`, voir § 3).
+  - On modifie avec un petit script Python « chercher-remplacer » qui **vérifie que le texte cherché est unique** :
+    ```python
+    F = 'simulateur_venerie_pro.html'
+    s = open(F, encoding='utf-8').read()
+    def R(a, b, n=1):
+        global s
+        assert s.count(a) == n, (s.count(a), a[:90])
+        s = s.replace(a, b)
+    R("ancien texte exact", "nouveau texte")
+    open(F, 'w', encoding='utf-8').write(s)
+    ```
+  - Attention aux chaînes brutes Python (`r"""…"""`) : un `\\n` y reste tel quel dans le JavaScript.
+- **Tester après chaque modification** (voir § 6) : au minimum `tests/loaderr.js` (le fichier se charge sans erreur JavaScript).
+
+---
+
+## 3. La carte du fichier
+
+Les numéros de ligne bougent à chaque modification : chercher plutôt le titre de section.
+
+| Bloc | Contenu |
+|---|---|
+| l. 1-240 | CSS (`.overlay-screen`, `.car-*` pour la carrière, `#tuto-panel`, `#help-body`…) |
+| l. 240-250 | Three.js r128, GLTFLoader, SkeletonUtils (lignes géantes, ne pas toucher) |
+| `<script id="snd-data">` | sons intégrés (base64), clé `MEUTE_VUE` = le relancé à vue enregistré par le propriétaire |
+| `<script id="glb-data">` | modèles glb intégrés (base64) : `Hare, WildBoar, Dog, FoxT, RedDeerStag, RedDeerHind, HorseWM, Human` |
+| HTML | HUD (`#ui-layer`), menu (`#start-screen`), pause, aide (`#help-screen`), journal des messages (`#feed-log`), cartes (`#pack-map`, `#truck-map`), panneaux de carrière… |
+| Le grand `<script>` | tout le jeu, par sections : |
+
+Sections principales du grand script (titres à chercher) :
+
+- `--- AUDIO ---`, `--- FANFARES DE TROMPE` (synthèse), `--- Voix des chiens`, `--- LA MEUTE ENTIÈRE` (boucles `PACKLOOP`), `--- BIBLIOTHÈQUE DE SONS RÉELS`
+- `--- L'AIDE` (`HELP_TABS`), le fil des messages (`feedPush`, `FEED_ALL`, `openFeedLog`), le plein écran (`toggleFullscreen`)
+- `--- NIVEAUX ---` : `LEVELS` (DEBUTANT / INTERMEDIAIRE / EXPERT : nez des chiens, portée d'identification, `lostMul`, `mapModes`…)
+- `--- LE TERRITOIRE`, `--- PLUSIEURS TERRITOIRES` (cartes `MAPS`, `pickMapFor`, `mapsFor`), terrains `LT` / `T_` (vitesse à pied, à cheval, des chiens, couvert, marque du pied)
+- `--- RÉGLAGE GRAPHIQUE` : `GFX_LEVELS` (BAS / MOYEN / ELEVE : ombres, densité, herbe, effets, `smallD` = distance des petites plantes)
+- `--- LA SAISON`, `L'ASSOLEMENT` (cultures selon la saison)
+- `--- THREE.JS`, `--- LE CIEL`, `--- LES EFFETS D'IMAGE` (`POST`, `postRender`, résolution adaptative `DYNRES`)
+- `--- VÉGÉTATION (instanciée)` : tuiles de 125 m `VEG_TILES`, `instanced()`, `streamWorld()` ; `--- L'HERBE DRUE ET LES FOUGÈRES` (`GRASS`, carrés de 12 m)
+- `--- MODÈLES ANIMÉS (glTF)` : `EMBED`, `instModel`, `gltfGait` (allures), `addMouth` / `addJaw` / `setJaw` (gueule des chiens)
+- `--- LES RACES DE CHIENS COURANTS` : `BREEDS` (robes peintes d'après les standards)
+- `--- LE CHEVAL`, `--- LES GENS` (`HUMAN`, `humanPoseBones` : poses SEAT/STAND ; `FIST` / `humanFist` : poings fermés sur les rênes), `--- LA TROMPE` (`trompeGeos`, pavillon noir dedans), `--- LA LANIÈRE SOUPLE` (`makeLash`, `lashPhys` : fouet et flotte simulés)
+- `--- JOURNAUX DE VOIE`, `--- LA VOIE DE L'ANIMAL DE MEUTE` (`Trail`, `mainLog`, odeur, rétention, champ odorant)
+- `--- COMMANDES` : touches (`KEY_ACTIONS`, `KEYMAP` reconfigurable), manette, pause, `joinHunt` (J)
+- `--- LE PIQUEUX`, `--- PHYSIOLOGIE`, `--- LES SAUTS DU CHEVAL` (`autoJump`, `startJump`, `landJump`), `--- LA CONDUITE DU CHEVAL` (`horseControl`), le **pilote automatique** (`autoRideDir`, `arPlan` : chemin le plus rapide sur une grille de 2 m ; aussi à pied), `--- LA VUE À LA TROISIÈME PERSONNE`
+- `--- MODE CARRIÈRE` : `CAREER`, `saveCareer`, **emplacements de sauvegarde** (`SLOTS`, `careerSlotsScreen`), calendrier (`carCal*`), courrier (`carLetter*`), imprévus (`EVENTS`), les gens (`carGens*`), fil rouge (`LEGENDES`, `carFil*`), équilibre (`ECO`), élevage, infirmerie, salle des trophées
+- `--- REJOUER SANS RECHARGER`, `--- FAIRE LE BOIS` (limier, rapport, cantons)
+- `--- LE PIED` (`piedSpec`, `drawPrint`, `PIED_GUIDE`, `SP_PIED`), `--- LA LOUPE`, `--- EN CHASSE : … lire les voies` (`huntLoupe`, touches F ou L)
+- `--- LA TROMPE` (fanfares de circonstance : `sonner`), `TAÏAUT`
+- `--- L'ANIMAL DE MEUTE` : odeur, têtes et bois, `--- L'ALLURE ET LES RUSES` (doubles, rabats, crochets, change, hardes…), `updateAnimal`
+- `--- LES CONSEILS DU VIEUX PIQUEUX` (`showTip`), `--- LA PREMIÈRE CHASSE GUIDÉE` (`TUTO`, `TUTO_PIED`, `TUTO_CHEVAL`, `startTutorial`)
+- `--- LES SUIVEURS`, `--- AUTRES ANIMAUX` (congénères = le change), `LA HARDE QUI DÉBOULE`
+- `--- LA MEUTE` : `HOUND_MODES`, `updatePack`, `startVoie`, `onTrueVoie`, `callPack` (R), `voicePack` (V), `rompreChiens` (Maj+C)
+- `--- LE CAMION À CHIENS` (relais : `truckGoTo`, `updateTruck`, `RELAIS_RANGE`), `--- LES VALETS POSTÉS`
+- `--- VOIE PERDUE` (`updateLostTimer`), `--- ABOIS`, `--- LA PRISE` (`startPrise`, `priseStep`, `prisePress`, `priseMeute`), `--- L'HALLALI` (`startHallaliScene`, `endGame`)
+- `--- MINI-CARTE` (`updateMinimap`), carte de la meute (`drawPackMap`, `packMapClick`), carte du camion (`drawTruckMap`)
+- `--- BOUCLE` : `animate()`, `simStep(dt)` (un pas de jeu : joueur, animal, meute, suiveurs…)
+
+### Le déroulement d'une chasse
+`startGame()` → si le territoire n'est pas prêt : `bootReload()` écrit `sessionStorage['venerie-boot']` (animal, niveau, carte, graine, carrière, chasse guidée…) puis **recharge la page** → au chargement, `BOOT` relit ces réglages → `showReadyScreen()` → `startGame()` → éventuellement l'assemblée et le rapport → la chasse (`simStep` à chaque image) → `startPrise` ou les abois → `startHallaliScene` → `endGame` (rapport, carnet, carrière).
+
+### Ce que le jeu garde dans le navigateur
+- `localStorage` : `venerie-carriere-v1` (copie de la carrière active, relue au rechargement), `venerie-slot` (emplacement actif), `venerie-gfx`, `venerie-touches`, `venerie-volume`, `venerie-vue`, `venerie-conseils(-vus)`, `venerie-tuto-fait`, `venerie-bilans`, `venerie-carnet`, `venerie-meute`, `venerie-map`, `venerie-sons-gain`.
+- IndexedDB : `venerie-carrieres` (les emplacements de carrière, 6 au plus), `venerie-sons` (sons importés), `venerie-modeles` (modèles importés).
+
+---
+
+## 4. Réglages d'équilibrage utiles
+
+- `LEVELS` : nez des chiens, portée d'identification, tolérance à la voie perdue (`lostMul`), ce que montrent les cartes (`mapModes`).
+- `ECO` (carrière) : entretien, cotisations, réputation, objectifs par niveau. `CAL_MINE = 20` journées par saison.
+- Chasse guidée : le lancer est retenu jusqu'à l'étape « Le lancer » (`tutoLancerI()`), garde-fou 10 min.
+- Prise : `PRISE_V` (vitesse de l'animal coiffé), recrutement des chiens à 25 m puis 60 m, le valet relève l'animal si le piqueux n'est pas venu en 150 s.
+- Camion : 25 m/s sur le goudron, 16 sur les chemins ; recalé sur la chasse toutes les 5 s ; relais possible à `RELAIS_RANGE = 650` m de la tête.
+- Cheval : `slopeK` (pentes), `jumpSpd` (élan gardé au saut), `AR` (pilote : grille de 41 × 41 cases de 2 m, replanifié toutes les 0,45 s).
+- Graphismes : `GFX_LEVELS.*.smallD` (170 / 250 / 420 m), `DYNRES` (résolution adaptative jusqu'à 60 %).
+
+---
+
+## 5. Les modèles 3D
+
+- Ajout : base64 dans `glb-data`, puis une entrée dans `EMBED` (échelle `k`, emplacement `slot`, options). L'ordre compte : le premier modèle qui convient à un emplacement l'emporte.
+- **Simplifier un modèle** : `tools/simplifier_modele.mjs` (glTF-Transform + meshoptimizer). Commande type :
+  `node tools/simplifier_modele.mjs HorseWM 0.35 0.002`
+  ⚠️ **Ne pas « quantifier » les modèles repeints** (cheval, chiens) : la robe est peinte d'après les coordonnées des sommets, la quantification les change (les balzanes disparaissent).
+- Le cheval réaliste a été simplifié de 77 000 à 28 000 triangles (v8.78) : aspect identique.
+
+---
+
+## 6. Tester
+
+Les tests tournent avec **Playwright** (Chromium sans écran) : voir `tests/LISEZMOI.md`.
+Sans carte graphique, le rendu est très lent : on fait avancer le jeu « à la main » (`state.isPaused = true; simStep(1/30)` en boucle) et on mesure, on capture.
+
+| Script | Ce qu'il vérifie |
+|---|---|
+| `tests/loaderr.js` | le fichier se charge sans erreur JavaScript (à lancer après **chaque** modification) |
+| `tests/autoride.js` | le pilote automatique (I) : temps dans les fourrés, distance à la meute, élan gardé aux sauts |
+| `tests/prisetest.js` | la prise jouée de bout en bout (coiffé, mis bas, fouet, relevé, meute, hallali) |
+| `tests/tuto.js`, `tests/tutoch.js` | les chasses guidées à pied et à cheval, étape par étape |
+| `tests/piedtest2.js` | la lecture du pied (F) au change, en Expert |
+| `tests/slots.js` | les emplacements de carrière |
+| `tests/perfcount.js` | ce qui est dessiné à chaque image (triangles, appels de dessin) |
+| `tests/sim14.js` | une chasse entière jouée par un robot (statistiques, ruses, durée) |
+| `tests/seasons.js` | des saisons de carrière simulées (équilibre de l'économie) |
+
+Pour les simulations sans scène finale : `window.NO_HALLALI_SCENE = true` (et `window.NO_PRISE = true`).
+
+---
+
+## 7. Performance (portable)
+
+Mesures v8.79 (chasse à cheval, réglage Moyen, même vue) : **245 000 triangles et 135 appels de dessin par image**, contre 1,45 million et 446 en v8.77.
+Ce qui coûte le plus : la **végétation instanciée** (petites plantes en milliers d'exemplaires, avec transparence découpée). Règles :
+- toute nouvelle plante petite (rayon < 2,6 m) est automatiquement limitée à `GFX.smallD` ; pour une exception, `opts.keepFar` ;
+- pas de nouveau modèle lourd sans le simplifier ;
+- le chargement : le décodage des modèles en pèse une bonne part ; la préparation du corps humain (`humanBake`) aussi, sans doute (non mesuré précisément).
+
+---
+
+## 8. Historique récent
+
+- **v8.54 → v8.60** : carrière enrichie (calendrier de 20 journées, courrier, imprévus, personnages, fil rouge « Le Solitaire de la Combe », équilibrage, dissolution adoucie au cerf en Expert).
+- **v8.61 → v8.69** : hallali courant progressif, sons réels de la meute, relancé à vue enregistré, modèles attendus au départ, loup, change et moutons, gîtes invisibles, étriers et bombe.
+- **v8.70** : pilote automatique par le chemin le plus rapide, élan aux sauts, montées adoucies, pavillon noir, poings sur les rênes, camion plus rapide.
+- **v8.71 → v8.72** : la prise jouée à pied, chiens visibles en Expert, carte M cliquable, fil des messages, plein écran, mains affinées, flotte souple, gueule ouverte.
+- **v8.73** : « suivre la meute » (I) aussi à pied.
+- **v8.74** : emplacements de sauvegarde (6 carrières).
+- **v8.75 → v8.77** : chasses guidées à pied (lièvre) et à cheval (chevreuil), lancer retenu jusqu'à l'étape 6.
+- **v8.78** : jeu allégé (12,1 → 9,7 Mo ; −83 % de triangles par image).
+- **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
+- **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
+
+---
+
+## 9. Idées en attente et limites connues
+
+À faire, par ordre d'intérêt :
+1. **Retours de vraies parties** du propriétaire (fluidité sur portable, chasses guidées, prise, lecture du pied en Expert).
+2. **Équilibrage sur parties réelles** : durées de chasse, Expert, économie de la carrière.
+3. **Sons réels** du propriétaire à la place des fanfares et des récris de synthèse.
+4. **Finitions** : chiens qui contournent les arbres pendant la prise, curée jouée, suiveurs plus vivants.
+5. **Découper le fichier** (code / modèles / sons) si le propriétaire accepte un dossier au lieu d'un fichier unique.
+6. **Contenus** : territoires, races, ruses, événements de carrière.
+
+Limites connues :
+- Pendant la prise, les chiens et l'animal se déplacent en ligne droite (pas de contournement des obstacles).
+- Le pilote automatique peut encore traverser un court passage lent quand la meute s'enfonce dans un grand fourré sans chemin autour.
+- Chasses guidées : si l'animal est pris très vite, l'étape du défaut se valide sans vrai défaut.
+- Le mode navigation privée n'a qu'une seule carrière (pas de base locale).
+
+---
+
+## 10. Crédits et licences
+
+- **Three.js** r128 : licence MIT.
+- **Projet Terra** (github.com/slopwarefactory/terra), © 2026 The Terra Authors, licence MIT : lièvre, sanglier, chien courant (et le loup, repeint), renard, cerf, biche (et le chevreuil), corps humain.
+- **« Realistic Animated Horse »**, WildMesh 3D (Sketchfab), licence **CC BY 4.0** : le cheval (simplifié et repeint). L'attribution doit rester visible (écran « Modèles 3D » du menu).
+- Sons de meute : enregistrements du propriétaire du projet.

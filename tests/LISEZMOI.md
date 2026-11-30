@@ -1,0 +1,35 @@
+# Les tests
+
+Ils pilotent le jeu dans Chromium sans écran, avec **Playwright**, et font avancer la chasse « à la main » (`simStep(1/30)` en boucle, jeu en pause) parce que le rendu sans carte graphique est très lent.
+
+## Installer
+
+```bash
+npm install playwright
+npx playwright install chromium
+```
+
+## Lancer
+
+Depuis la racine du dépôt :
+
+```bash
+node tests/loaderr.js
+```
+
+Le jeu testé est `simulateur_venerie_pro.html` à la racine ; les captures d'écran vont dans `captures/` (ignoré par Git).
+Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple `FILE=ancienne_version.html node tests/perfcount.js`) et des arguments (animal, graine, durée) : voir le haut de chaque script.
+
+| Script | Rôle | Durée indicative |
+|---|---|---|
+| `loaderr.js` | le fichier se charge sans erreur JavaScript — **après chaque modification** | 1 min |
+| `autoride.js` | pilote automatique (I) : fourrés, distance à la meute, sauts | 10 min |
+| `prisetest.js` | la prise jouée de bout en bout | 5 min |
+| `tuto.js`, `tutoch.js` | chasses guidées à pied et à cheval | 10 min |
+| `piedtest2.js` | lecture du pied (F) au change, en Expert | 10 min |
+| `slots.js` | emplacements de carrière | 5 min |
+| `perfcount.js` | triangles et appels de dessin par image | 10 min |
+| `sim14.js` | une chasse entière jouée par un robot | 10-30 min |
+| `seasons.js` | des saisons de carrière simulées | variable |
+
+Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.
