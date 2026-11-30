@@ -28,7 +28,7 @@ Trois niveaux (Débutant, Intermédiaire, Expert), une chasse libre, un **mode c
 
 ## 2. Organiser le travail
 
-- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.81) et un nom court (`v8.81_legende_carte_k`). Dans le dépôt Git, c'est un commit marqué d'une étiquette (`git tag v8.81`).
+- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.81) et un nom court (`v8.81_legende_carte_k`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
 - **Livrer** : le fichier du jeu + des captures d'écran de ce qui a changé + un résumé en français de ce qui a changé et de ce qui reste à surveiller.
 - **Modifier le fichier** : il fait 19 000 lignes, dont plusieurs lignes géantes (Three.js, les modèles en base64). Ne jamais l'ouvrir en entier.
   - On repère le code avec `grep -n` (les sections ont des titres `// --- TITRE ---`, voir § 3).

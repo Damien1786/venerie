@@ -18,7 +18,7 @@ Sur un ordinateur portable qui peine : menu principal → Graphismes **Bas**.
 
 Voir **[NOTES_DEV.md](NOTES_DEV.md)** : l'organisation du fichier, la méthode de travail, les tests, l'équilibrage, l'historique et les idées en attente.
 
-Chaque version est une étiquette Git (`v8.81`…) : on peut revenir à n'importe laquelle.
+Chaque version est un commit dont le message commence par son numéro (« v8.81 : … ») : on peut revenir à n'importe laquelle depuis l'onglet **Commits** de GitHub.
 
 | Dossier | Contenu |
 |---|---|
