@@ -5821,10 +5821,19 @@
             parcel: [75, 60], stretch: 1.15, forestT: 0.02, fs: 0.7, forestW: { FOURRE: 3, REGEN: 3, SOUSBOIS: 2, LANDE: 1.5, FUTAIE: 0.5 },
             fieldW: { PRAIRIE: 4, JACHERE: 3, PATURE: 1.5, LANDE: 1.5, BLE: 0.6 }, allee: 0.45, chemin: 0.5, haie: 0.4, fosse: 0.1, copses: [28, 14, 34, 'FOURRE'],
             tracks: 0, river: true, streams: 1, ponds: [2, 10, 10, 8, 8], roads: 1, relief: 6, fog: 1, props: true, terriers: 2, hamlets: 1, farms: 2 };
+        // la Sologne : bois de bouleaux, de chênes et de pins, bruyères, et des étangs partout ; les Landes de Gascogne : la pinède à perte de vue, la lande, les pare-feux tirés au cordeau, quelques maïs
+        MAPS.SOLOGNE = { name: "Sologne", desc: "Des bois de chênes, de bouleaux et de pins, des bruyères, et des étangs partout : cerfs, chevreuils et sangliers y sont chez eux.",
+            parcel: [110, 90], stretch: 1.3, forestT: -0.25, fs: 0.5, leafyK: 0.5, forestW: { SOUSBOIS: 3, FUTAIE: 3, REGEN: 2, LANDE: 2, FOURRE: 1.5 },
+            fieldW: { LANDE: 3, PRAIRIE: 2.5, JACHERE: 2, MAIS: 1.2, BLE: 0.8 }, allee: 0.55, chemin: 0.5, haie: 0.05, fosse: 0.12, copses: [0], tracks: 0,
+            river: true, streams: 2, ponds: [14, 10, 30, 8, 22], roads: 2, relief: 3, fog: 1.15, stars: 1, hamlets: 0, farms: 1 };
+        MAPS.LANDES = { name: "Landes de Gascogne", desc: "La pinède à perte de vue, coupée de pare-feux rectilignes, de landes et de grands maïs : un pays plat où l'animal file droit.",
+            parcel: [150, 120], stretch: 1.5, forestT: -0.35, fs: 0.45, leafyK: 0.1, forestW: { FUTAIE: 5, REGEN: 2, LANDE: 2, SOUSBOIS: 1 },
+            fieldW: { MAIS: 3.5, LANDE: 3, PRAIRIE: 1, JACHERE: 1 }, allee: 0.85, chemin: 0.6, haie: 0.02, fosse: 0.18, copses: [0], tracks: 6,
+            river: false, streams: 1, ponds: [2, 12, 14, 10, 10], roads: 2, relief: 2, fog: 0.9, hamlets: 0, farms: 2 };
         MAPS.BOCAGE.props = true;
         for (const k in MAPS) { const m = MAPS[k]; m.chemin = Math.min(0.75, m.chemin * 1.2 + 0.05); m.allee = Math.min(0.85, m.allee * 1.15 + 0.05); }   // des territoires bien percés
-        const MAP_FOR = { LAPIN: ['GARENNES', 'FOURRES', 'BOCAGE'], LIEVRE: ['PLAINE', 'PLAINE_VALLONS', 'BOCAGE'], RENARD: ['FOURRES', 'BOCAGE'], CHEVREUIL: ['FORET', 'BOQUETEAUX', 'VIGNOBLE'],
-                          SANGLIER: ['FORET_SANGLIER', 'VALLEE_MARAIS', 'MAIS_BOIS'], CERF: ['GRANDE_FORET', 'FORET_DOMANIALE', 'MASSIF_VALLONNE'], LOUP: ['MONTAGNE', 'PLATEAU'] };
+        const MAP_FOR = { LAPIN: ['GARENNES', 'FOURRES', 'BOCAGE'], LIEVRE: ['PLAINE', 'PLAINE_VALLONS', 'BOCAGE'], RENARD: ['FOURRES', 'BOCAGE'], CHEVREUIL: ['FORET', 'BOQUETEAUX', 'VIGNOBLE', 'SOLOGNE', 'LANDES'],
+                          SANGLIER: ['FORET_SANGLIER', 'VALLEE_MARAIS', 'MAIS_BOIS', 'SOLOGNE', 'LANDES'], CERF: ['GRANDE_FORET', 'FORET_DOMANIALE', 'MASSIF_VALLONNE', 'SOLOGNE'], LOUP: ['MONTAGNE', 'PLATEAU'] };
         let chosenMap = 'AUTO';
         try { chosenMap = localStorage.getItem('venerie-map') || 'AUTO'; } catch (e) {}
         function mapsFor(animal) { return chosenMap !== 'AUTO' && MAPS[chosenMap] ? [chosenMap] : (MAP_FOR[animal] || ['BOCAGE']); }
@@ -6852,8 +6861,8 @@
         for (let z = -HALF + 1.5; z < HALF; z += 3) for (let x = -HALF + 1.5; x < HALF; x += 3) {
             const jx = x + (Math.random() - 0.5) * 2.6, jz = z + (Math.random() - 0.5) * 2.6;
             const t = getTerrainData(jx, jz), r = Math.random();
-            if (t === T_.FUTAIE) { if (r < 0.13) { const s = 1.5 + Math.random() * 0.7; (Math.random() < 0.7 ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.2) V.bush.push([jx, jz, 0.7 + Math.random() * 0.5]); }
-            else if (t === T_.SOUSBOIS) { if (r < 0.1) { const s = 1.0 + Math.random() * 0.45; (Math.random() < 0.6 ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.45) V.bush.push([jx, jz, 0.8 + Math.random() * 0.6]); }
+            if (t === T_.FUTAIE) { if (r < 0.13) { const s = 1.5 + Math.random() * 0.7; (Math.random() < (MAP.leafyK != null ? MAP.leafyK : 0.7) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.2) V.bush.push([jx, jz, 0.7 + Math.random() * 0.5]); }
+            else if (t === T_.SOUSBOIS) { if (r < 0.1) { const s = 1.0 + Math.random() * 0.45; (Math.random() < (MAP.leafyK != null ? MAP.leafyK : 0.6) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.45) V.bush.push([jx, jz, 0.8 + Math.random() * 0.6]); }
             else if (t === T_.REGEN) { if (r < 0.55) V.young.push([jx, jz, 0.35 + Math.random() * 0.3]); else if (r < 0.75) V.bush.push([jx, jz, 0.7 + Math.random() * 0.4]); }
             else if (t === T_.FOURRE) { if (r < 0.8) V.bramble.push([jx, jz, 1.0 + Math.random() * 0.6]); if (r < 0.06) { V.leafy.push([jx, jz, 0.9]); V.trunk.push([jx, jz, 0.9]); } }
             else if ((t === T_.PRAIRIE || t === T_.PATURE) && r < 0.004) { const s = 1.4 + Math.random() * 0.6; V.leafy.push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); }
@@ -9762,7 +9771,7 @@
                 l.mesh.visible = true;
                 l.timer -= dt;
                 // les bêtes s'écartent des chiens qui traversent la pâture
-                const dog = pack.find(h => h.mesh.position.distanceTo(p) < 10);
+                const dog = pack.find(h => h.mesh.position.distanceTo(p) < 10) || (animalGroup.visible && animalGroup.position.distanceTo(p) < 12 ? { mesh: animalGroup } : null);
                 if (dog) { const dx = p.x - dog.mesh.position.x, dz = p.z - dog.mesh.position.z, d = Math.hypot(dx, dz) || 1; l.tx = p.x + dx / d * 15; l.tz = p.z + dz / d * 15; l.timer = 6; }
                 else if (l.timer <= 0) { l.timer = 10 + Math.random() * 25; l.tx = p.x + (Math.random() - 0.5) * 20; l.tz = p.z + (Math.random() - 0.5) * 20; }
                 if (getTerrainData(l.tx, l.tz) !== T_.PATURE || fenceMap[cellIdx(l.tx, l.tz)]) { l.tx = p.x; l.tz = p.z; }
@@ -13190,7 +13199,37 @@
                 t: () => '⚠️ Des collets dans le territoire',
                 d: () => 'Un garde vous signale des collets posés au bord des coulées, dans votre territoire.',
                 o: [{ l: 'Porter plainte, faire des tournées (−100 €)', n: 'On relève les collets, on surveille.', f: C => { C.caisse -= 100; repAdd(C, 1); return "Les collets ont été relevés ; le garde fera des tournées. Le propriétaire vous en sait gré (+1 réputation)."; } },
-                    { l: 'Ne rien faire', n: 'Les chiens passeront peut-être à côté.', f: C => { if (Math.random() < 0.45) { const d = pickOf(C.kennel.filter(x => !x.injury)); if (d) { d.injury = { why: 'pris dans un collet', days: 10 + Math.floor(Math.random() * 8), sev: 'SERIEUX', care: 'CHENIL' }; return `<span class="car-bad">${esc(d.name)} s'est pris dans un collet : vilaine blessure, ${d.injury.days} jours d'arrêt.</span>`; } } return 'Les chiens sont passés à côté, cette fois.'; } }] }
+                    { l: 'Ne rien faire', n: 'Les chiens passeront peut-être à côté.', f: C => { if (Math.random() < 0.45) { const d = pickOf(C.kennel.filter(x => !x.injury)); if (d) { d.injury = { why: 'pris dans un collet', days: 10 + Math.floor(Math.random() * 8), sev: 'SERIEUX', care: 'CHENIL' }; return `<span class="car-bad">${esc(d.name)} s'est pris dans un collet : vilaine blessure, ${d.injury.days} jours d'arrêt.</span>`; } } return 'Les chiens sont passés à côté, cette fois.'; } }] },
+            SAINT_HUBERT_VILLAGE: { cond: C => !C.date || [9, 10].includes(new Date(C.date).getMonth()), make: () => ({ v: pickOf(['Saint-Martin-des-Bois', 'Les Essarts', 'Villiers-le-Chêne', 'La Chapelle-aux-Chênes', 'Montigny']) }),
+                t: () => '⛪ Une messe de Saint-Hubert au village',
+                d: (C, E) => `Le curé de ${E.v} vous écrit : le village célèbre la Saint-Hubert. Il aimerait que l'équipage vienne sonner la messe, et que la meute soit bénie sur le parvis.`,
+                o: [{ l: "Y aller avec les sonneurs et la meute (−80 €)", n: "Une matinée de transport ; tout le village sera là.", f: C => { C.caisse -= 80; repAdd(C, 2); terAdd(C, 3); return "Le parvis était plein ; les trompes ont fait pleurer les anciens, la meute a été bénie. On en parle dans tout le canton (+2 réputation, relations +3)."; } },
+                    { l: 'Envoyer seulement deux sonneurs', n: 'La messe sera sonnée, sans la meute.', f: C => { repAdd(C, 1); return "Vos deux sonneurs ont sonné la messe : on vous en remercie (+1 réputation)."; } },
+                    { l: 'Décliner poliment', n: "C'est la saison, on chasse.", f: C => { if (Math.random() < 0.4) { terAdd(C, -2); return "Le curé, déçu, l'a dit en chaire (relations −2)."; } return 'Le curé comprend : ce sera pour une autre année.'; } }] },
+            DEGATS_SANGLIERS: { cond: C => (C.terres ?? 70) < 100, make: () => { const a = pickOf(AGRIS); return { agri: a, f: a.startsWith('Mme') }; },
+                t: () => '🐗 Des dégâts de sangliers',
+                d: (C, E) => `Les sangliers ont retourné toute une prairie chez ${E.agri}. ${E.f ? 'Elle' : 'Il'} vous demande si l'équipage ne pourrait pas venir les chasser chez ${E.f ? 'elle' : 'lui'}.`,
+                o: [{ l: 'Promettre une journée chez lui, et la tenir', n: "On découple dans ses bois à la prochaine occasion.", f: (C, E) => { terAdd(C, 6); repAdd(C, 1); return `${cap1(E.agri)} est ravi${E.f ? 'e' : ''} : l'équipage est venu, a fait sortir les compagnies (relations agriculteurs +6, +1 réputation).`; } },
+                    { l: 'Lui conseiller le lieutenant de louveterie', n: "C'est son rôle, après tout.", f: () => "Le lieutenant de louveterie organisera une battue administrative. On ne vous en veut pas, sans plus." },
+                    { l: 'Ne rien promettre', n: 'On a déjà assez de journées.', f: (C, E) => { terAdd(C, -4); return `${cap1(E.agri)} trouve que l'équipage aime bien ses terres quand ça l'arrange (relations −4).`; } }] },
+            CONCOURS_MEUTE: { cond: C => C.kennel.length >= 15 && C.rep >= 20, make: () => ({}),
+                t: () => '🏆 Un concours de meutes',
+                d: () => "La fête de la chasse de la région organise une présentation de meutes : on juge la tenue des chiens, leur homogénéité, leur obéissance au fouet.",
+                o: [{ l: 'Présenter la meute (−150 €)', n: "Une belle vitrine… si les chiens sont sages.", f: C => { C.caisse -= 150; const L = C.kennel.filter(d => !d.injury), m = L.length ? L.reduce((t, d) => t + ((d.sag ?? 0.6) + (d.nez ?? 0.6)) / 2, 0) / L.length : 0.5;
+                        if (Math.random() < 0.15 + 0.7 * m) { repAdd(C, 3); return "Premier prix de tenue ! La meute est restée groupée, attentive, et a rallié à la trompe d'un seul bloc (+3 réputation)."; }
+                        repAdd(C, 0.5); return "Une meute honorable, mais deux chiens ont filé voir le buffet : pas de prix cette fois (+0,5 réputation)."; } },
+                    { l: 'Décliner', n: 'Les chiens ont besoin de repos.', f: () => 'Vous restez au chenil.' }] },
+            CONCOURS_TROMPE: { cond: C => C.rep >= 10, make: () => ({}),
+                t: () => '🎺 Un concours de trompe',
+                d: () => "Un concours de trompe de chasse se tient au château voisin. Vos sonneurs voudraient s'y présenter.",
+                o: [{ l: 'Les inscrire, leur payer le voyage (−60 €)', n: "Des heures de répétition à la clé.", f: C => { C.caisse -= 60; if (Math.random() < 0.4) { repAdd(C, 2); return "Vos sonneurs remportent le prix de groupe en sonnant « Le Cerf » : on les félicite partout (+2 réputation)."; } repAdd(C, 0.5); return "Une belle prestation, sans prix : ils ont promis de faire mieux l'an prochain (+0,5 réputation)."; } },
+                    { l: 'Pas cette année', n: 'La saison est chargée.', f: () => 'Les sonneurs sont un peu déçus.' }] },
+            BOIS_A_VENDRE: { cond: C => C.season >= 2 || C.rep >= 30, make: () => ({}),
+                t: () => '🌳 Un bois voisin à vendre',
+                d: () => "Le propriétaire d'un grand bois qui touche votre territoire veut le vendre. Un acquéreur parisien s'est présenté ; on ne sait pas s'il aime la chasse.",
+                o: [{ l: "Racheter le droit de chasse pour dix ans (−800 €)", n: "On sécurise le territoire.", f: C => { C.caisse -= 800; terAdd(C, 3); repAdd(C, 1); return "Le bail est signé : le bois reste ouvert à l'équipage quel que soit le nouveau propriétaire (+1 réputation)."; } },
+                    { l: 'Inviter le nouvel acquéreur à suivre une journée', n: "On le convainc par l'exemple.", f: C => { if (Math.random() < 0.55) { repAdd(C, 1); return "Il a suivi toute une journée à cheval, enchanté : il vous laissera chasser chez lui (+1 réputation)."; } terAdd(C, -3); return "Il a suivi poliment, sans enthousiasme : il fermera son bois l'an prochain (relations −3)."; } },
+                    { l: 'Laisser faire', n: 'On verra bien.', f: C => { if (Math.random() < 0.45) { terAdd(C, -6); return '<span class="car-bad">Le nouveau propriétaire a fait poser des panneaux « Chasse interdite » : un beau morceau de territoire en moins (relations −6).</span>'; } return "Le nouveau propriétaire chasse lui-même : il vous laisse passer."; } }] }
         };
         function carHoundFound(C, E, p, cost) {
             C.caisse -= cost; const d = evHound(C, E), e = E.e || ''; if (!d) return `${E.name} est rentré${e} entre-temps.`;
@@ -14987,7 +15026,8 @@
             // sur ses fins, la voie s'appauvrit : au bout de cinq minutes de menée, elle n'a plus l'intensité du lancer ; une relance la ravive
             const fd = FADE_SP[selectedAnimal] || 0;
             if (fd && state.hasLaunched) { const since = state.elapsed - Math.max(state.relanceT || 0, state.launchT || 0), kT = Math.max(0.7, 1 - 0.06 * since / 60); tiredScent *= 1 - fd * (1 - kT); }
-            if (state.retain) tiredScent *= state.retain.k;   // il retient son odeur
+            if (state.retain) tiredScent *= state.retain.k;
+            if (state.troupeau) { const T = state.troupeau, ap = animalGroup.position; if (state.elapsed > T.until) state.troupeau = null; else if (Math.hypot(ap.x - T.x, ap.z - T.z) < T.r) tiredScent *= 0.12; }   // au milieu du bétail, sa voie se perd   // il retient son odeur
             const f = emitScentPair(animalGroup.position, state.hareDist, selectedAnimal, tiredScent);
             if (f > 0) { logTrail(mainLog, animalGroup.position.x, animalGroup.position.z, state.hareDist, f); if (dbl) mainLog[mainLog.length - 1].dbl = true; }
             state.lastEmitPos.copy(animalGroup.position);
@@ -15199,7 +15239,7 @@
             return (full ? pf.label : '') + (show ? (full ? ' — ' : 'Il ') + c.n : ''); }
         function carK(kind) { const c = state.profile && state.profile.car; return c && c.m && c.m[kind] != null ? c.m[kind] : 1; }
         // une ruse a joué : on la note au journal de la chasse ; ses ruses signatures finissent par trahir son caractère
-        const RUSE_TXT = { rail: 'il emprunte la voie ferrée désaffectée : sur le ballast et les traverses, la voie ne tient pas', double: 'il revient sur ses pas (hourvari)', rabat: 'il se rabat près de sa voie et laisse passer la meute', remise: 'il se remet dans un fourré', tapi: 'il se tapit, et ne part qu’au nez des chiens',
+        const RUSE_TXT = { troupeau: 'il traverse un troupeau : dans la pâture, sa voie se perd sous celle du bétail', rail: 'il emprunte la voie ferrée désaffectée : sur le ballast et les traverses, la voie ne tient pas', double: 'il revient sur ses pas (hourvari)', rabat: 'il se rabat près de sa voie et laisse passer la meute', remise: 'il se remet dans un fourré', tapi: 'il se tapit, et ne part qu’au nez des chiens',
             water: "il va à l'eau pour couper sa voie", road: 'il prend la route : la voie ne tient pas', harde: 'il se mêle à une harde', change: 'il va chercher le change', pair: 'il se fait chasser avec un congénère',
             ronde: 'il se fait lapiner : il tourne dans son enceinte', parti: 'il prend son parti : il file droit', ferme: 'il tient le ferme devant les chiens', terrier: 'il gagne un terrier' };
         function ruseEvent(kind) {
@@ -15720,12 +15760,29 @@
             if (sp === 'LIEVRE' || sp === 'RENARD') opts.push(['road', 1.4]);
             if (sp === 'CHEVREUIL' || sp === 'RENARD') opts.push(['water', 1.6]);
             if (sp === 'LIEVRE' || sp === 'LAPIN') opts.push(['rabat', 1.5]);
+            if ((sp === 'LIEVRE' || sp === 'CHEVREUIL' || sp === 'RENARD') && troupeauProche(260)) opts.push(['troupeau', 1.8]);
             const order = []; while (opts.length) { let s = 0; for (const o of opts) s += o[1]; let r = Math.random() * s, i = 0; for (; i < opts.length - 1; i++) { r -= opts[i][1]; if (r <= 0) break; } order.push(opts.splice(i, 1)[0][0]); }
             for (const k of order) {
                 const before = state.animalState;
-                if (k === 'double') startDouble(); else if (k === 'tapi') startTapiFin(); else if (k === 'road') startRoadRuse(); else if (k === 'water') startWaterRun(); else if (k === 'rabat') startRabat();
+                if (k === 'double') startDouble(); else if (k === 'troupeau') startTroupeauRuse(); else if (k === 'tapi') startTapiFin(); else if (k === 'road') startRoadRuse(); else if (k === 'water') startWaterRun(); else if (k === 'rabat') startRabat();
                 if (state.animalState !== before) { bstat('ruse-ultime-' + k); if (LVL().hudModes) showBanner('Sur ses fins, il ruse encore : ' + ({ double: 'il fait un double', tapi: 'il se tape', road: 'il prend le chemin', water: "il va à l'eau", rabat: 'il se rabat' }[k]) + ' !', 4); return; }
             }
+        }
+        // le troupeau : il file droit à travers les vaches ou les moutons d'une pâture ; sa voie s'y perd sous celle du bétail, qui s'égaille ; les chiens en défaut doivent la reprendre à la sortie
+        function troupeauProche(r) {
+            const a = animalGroup.position; let best = null, bd = r;
+            for (const l of livestock) { const p = l.mesh.position, d = Math.hypot(p.x - a.x, p.z - a.z); if (d < bd && d > 15) { bd = d; best = l; } }
+            if (!best) return null;
+            let cx = 0, cz = 0, n = 0; for (const l of livestock) { const p = l.mesh.position; if (Math.hypot(p.x - best.mesh.position.x, p.z - best.mesh.position.z) < 40) { cx += p.x; cz += p.z; n++; } }
+            return n >= 3 ? { x: cx / n, z: cz / n, n, kind: best.kind } : null;
+        }
+        function startTroupeauRuse() {
+            const T = troupeauProche(260); if (!T) return;
+            const a = animalGroup.position, dx = T.x - a.x, dz = T.z - a.z, d = Math.hypot(dx, dz) || 1;
+            rebuildPathTowards(a.x, a.z, T.x + dx / d * 45, T.z + dz / d * 45);   // à travers le troupeau, et au-delà
+            state.troupeau = { x: T.x, z: T.z, r: 28, until: state.elapsed + 600 };
+            bstat('troupeau'); ruseEvent('troupeau');
+            if (LVL().hudModes || Math.hypot(a.x - camera.position.x, a.z - camera.position.z) < 200) showBanner(`Il file à travers ${T.kind === 'MOUTON' ? 'le troupeau de moutons' : 'les vaches'} : sa voie va se perdre dans la pâture…`, 4);
         }
         function startTapiFin() {
             const a = animalGroup.position, L = state.paceLast;

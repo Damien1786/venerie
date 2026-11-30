@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v8.90** (30 novembre 2026).
+Version décrite : **v8.91** (30 novembre 2026).
 
 ---
 
@@ -28,7 +28,7 @@ Trois niveaux (Débutant, Intermédiaire, Expert), une chasse libre, un **mode c
 
 ## 2. Organiser le travail
 
-- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.90) et un nom court (`v8.90_sonner_et_marcher`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
+- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.91) et un nom court (`v8.91_sologne_landes_troupeau`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
 - **Livrer** : le fichier du jeu + des captures d'écran de ce qui a changé + un résumé en français de ce qui a changé et de ce qui reste à surveiller.
 - **Modifier le fichier** : il fait 19 000 lignes, dont plusieurs lignes géantes (Three.js, les modèles en base64). Ne jamais l'ouvrir en entier.
   - On repère le code avec `grep -n` (les sections ont des titres `// --- TITRE ---`, voir § 3).
@@ -66,7 +66,7 @@ Sections principales du grand script (titres à chercher) :
 - `--- AUDIO ---`, `--- FANFARES DE TROMPE` (synthèse), `--- Voix des chiens`, `--- LA MEUTE ENTIÈRE` (boucles `PACKLOOP`), `--- BIBLIOTHÈQUE DE SONS RÉELS`
 - `--- L'AIDE` (`HELP_TABS`), le fil des messages (`feedPush`, `FEED_ALL`, `openFeedLog`), le plein écran (`toggleFullscreen`)
 - `--- NIVEAUX ---` : `LEVELS` (DEBUTANT / INTERMEDIAIRE / EXPERT : nez des chiens, portée d'identification, `lostMul`, `mapModes`…)
-- `--- LE TERRITOIRE`, `--- PLUSIEURS TERRITOIRES` (cartes `MAPS`, `pickMapFor`, `mapsFor`), terrains `LT` / `T_` (vitesse à pied, à cheval, des chiens, couvert, marque du pied)
+- `--- LE TERRITOIRE`, `--- PLUSIEURS TERRITOIRES` (cartes `MAPS` — 19 pays, dont la Sologne et les Landes de Gascogne ; `leafyK` = la part des feuillus dans les bois ; `MAP_FOR`, `pickMapFor`, `mapsFor`), terrains `LT` / `T_` (vitesse à pied, à cheval, des chiens, couvert, marque du pied)
 - `--- RÉGLAGE GRAPHIQUE` : `GFX_LEVELS` (BAS / MOYEN / ELEVE : ombres, densité, herbe, effets, `smallD` = distance des petites plantes)
 - `--- LA SAISON`, `L'ASSOLEMENT` (cultures selon la saison)
 - `--- THREE.JS`, `--- LE CIEL`, `--- LES EFFETS D'IMAGE` (`POST`, `postRender`, résolution adaptative `DYNRES`)
@@ -185,6 +185,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v8.91** : deux territoires (la Sologne : étangs, bruyères, chênes, bouleaux et pins — cerf, chevreuil, sanglier ; les Landes de Gascogne : la pinède, la lande, les pare-feux, les maïs — chevreuil, sanglier) ; une ruse, le troupeau (sur ses fins, le lièvre, le chevreuil ou le renard traverse les vaches ou les moutons d'une pâture : sa voie y perd 90 % de sa force, le bétail s'égaille ; `startTroupeauRuse`) ; cinq imprévus de carrière (la messe de Saint-Hubert au village, des dégâts de sangliers, un concours de meutes, un concours de trompe, un bois voisin à vendre).
 - **v8.90** : sonner de la trompe — la trompe d'Orléans (3 tours et demi, d'après l'inventaire du patrimoine et le catalogue Périnet) ; le geste (`lifeTick` 'SONNE', `trompeSonne`) : l'embouchure aux lèvres, tenue d'une main (étalonnée), l'autre le long du corps ou aux rênes, le pavillon horizontal en arrière au-dessus de l'épaule, à hauteur des omoplates ; à cheval, debout sur les étriers, le buste penché ; un sonneur sur huit est gaucher ; sonnent : valets postés et suiveurs en tenue à la vue, sonneurs de l'hallali, de la curée et du rendez-vous, et le piqueux (vue C). La démarche plus naturelle (bassin qui tourne et s'abaisse, épaules à contre, bras en retard, pied qui se déroule, poids d'un pied sur l'autre) ; les basques de la redingote en deux pans qui suivent les cuisses ; la silhouette du piqueux à pied refaite si elle avait été fabriquée avant le corps animé (le piqueux qui glissait sans bouger les jambes).
 - **v8.89** : l'écart et le refus à leur mesure (du pas de côté au grand écart ; petit refus, dérobade, refus obstiné qui oblige à passer ailleurs ; le gibier qui déboule effraie le cheval) ; la nappe taillée dans la peau même de l'animal (ses proportions, son pelage, pattes écartées, la tête attachée dans l'encolure) ; le pied d'honneur pris sur l'animal (sa taille, son poil ; tressé pour le cerf, le chevreuil, le sanglier ; patte velue pour le lièvre, le lapin, le renard), couché sur la bombe dans l'axe ; la bombe doublée de clair ; la personne honorée tient le pied d'une main, droit, sabot en bas.
 - **v8.88** : les chevaux à l'arrêt — l'animation au repos pour les chevaux du rendez-vous, des valets postés et des spectateurs (chacun à son heure) ; ils encensent et piaffent de temps en temps ; `tests/tuto.js` remis à jour (la chasse guidée à pied passe de bout en bout).
@@ -204,7 +205,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 3. **Sons réels** du propriétaire à la place des fanfares et des récris de synthèse (les mélodies de synthèse sont des approximations ; « La Curée » et « La Retraite prise » ont maintenant leur place dans la bibliothèque de sons).
 4. **Finitions** : les gestes à la trompe (porter la trompe à la bouche quand on sonne) — en attente : la posture exacte du sonneur (où passent la couronne et le pavillon) est à confirmer par le propriétaire avant de l'animer ; le cheval du pilote automatique et le camion pourraient aussi utiliser `obsMove`.
 5. **Découper le fichier** (code / modèles / sons) si le propriétaire accepte un dossier au lieu d'un fichier unique.
-6. **Contenus** : territoires, races, ruses, événements de carrière.
+6. **Contenus** : d'autres territoires (bocage normand, forêt de montagne vosgienne…), d'autres ruses (le forlonger, le hourvari mené par le piqueux), d'autres imprévus.
 
 Limites connues :
 - Les cercles de collision des troncs (≈ 1 m) sont plus larges que les troncs dessinés : un chien peut rester un instant dans le creux entre deux cercles qui se touchent (invisible). Le garde-fou laisse, au pire, un chien coincé traverser un tronc pendant 1,5 s.
