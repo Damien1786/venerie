@@ -4405,7 +4405,7 @@
         <div id="minimap-label"><span style="color:#44ff44">●</span> meute <span style="color:#ff8800">◆</span> animal <span style="color:#f0f0f0">■</span> suiveurs</div>
         <canvas id="minimap" width="220" height="220"></canvas>
         <div id="gait-hud" style="display:none; position:absolute; left:50%; transform:translateX(-50%); bottom:186px; font-size:0.85rem; color:#f2e6c8; text-shadow:1px 1px 3px #000; background:rgba(0,0,0,0.35); padding:2px 10px; border-radius:6px; pointer-events:none; white-space:nowrap"></div>
-        <div id="event-feed" style="position:absolute; right:20px; bottom:268px; width:300px; font-size:0.72rem; line-height:1.3; color:#f0e6cc; text-shadow:1px 1px 2px #000; pointer-events:none; background:rgba(0,0,0,0.32); border-radius:6px; padding:3px 7px; display:none"></div>
+        <div id="event-feed" title="Cliquer (ou ²) : tous les messages en entier" onclick="event.stopPropagation(); openFeedLog()" onmousedown="event.stopPropagation()" style="position:absolute; right:20px; bottom:268px; width:330px; font-size:0.72rem; line-height:1.3; color:#f0e6cc; text-shadow:1px 1px 2px #000; pointer-events:auto; cursor:pointer; background:rgba(0,0,0,0.32); border-radius:6px; padding:3px 7px; display:none"></div>
 
         <div id="top-hud" class="hud-panel">
           <div class="hud-col">
@@ -4490,6 +4490,7 @@
 
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
+        <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
         <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro</h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
 
@@ -4554,10 +4555,10 @@
     </div>
 
     <!-- PAUSE SCREEN (FIX: on pouvait rester bloqué après Échap) -->
-    <div id="pack-map" class="overlay-screen" style="display:none; z-index:55; width:auto; padding:14px 16px; pointer-events:none">
+    <div id="pack-map" class="overlay-screen" style="display:none; z-index:55; width:auto; padding:14px 16px" onclick="event.stopPropagation()">
         <div id="pack-map-title" style="color:#ffaa00; font-weight:bold; margin-bottom:6px"></div>
-        <canvas id="pack-canvas" width="560" height="560" style="border:1px solid #555;border-radius:4px;max-width:calc(100vw - 64px);max-height:calc(100vh - 120px)"></canvas>
-        <div class="car-note" style="margin-top:4px">M : refermer la carte</div>
+        <canvas id="pack-canvas" width="560" height="560" style="border:1px solid #555;border-radius:4px;max-width:calc(100vw - 64px);max-height:calc(100vh - 120px);cursor:crosshair" onclick="event.stopPropagation(); packMapClick(event)"></canvas>
+        <div class="car-note" style="margin-top:4px">Cliquez où vous voulez aller : à cheval, votre cheval vous y mène par le plus rapide (colonne jaune). M ou Échap : refermer la carte.</div>
     </div>
     <div id="truck-map" class="overlay-screen" style="display:none; z-index:60">
         <h2 style="color:#ffaa00;margin:0 0 6px">🗺️ Le camion et les valets</h2>
@@ -4600,11 +4601,17 @@
         <h2 style="color:#ffaa00;margin:0 0 6px">⌨️ Les touches</h2><p class="car-note" style="text-align:center">Cliquez une touche, puis appuyez sur la nouvelle. Les flèches restent toujours valables pour se déplacer. Une manette se branche à tout moment (voir plus bas).</p>
         <div id="keys-body"></div>
         <div class="btn-row"><button class="btn btn-small" onclick="resetKeymap()">Touches par défaut</button><button class="btn btn-small" onclick="closeKeys()">Fermer</button></div></div>
+    <div id="feed-log" class="overlay-screen" style="display:none; z-index:58; width:min(680px, calc(100vw - 40px))" onclick="event.stopPropagation()">
+        <h2 style="color:#ffaa00; margin:0 0 6px">📜 Le fil de la chasse</h2>
+        <div class="car-note" style="margin-bottom:6px">Tous les messages de la chasse, en entier — le plus récent en haut.</div>
+        <div id="feed-log-list" style="max-height:62vh; overflow-y:auto; text-align:left; font-size:0.86rem; line-height:1.4"></div>
+        <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
+    </div>
     <div id="pause-screen" class="overlay-screen">
         <h1 style="color: #ffaa00; margin-top:0;">PAUSE</h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
-        <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button></div>
+        <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
         <div id="hunt-pause"><button class="btn btn-small" onclick="event.stopPropagation(); endGame(false, 'Vous avez sonné la retraite : la chasse est abandonnée.')">Sonner la retraite (abandonner la chasse)</button></div>
         <div class="vol-row" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()">
             <label>🔊 Général <input class="vol-slider" data-k="master" type="range" min="0" max="100" oninput="setVolume('master', this.value)"></label>
@@ -5415,19 +5422,46 @@
         const BOOST_EVT = /LANCÉ|RELANCÉ|ABOIS|FERME|FORCÉ|COUP DE REINS|TERRÉ|CHANGE|RIOT|HARDE|IL VOUS A VU|SE DÉROBE|IL REPART|DÉBOULE|SÉPARE|COMPAGNIE|CHUTE|REFUSE|ÉCART|À DEUX|SEUL|TAPÉ|RABATTU|LIÈVRE FRAIS|RÉCRI|LAPINER|CAMION|DÉCOUPLÉS|BAUGE/;
         // le fil des annonces : ce qui est passé à l'écran (fanfares, vues, renseignements, circonstances), les 5 dernières, en petit
         const FEED = [];
+        const FEED_ALL = [];   // tout le fil de la chasse, pour le relire en entier
         function feedPush(text) {
             try { if (!state.gameStarted || state.phase) return; } catch (e) { return; }
             const t = String(text).replace(/\s*\n▶ TEMPS NORMAL/, '').replace(/\s+/g, ' ').trim(); if (!t) return;
             const last = FEED[FEED.length - 1]; if (last && last.txt === t && state.elapsed - last.t < 4) return;
             FEED.push({ t: state.elapsed, txt: t }); while (FEED.length > 5) FEED.shift();
+            FEED_ALL.push({ t: state.elapsed, txt: t }); while (FEED_ALL.length > 400) FEED_ALL.shift();
+            if (state.feedLog) renderFeedLog();
             renderFeed();
         }
         function renderFeed() {
             const el = document.getElementById('event-feed'); if (!el) return;
             if (!FEED.length || !state.gameStarted) { el.style.display = 'none'; return; }
             const mm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-            el.innerHTML = FEED.map((e, i) => `<div style="opacity:${(0.45 + 0.55 * (i + 1) / FEED.length).toFixed(2)};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:#c8b080">${mm(e.t)}</span> ${e.txt.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`).join('');
+            el.innerHTML = FEED.map((e, i) => `<div style="opacity:${(0.45 + 0.55 * (i + 1) / FEED.length).toFixed(2)};display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:1px"><span style="color:#c8b080">${mm(e.t)}</span> ${e.txt.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`).join('');
             el.style.display = 'block';
+        }
+        const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+        function renderFeedLog() {
+            const el = document.getElementById('feed-log-list'); if (!el) return;
+            el.innerHTML = FEED_ALL.length ? FEED_ALL.slice().reverse().map(e => `<div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.08)"><span style="color:#c8b080">${fmtClock(e.t)}</span> ${e.txt.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`).join('') : '<div class="car-note">Aucun message pour l’instant.</div>';
+        }
+        function openFeedLog() {
+            if (!state.gameStarted || state.phase) return;
+            state.feedLog = true; resetKeys(); renderFeedLog();
+            document.getElementById('feed-log').style.display = 'block'; document.getElementById('pause-screen').style.display = 'none';
+            if (document.pointerLockElement) document.exitPointerLock(); else state.isPaused = true;
+        }
+        function closeFeedLog() {
+            if (!state.feedLog) return; state.feedLog = false;
+            document.getElementById('feed-log').style.display = 'none'; requestLock();
+        }
+        // le plein écran (F2, ou le bouton du menu et de la pause)
+        function toggleFullscreen() {
+            try {
+                if (document.fullscreenElement) { document.exitFullscreen(); return; }
+                const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+                const r = rq && rq.call(el, { navigationUI: 'hide' });
+                if (r && r.then) r.then(() => { if (state.gameStarted && !state.isPaused && !state.phase) requestLock(); }).catch(() => showAlert("LE NAVIGATEUR REFUSE LE PLEIN ÉCRAN : ESSAYEZ F11"));
+            } catch (e) { showAlert("LE NAVIGATEUR REFUSE LE PLEIN ÉCRAN : ESSAYEZ F11"); }
         }
         // l'aptitude du cheval sur ce sol : le pied sûr en pente et en terrain accidenté, l'aisance en terrain lourd
         const HEAVY = new Set(['LABOUR', 'MARAIS', 'BETT_ARR', 'SEMIS', 'DECHAUMAGE', 'EPANDAGE']), ROUGH = new Set(['LANDE', 'FOURRE', 'REGEN', 'FOSSE']);
@@ -8105,7 +8139,38 @@
             const L = hb.max.z - hb.min.z, F = ptsBox(H, p => p.z > hb.max.z - 0.18 * L), hB = boneOf(root, /^Head$/); if (!hB || F.isEmpty()) return null;
             const m = boneMount(wrap, root, hB, [0, F.min.y + 0.3 * (F.max.y - F.min.y), F.max.z - 0.15 * (F.max.z - F.min.z)]);
             const t = new THREE.Mesh(SPH, MS(0xc4566a, { roughness: 0.5 })); t.scale.set(tongueSize * 0.55, tongueSize * 0.14, tongueSize); t.position.set(0, -tongueSize * 0.5, tongueSize * 0.2); t.rotation.x = 0.9; t.visible = false; m.add(t);
-            m.userData.tongue = t; wrap.userData.mouth = m; return m;
+            m.userData.tongue = t; wrap.userData.mouth = m;
+            if (tpl.cfg && tpl.cfg.hound) addJaw(m, tongueSize / 0.045);
+            return m;
+        }
+        // la mâchoire du chien : cachée gueule fermée ; elle s'ouvre pour happer, pour tenir l'animal, pour le coiffer
+        const JAW_G = { cone: null };
+        function addJaw(m, S) {
+            const cone = JAW_G.cone || (JAW_G.cone = new THREE.ConeGeometry(1, 1, 5));
+            const lip = MS(0x241812, { roughness: 0.7 }), gum = MS(0x8a2a36, { roughness: 0.5 }), deep = MS(0x3a0c12, { roughness: 0.8 }), tongue = MS(0xc4566a, { roughness: 0.5 }), tooth = MS(0xf4efe2, { roughness: 0.3 });
+            const jaw = new THREE.Group(); jaw.position.set(0, -0.014 * S, -0.1 * S); jaw.visible = false; m.add(jaw);   // la charnière, sous l'oreille
+            const lj = new THREE.Mesh(SPH, lip); lj.scale.set(0.027 * S, 0.012 * S, 0.066 * S); lj.position.set(0, -0.007 * S, 0.064 * S); jaw.add(lj);
+            const in1 = new THREE.Mesh(SPH, gum); in1.scale.set(0.022 * S, 0.008 * S, 0.06 * S); in1.position.set(0, 0.003 * S, 0.064 * S); jaw.add(in1);
+            const tg = new THREE.Mesh(SPH, tongue); tg.scale.set(0.017 * S, 0.006 * S, 0.05 * S); tg.position.set(0, 0.008 * S, 0.058 * S); jaw.add(tg);
+            const up = new THREE.Group(); up.visible = false; m.add(up);   // le palais, les babines et les crocs du haut
+            const in2 = new THREE.Mesh(SPH, gum); in2.scale.set(0.023 * S, 0.008 * S, 0.062 * S); in2.position.set(0, -0.008 * S, -0.045 * S); up.add(in2);
+            const cav = new THREE.Group(); cav.position.copy(jaw.position); m.add(cav); cav.visible = false;   // le fond de la gueule, qui s'ouvre entre les mâchoires
+            const cv = new THREE.Mesh(SPH, deep); cv.scale.set(0.02 * S, 0.02 * S, 0.05 * S); cv.position.set(0, 0, 0.035 * S); cav.add(cv);
+            for (const sx of [-1, 1]) {
+                const lo = new THREE.Mesh(cone, tooth); lo.scale.set(0.0045 * S, 0.017 * S, 0.0045 * S); lo.position.set(sx * 0.014 * S, 0.01 * S, 0.112 * S); jaw.add(lo);
+                const hi = new THREE.Mesh(cone, tooth); hi.scale.set(0.005 * S, 0.019 * S, 0.005 * S); hi.rotation.x = Math.PI; hi.position.set(sx * 0.015 * S, -0.016 * S, -0.004 * S); up.add(hi);
+                for (let k = 0; k < 2; k++) {   // les incisives et les prémolaires, en rangée
+                    const li = new THREE.Mesh(cone, tooth); li.scale.set(0.0028 * S, 0.008 * S, 0.0028 * S); li.position.set(sx * (0.006 + k * 0.012) * S, 0.008 * S, (0.118 - k * 0.03) * S); jaw.add(li);
+                    const ui = new THREE.Mesh(cone, tooth); ui.scale.set(0.003 * S, 0.009 * S, 0.003 * S); ui.rotation.x = Math.PI; ui.position.set(sx * (0.007 + k * 0.013) * S, -0.013 * S, (0.004 - k * 0.032) * S); up.add(ui);
+                }
+            }
+            m.userData.jaw = jaw; m.userData.jawUp = up; m.userData.jawCav = cav; m.userData.jawCavM = cv;
+        }
+        function setJaw(h, o) {
+            const mo = h && h.mesh && h.mesh.userData.mouth; if (!mo || !mo.userData.jaw) return;
+            const on = o > 0.04, ang = Math.max(0, Math.min(1, o)) * 1.05;   // grande ouverte : environ 60°
+            mo.userData.jaw.visible = on; mo.userData.jawUp.visible = on; mo.userData.jawCav.visible = on;
+            mo.userData.jaw.rotation.x = ang; mo.userData.jawCav.rotation.x = ang * 0.5; mo.userData.jawCavM.scale.y = 0.004 + 0.03 * Math.min(1, o) * (mo.userData.jaw.children[0].scale.x / 0.027);
         }
         // la vie au repos : la tête qui se tourne, le nez au vent, les oreilles qui bougent ; vers la menace quand il est inquiet
         function addLife(wrap, root, opt) {
@@ -8951,6 +9016,8 @@
         }
         function humanPoseBones(by, pose) {   // les rotations sont données autour des axes du modèle (x vers l'avant, y en haut, z vers la droite)
             const qp = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+            if (pose !== 'BIND') for (const s of ['l', 'r']) { const h = by['hand_' + s]; if (h) { h.scale.set(0.84, 0.84, 0.84); h.updateMatrixWorld(true); }   // des mains de cavalier, fines dans des gants de peau
+                for (const f of ['index', 'middle', 'ring', 'pinky']) { const b = by[f + '_01_' + s]; if (b) { b.scale.set(1, 0.86, 0.86); b.updateMatrixWorld(true); } } }
             const rot = (n, ax, a) => { const b = by[n]; if (!b) return; b.parent.updateMatrixWorld(true); b.parent.getWorldQuaternion(qp); const la = ax.clone().applyQuaternion(qp.clone().invert()); b.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(la, a)); b.updateMatrixWorld(true); };
             if (pose === 'SEAT') {   // en selle : le buste droit, les cuisses vers l'avant et écartées sur le cheval, les jambes le long des flancs, les mains aux rênes
                 rot('spine_01', Z, -0.05);
@@ -8973,7 +9040,7 @@
         }
         function humanBake(sm, pose) {
             const bones = sm.skeleton.bones, by = {}; bones.forEach(b => by[b.name] = b);
-            const rest = bones.map(b => b.quaternion.clone());
+            const rest = bones.map(b => b.quaternion.clone()), restS = bones.map(b => b.scale.clone());
             humanPoseBones(by, pose);
             sm.parent.updateMatrixWorld(true);
             const g = sm.geometry, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count;
@@ -9011,7 +9078,7 @@
             const dominant = i => { let b = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)][k]; if (w > bw) { bw = w; b = [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)][k]; } } return b; };
             const info = { head: box(/^head$/), neck: box(/^neck_01$/), chest: box(/^spine_03$/), belly: box(/^spine_01$/), pelvis: box(/^pelvis$/), thighs: box(/^thigh_[lr]$/), all: new THREE.Box3().setFromBufferAttribute(geo.attributes.position),
                 handL: by.hand_l.getWorldPosition(new THREE.Vector3()), handR: by.hand_r.getWorldPosition(new THREE.Vector3()), knee: by.calf_l.getWorldPosition(new THREE.Vector3()) };
-            bones.forEach((b, k) => b.quaternion.copy(rest[k])); sm.parent.updateMatrixWorld(true);
+            bones.forEach((b, k) => { b.quaternion.copy(rest[k]); b.scale.copy(restS[k]); }); sm.parent.updateMatrixWorld(true);
             return { geo, info };
         }
         // la tenue peinte sur le corps : redingote, parements, gilet, cravate, gants, culotte, bottes
@@ -9065,10 +9132,13 @@
         function makeLash(len, n, r0, r1, flotteLen) {
             const L = { n, seg: len / (n - 1), p: [], o: [], r0, r1, fl: flotteLen || 0.25, mat: M(0x4a2c18, { roughness: 0.6 }), fmat: M(0xe4dcc4), mesh: null, fmesh: null, live: false, anchor: new THREE.Vector3(), dir: new THREE.Vector3(0, -1, 0), pull: null, pullK: 0 };
             for (let i = 0; i < n; i++) { L.p.push(new THREE.Vector3()); L.o.push(new THREE.Vector3()); }
+            L.nf = 5; L.fs = L.fl / L.nf; L.fp = []; L.fo = []; for (let j = 0; j < L.nf; j++) { L.fp.push(new THREE.Vector3()); L.fo.push(new THREE.Vector3()); }   // la flotte : une mèche légère, simulée elle aussi
             L.mesh = new THREE.Mesh(new THREE.BufferGeometry(), L.mat); L.fmesh = new THREE.Mesh(new THREE.BufferGeometry(), L.fmat); L.mesh.frustumCulled = L.fmesh.frustumCulled = false;
             return L;
         }
-        function lashReset(L, a, dir) { for (let i = 0; i < L.n; i++) { L.p[i].copy(a).addScaledVector(dir, i * L.seg); L.o[i].copy(L.p[i]); } L.live = true; L.pa = a.clone(); }
+        function lashReset(L, a, dir) { for (let i = 0; i < L.n; i++) { L.p[i].copy(a).addScaledVector(dir, i * L.seg); L.o[i].copy(L.p[i]); }
+            if (L.fp) for (let j = 0; j < L.nf; j++) { L.fp[j].copy(L.p[L.n - 1]).addScaledVector(dir, (j + 1) * L.fs); L.fo[j].copy(L.fp[j]); }
+            L.live = true; L.pa = a.clone(); }
         // la physique en petits pas (au plus 1/60 s) : quand l'image est lente, la pesanteur garde toute sa force et la lanière ne « flotte » plus derrière le cheval
         const _la0 = new THREE.Vector3(), _la1 = new THREE.Vector3();
         function lashStep(L, a, dir, dt) {
@@ -9078,25 +9148,33 @@
             return lashGeo(L);
         }
         function lashPhys(L, a, dir, dt) {
-            const g = -9.8 * dt * dt, dmp = 0.96, P = L.p, O = L.o, n = L.n;
+            const g = -9.8 * dt * dt, dmp = 0.975, P = L.p, O = L.o, n = L.n;
             const pa = L.pa || (L.pa = a.clone()), ax = a.x - pa.x, ay = a.y - pa.y, az = a.z - pa.z; pa.copy(a);   // le déplacement de la main pendant ce pas
             P[0].copy(a); O[0].copy(a);
             for (let i = 1; i < n; i++) { const p = P[i], o = O[i], d0 = 0.988;   // la lanière suit la main (elle va à la même vitesse que le cheval) ; seul son balancement s'amortit, et l'air la retient un peu
                 const vx = ax * d0 + ((p.x - o.x) - ax) * dmp, vy = ay * d0 + ((p.y - o.y) - ay) * dmp, vz = az * d0 + ((p.z - o.z) - az) * dmp; o.copy(p); p.x += vx; p.y += vy + g; p.z += vz;
                 if (L.pull && i > n * 0.5) { const k = L.pullK * dt * dt * (i / n); p.x += (L.pull.x - p.x) * k; p.y += (L.pull.y - p.y) * k; p.z += (L.pull.z - p.z) * k; } }
+            if (L.fp) {   // la flotte : légère, freinée par l'air, elle flotte et ondule derrière la mèche
+                const T = performance.now() / 1000, hv = Math.min(1, Math.hypot(ax, az) / Math.max(dt, 1e-4) / 8);
+                for (let j = 0; j < L.nf; j++) { const p = L.fp[j], o = L.fo[j], fdm = 0.9, d0 = 0.94;
+                    const vx = ax * d0 + ((p.x - o.x) - ax) * fdm, vy = ay * d0 + ((p.y - o.y) - ay) * fdm, vz = az * d0 + ((p.z - o.z) - az) * fdm; o.copy(p);
+                    const fl = (0.4 + hv) * 0.9 * dt * dt * (j + 1) / L.nf;   // le vent de la course la fait battre
+                    p.x += vx + Math.sin(T * 13 + j * 1.7) * fl; p.y += vy + g * 0.55 + Math.sin(T * 17 + j * 2.3) * fl * 0.6; p.z += vz + Math.cos(T * 11 + j * 1.3) * fl; } }
             const tmp = new THREE.Vector3();
             for (let it = 0; it < 10; it++) {
                 P[0].copy(a); P[1].copy(a).addScaledVector(dir, L.seg);   // la lanière sort du manche dans son prolongement
                 for (let i = 1; i < n; i++) { tmp.subVectors(P[i], P[i - 1]); const d = tmp.length() || 1e-6, k = (d - L.seg) / d;
                     if (i > 1) { P[i - 1].addScaledVector(tmp, k * 0.5); P[i].addScaledVector(tmp, -k * 0.5); } else P[i].addScaledVector(tmp, -k); }
-                if (L.ground != null) for (let i = 1; i < n; i++) if (P[i].y < L.ground) P[i].y = L.ground;
+                if (L.fp) for (let j = 0; j < L.nf; j++) { const pr = j ? L.fp[j - 1] : P[n - 1], q = L.fp[j]; tmp.subVectors(q, pr); const d = tmp.length() || 1e-6; q.addScaledVector(tmp, -(d - L.fs) / d); }
+                if (L.ground != null) { for (let i = 1; i < n; i++) if (P[i].y < L.ground) P[i].y = L.ground; if (L.fp) for (const q of L.fp) if (q.y < L.ground) q.y = L.ground; }
             }
         }
         function lashGeo(L) {
             const P = L.p, n = L.n;
             const curve = new THREE.CatmullRomCurve3(P), geo = new THREE.TubeGeometry(curve, n * 2, L.r0, 5, false);
             const end = P[n - 1], prev = P[n - 2], dv = end.clone().sub(prev).normalize();
-            const fl = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([end, end.clone().addScaledVector(dv, L.fl * 0.5).add(new THREE.Vector3(0, -L.fl * 0.15, 0)), end.clone().addScaledVector(dv, L.fl).add(new THREE.Vector3(0, -L.fl * 0.4, 0))]), 6, L.r1, 4, false);
+            const fl = L.fp ? new THREE.TubeGeometry(new THREE.CatmullRomCurve3([end, ...L.fp]), L.nf * 3, L.r1, 4, false)
+                : new THREE.TubeGeometry(new THREE.CatmullRomCurve3([end, end.clone().addScaledVector(dv, L.fl * 0.5).add(new THREE.Vector3(0, -L.fl * 0.15, 0)), end.clone().addScaledVector(dv, L.fl).add(new THREE.Vector3(0, -L.fl * 0.4, 0))]), 6, L.r1, 4, false);
             L.mesh.geometry.dispose(); L.mesh.geometry = geo; L.fmesh.geometry.dispose(); L.fmesh.geometry = fl;
             return end;
         }
@@ -9108,7 +9186,7 @@
             const h = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 0.48, 6), M(0x3b2416)); h.position.copy(dir).multiplyScalar(0.2); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); gr.add(h);
             const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), M(0xc9a040, { metalness: 0.5, roughness: 0.35 })); knob.position.copy(dir).multiplyScalar(-0.05); gr.add(knob);
             const tip = new THREE.Object3D(); tip.position.copy(dir).multiplyScalar(0.44); gr.add(tip);
-            const L = makeLash(1.3, 11, 0.007, 0.0035, 0.22); L.tip = tip; L.owner = g; L.dirLocal = dir; LASHES.push(L);
+            const L = makeLash(1.3, 14, 0.007, 0.0035, 0.26); L.tip = tip; L.owner = g; L.dirLocal = dir; LASHES.push(L);
             return L;
         }
         // chaque image : les lanières des cavaliers proches (les lointaines restent cachées : on ne les verrait pas)
@@ -9789,7 +9867,7 @@
         // --- LES TOUCHES RECONFIGURABLES : la touche choisie est traduite, avant tout, en la touche d'origine de l'action ---
         const KEY_ACTIONS = [['Avancer', 'KeyW'], ['Reculer', 'KeyS'], ['Aller à gauche', 'KeyA'], ['Aller à droite', 'KeyD'], ['Sprint', 'ShiftLeft'], ['Sauter l’obstacle', 'Slash'], ['Revoir la voie (maintenir)', 'Space'],
             ['Remettre à la voix', 'KeyV'], ['Ralliement', 'KeyR'], ['Vue 1re / 3e personne (Maj : rompre au fouet)', 'KeyC'], ['Suivre la meute (à cheval)', 'KeyI'], ['Trompe', 'KeyG'], ['Crier « Taïaut ! »', 'KeyO'], ['Quelle fanfare ? (demander)', 'KeyY'], ['Carte de la meute', 'KeyM'], ['Lire le pied', 'KeyL'], ['Pied à terre / remonter', 'KeyP'],
-            ['Camion / relais (Maj : carte, valets)', 'KeyK'], ['Rejoindre la chasse', 'KeyJ'], ['Temps accéléré', 'KeyX'], ['Parler au suiveur', 'KeyE'], ['Appeler un suiveur', 'KeyU'], ['Siffler le cheval', 'KeyH'], ['Voie au sol', 'KeyB'], ['Barque', 'KeyN'], ['Creuser (terrier)', 'KeyF']];
+            ['Camion / relais (Maj : carte, valets)', 'KeyK'], ['Rejoindre la chasse', 'KeyJ'], ['Temps accéléré', 'KeyX'], ['Parler au suiveur', 'KeyE'], ['Appeler un suiveur', 'KeyU'], ['Siffler le cheval', 'KeyH'], ['Voie au sol', 'KeyB'], ['Barque', 'KeyN'], ['Creuser (terrier)', 'KeyF'], ['Journal des messages', 'Backquote'], ['Plein écran', 'F2']];
         const KEY_CHAR = { KeyM: 'm', Slash: '!' };
         let KEYMAP = (() => { try { return JSON.parse(localStorage.getItem('venerie-touches') || '{}'); } catch (e) { return {}; } })();   // action (touche d'origine) → touche choisie
         let REMAP = {}, SWALLOW = new Set();
@@ -9847,6 +9925,10 @@
         }
         document.addEventListener('keydown', e => {
             if(e.code==='Space' && state.gameStarted) e.preventDefault();
+            if (e.code === 'F2' && !e.repeat) { e.preventDefault(); toggleFullscreen(); return; }
+            if (state.feedLog) { if (e.code === 'Escape' || e.code === 'Backquote') { e.preventDefault(); closeFeedLog(); } return; }
+            if (state.packMapOpen) { if (e.code === 'Escape' || e.key === 'm' || e.key === 'M') { e.preventDefault(); closePackMap(); requestLock(); } return; }
+            if (e.code === 'Backquote' && !e.repeat && state.gameStarted && !state.phase) { e.preventDefault(); openFeedLog(); return; }
             if (state.truckMapOpen && e.code === 'Escape') { closeTruckMap(); return; }
             if (state.dialog && !e.repeat) { const m = /^(Digit|Numpad)([1-5])$/.exec(e.code); if (m) { dialogChoice(+m[2]); return; } }
             if (state.loupe) { if (e.code === 'Escape') closeLoupe(); else if (e.code === 'Enter') loupeBrisee(false); return; }
@@ -9859,12 +9941,12 @@
             if(e.code==='KeyA'||e.code==='ArrowLeft') { keys.a=true; if(state.inAbois && !e.repeat) handleDodge(-1); }
             if(e.code==='KeyD'||e.code==='ArrowRight') { keys.d=true; if(state.inAbois && !e.repeat) handleDodge(1); }
             if(e.code==='ShiftLeft'||e.code==='ShiftRight') keys.shift=true;
-            if(e.code==='Space') { keys.space=true; if (state.inAbois) { if (!e.repeat) tryServe(); } else state.isSniffing=true; }
+            if(e.code==='Space') { keys.space=true; if (state.prise && state.gameStarted && !state.isPaused) { if (!e.repeat) prisePress(); } else if (state.inAbois) { if (!e.repeat) tryServe(); } else state.isSniffing=true; }
             if (e.code === 'KeyF' && !e.repeat && state.animalState === 'TERRE' && state.gameStarted && !state.isPaused) terreAction();
             if (e.key === '+' || e.code === 'NumpadAdd' || e.code === 'PageUp') adjustEffort(5);
             if (e.key === '-' || e.code === 'NumpadSubtract' || e.code === 'PageDown') adjustEffort(-5);
             if (!e.repeat && state.gameStarted && !state.isPaused && !state.inAbois && !state.phase) {
-                if (e.code==='KeyR') callPack();
+                if (e.code==='KeyR') { if (state.prise) priseMeute(); else callPack(); }
                 if (e.code==='KeyV') voicePack();
                 if (e.code==='KeyT') sendTerrierDog();
                 if (e.code==='KeyB') toggleTrail();
@@ -9929,7 +10011,7 @@
         }
         function setPaused(paused) {
             state.isPaused = paused;
-            document.getElementById('pause-screen').style.display = (paused && state.gameStarted && !state.truckMapOpen && !state.loupe && !state.trompeMenu) ? 'block' : 'none';
+            document.getElementById('pause-screen').style.display = (paused && state.gameStarted && !state.truckMapOpen && !state.loupe && !state.trompeMenu && !state.feedLog && !state.packMapOpen) ? 'block' : 'none';
             document.getElementById('bois-pause').style.display = state.phase === 'BOIS' ? '' : 'none';
             document.getElementById('hunt-pause').style.display = state.phase === 'BOIS' ? 'none' : '';
             if (paused) resetKeys();
@@ -10041,11 +10123,11 @@
             HV.fore = [];
             for (const sx of [1, -1]) {
                 const fist = new THREE.Group(); fist.position.set(0.13 * sx, -0.68, -0.48); fist.rotation.set(0.25, 0, -0.35 * sx); arms.add(fist);
-                ell(fist, glove, 0, 0, 0.005, 0.042, 0.05, 0.05);                                   // le poing : paume et doigts repliés
-                for (let i = 0; i < 4; i++) ell(fist, glove, 0.012 * sx, 0.03 - i * 0.02, -0.04, 0.03, 0.011, 0.016);   // les quatre doigts serrés sur la rêne
-                ell(fist, glove, -0.005 * sx, 0.052, -0.022, 0.014, 0.012, 0.028);                  // le pouce, à plat sur la rêne
-                tube(arms, sleeve, [[0.24 * sx, -0.42, 0.02], [0.2 * sx, -0.55, -0.2], [0.14 * sx, -0.66, -0.4]], 0.055, 0.045, 8, 5);
-                ell(arms, cuff, 0.14 * sx, -0.66, -0.41, 0.05, 0.05, 0.035);
+                ell(fist, glove, 0, 0, 0.006, 0.03, 0.038, 0.036);                                  // le poing : paume étroite et doigts repliés
+                for (let i = 0; i < 4; i++) ell(fist, glove, 0.009 * sx, 0.024 - i * 0.0155, -0.03, 0.022, 0.0078, 0.011);   // les quatre doigts serrés sur la rêne
+                ell(fist, glove, -0.004 * sx, 0.04, -0.017, 0.0095, 0.0085, 0.022);                // le pouce, à plat sur la rêne
+                tube(arms, sleeve, [[0.24 * sx, -0.42, 0.02], [0.2 * sx, -0.55, -0.2], [0.14 * sx, -0.66, -0.4]], 0.05, 0.038, 8, 5);
+                ell(arms, cuff, 0.14 * sx, -0.66, -0.415, 0.04, 0.04, 0.03);
             }
         })();
         scene.add(horseView); horseView.visible = false;
@@ -10520,9 +10602,9 @@
             el.style.display = 'block';
         }
         function toggleAutoRide() {
-            if (!isMounted()) { showAlert("SUIVRE LA MEUTE : À CHEVAL SEULEMENT"); return; }
-            state.autoRide = !state.autoRide; if (state.autoRide && (state.gait || 0) < 2) state.gait = 2;
-            showAlert(state.autoRide ? "VOTRE CHEVAL SUIT LA MEUTE (I POUR REPRENDRE LA MAIN)" : "VOUS REPRENEZ LA MAIN"); showGait();
+            if (state.inBoat || state.inAbois || state.prise) { showAlert("PAS MAINTENANT"); return; }
+            state.autoRide = !state.autoRide; state.goTo = null; if (state.guideMark && state.guideMark.goTo) state.guideMark = null; if (state.autoRide && (state.gait || 0) < 2) state.gait = 2;
+            showAlert(state.autoRide ? (isMounted() ? "VOTRE CHEVAL SUIT LA MEUTE (I POUR REPRENDRE LA MAIN)" : "VOUS SUIVEZ LA MEUTE À PIED, PAR LE PLUS RAPIDE (I OU Z/Q/S/D POUR REPRENDRE LA MAIN)") : "VOUS REPRENEZ LA MAIN"); showGait();
         }
         // suivre la meute : vers la tête de la meute, sans lui couper la route, en évitant les obstacles ; l'allure s'adapte à la distance
         // la pente, à cheval : un cheval de chasse en condition monte les côtes en se ramassant, il ne ralentit que dans les vraies rampes
@@ -10532,12 +10614,20 @@
         const AR = { cs: 2, n: 41, t: 0, wp: null, g: null, prev: null, sp: null, heap: null };
         const AR_CACHE = new Map();   // le terrain ne bouge pas : chaque case de 2 m n'est évaluée qu'une fois par chasse
         function arCellSpeed(x, z) {
-            const key = ((x / 2) | 0) * 65536 + ((z / 2) | 0); let v = AR_CACHE.get(key);
-            if (v === undefined) { if (AR_CACHE.size > 400000) AR_CACHE.clear(); v = arCellSpeed0(x, z); AR_CACHE.set(key, v); }
+            const foot = !isMounted(), key = ((x / 2) | 0) * 65536 + ((z / 2) | 0) + (foot ? 3e8 : 0); let v = AR_CACHE.get(key);
+            if (v === undefined) { if (AR_CACHE.size > 400000) AR_CACHE.clear(); v = foot ? arCellSpeedFoot(x, z) : arCellSpeed0(x, z); AR_CACHE.set(key, v); }
             return v;
         }
         const AR_HCACHE = new Map();
         function arHeight(x, z) { const key = ((x / 2) | 0) * 65536 + ((z / 2) | 0); let h = AR_HCACHE.get(key); if (h === undefined) { if (AR_HCACHE.size > 400000) AR_HCACHE.clear(); h = groundHeight(x, z); AR_HCACHE.set(key, h); } return h; }
+        function arCellSpeedFoot(x, z) {   // à pied : on passe partout où un homme passe, mais les ronces et les labours coûtent
+            if (isBlocked(x, z, 0.8, false, false, true)) return 0;
+            const t = getTerrainData(x, z);
+            if (t.water === 2) return 0;
+            let v = isRoadAt(x, z) ? Math.max(t.speed, 1.15) : t.speed;
+            if (isBlocked(x, z, 0.6, false)) v *= 0.5;
+            return Math.max(0.02, v);
+        }
         function arCellSpeed0(x, z) {
             if (isBlocked(x, z, 1.0, true, false, true)) return 0;   // bord de carte, étang, fourré impénétrable
             const t = getTerrainData(x, z);
@@ -10591,11 +10681,14 @@
             return wp && Math.hypot(wp.x - c.x, wp.z - c.z) > 2.5 ? wp : null;
         }
         function autoRideDir() {
-            const c = camera.position, lead = pack.filter(h => onTrueVoie(h)).sort((a, b) => b.idx - a.idx)[0], tgt = lead ? lead.mesh.position : packCentroid();
+            const c = camera.position, G = state.goTo, lead = G ? null : pack.filter(h => onTrueVoie(h)).sort((a, b) => b.idx - a.idx)[0], tgt = G || (lead ? lead.mesh.position : packCentroid());
             if (!tgt) return null;
             const dx = tgt.x - c.x, dz = tgt.z - c.z, d = Math.hypot(dx, dz);
-            state.gait = d > 70 ? 3 : d > 38 ? 2 : d > 22 ? 1 : 0;   // il serre la meute sans la bousculer
-            if (d < 22) { AR.wp = null; return null; }
+            if (G) {   // la destination choisie sur la carte : il y file, et s'arrête au point marqué
+                state.gait = d > 60 ? 3 : d > 25 ? 2 : d > 8 ? 1 : 0;
+                if (d < 8) { state.goTo = null; state.autoRide = false; state.gait = 0; AR.wp = null; showAlert("VOUS Y ÊTES — I POUR SUIVRE LA MEUTE"); showGait(); return null; }
+            } else state.gait = d > 70 ? 3 : d > 38 ? 2 : d > 14 ? 1 : 0;   // il serre la meute sans la bousculer : tout près, il la suit au pas
+            if (!G && d < 14) { AR.wp = null; return null; }
             const now = state.elapsed || 0;
             if (now - AR.t > 0.45 || now < AR.t || !AR.wp || Math.hypot(AR.wp.x - c.x, AR.wp.z - c.z) < 5) { AR.t = now; try { AR.wp = arPlan(tgt.x, tgt.z); } catch (e) { AR.wp = null; } }
             if (AR.wp) return Math.atan2(-(AR.wp.x - c.x), -(AR.wp.z - c.z));
@@ -10611,7 +10704,7 @@
         function horseControl(dt) {
             const yaw = camera.rotation.y;
             if (state.hd == null) state.hd = yaw;
-            if (state.autoRide && (keys.a || keys.d || keys.s || !isMounted() || state.inAbois)) { state.autoRide = false; showAlert("VOUS REPRENEZ LA MAIN"); }
+            if (state.autoRide && (keys.a || keys.d || keys.s || !isMounted() || state.inAbois)) { state.autoRide = false; state.goTo = null; showAlert("VOUS REPRENEZ LA MAIN"); }
             let want = null;
             if (state.autoRide) want = autoRideDir();
             else if (keys.a || keys.d) {   // les rênes (Q/D, ←/→) : il tourne en se penchant dans le virage, tant qu'on tient — jamais de pas de côté
@@ -10720,6 +10813,11 @@
             }
             move.normalize();
             if (mounted && !state.digging && !(state.jumpT > 0)) { const HCt = horseControl(dt); move = HCt.move; }   // à cheval : le cap et l'allure
+            else if (!mounted && state.autoRide && !state.digging && !state.inBoat) {   // à pied, « suivre la meute » : on court par le plus rapide ; une touche de marche reprend la main
+                if (keys.w || keys.s || keys.a || keys.d || state.inAbois) { state.autoRide = false; state.goTo = null; showAlert("VOUS REPRENEZ LA MAIN"); }
+                else { const ang = autoRideDir(); move.set(0, 0, 0);
+                    if (ang != null && (state.gait || 0) > 0) { move.set(-Math.sin(ang), 0, -Math.cos(ang)); if (!state.extEffort) activeBody().effort = [40, 48, 62, 74][state.gait];
+                        camera.rotation.y += Math.max(-1.6 * dt, Math.min(1.6 * dt, wrapAngle(ang - camera.rotation.y))); } } }
             let terrain = getTerrainData(camera.position.x, camera.position.z);
             const body = activeBody(), PC = body.C;
             let landMul = Math.max(0.15, mounted ? (terrain.water === 2 ? 0.35 : terrain.horse * (terrain.wood ? (state.horseBois || 1) : 1) * horseGroundK(terrain, camera.position.x, camera.position.z)) : terrain.speed);   // à la nage, le cheval avance encore
@@ -11144,7 +11242,109 @@
         function carSeasonStart(season) { const d = new Date(2026 + season - 1, 9, 1); while (d.getDay() !== 2) d.setDate(d.getDate() + 1); return [d.getFullYear(), d.getMonth(), d.getDate()]; }
         function carDateObj(C) { return new Date(C.date[0], C.date[1], C.date[2]); }
         function carDateLabel(C) { return carDateObj(C).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
-        function saveCareer() { if (CAREER.data && CAREER.data.mode === 'MULTI') carStoreEq(CAREER.data); try { localStorage.setItem(CAREER_KEY, JSON.stringify(CAREER.data)); } catch (e) {} }
+        function saveCareer() {
+            if (CAREER.data && CAREER.data.mode === 'MULTI') carStoreEq(CAREER.data);
+            if (CAREER.data) CAREER.data.savedAt = Date.now();
+            const json = JSON.stringify(CAREER.data);
+            try { localStorage.setItem(CAREER_KEY, json); } catch (e) {}   // la carrière active, relue au lancement d'une chasse
+            if (CAREER.data) slotSaveNow(CAREER.data, json);                // et son emplacement
+        }
+        // --- LES EMPLACEMENTS DE SAUVEGARDE : plusieurs carrières menées de front, chacune gardée à part (base locale du navigateur) ---
+        const SLOTS = { db: null, max: 6, ok: true };
+        function slotsDb() {
+            return new Promise((res, rej) => {
+                if (SLOTS.db) return res(SLOTS.db);
+                if (!window.indexedDB) { SLOTS.ok = false; return rej(new Error('IndexedDB absent')); }
+                let r; try { r = indexedDB.open('venerie-carrieres', 1); } catch (e) { SLOTS.ok = false; return rej(e); }
+                r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('slots')) r.result.createObjectStore('slots', { keyPath: 'id' }); };
+                r.onsuccess = () => { SLOTS.db = r.result; res(SLOTS.db); };
+                r.onerror = () => { SLOTS.ok = false; rej(r.error); };
+            });
+        }
+        function slotTx(mode, fn) {
+            return slotsDb().then(db => new Promise((res, rej) => {
+                const tx = db.transaction('slots', mode), q = fn(tx.objectStore('slots')); let out;
+                if (q) q.onsuccess = () => { out = q.result; };
+                tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+            }));
+        }
+        const slotAll = () => slotTx('readonly', st => st.getAll()).then(l => l || []);
+        const slotGet = id => slotTx('readonly', st => st.get(id));
+        const slotDel = id => slotTx('readwrite', st => st.delete(id));
+        const slotPut = rec => slotTx('readwrite', st => st.put(rec));
+        function slotRec(id, C, json) {
+            return { id, json: json || JSON.stringify(C), eq: C.equipage || 'Équipage', mode: C.mode || 'LIBRE', voie: C.voie || null, multi: C.mode === 'MULTI' && C.equipages ? C.equipages.length : 0,
+                season: C.season || 1, day: C.day || 1, caisse: C.caisse || 0, rep: Math.round(C.rep || 0), level: C.level, ended: !!C.ended,
+                prises: C.stats ? C.stats.prises : 0, hunts: C.stats ? C.stats.hunts : 0, updated: C.savedAt || Date.now() };
+        }
+        function slotActive() { try { return localStorage.getItem('venerie-slot') || null; } catch (e) { return null; } }
+        function slotSetActive(id) { try { if (id) localStorage.setItem('venerie-slot', id); else localStorage.removeItem('venerie-slot'); } catch (e) {} }
+        const slotNewId = () => 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+        function slotSaveNow(C, json) {
+            if (!SLOTS.ok) return; let id = slotActive(); if (!id) { id = slotNewId(); slotSetActive(id); }
+            slotPut(slotRec(id, C, json)).catch(e => console.warn('emplacement de sauvegarde', e));
+        }
+        // la carrière gardée à l'ancienne (une seule) devient le premier emplacement ; la carrière active recopie son état dans le sien
+        async function slotsSync() {
+            const list = await slotAll(), d = loadCareer(); let act = slotActive();
+            if (!d) return list;
+            if (!act) { if (list.length >= SLOTS.max) return list; act = slotNewId(); slotSetActive(act); }
+            const old = list.find(r => r.id === act);
+            if (!old && list.length >= SLOTS.max) return list;
+            const rec = slotRec(act, d);
+            if (!old || (rec.updated || 0) >= (old.updated || 0)) { await slotPut(rec); if (old) list[list.indexOf(old)] = rec; else list.push(rec); }
+            return list;
+        }
+        async function careerSlotsScreen() {
+            CAREER.on = true;
+            careerShell(`<h1 style="color:#ffaa00;margin-top:0">🗂 Mes carrières</h1><p class="car-note">Un instant…</p>`);
+            let list;
+            try { list = await slotsSync(); }
+            catch (e) {   // pas de base locale (navigation privée…) : une seule carrière, comme avant
+                SLOTS.ok = false; CAREER.data = loadCareer(); if (!CAREER.data) { careerCreateScreen(); return; } CAREER.ui = { tab: 'jour' }; careerScreen(); return;
+            }
+            if (!list.length) { CAREER.pendingSlot = null; CAREER.data = null; careerCreateScreen(); return; }
+            list.sort((a, b) => (b.updated || 0) - (a.updated || 0)); const act = slotActive();
+            const when = t => { try { return new Date(t).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
+            careerShell(`<h1 style="color:#ffaa00;margin-top:0">🗂 Mes carrières</h1>
+                <p class="car-note">Jusqu'à ${SLOTS.max} carrières menées de front. Chacune se sauvegarde toute seule, dans ce navigateur ; on passe de l'une à l'autre quand on veut.</p>
+                <div class="car-cards col">${list.map(r => `<div class="car-card ${r.id === act ? 'sel' : ''}" style="text-align:left">
+                    <h3 style="margin:0 0 4px">${r.multi ? '🏰' : r.voie && CAR.icon[r.voie] ? CAR.icon[r.voie] : '🏰'} ${esc(r.eq)}${r.ended ? ' <span class="car-note">— carrière terminée</span>' : ''}${r.id === act ? ' <span class="car-note">— la dernière jouée</span>' : ''}</h3>
+                    <div class="car-note">${CAR_MODES[r.mode] ? CAR_MODES[r.mode].icon + ' ' + CAR_MODES[r.mode].name : esc(r.mode)} · ${r.multi ? `maison de ${r.multi} équipage${r.multi > 1 ? 's' : ''}` : r.voie && GAME_TYPES[r.voie] ? 'équipage de ' + GAME_TYPES[r.voie].name.toLowerCase() : r.mode === 'LIBRE' ? 'tous animaux' : 'équipage polyvalent'}${LEVELS[r.level] ? ' · ' + LEVELS[r.level].name : ''}<br>
+                    Saison <b>${r.season}</b>, journée <b>${r.day}</b> · ★ ${r.rep}/100 · 💰 ${Number(r.caisse || 0).toLocaleString('fr-FR')} € · prises ${r.prises}/${r.hunts}<br>Dernière partie : ${when(r.updated)}</div>
+                    <div class="btn-row" style="margin-top:8px;justify-content:flex-start"><button class="btn btn-small" onclick="slotResume('${r.id}')">▶ Reprendre</button><button class="btn btn-small" onclick="slotDup('${r.id}')">📄 Dupliquer</button><button class="btn btn-small" onclick="slotExport('${r.id}')">💾 Exporter</button><button class="btn btn-small" onclick="slotDelete('${r.id}')">🗑 Supprimer</button></div></div>`).join('')}</div>
+                <div class="btn-row" style="margin-top:12px">${list.length < SLOTS.max ? `<button class="btn" onclick="slotNew()">＋ NOUVELLE CARRIÈRE</button>` : ''}<button class="btn" onclick="carImport()">📂 IMPORTER UN FICHIER</button><button class="btn" onclick="carQuit()">RETOUR</button></div>
+                ${list.length >= SLOTS.max ? `<p class="car-note">Les ${SLOTS.max} emplacements sont pris : exportez puis supprimez une carrière pour en fonder une autre.</p>` : ''}`);
+        }
+        async function slotResume(id) {
+            let r; try { r = await slotGet(id); } catch (e) {} if (!r) { alert("Cette carrière est introuvable."); careerSlotsScreen(); return; }
+            let d = null; try { d = JSON.parse(r.json); } catch (e) {} if (!d || d.v !== 1) { alert("Cette sauvegarde est abîmée."); return; }
+            slotSetActive(id); try { localStorage.setItem(CAREER_KEY, r.json); } catch (e) {}
+            CAREER.data = d; CAREER.run = null; CAREER.ui = { tab: 'jour' }; careerScreen();
+        }
+        async function slotDup(id) {
+            const list = await slotAll(); if (list.length >= SLOTS.max) { alert(`Les ${SLOTS.max} emplacements sont pris.`); return; }
+            const r = await slotGet(id); if (!r) return; let d; try { d = JSON.parse(r.json); } catch (e) { return; }
+            d.equipage = (d.equipage || 'Équipage') + ' (copie)'; d.savedAt = Date.now();
+            await slotPut(slotRec(slotNewId(), d)); careerSlotsScreen();
+        }
+        async function slotExport(id) {
+            const r = await slotGet(id); if (!r) return;
+            const name = `venerie_${(r.eq || 'equipage').replace(/[^\wÀ-ſ-]+/g, '_')}_saison${r.season}_j${r.day}.json`;
+            const blob = new Blob([r.json], { type: 'application/json' }), a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }
+        async function slotDelete(id) {
+            const r = await slotGet(id); if (!r) return;
+            if (!confirm(`Supprimer définitivement la carrière « ${r.eq} » (saison ${r.season}, journée ${r.day}) ?\nPensez à l'exporter d'abord si vous voulez la garder.`)) return;
+            await slotDel(id);
+            if (slotActive() === id) { slotSetActive(null); try { localStorage.removeItem(CAREER_KEY); } catch (e) {} CAREER.data = null; }
+            careerSlotsScreen();
+        }
+        async function slotNew() {
+            try { const list = await slotAll(); if (list.length >= SLOTS.max) { alert(`Les ${SLOTS.max} emplacements sont pris : exportez puis supprimez une carrière.`); return; } } catch (e) {}
+            CAREER.data = null; CAREER.run = null; CAREER.pendingSlot = slotNewId(); careerCreateScreen();
+        }
         function loadCareer() { try { const d = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); if (d && d.v === 1) return d; } catch (e) {} return null; }
 
         // --- les chiens découplés : les plus frais d'abord, puis les meilleurs ---
@@ -11232,10 +11432,7 @@
         function mbar(v, cls) { return `<span class="mbar"><i class="${cls || ''}" style="width:${Math.round(clamp01(v) * 100)}%"></i></span>`; }
         function openCareer() {
             CAREER.on = true;
-            CAREER.data = loadCareer();
-            if (!CAREER.data) { careerCreateScreen(); return; }
-            CAREER.ui = { tab: 'jour' };
-            careerScreen();
+            careerSlotsScreen();   // la liste des carrières : on en reprend une, ou on en fonde une nouvelle
         }
         function careerCreateScreen() {
             const U0 = CAREER.ui0 || (CAREER.ui0 = { mode: 'PROGRESSION', voie: 'LIEVRE', level: 'INTERMEDIAIRE' });
@@ -11254,7 +11451,7 @@
                 <div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">Race de la meute</label><select id="car-breed" class="car-input" onchange="document.getElementById('car-breed-note').innerHTML = breedNote(this.value)">${LB.map(k => `<option value="${k}">${BREEDS[k].name}</option>`).join('')}</select></div>
                 <p id="car-breed-note" class="car-note">${breedNote(LB[0])}</p>
                 ${old.length ? `<div class="car-card" style="margin-top:10px"><h3>📜 Les maisons d'autrefois</h3>${old.slice(-6).reverse().map(b => `<div class="car-line">${esc(b.equipage)} — ${b.seasons} saisons, ${b.prises} prises, renommée ${b.rep}/100 — <i>${esc(b.titre)}</i></div>`).join('')}</div>` : ''}
-                <div class="btn-row"><button class="btn" onclick="carCreate()">FONDER L'ÉQUIPAGE</button><button class="btn" onclick="carImport()">📂 REPRENDRE UNE SAUVEGARDE</button><button class="btn" onclick="carQuit()">RETOUR</button></div>`);
+                <div class="btn-row"><button class="btn" onclick="carCreate()">FONDER L'ÉQUIPAGE</button><button class="btn" onclick="carImport()">📂 IMPORTER UN FICHIER</button><button class="btn" onclick="${SLOTS.ok ? 'careerSlotsScreen()' : 'carQuit()'}">RETOUR</button></div>`);
         }
         function breedNote(k) { const B = BREEDS[k]; return B ? `<b>${B.name}</b> — ${B.size < 0.8 ? 'petit chien' : B.size < 0.95 ? 'chien moyen' : 'grand chien'}. <span class="car-good">Qualités : ${B.qual}</span> <span class="car-bad">Défauts : ${B.def}</span>` : ''; }
         function carCreate() {
@@ -11274,6 +11471,7 @@
             if (voie && GAME_TYPES[voie].mount === 'PIED' && mode !== 'MULTI') C.horses = [];
             if (mode === 'MULTI') { C.equipages = [{}]; C.eqActive = 0; carStoreEq(C); }   // un équipage à pied n'a pas d'écurie (on en aura une en passant à l'animal suivant)
             C.offers = [carNewHorse(C, 'JEUNE'), carNewHorse(C, 'CONFIRME')];
+            if (SLOTS.ok) { slotSetActive(CAREER.pendingSlot || slotNewId()); CAREER.pendingSlot = null; }   // la nouvelle carrière a son propre emplacement
             CAREER.data = C; CAREER.ui = { tab: 'jour' }; saveCareer(); careerScreen();
         }
         function careerHead(C) {
@@ -11307,8 +11505,8 @@
             if (!tabs.some(t => t[0] === U.tab)) U.tab = 'jour';
             const body = { jour: carTabJour, cal: carTabCal, gens: carTabGens, fil: carTabFil, chenil: carTabChenil, ecurie: carTabEcurie, piqueux: carTabPiqueux, maison: carTabMaison, trophees: carTabTrophees, carnet: carTabCarnet }[U.tab](C, U);
             careerShell(careerHead(C) + `<div class="car-tabs">${tabs.map(([k, l]) => `<div class="car-tab ${U.tab === k ? 'on' : ''}" onclick="carTab('${k}')">${l}</div>`).join('')}</div>` + body +
-                `<div class="btn-row" style="margin-top:16px"><button class="btn btn-small" onclick="carQuit()">Chasse libre</button><button class="btn btn-small" onclick="carExport()">💾 Exporter la sauvegarde</button><button class="btn btn-small" onclick="carImport()">📂 Importer une sauvegarde</button><button class="btn btn-small" onclick="carReset()">Nouvelle carrière…</button></div>
-                <p class="car-note">La carrière est gardée dans ce navigateur, sur cet ordinateur. Pour la reprendre sur un autre (par exemple via OneDrive), exportez-la dans votre dossier OneDrive, puis importez-la sur l'autre ordinateur.</p>`);
+                `<div class="btn-row" style="margin-top:16px"><button class="btn btn-small" onclick="careerSlotsScreen()">🗂 Mes carrières</button><button class="btn btn-small" onclick="carQuit()">Chasse libre</button><button class="btn btn-small" onclick="carExport()">💾 Exporter la sauvegarde</button><button class="btn btn-small" onclick="carImport()">📂 Importer une sauvegarde</button><button class="btn btn-small" onclick="carReset()">Nouvelle carrière…</button></div>
+                <p class="car-note">Chaque carrière est gardée dans ce navigateur, sur cet ordinateur (« Mes carrières » : jusqu'à ${SLOTS.max} de front). Pour la reprendre sur un autre ordinateur (par exemple via OneDrive), exportez-la dans votre dossier OneDrive, puis importez-la sur l'autre ordinateur.</p>`);
         }
         function carTab(t) { CAREER.ui.tab = t; careerScreen(); }
         function carTabJour(C, U) {
@@ -11927,16 +12125,20 @@
             inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
                 rd.onload = () => { let d = null; try { d = JSON.parse(rd.result); } catch (e) {}
                     if (!d || d.v !== 1 || !Array.isArray(d.kennel) || !d.equipage) { alert("Ce fichier n'est pas une sauvegarde de carrière."); return; }
+                    const go = () => { CAREER.data = d; CAREER.run = null; CAREER.ui = { tab: 'jour' }; saveCareer(); careerScreen(); };
+                    if (SLOTS.ok) { slotAll().then(list => { if (list.length >= SLOTS.max) { alert(`Les ${SLOTS.max} emplacements sont pris : supprimez d'abord une carrière.`); return; } slotSetActive(slotNewId()); go(); })
+                        .catch(() => { SLOTS.ok = false; if (CAREER.data && !confirm(`Remplacer la carrière en cours par « ${d.equipage} » ?`)) return; go(); }); return; }
                     if (CAREER.data && !confirm(`Remplacer la carrière en cours par « ${d.equipage} » (saison ${d.season}, journée ${d.day}) ?`)) return;
-                    CAREER.data = d; CAREER.run = null; CAREER.ui = { tab: 'jour' }; saveCareer(); careerScreen(); };
+                    go(); };
                 rd.readAsText(f); };
             inp.click();
         }
         function carQuit() { CAREER.on = false; CAREER.run = null; document.getElementById('start-screen').classList.remove('career'); restartGame(false); }
         function carReset() {
-            if (!confirm("Effacer cette carrière et fonder un nouvel équipage ?")) return;
+            if (!confirm("Effacer cette carrière et fonder un nouvel équipage à sa place ?")) return;
+            const id = slotActive(); if (id && SLOTS.ok) slotDel(id).catch(() => {});
             try { localStorage.removeItem(CAREER_KEY); } catch (e) {}
-            CAREER.data = null; careerCreateScreen();
+            CAREER.data = null; CAREER.pendingSlot = id || null; careerCreateScreen();
         }
         function carStart() {
             const C = CAREER.data, U = CAREER.ui, type = GAME_TYPES[U.animal];
@@ -13117,7 +13319,7 @@
                 ${best ? `<div class="car-line">La plus belle saison : la saison ${best.season}, ${best.prises} prises (objectif ${best.obj}).</div>` : ''}
                 ${champions.length ? `<div class="car-line">Les chiens dont on se souviendra : ${champions.map(d => `${esc(d.name)} (${d.prises} prises)`).join(', ')}.</div>` : ''}</div>
                 ${S.length ? `<div class="car-scroll"><table class="car-table"><thead><tr><th>Saison</th><th>Voie</th><th>Journées</th><th>Prises / objectif</th><th>Renommée</th></tr></thead><tbody>${S.map(x => `<tr><td>${x.season}</td><td>${CAR.icon[x.voie] || ''} ${GAME_TYPES[x.voie] ? GAME_TYPES[x.voie].name : ''}</td><td>${x.days}</td><td class="${x.ok ? 'car-good' : 'car-bad'}">${x.prises} / ${x.obj}</td><td>${x.rep}</td></tr>`).join('')}</tbody></table></div>` : ''}
-                <div class="btn-row" style="margin-top:14px"><button class="btn" onclick="carExport()">💾 Garder la carrière (fichier)</button><button class="btn" onclick="try { localStorage.removeItem(CAREER_KEY); } catch (e) {} CAREER.data = null; careerCreateScreen()">FONDER UNE NOUVELLE MAISON</button><button class="btn" onclick="carQuit()">Chasse libre</button></div>`);
+                <div class="btn-row" style="margin-top:14px"><button class="btn" onclick="carExport()">💾 Garder la carrière (fichier)</button><button class="btn" onclick="slotNew()">FONDER UNE NOUVELLE MAISON</button><button class="btn" onclick="careerSlotsScreen()">🗂 Mes carrières</button><button class="btn" onclick="carQuit()">Chasse libre</button></div>`);
         }
 
         // =====================================================================
@@ -13126,7 +13328,7 @@
         const START_HTML = document.getElementById('start-screen').innerHTML;
         function resetRun() {
             Object.assign(state, makeState());
-            FEED.length = 0; renderFeed();
+            FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
             for (const k of ['taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
                 'bolts', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
@@ -13298,7 +13500,7 @@
             document.getElementById('animal-display').innerText = `${state.timeK > 1 ? `⏩×${state.timeK} · ` : ''}${MAP.name} · ${type.name}${type.maxDays ? ` — jour ${state.wolfDay}/${type.maxDays}` : ''} — ${huntMount() === 'PIED' ? 'à pied' : 'à cheval'} — ${L.name}`;
             document.getElementById('hunted-box').style.display = L.hunted === 'NONE' ? 'none' : '';
             document.getElementById('controls-help').innerText = 'ZQSD: Bouger | MOLETTE ou +/-: Allure (% FC max) | MAJ: Sprint' +
-                ' | ESPACE: Revoir la voie' + (L.trailToggle ? ' | B: Voie au sol' : '') + ' | M: Carte de la meute (' + (L.mapLooks || 0) + ' fois) |' + (huntMount() === 'CHEVAL' ? ' ! ou A: Bien emmener sur l\'obstacle (il saute seul) |' : '') + ' X: Accélérer les temps morts | L: Lire le pied (à pied) | G: Trompe (liste des fanfares, jeu en pause) | O: « Taïaut ! »' + (selectedLevel === 'INTERMEDIAIRE' ? ' | Y: Quelle fanfare ?' : '') + ' | J: Rejoindre la chasse | V: Remettre à la voix | C: Vue 1re/3e personne | Maj+C: Rompre (fouet) | I: Suivre la meute | À cheval — Z/↑: avancer (vers le regard), Q/D ou ←/→: tourner (les rênes), Maj: talonner, S/↓: ralentir | K: Camion à moi / donner le relais (Maj+K : carte, poster un valet) | H: Siffler le cheval | R: Ralliement | E: Parler au suiveur | U: Appeler un suiveur | N: Barque' + (huntMount() === 'CHEVAL' ? ' | P: Pied à terre' : '') +
+                ' | ESPACE: Revoir la voie' + (L.trailToggle ? ' | B: Voie au sol' : '') + ' | M: Carte de la meute (cliquez pour y aller) | ²: Tous les messages | F2: Plein écran |' + (huntMount() === 'CHEVAL' ? ' ! ou A: Bien emmener sur l\'obstacle (il saute seul) |' : '') + ' X: Accélérer les temps morts | L: Lire le pied (à pied) | G: Trompe (liste des fanfares, jeu en pause) | O: « Taïaut ! »' + (selectedLevel === 'INTERMEDIAIRE' ? ' | Y: Quelle fanfare ?' : '') + ' | J: Rejoindre la chasse | V: Remettre à la voix | C: Vue 1re/3e personne | Maj+C: Rompre (fouet) | I: Suivre la meute | À cheval — Z/↑: avancer (vers le regard), Q/D ou ←/→: tourner (les rênes), Maj: talonner, S/↓: ralentir | K: Camion à moi / donner le relais (Maj+K : carte, poster un valet) | H: Siffler le cheval | R: Ralliement | E: Parler au suiveur | U: Appeler un suiveur | N: Barque' + (huntMount() === 'CHEVAL' ? ' | P: Pied à terre' : '') +
                 (type.ruse === 'TERRIER' ? ' | T: Terrier | F: Creuser' : '') + ' | ÉCHAP: Pause' + (Object.keys(REMAP).length ? ' | Touches personnalisées : ' + Object.entries(REMAP).map(([u, d]) => keyLabel(d) + '→' + keyLabel(u)).join(', ') : '');
             setHud('trail-toggle', 'text', L.trailToggle ? '' : 'Expert : pas de voie au sol, travaillez à l\'oreille');
             setHud('weather-display', 'text', `Temps : ${state.weather.name} — ${state.weather.note}`);
@@ -14684,13 +14886,13 @@
         }
         // --- LES CONSEILS DU VIEUX PIQUEUX : un tutoriel qui parle au bon moment, une fois chaque conseil ---
         const TIPS = {
-            debut: ['La journée commence', "Vous êtes le piqueux. Les rapprocheurs suivent la voie de la nuit jusqu'à la remise de l'animal : suivez-les, écoutez leurs récris. La molette règle votre allure, MAJ pour un sprint, M montre la meute (un nombre de coups d'œil compté)."],
+            debut: ['La journée commence', "Vous êtes le piqueux. Les rapprocheurs suivent la voie de la nuit jusqu'à la remise de l'animal : suivez-les, écoutez leurs récris. La molette règle votre allure, MAJ pour un sprint, M montre la meute : cliquez sur la carte, votre cheval vous y mène."],
             lance: ['Lancé !', "L'animal est debout : la menée redouble. Suivez au plus près sans couper devant les chiens. Si vous le voyez passer, sonnez la vue (G puis 1). X accélère le temps : il revient tout seul à la normale quand il se passe quelque chose."],
             defaut: ['Le défaut', "Les chiens ont perdu la voie : leurs récris deviennent hésitants, ils « balancent ». Portez-vous où ils chassaient en dernier, mettez pied à terre et lisez le pied (L), puis remettez-les à la voix (V). S'il a rusé, sonnez le hourvari (G puis 3)."],
             change: ['Le change !', "Une partie de la meute chasse un autre animal : les voix deviennent aiguës et désordonnées, les vieux chiens se taisent. Approchez et rompez-les (C), puis ralliez-les sur la tête (R). Un valet posté (Maj+K) arrête aussi les chiens qui changent."],
             ruse: ['Il ruse', "Chaque animal a son caractère et ses ruses favorites : hourvaris, routes, eau, change… Notez-les : quand vous l'aurez deviné, vous saurez où l'attendre. Le récit du soir vous les rappellera sur la carte."],
             vue: ['Vous l’avez vu !', "Sonnez la vue (G puis 1) : les chiens à portée accourent et reprennent la voie toute chaude. Ne sonnez jamais une vue que vous n'avez pas vue : l'équipage ne le pardonne pas."],
-            loin: ['Vous êtes loin', "La chasse s'éloigne. Coupez par les allées et les chemins, écoutez d'où vient la menée, jetez un coup d'œil à la carte (M). En dernier recours, J pour rejoindre la chasse en vous renseignant (cela coûte du temps)."],
+            loin: ['Vous êtes loin', "La chasse s'éloigne. Coupez par les allées et les chemins, écoutez d'où vient la menée, ouvrez la carte (M) et cliquez près des chiens : à cheval, il vous y mène par le plus rapide. En dernier recours, J pour rejoindre la chasse en vous renseignant (cela coûte du temps)."],
             relais: ['Le relais', "Le camion du relais est à portée : K donne des chiens frais, qui rallient la meute. Gardez-le pour le moment où la meute faiblit, ou quand l'animal prend une grande avance."],
             abois: ['Aux abois', "L'animal fait tête aux chiens. Approchez à pied, guettez le moment où il présente le flanc, et servez-le à la dague (ESPACE ou clic). Esquivez ses charges avec gauche / droite."],
             valet: ['Les valets', "Maj+K ouvre la carte des valets : postez-en un sur un passage (allée, gué, coulée) où l'animal risque de passer. Il sonnera la vue s'il le voit, et arrêtera les chiens qui chassent le change."],
@@ -16605,6 +16807,7 @@
             'Ronflot','Hardi','Fringant','Ripaille','Galopin','Diamant','Faraud','Caporal','Brigadier','Mistral',
             'Écho','Vendange','Fleurette','Rossignol','Trompette','Bourdon','Carillon','Ouragan','Ramier','Sabretache'];
         const HOUND_MODES = {
+            PRISE:  { label: 'Prise',  color: '#ffffff' },
             QUETE:  { label: 'Quête',  color: '#aaaaaa' },
             VOIE:   { label: 'Chasse', color: '#44ff44' },
             DEFAUT: { label: 'Défaut', color: '#ff5555' },
@@ -17177,13 +17380,24 @@
         const PMAP = { open: false, t: 0 };
         function packMapKey() {
             if (!state.gameStarted || state.phase || state.inAbois) return;
-            if (PMAP.open) { closePackMap(); return; }
-            const L = LVL(); state.mapLooks = state.mapLooks ?? (L.mapLooks || 0);
-            if (state.mapLooks <= 0) { showAlert("PLUS DE CARTE : ÉCOUTEZ LA MEUTE"); return; }
-            state.mapLooks--; PMAP.open = true; PMAP.t = 12;
-            document.getElementById('pack-map').style.display = 'block'; drawPackMap();
+            if (PMAP.open) { closePackMap(); requestLock(); return; }
+            PMAP.open = true; PMAP.t = 1e9; state.packMapOpen = true; resetKeys();   // le jeu s'arrête le temps de regarder la carte et de choisir où aller
+            document.getElementById('pack-map').style.display = 'block'; document.getElementById('pause-screen').style.display = 'none'; drawPackMap();
+            if (document.pointerLockElement) document.exitPointerLock(); else state.isPaused = true;
         }
-        function closePackMap() { PMAP.open = false; const el = document.getElementById('pack-map'); if (el) el.style.display = 'none'; }
+        function closePackMap() { PMAP.open = false; state.packMapOpen = false; const el = document.getElementById('pack-map'); if (el) el.style.display = 'none'; }
+        // un clic sur la carte : on y va — à cheval, le cheval vous y mène par le plus rapide (colonne jaune) ; à pied, la colonne jaune marque le point
+        function packMapClick(ev) {
+            const cv = document.getElementById('pack-canvas'), r = cv.getBoundingClientRect(), T = PMAP.tf; if (!T) return;
+            const px = (ev.clientX - r.left) * cv.width / r.width, py = (ev.clientY - r.top) * cv.height / r.height;
+            const x = (px - cv.width / 2) / T.k + T.cx, z = (py - cv.height / 2) / T.k + T.cz;
+            if (Math.abs(x) > CONFIG.pathLimit || Math.abs(z) > CONFIG.pathLimit) return;
+            state.goTo = { x, z }; state.guideMark = { x, z, f: null, goTo: true };
+            const d = Math.round(Math.hypot(x - camera.position.x, z - camera.position.z));
+            if (!state.inBoat) { state.autoRide = true; showAlert(isMounted() ? `VOTRE CHEVAL VOUS MÈNE À LA COLONNE JAUNE (${d} M) PAR LE PLUS RAPIDE — Q/D OU S POUR REPRENDRE LA MAIN` : `VOUS ALLEZ À LA COLONNE JAUNE (${d} M) PAR LE PLUS RAPIDE — Z/Q/S/D POUR REPRENDRE LA MAIN`); }
+            else showAlert(`ALLEZ À LA COLONNE JAUNE (${d} M)`);
+            closePackMap(); requestLock();
+        }
         function packMapStep(dt) { if (!PMAP.open) return; PMAP.t -= dt; if (PMAP.t <= 0 || !state.gameStarted || state.inAbois) { closePackMap(); return; } PMAP.redraw = (PMAP.redraw || 0) - dt; if (PMAP.redraw <= 0) { PMAP.redraw = 0.5; drawPackMap(); } }
         function drawPackMap() {
             const cv = document.getElementById('pack-canvas'), ctx = cv.getContext('2d'), S = cv.width, c = camera.position, Lv = LVL();
@@ -17191,11 +17405,11 @@
             let cx = c.x, cz = c.z;
             if (act.length) { let sx = 0, sz = 0; for (const h of act) { sx += h.mesh.position.x; sz += h.mesh.position.z; } sx /= act.length; sz /= act.length; cx = (c.x + sx) / 2; cz = (c.z + sz) / 2; }
             let R = 300; for (const h of act) R = Math.max(R, Math.hypot(h.mesh.position.x - cx, h.mesh.position.z - cz) + 80); R = Math.max(R, Math.hypot(c.x - cx, c.z - cz) + 80); R = Math.min(R, HALF);
-            const k = S / (2 * R), tm = (x, z) => [(x - cx) * k + S / 2, (z - cz) * k + S / 2];
+            const k = S / (2 * R), tm = (x, z) => [(x - cx) * k + S / 2, (z - cz) * k + S / 2]; PMAP.tf = { cx, cz, k };
             ctx.fillStyle = '#0c0f0c'; ctx.fillRect(0, 0, S, S);
             ctx.drawImage(MM.terrain, (cx - R + HALF) / MM.res, (cz - R + HALF) / MM.res, 2 * R / MM.res, 2 * R / MM.res, 0, 0, S, S);
             for (const h of act) { const [x, y] = tm(h.mesh.position.x, h.mesh.position.z), m = HOUND_MODES[h.mode];
-                ctx.fillStyle = Lv.mapModes ? (h.mode === 'VOIE' && h.prey && h.prey.identified ? '#ffcc00' : m.color) : '#f0f0f0'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+                ctx.fillStyle = Lv.mapModes ? (h.mode === 'VOIE' && h.prey && h.prey.identified ? '#ffcc00' : m.color) : '#b4b4b4'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
             if (parkedHorse.visible) { const [hx, hy] = tm(parkedHorse.position.x, parkedHorse.position.z); ctx.font = '15px sans-serif'; ctx.fillText('🐎', hx - 8, hy + 5); }
             for (const b of state.brisees || []) { const [bx, by] = tm(b.x, b.z), l = Math.hypot(b.dx, b.dz) || 1; ctx.strokeStyle = '#7dff7d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + b.dx / l * 12, by + b.dz / l * 12); ctx.stroke(); ctx.font = '12px sans-serif'; ctx.fillText('🌿', bx - 6, by + 4); }
@@ -17203,7 +17417,8 @@
             ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 8); ctx.lineTo(0, 4); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fillStyle = '#ff4444'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); ctx.restore();
             ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('N', S / 2 - 4, 16);
             const bar = R > 900 ? 500 : R > 450 ? 200 : 100; ctx.fillRect(10, S - 14, bar * k, 3); ctx.font = '12px sans-serif'; ctx.fillText(bar + ' m', 12, S - 20);
-            document.getElementById('pack-map-title').textContent = `🗺️ La meute — ${state.mapLooks} coup${state.mapLooks > 1 ? 's' : ''} d'œil restant${state.mapLooks > 1 ? 's' : ''} pour cette chasse` + (Lv.mapModes ? ' — vert : chasse, rouge : défaut, bleu : rallie, gris : quête' : '');
+            if (state.guideMark) { const [gx, gy] = tm(state.guideMark.x, state.guideMark.z); ctx.strokeStyle = '#ffee44'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx, gy, 8, 0, Math.PI * 2); ctx.stroke(); }
+            document.getElementById('pack-map-title').textContent = `🗺️ La meute` + (Lv.mapModes ? ' — vert : chasse, rouge : défaut, bleu : rallie, gris : quête' : ' — gris : les chiens (à vous de savoir s’ils chassent)');
         }
         function setTruckMapMode(m) {
             if (m === 'TRUCK' && !state.useTruck) m = 'VALET';
@@ -17390,6 +17605,7 @@
                     h.stamina = Math.min(h.staminaMax, h.stamina + dt * CONFIG.houndRecoverRate); counts.CAMION++;
                     setHud('hchip-' + i, 'background', '#444'); continue;
                 }
+                if (h.mode === 'PRISE') { counts.ABOIS++; continue; }   // la prise mène ces chiens-là (priseStep)
                 h.speedNow = 0;
                 h.fatigueMul = 0.82 + 0.18 * h.stamina / 100;   // fatigué, un chien courant ralentit un peu, mais reste plus vite qu'un animal sur ses fins
                 h.barkTimer -= dt / (state.timeK || 1); h.searchTimer -= dt;   // la voix des chiens reste au rythme réel
@@ -17611,14 +17827,14 @@
             state.prevOnVoie = onV - wrong; state.prevDefaut = counts.DEFAUT;
 
             // Prise ou mise aux abois : seulement un animal forcé
-            if (!state.inAbois && state.gameStarted && (state.animalState === 'FLUSH' || state.animalState === 'TIRED')) {
+            if (!state.inAbois && !state.prise && state.gameStarted && (state.animalState === 'FLUSH' || state.animalState === 'TIRED')) {
                 const h = nearestHound(animalGroup.position, onTrueVoie);
                 if (h && state.bayCooldown <= 0 && h.mesh.position.distanceTo(animalGroup.position) < CONFIG.houndCatchDist) {
                     const forced = state.animalState === 'TIRED';
                     if (type.abois !== 'DAGUE') {
                         // l'hallali courant dure : il n'est pris qu'après s'être défendu un moment, ou tout à fait à bout
                         const HC = state.hc, grace = (state.relGrace || 0) > state.elapsed;
-                        if (forced && !grace && state.tiredFor > 15 && (HC ? HC.cro >= HC.max || state.enduAnim < 0.3 : state.enduAnim < 1.5 || (state.tiredFor > 20 && (state.crochetCd > 0 || Math.random() < 0.3)))) endGame(true, `${h.name} et la meute ont pris ${type.le} ! (Pris)`);
+                        if (forced && !grace && state.tiredFor > 15 && (HC ? HC.cro >= HC.max || state.enduAnim < 0.3 : state.enduAnim < 1.5 || (state.tiredFor > 20 && (state.crochetCd > 0 || Math.random() < 0.3)))) startPrise(h, `${h.name} et la meute ont pris ${type.le} ! (Pris)`);
                         else if (forced && state.crochetCd <= 0) crochet(h.mesh.position);
                     } else if (forced || (!type.bayOnlyForced && state.enduAnim < 40 * Math.min(1.7, carK('ferme')) && Math.random() < dt * 0.5 * carK('ferme'))) {
                         if (!forced) ruseEvent('ferme');
@@ -17639,6 +17855,7 @@
                 state.rappHint = true;
                 showBanner("Les chiens ne retrouvent pas la voie de la nuit : ramenez-les à la brisée (✕ sur la carte) et remettez-les à la voix (V).", 8);
             }
+            if (state.prise) { state.lostTimer = 0; const lw = document.getElementById('lost-warning'); if (lw) lw.style.display = 'none'; return; }
             const limit = GAME_TYPES[selectedAnimal].lostLimit * LVL().lostMul;
             const st = state.animalState;
             if (!state.hasLaunched || st === 'TERRE' || st === 'BAYED' || state.holdTimer > 0) state.lostTimer = Math.max(0, state.lostTimer - dt * 3);
@@ -17696,6 +17913,7 @@
             if (!txt && state.useTruck && Math.hypot(camera.position.x - truck.x, camera.position.z - truck.z) < 14) {
                 const n = pack.filter(h => h.mode === 'CAMION').length; if (n) txt = `K : découpler la meute du camion (${n} chiens)`;
             }
+            if (state.prise) txt = priseHint() || txt;
             const el = document.getElementById('context-prompt');
             el.style.display = txt ? 'block' : 'none';
             if (txt) setHud('context-prompt', 'text', txt);
@@ -17915,6 +18133,175 @@
         }
 
         // =====================================================================
+        // --- LA PRISE : le chien de tête coiffe l'animal — gueule ouverte, il happe, le manque au crochet, puis lui pose les crocs sur le dos ;
+        //     l'animal ralentit, s'arrête ; la meute arrive, l'encercle et le met bas. Le piqueux, à pied, écarte doucement les chiens au fouet,
+        //     relève l'animal, met la meute ensemble — puis l'hallali.
+        // =====================================================================
+        const PRISE_V = { LAPIN: 5, LIEVRE: 8, RENARD: 7, CHEVREUIL: 8 };
+        function priseMl(h) {   // du centre du chien au bout de son museau (pour poser la gueule juste sur l'animal)
+            const mo = h.mesh.userData.mouth; if (!mo) return 0.5; h.mesh.updateMatrixWorld(true);
+            const w = mo.getWorldPosition(new THREE.Vector3()); return Math.max(0.25, Math.min(0.9, Math.hypot(w.x - h.mesh.position.x, w.z - h.mesh.position.z)));
+        }
+        function startPrise(h, msg) {
+            if (state.prise) return;
+            if (window.NO_HALLALI_SCENE || window.NO_PRISE) { endGame(true, msg); return; }
+            const a = animalGroup.position, hd = headingOf(animalGroup), type = GAME_TYPES[selectedAnimal];
+            animalGroup.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(animalGroup), size = Math.min(1.6, Math.max(0.35, bb.max.x - bb.min.x, bb.max.z - bb.min.z));
+            state.prise = { t: 0, stage: 'COIFFE', msg, ang: Math.atan2(hd.x, hd.z), v: PRISE_V[selectedAnimal] || 7, size, r: 0.12 + size * 0.42, ring: [], barkT: 0, voixT: 0, noteT: 0, last: 0 };
+            h.mode = 'PRISE'; h.prey = null; h.water = null; h.percer = null; h.pr = { role: 'LEAD', ml: priseMl(h), jaw: 0 };
+            state.prise.lead = h; state.autoRide = false; state.goTo = null; state.isSniffing = false;
+            animalGroup.visible = true; state.guideMark = { x: a.x, z: a.z, f: null };
+            playHoundVoice(h.mesh.position, h.voice, 1, false, false, 'VUE');
+            showAlert(`${h.name.toUpperCase()} COIFFE ${type.le.toUpperCase()} !`);
+            chron('coiffe', `${h.name} coiffe ${type.le}`, a.x, a.z);
+        }
+        function priseJoin(h, role) {
+            const P = state.prise; if (!P || h.pr) return;
+            h.mode = 'PRISE'; h.prey = null; h.water = null; h.percer = null; h.rallyTo = null;
+            const i = P.ring.length; P.ring.push(h);
+            h.pr = { role: role || 'RING', ml: priseMl(h), an: P.ang + Math.PI + (i % 2 ? 1 : -1) * (0.55 + 0.62 * Math.ceil(i / 2)) + (Math.random() - 0.5) * 0.2, row: i >= 7 ? 1 : 0, jaw: 0, ph: Math.random() * 6.3, back: 0 };
+        }
+        // déplacer un chien de la prise vers un point, au trot ou au galop ; il se tourne vers où il va, puis vers ce qu'il regarde
+        function priseMove(h, tx, tz, lookX, lookZ, dt, vmax, pose) {
+            const p = h.mesh.position, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+            let v = 0;
+            if (d > 0.12) { v = Math.min(vmax, d * 4 + 0.5); const st = Math.min(d, v * dt); p.x += dx / d * st; p.z += dz / d * st; }
+            if (d > 1.2) h.mesh.lookAt(p.x + dx, p.y, p.z + dz); else lookFlat(h.mesh, lookX, lookZ);
+            const off = animateGait(h, d > 0.12 ? v : 0, dt, d < 0.4 ? pose : null) || 0;
+            p.y = groundHeight(p.x, p.z) + (d < 0.4 && pose === 'LIE' ? 0 : off);
+            return d;
+        }
+        function priseStep(dt) {
+            const P = state.prise; if (!P) return;
+            P.t += dt; const a = animalGroup.position, c = camera.position, type = GAME_TYPES[selectedAnimal];
+            const L = P.lead, dir = () => ({ x: Math.sin(P.ang), z: Math.cos(P.ang) });
+            // les chiens qui arrivent sur la prise la rejoignent
+            for (const h of pack) {
+                if (h.pr || ['CAMION', 'TENU', 'REPOS'].includes(h.mode) || !h.mesh.visible) continue;
+                if (h.mesh.position.distanceTo(a) < (P.stage === 'COIFFE' ? 25 : 60)) priseJoin(h);
+            }
+            P.barkT -= dt; if (P.barkT <= 0) { P.barkT = 0.25 + Math.random() * 0.5; const q = P.ring.concat(L)[Math.floor(Math.random() * (P.ring.length + 1))]; if (q && q.voice) playHoundVoice(q.mesh.position, q.voice, 0.85, false, false, P.stage === 'COIFFE' ? 'VUE' : 'HURLE'); }
+            if (P.stage === 'COIFFE' || P.stage === 'TENU') {
+                // l'animal : il court encore, tente un dernier crochet, puis ralentit sous les crocs, et s'arrête
+                const T1 = 2.6, T2 = 4.4;
+                let v; if (P.stage === 'COIFFE') { const k = P.t / T1; v = P.v * (1 - 0.45 * k); P.ang += (P.t > 0.8 && P.t < 1.5 ? Math.sin((P.t - 0.8) / 0.7 * Math.PI) * 1.6 : 0) * dt; }
+                else v = P.v * 0.55 * Math.max(0, 1 - (P.t - T1) / (T2 - T1));
+                const D = dir(), nx = a.x + D.x * v * dt, nz = a.z + D.z * v * dt;
+                if (!isBlocked(nx, nz, 0.3, false, false, true) && Math.abs(nx) < CONFIG.pathLimit && Math.abs(nz) < CONFIG.pathLimit) { a.x = nx; a.z = nz; } else P.ang += 1.5 * dt;
+                lookFlat(animalGroup, a.x + D.x, a.z + D.z); a.y = groundHeight(a.x, a.z) + (animateGait(animObj, v, dt, null) || 0); state.animSpeed = v;
+                // le chien de tête : il revient sur l'animal, happe (gueule ouverte), le manque au crochet, puis lui pose les crocs sur le dos
+                const k = Math.min(1, P.t / T1), gap = P.stage === 'COIFFE' ? 0.85 - 0.78 * k * k : 0.06, side = P.stage === 'COIFFE' ? 0.18 * Math.sin(P.t * 3) : 0;
+                const mx = a.x - D.x * gap + D.z * side, mz = a.z - D.z * gap - D.x * side, hp = L.mesh.position;   // où doit être sa gueule
+                hp.x = mx - D.x * L.pr.ml; hp.z = mz - D.z * L.pr.ml; L.mesh.lookAt(hp.x + D.x, hp.y, hp.z + D.z);
+                animateGait(L, Math.max(v, 0.5), dt, null); hp.y = groundHeight(hp.x, hp.z);
+                const bite = P.stage === 'COIFFE' ? (P.t < 2.2 ? Math.pow(Math.max(0, Math.sin(P.t * 7)), 0.6) : 1) : 0.6;
+                L.pr.jaw += (bite - L.pr.jaw) * Math.min(1, dt * 18); setJaw(L, L.pr.jaw);
+                L.mesh.rotateX(P.stage === 'COIFFE' ? 0.08 + 0.14 * k : 0.24);   // il plonge la tête vers le dos de l'animal
+                if (P.stage === 'COIFFE' && P.t > 2.25 && !P.bit) { P.bit = true; showBanner(`${L.name} lui pose les crocs sur le dos !`, 3); }
+                if (P.stage === 'COIFFE' && P.t >= T1) P.stage = 'TENU';
+                if (P.stage === 'TENU' && (P.t >= T2 || (P.t > T1 + 1 && P.ring.filter(h => h.mesh.position.distanceTo(a) < 3).length >= 2))) priseBas();
+            } else if (P.stage !== 'MEUTE' && P.stage !== 'TENIR') {
+                // à terre : l'animal sur le flanc ; les chiens tout autour, la tête dessus, qui le tiennent et le secouent
+                a.y = groundHeight(a.x, a.z) + P.rollDy;
+            }
+            // les chiens autour de l'animal (ou du piqueux qui le tient)
+            const held = P.stage === 'TENIR' || P.stage === 'MEUTE', cx = held ? c.x : a.x, cz = held ? c.z : a.z;
+            const ringList = P.stage === 'COIFFE' || P.stage === 'TENU' ? P.ring : P.ring.concat(L);
+            for (const h of ringList) {
+                const o = h.pr; o.ph += dt;
+                if (held) {   // à la botte, autour de vous, la tête levée vers l'animal que vous tenez
+                    const rr = 1.6 + o.row * 0.8 + (o.role === 'GATHER' ? 0.6 : 0), tx = cx + Math.sin(o.an) * rr, tz = cz + Math.cos(o.an) * rr;
+                    priseMove(h, tx, tz, cx, cz, dt, 11, null); o.jaw += (0 - o.jaw) * Math.min(1, dt * 6); setJaw(h, o.jaw); continue;
+                }
+                if (o.back > 0) {   // écarté au fouet : il recule et attend ; s'il n'est pas tenu, il revient peu à peu
+                    o.back -= dt; const rr = P.r + o.ml + 1.9, tx = a.x + Math.sin(o.an) * rr, tz = a.z + Math.cos(o.an) * rr;
+                    priseMove(h, tx, tz, a.x, a.z, dt, 5, null); o.jaw += (0 - o.jaw) * Math.min(1, dt * 6); setJaw(h, o.jaw);
+                    if (o.back <= 0 && P.stage === 'RELEVER') P.stage = 'BAS';
+                    continue;
+                }
+                const rr = P.r + o.ml + o.row * 0.45, tx = a.x + Math.sin(o.an) * rr, tz = a.z + Math.cos(o.an) * rr;
+                const d = priseMove(h, tx, tz, a.x, a.z, dt, 12, P.stage === 'COIFFE' || P.stage === 'TENU' ? null : 'LIE');
+                if (d < 0.5 && P.stage !== 'COIFFE') {   // il tient : la gueule sur l'animal, il secoue la tête
+                    const want = 0.45 + 0.55 * Math.max(0, Math.sin(o.ph * 5.5)); o.jaw += (want - o.jaw) * Math.min(1, dt * 10); setJaw(h, o.jaw);
+                    h.mesh.rotateY(Math.sin(o.ph * 11) * 0.09); h.mesh.rotateX(0.12);
+                } else { o.jaw += ((d < 4 ? 0.8 : 0) - o.jaw) * Math.min(1, dt * 8); setJaw(h, o.jaw); }
+            }
+            if (P.stage === 'TENIR' || P.stage === 'MEUTE') {   // l'animal, dans vos mains, à hauteur de poitrine
+                const yaw = camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+                a.set(c.x + fx * 0.6, c.y - 0.62, c.z + fz * 0.6); animalGroup.rotation.set(0, 0, 0); lookFlat(animalGroup, a.x - fz, a.z + fx); animalGroup.rotateZ(Math.PI / 2);
+            }
+            // la meute se rassemble : quand elle est autour de vous, c'est l'hallali
+            if (P.stage === 'MEUTE') {
+                const all = pack.filter(h => !['CAMION', 'TENU'].includes(h.mode)), near = all.filter(h => Math.hypot(h.mesh.position.x - c.x, h.mesh.position.z - c.z) < 9).length;
+                for (const h of all) if (!h.pr && h.mesh.visible) priseJoin(h, 'GATHER');
+                if (near >= all.length * 0.75 || P.t - P.meuteT > 25) return priseFinish('');
+            }
+            // personne ne vient : le valet de chiens relève l'animal
+            if ((P.stage === 'BAS' || P.stage === 'RELEVER') && P.t - P.basT > 150 && Math.hypot(a.x - c.x, a.z - c.z) > 8) return priseFinish(' Le valet de chiens, arrivé le premier, a relevé l\'animal et mis la meute ensemble.');
+            if (P.stage === 'TENIR' && P.t - P.tenirT > 45) priseMeute();
+            if (P.stage === 'BAS' && !P.said && Math.hypot(a.x - c.x, a.z - c.z) < 30) { P.said = true; showBanner('Mettez pied à terre, approchez doucement : ESPACE pour écarter les chiens au fouet, sans les frapper.', 6); }
+        }
+        // la meute le met bas : l'animal roule sur le flanc
+        function priseBas() {
+            const P = state.prise, a = animalGroup.position, D = { x: Math.sin(P.ang), z: Math.cos(P.ang) };
+            P.stage = 'BAS'; P.basT = P.t; state.animSpeed = 0;
+            animalGroup.rotation.set(0, 0, 0); lookFlat(animalGroup, a.x + D.x, a.z + D.z); animalGroup.rotateZ(Math.PI / 2);
+            a.y = groundHeight(a.x, a.z); animalGroup.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(animalGroup); P.rollDy = a.y - bb.min.y + 0.01; a.y += P.rollDy - 0; P.rollDy = a.y - groundHeight(a.x, a.z);
+            const L = P.lead; L.pr.an = P.ang + Math.PI; L.pr.role = 'RING';
+            state.guideMark = { x: a.x, z: a.z, f: null };
+            playFanfare('HALLALI', null, null, true);
+            showAlert(`LA MEUTE L'A MIS BAS ! ${isMounted() ? 'PIED À TERRE (P), ' : ''}ÉCARTEZ LES CHIENS AU FOUET (ESPACE) ET RELEVEZ ${GAME_TYPES[selectedAnimal].le.toUpperCase()}`);
+        }
+        function prisePress() {
+            const P = state.prise; if (!P) return; const a = animalGroup.position, c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z);
+            if (P.stage === 'COIFFE' || P.stage === 'TENU') return;
+            if (P.stage === 'TENIR' || P.stage === 'MEUTE') { showAlert("R : METTEZ LA MEUTE ENSEMBLE"); return; }
+            if (isMounted()) { showAlert("PIED À TERRE (P) POUR RELEVER L'ANIMAL"); return; }
+            if (d > 4.5) { showAlert("APPROCHEZ-VOUS DES CHIENS"); return; }
+            const on = P.ring.concat(P.lead).filter(h => !(h.pr.back > 0));
+            if (on.length) {   // « Derrière ! » : la flotte passe devant leur nez ; les plus proches de vous reculent
+                playWhip(); if (Math.random() < 0.6) playVoice();
+                on.sort((u, v) => u.mesh.position.distanceTo(c) - v.mesh.position.distanceTo(c));
+                for (const h of on.slice(0, 4)) h.pr.back = 11 + Math.random() * 3;
+                const left = on.length - Math.min(4, on.length);
+                if (left) showBanner(`Derrière ! ${Math.min(4, on.length)} chien${on.length > 1 ? 's' : ''} recule${on.length > 1 ? 'nt' : ''}… encore ${left} sur l'animal.`, 2.5);
+                else { P.stage = 'RELEVER'; showBanner(`La meute est écartée : vite, ramassez ${GAME_TYPES[selectedAnimal].le} (ESPACE) avant qu'elle ne revienne.`, 4); }
+                return;
+            }
+            if (d > 2.2) { showAlert("APPROCHEZ-VOUS DE L'ANIMAL"); return; }
+            P.stage = 'TENIR'; P.tenirT = P.t; state.guideMark = null;
+            for (const h of P.ring.concat(P.lead)) h.pr.back = 0;
+            showAlert(`VOUS AVEZ RELEVÉ ${GAME_TYPES[selectedAnimal].le.toUpperCase()} — R : METTEZ LA MEUTE ENSEMBLE AUTOUR DE VOUS`);
+        }
+        function priseMeute() {
+            const P = state.prise; if (!P) return;
+            if (P.stage !== 'TENIR') { if (P.stage !== 'MEUTE') showAlert("RELEVEZ D'ABORD L'ANIMAL (ESPACE)"); return; }
+            P.stage = 'MEUTE'; P.meuteT = P.t; playVoice();
+            for (const h of pack) if (!h.pr && !['CAMION', 'TENU'].includes(h.mode) && h.mesh.visible) priseJoin(h, 'GATHER');
+            showBanner('🗣 « Ensemble, mes beaux ! » — la meute se rassemble autour de vous.', 4);
+        }
+        function priseHint() {
+            const P = state.prise; if (!P) return ''; const a = animalGroup.position, c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z);
+            if (P.stage === 'COIFFE' || P.stage === 'TENU') return 'Ils l\'ont coiffé !';
+            if (P.stage === 'TENIR') return 'R : mettre la meute ensemble';
+            if (P.stage === 'MEUTE') return 'La meute se rassemble autour de vous…';
+            if (isMounted()) return d < 40 ? 'P : pied à terre, puis allez relever l\'animal' : 'Rejoignez la meute (colonne jaune), puis pied à terre';
+            if (d > 4.5) return 'Approchez doucement des chiens';
+            if (P.stage === 'RELEVER') return d > 2.2 ? 'Approchez de l\'animal' : 'ESPACE : ramasser l\'animal';
+            const on = P.ring.concat(P.lead).filter(h => !(h.pr.back > 0)).length;
+            return `ESPACE : écarter les chiens au fouet (${on} sur l'animal)`;
+        }
+        function priseFinish(extra) {
+            const P = state.prise; if (!P) return;
+            for (const h of pack) if (h.pr) { setJaw(h, 0); h.pr = null; h.mode = 'QUETE'; h.searchTimer = 0; }
+            const c = camera.position, yaw = camera.rotation.y, a = animalGroup.position;
+            if (P.stage === 'TENIR' || P.stage === 'MEUTE') { a.set(c.x - Math.sin(yaw) * 1.2, 0, c.z - Math.cos(yaw) * 1.2); a.y = groundHeight(a.x, a.z); }
+            animalGroup.rotation.set(0, P.ang, 0);
+            state.prise = null; state.guideMark = null;
+            endGame(true, P.msg + (extra || ''));
+        }
+
+        // =====================================================================
         // --- L'HALLALI : l'animal pris (ou servi), la meute massée devant lui, tenue à l'écart au fouet par le valet de chiens ;
         //     on sonne l'hallali par terre, puis les honneurs (la fanfare de l'animal). Échap, Espace, Entrée ou un clic : passer.
         // =====================================================================
@@ -17975,9 +18362,10 @@
                 const r = o.r - o.push, x = a.x + Math.cos(o.an) * r, z = a.z + Math.sin(o.an) * r, m = o.h.mesh;
                 m.position.set(x, groundHeight(x, z) + Math.abs(Math.sin(H.t * 5 + o.ph)) * 0.03, z); lookFlat(m, a.x, a.z);
                 const G = m.userData.gltf; if (G) gltfGait(G, Math.min(3, Math.abs(o.push - prev) / Math.max(dt, 1e-3)), dt);
+                o.bay = Math.max(0, (o.bay || 0) - dt * 2.2); setJaw(o.h, Math.max(0.12 + 0.18 * Math.max(0, Math.sin(H.t * 4 + o.ph)), o.bay));
             }
             H.barkT -= dt;
-            if (H.barkT <= 0 && H.hounds.length) { H.barkT = 0.2 + Math.random() * 0.6; const o = H.hounds[Math.floor(Math.random() * H.hounds.length)]; if (o.h.voice) playHoundVoice(o.h.mesh.position, o.h.voice, 0.9, false, false, 'HURLE'); }
+            if (H.barkT <= 0 && H.hounds.length) { H.barkT = 0.2 + Math.random() * 0.6; const o = H.hounds[Math.floor(Math.random() * H.hounds.length)]; o.bay = 1; if (o.h.voice) playHoundVoice(o.h.mesh.position, o.h.voice, 0.9, false, false, 'HURLE'); }
             // les fanfares : l'hallali par terre, puis les honneurs
             if (H.step === 0 && H.t > 1.2) { H.step = 1; H.next = H.t + (playFanfare('HALLALI_TERRE', null, null, true) || 6) + 1.2; }
             else if (H.step === 1 && H.t > H.next) { H.step = 2; const f = FANFARES[selectedAnimal];
@@ -18008,6 +18396,7 @@
             if (!HAL.on) return; HAL.on = false;
             if (skip) hornStop();
             if (HAL.group) { scene.remove(HAL.group); HAL.group = null; }
+            for (const o of HAL.hounds || []) setJaw(o.h, 0);
             document.getElementById('assemblee').style.display = 'none'; document.getElementById('assemblee-skip').textContent = 'Passer le rapport ›';
             animalGroup.rotation.copy(HAL.rot); animalGroup.position.copy(HAL.pos); animalGroup.visible = HAL.vis;
             state.phase = null; HAL.done = true;
@@ -18163,9 +18552,20 @@
                 }
             }
             if (terrierDog && terrierDog.mesh.visible) dot(terrierDog.mesh.position.x, terrierDog.mesh.position.z, 2.5, '#ffee66', '#000');
+            const offMap = {};
             for (const h of pack) {
-                if (!Lv.mapModes && Math.hypot(h.mesh.position.x - c.x, h.mesh.position.z - c.z) > 60) continue; // en expert : seulement les chiens que l'on voit
-                dot(h.mesh.position.x, h.mesh.position.z, state.inAbois ? 3.5 : 2.6, h.hudColor || '#aaa', h.young ? '#fff' : null);
+                if (h.mode === 'CAMION' || h.mode === 'TENU') continue;
+                const near = Math.hypot(h.mesh.position.x - c.x, h.mesh.position.z - c.z) <= 60;
+                const col = Lv.mapModes || near ? (h.hudColor || '#aaa') : '#9c9c9c';   // en expert : on voit où sont les chiens, pas ce qu'ils font
+                const [mx, my] = toMap(h.mesh.position.x, h.mesh.position.z);
+                if (mx < 4 || my < 4 || mx > S - 4 || my > S - 4) { const a = Math.atan2(my - S / 2, mx - S / 2), sec = Math.round(a / (Math.PI / 8)); const o = offMap[sec] || (offMap[sec] = { n: 0, a: 0, d: 0 }); o.n++; o.a += a; o.d += Math.hypot(h.mesh.position.x - cx, h.mesh.position.z - cz); continue; }
+                dot(h.mesh.position.x, h.mesh.position.z, state.inAbois ? 3.5 : 2.6, col, h.young ? '#fff' : null);
+            }
+            if (!state.inAbois) for (const k in offMap) {   // des chiens hors de la carte : une flèche grise au bord, avec leur nombre et leur distance
+                const o = offMap[k], a = o.a / o.n, ex = S / 2 + Math.cos(a) * (S / 2 - 10), ey = S / 2 + Math.sin(a) * (S / 2 - 10);
+                ctx.save(); ctx.translate(ex, ey); ctx.rotate(a); ctx.fillStyle = '#b8b8b8'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-5, -5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+                ctx.fillStyle = '#eee'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${o.n}🐕 ${Math.round(o.d / o.n / 10) * 10}m`, ex - Math.cos(a) * 24, ey - Math.sin(a) * 12 + 3); ctx.textAlign = 'start';
             }
             const [px, py] = toMap(c.x, c.z), yaw = camera.rotation.y;
             ctx.save(); ctx.translate(px, py); ctx.rotate(-yaw);
@@ -18249,7 +18649,7 @@
                 if (d > 550) { state.farHintT = 75; showBanner(`La chasse est loin (≈ ${Math.round(d / 50) * 50} m) : M pour voir où est la meute, J pour la rejoindre par les chemins.`, 6); }
                 else if (state.animalState === 'BAYED' && isMounted() && d < 300 && d > 40 && getTerrainData(f.x, f.z).horse < 0.3) { state.farHintT = 60; showBanner('Les chiens tiennent l\'animal au ferme dans le fourré : le cheval n\'y avance qu\'au pas — forcez les ronces, ou mettez pied à terre (P) au plus près.', 6); }
             }
-            if(state.timeRemaining <= 0) {
+            if(state.timeRemaining <= 0 && !state.prise) {
                 const T0 = GAME_TYPES[selectedAnimal];
                 if (T0.maxDays && state.hasLaunched && state.wolfDay < T0.maxDays) wolfNight();
                 else endGame(false, T0.maxDays && state.hasLaunched ? `La nuit tombe pour la ${state.wolfDay}e fois : ${T0.le} a quitté le pays. Il a gagné.` : "La nuit tombe, il faut sonner la retraite.");
@@ -18263,7 +18663,7 @@
                 updateWind(dt);
                 updateTerrierDog(dt);
                 updatePlayer(dt);
-                updateAnimal(dt);
+                if (state.prise) priseStep(dt); else updateAnimal(dt);
                 if (state.gameStarted && !state.inAbois) {
                     updatePack(dt);
                     updateWildlife(dt);
