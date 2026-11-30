@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v8.87** (30 novembre 2026).
+Version décrite : **v8.88** (30 novembre 2026).
 
 ---
 
@@ -28,7 +28,7 @@ Trois niveaux (Débutant, Intermédiaire, Expert), une chasse libre, un **mode c
 
 ## 2. Organiser le travail
 
-- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.87) et un nom court (`v8.87_etiquette_du_pied`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
+- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.88) et un nom court (`v8.88_chevaux_a_l_arret`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
 - **Livrer** : le fichier du jeu + des captures d'écran de ce qui a changé + un résumé en français de ce qui a changé et de ce qui reste à surveiller.
 - **Modifier le fichier** : il fait 19 000 lignes, dont plusieurs lignes géantes (Three.js, les modèles en base64). Ne jamais l'ouvrir en entier.
   - On repère le code avec `grep -n` (les sections ont des titres `// --- TITRE ---`, voir § 3).
@@ -74,7 +74,7 @@ Sections principales du grand script (titres à chercher) :
 - `--- MODÈLES ANIMÉS (glTF)` : `EMBED`, `instModel`, `gltfGait` (allures), `addMouth` / `addJaw` / `setJaw` (gueule des chiens)
 - `--- LES RACES DE CHIENS COURANTS` : `BREEDS` (robes peintes d'après les standards)
 - `--- LA VIE DES GENS` (juste avant `buildHumanPerson` : `lifeCal`, `lifeTick`, `lifeGesture`, `lifeFocus`, `personsOf` — voir § 4)
-- `--- LE CHEVAL`, `--- LES GENS` (`HUMAN`, `humanPoseBones` : poses SEAT/STAND ; `FIST` / `humanFist` : poings fermés sur les rênes), `--- LA TROMPE` (`trompeGeos`, pavillon noir dedans), `--- LA LANIÈRE SOUPLE` (`makeLash`, `lashPhys` : fouet et flotte simulés)
+- `--- LE CHEVAL` (à l'arrêt : `horseIdlePose` — il encense, il piaffe ; `horsesIdle(groupe, dt)` fait vivre les chevaux immobiles d'un groupe), `--- LES GENS` (`HUMAN`, `humanPoseBones` : poses SEAT/STAND ; `FIST` / `humanFist` : poings fermés sur les rênes), `--- LA TROMPE` (`trompeGeos`, pavillon noir dedans), `--- LA LANIÈRE SOUPLE` (`makeLash`, `lashPhys` : fouet et flotte simulés)
 - `--- JOURNAUX DE VOIE`, `--- LA VOIE DE L'ANIMAL DE MEUTE` (`Trail`, `mainLog`, odeur, rétention, champ odorant)
 - `--- COMMANDES` : touches (`KEY_ACTIONS`, `KEYMAP` reconfigurable), manette, pause, `joinHunt` (J)
 - `--- LE PIQUEUX`, `--- PHYSIOLOGIE`, `--- LES SAUTS DU CHEVAL` (`autoJump`, `startJump`, `landJump`), `--- LA CONDUITE DU CHEVAL` (`horseControl`), le **pilote automatique** (`autoRideDir`, `arPlan` : chemin le plus rapide sur une grille de 2 m ; aussi à pied), `--- AU BOIS` (juste après `slideMove` : contourner les troncs, pour l'animal, les chiens, le change — voir § 4), `--- LA VUE À LA TROISIÈME PERSONNE`
@@ -182,6 +182,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v8.88** : les chevaux à l'arrêt — l'animation au repos pour les chevaux du rendez-vous, des valets postés et des spectateurs (chacun à son heure) ; ils encensent et piaffent de temps en temps ; `tests/tuto.js` remis à jour (la chasse guidée à pied passe de bout en bout).
 - **v8.87** : l'étiquette des honneurs du pied (invités de renom, terres de la prise, hôte ; verdict ; renommée, rancunes, invitations retirées) ; des cheveux sous les bombes et les casquettes ; le pied posé dans l'axe de la bombe ; la nappe en forme de peau (longue, ses quatre pattes), la tête attachée à son extrémité.
 - **v8.86** : la vie des gens — regards, souffle, gestes (montrer l'animal, saluer, causer, recevoir le pied) pour les suiveurs à pied et à cheval, les valets postés, le rendez-vous et l'hallali ; suiveurs par deux ; spectateurs à l'hallali.
 - **v8.85** : les honneurs du pied (choisir à qui le présenter ; le piqueux, tête nue, le présente sur sa bombe ; en carrière, les gens s'en souviennent) ; la tête posée sur la nappe, face à la meute, relevée avec elle ; le forhu supprimé : la curée faite, « Ensemble ! » et la Retraite prise.
@@ -196,14 +197,13 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 1. **Retours de vraies parties** du propriétaire (fluidité sur portable, chasses guidées, prise, lecture du pied en Expert).
 2. **Équilibrage sur parties réelles** : durées de chasse, Expert, économie de la carrière.
 3. **Sons réels** du propriétaire à la place des fanfares et des récris de synthèse (les mélodies de synthèse sont des approximations ; « La Curée » et « La Retraite prise » ont maintenant leur place dans la bibliothèque de sons).
-4. **Finitions** : les gestes à la trompe (porter la trompe à la bouche quand on sonne) ; des chevaux qui piaffent et encensent à l'arrêt ; le cheval du pilote automatique et le camion pourraient aussi utiliser `obsMove`.
+4. **Finitions** : les gestes à la trompe (porter la trompe à la bouche quand on sonne) — en attente : la posture exacte du sonneur (où passent la couronne et le pavillon) est à confirmer par le propriétaire avant de l'animer ; le cheval du pilote automatique et le camion pourraient aussi utiliser `obsMove`.
 5. **Découper le fichier** (code / modèles / sons) si le propriétaire accepte un dossier au lieu d'un fichier unique.
 6. **Contenus** : territoires, races, ruses, événements de carrière.
 
 Limites connues :
 - Les cercles de collision des troncs (≈ 1 m) sont plus larges que les troncs dessinés : un chien peut rester un instant dans le creux entre deux cercles qui se touchent (invisible). Le garde-fou laisse, au pire, un chien coincé traverser un tronc pendant 1,5 s.
 - Un animal au gîte (ou tapi) peut se trouver contre un tronc : on ne déplace pas les gîtes.
-- `tests/tuto.js` ne suit plus les étapes de la chasse guidée à pied (il reste à l'étape 2 après le lancer, déjà en v8.81) : à remettre à jour.
 - Le pilote automatique peut encore traverser un court passage lent quand la meute s'enfonce dans un grand fourré sans chemin autour.
 - Chasses guidées : si l'animal est pris très vite, l'étape du défaut se valide sans vrai défaut.
 - Le mode navigation privée n'a qu'une seule carrière (pas de base locale).

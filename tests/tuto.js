@@ -19,7 +19,7 @@ const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + 
   await run(6, 'keys.w = true'); await p.evaluate(() => { keys.w = false; }); await run(2.2); log.push('marche → ' + await st());
   await p.evaluate(() => adjustEffort(5)); await run(2.2); log.push('molette → ' + await st());
   await p.screenshot({ path: CAPT + 'apercu_v875_etape3.png' });
-  await p.evaluate(() => { const q = packCentroid(); camera.position.x = q.x + 15; camera.position.z = q.z + 10; }); await run(2.4); log.push('près des chiens → ' + await st());
+  await p.evaluate(() => { const h = pack.find(h => h.mesh.visible && h.mode !== 'CAMION'), q = packCentroid() || (h ? h.mesh.position : camera.position); camera.position.x = q.x + 15; camera.position.z = q.z + 10; }); await run(2.4); log.push('près des chiens → ' + await st());
   await run(2, 'state.isSniffing = true'); await run(2.2); log.push('espace → ' + await st());
   await p.evaluate(() => toggleAutoRide()); await run(2.2); log.push('I → ' + await st());
   let t = 0; while (!(await p.evaluate(() => state.hasLaunched)) && t < 600) { await run(20); t += 20; } await run(2.2); log.push(`lancé après ${t}s → ` + await st());

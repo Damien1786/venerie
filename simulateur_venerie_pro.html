@@ -8722,7 +8722,7 @@
             // de loin, les crins, les yeux et le harnachement fin ne se voient plus : on les laisse tomber (beaucoup de sommets)
             const fine = [meshes.Hair, meshes.material, meshes.Saddle_2].filter(Boolean), wp = new THREE.Vector3();
             G.post = () => { wrap.getWorldPosition(wp); const far = wp.distanceToSquared(camera.position) > 55 * 55; for (const o of fine) o.visible = !far;
-                if (G.jumpK != null || (G.jw || 0) > 0.01) horseJumpPose(G, wrap, JB);
+                if (G.jumpK != null || (G.jw || 0) > 0.01) horseJumpPose(G, wrap, JB); else if (!far) horseIdlePose(G, wrap, JB);
                 const rider = seat.children.find(o => o.userData && o.userData.hands);
                 if (rider && !far) try { riderAnim(rider, G); } catch (e) {}
                 if (!rider || !bits || far) { for (const m of reins) m.visible = false; return; }
@@ -9365,6 +9365,28 @@
         }
         // LE SAUT : k va de 0 (l'abord : il s'enlève) à 1 (la réception) — les antérieurs se replient sous le poitrail au planer, se tendent vers le sol à la réception ;
         // les postérieurs poussent à l'abord puis se ramènent sous le ventre ; l'encolure s'allonge, la tête plonge (la bascule)
+        // le cheval à l'arrêt : de temps en temps il encense (un coup de tête, en haut puis en bas) ou piaffe (il gratte le sol d'un antérieur)
+        function horseIdlePose(G, wrap, B) {
+            const dt = Math.min(0.1, G.dt || 0.016), I = G.idl || (G.idl = { t: 2 + Math.random() * 12, k: null, u: 0 });
+            if (G.cur !== 'idle' || (G.vs || 0) > 0.3 || G.jumpK != null || (G.jw || 0) > 0.01) { I.k = null; return; }
+            if (!I.k) { I.t -= dt; if (I.t <= 0) { I.k = Math.random() < 0.55 ? 'ENC' : 'PIA'; I.u = 0; I.s = Math.random() < 0.5 ? 'L' : 'R'; I.n = I.k === 'PIA' ? 2 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2); } return; }
+            I.u += dt;
+            if (I.k === 'ENC') { const P = 0.75; if (I.u > P * I.n) { I.k = null; I.t = 6 + Math.random() * 14; return; }
+                const ph = (I.u % P) / P, a = Math.sin(ph * Math.PI * 2) * Math.sin(ph * Math.PI);
+                rotAbsMulti(G, 'in1', wrap, B.nk1, [[AX_X, -0.3 * a]]); rotAbsMulti(G, 'in3', wrap, B.nk3, [[AX_X, -0.22 * a]]); rotAbsMulti(G, 'ihd', wrap, B.hd, [[AX_X, 0.28 * a]]); }
+            else { const P = 0.8; if (I.u > P * I.n) { I.k = null; I.t = 8 + Math.random() * 16; return; }
+                const ph = (I.u % P) / P, b = Math.sin(ph * Math.PI), sd = I.s;   // l'antérieur se lève, le pied gratte vers l'arrière, se repose
+                rotAbsMulti(G, 'ifu' + sd, wrap, B['fu' + sd], [[AX_X, -0.38 * b]]); rotAbsMulti(G, 'ifl' + sd, wrap, B['fl' + sd], [[AX_X, 0.12 * b]]);
+                rotAbsMulti(G, 'ifh' + sd, wrap, B['fh' + sd], [[AX_X, (ph < 0.55 ? 1.15 : 0.7) * b]]); }
+        }
+        // les chevaux immobiles d'un groupe (rendez-vous, valet posté, spectateurs) : l'animation au repos, chacun à son heure
+        function horsesIdle(group, dt) {
+            const H = group.userData.horses || (group.userData.horses = (() => { const L = []; group.traverse(o => { if (o.userData && o.userData.gltf && o.userData.seat) L.push(o); }); return L; })());
+            for (const w of H) { const G = w.userData.gltf; if (!G) continue;
+                w.getWorldPosition(_vv); if (_vv.distanceToSquared(camera.position) > 130 * 130) continue;
+                gltfGait(G, 0, dt);
+                if (!G.desync && G.acts.idle) { G.desync = true; G.acts.idle.time = Math.random() * G.acts.idle.getClip().duration; } }
+        }
         function horseJumpPose(G, wrap, B) {
             const k = G.jumpK, dt = Math.min(0.1, G.dt || 0.016); G.jw = (G.jw || 0) + ((k != null ? 1 : 0) - (G.jw || 0)) * Math.min(1, dt * 12); const w = G.jw; if (w < 0.01) return;
             const kk = k != null ? k : 1, bell = (a, b, x) => x <= a || x >= b ? 0 : Math.sin(Math.PI * (x - a) / (b - a));
@@ -14691,6 +14713,7 @@
         function assembleeStep(dt) {
             const R = BOIS.R;
             if (assemblyGroup) {   // la vie du rendez-vous : on cause deux à deux, on regarde la meute, on se retourne vers vous
+                horsesIdle(assemblyGroup, dt);
                 const P = assemblyGroup.userData.persons || (assemblyGroup.userData.persons = personsOf(assemblyGroup)), c = camera.position;
                 P.forEach((g, i) => { const L = g.userData.life || {}; const j = i ^ 1, q = P[j] || P[0], ph = ((L.t || 0) + i * 3.1) % 14;
                     let look; if (ph < 8 && q !== g) { const w = q.getWorldPosition(_vv); look = { x: w.x, y: w.y + 1.6, z: w.z }; } else if (ph < 11) look = { x: R.x, y: groundHeight(R.x, R.z) + 0.4, z: R.z }; else look = { x: c.x, y: c.y, z: c.z };
@@ -17850,6 +17873,7 @@
         function valetsTick(dt) {
             for (const v of state.valets || []) {   // la vie du valet à son poste : il regarde l'animal, les chiens, le piqueux qui arrive
                 if (v.gone || !v.mesh.visible || v.ride || Math.hypot(v.x - camera.position.x, v.z - camera.position.z) > 150) continue;
+                horsesIdle(v.mesh, dt);
                 const P = v.persons || (v.persons = personsOf(v.mesh));
                 for (const g of P) lifeTick(g, dt, { look: v.pointT > state.elapsed ? v.pointAt : lifeFocus(v.x, v.z, 170), arms: true });
             }
@@ -18989,7 +19013,7 @@
             const focus = O && O.st !== 'CHOIX' ? (() => { const p = O.pq.position; return { x: p.x, y: p.y + 1.4, z: p.z }; })() : { x: a.x, y: gy + 0.4, z: a.z };
             const list = [];
             for (const g of H.people.concat(H.candsG || [])) list.push(g);
-            for (const g of H.spect || []) for (const p of g.userData.persons || (g.userData.persons = personsOf(g))) list.push(p);
+            for (const g of H.spect || []) { horsesIdle(g, dt); for (const p of g.userData.persons || (g.userData.persons = personsOf(g))) list.push(p); }
             for (const p of list) {
                 if (O && p === O.pq) continue;   // le piqueux, aux honneurs, est mené par la scène
                 const mounted = !!(p.userData.anim && p.userData.anim.mounted), me = ho && ho.g === p;
