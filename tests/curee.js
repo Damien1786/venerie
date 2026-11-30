@@ -27,13 +27,14 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
     const O = HAL.hon; return `honneurs : ${O ? O.st : 'non'} — candidats : ${O ? O.cands.map((c, i) => (i + 1) + '. ' + c.who + ' (' + c.why + ')').join(' ; ') : '-'}`;
   }));
   await p.evaluate(() => { for (let i = 0; i < 30 * 2; i++) simStep(1 / 30); }); await shot('cu_choix.png');
+  await p.screenshot({ path: CAPT + 'cu_choix_ecran.png' });   // l'écran du choix, avec ses boutons
   log.push(await p.evaluate(() => { halKey('Digit2'); let t = 0; while (HAL.hon && HAL.hon.st !== 'PRESENTE' && t < 20) { simStep(1 / 30); t += 1 / 30; }
     for (let i = 0; i < 30 * 1.5; i++) simStep(1 / 30); const O = HAL.hon; return `choisi : ${O && O.c.who} ; présentation après ${t.toFixed(1)} s : ${O && O.st}`; }));
   await shot('cu_honneurs.png');
+  if (process.env.DEBUG_BOMBE) {  const info = await p.evaluate(() => HAL.hon ? '' : `honneurs finis : cur=${!!HAL.cur} on=${HAL.on} honneurs=${JSON.stringify(state.honneurs && state.honneurs.c.who)} verdict=${state.honneurs && state.honneurs.txt}`); if (info) console.log('DEBUG', info); else { const d = await p.evaluate(() => { const O = HAL.hon, h = O.hat.getWorldPosition(new THREE.Vector3()), R = window._R; const cam = new THREE.PerspectiveCamera(40, 900 / 560, 0.02, 50);
+      const q = O.pq.position, fx = h.x - q.x, fz = h.z - q.z, fl = Math.hypot(fx, fz) || 1; cam.position.set(h.x - fz / fl * 1.1, h.y + 0.75, h.z + fx / fl * 1.1); cam.lookAt(h); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
+    fs.writeFileSync(CAPT + 'cu_bombe.png', Buffer.from(d.split(',')[1], 'base64')); } }
   await p.evaluate(() => { let t = 0; while (HAL.hon && !(HAL.honored && HAL.honored.pied) && t < 15) { simStep(1 / 30); t += 1 / 30; } for (let i = 0; i < 20; i++) simStep(1 / 30); }); await shot('cu_recu.png');
-  if (process.env.DEBUG_BOMBE) { const d = await p.evaluate(() => { const O = HAL.hon, h = O.hat.getWorldPosition(new THREE.Vector3()), R = window._R; const cam = new THREE.PerspectiveCamera(40, 900 / 560, 0.02, 50);
-      const q = O.pq.position; cam.position.set(h.x + (h.x - q.x) * 4 + 0.6, h.y + 0.5, h.z + (h.z - q.z) * 4 + 0.6); cam.lookAt(h); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
-    fs.writeFileSync(CAPT + 'cu_bombe.png', Buffer.from(d.split(',')[1], 'base64')); }
   log.push(await p.evaluate(() => { const O = HAL.hon; if (!O || !O.hat) return 'pas de bombe'; const P = O.pq.position, h = O.hat.position; let n = 0; O.hat.traverse(o => { if (o.isMesh) n++; }); return `bombe : (${(h.x - P.x).toFixed(2)}, ${(h.y - P.y).toFixed(2)}, ${(h.z - P.z).toFixed(2)}) du piqueux, ${n} pièces, visible=${O.hat.visible}, dans la scène=${!!O.hat.parent}`; }));
   log.push(await p.evaluate(() => { let t = 0; while (HAL.on && !HAL.cur && t < 30) { simStep(1 / 30); t += 1 / 30; }
     return `curée commencée ${t.toFixed(1)} s plus tard : ${!!HAL.cur}, tête sur la nappe : ${!!(HAL.cur && HAL.cur.tete)}, chiens : ${HAL.hounds.length}, honneurs=${JSON.stringify(state.honneurs && state.honneurs.who)}`; }));
@@ -45,8 +46,8 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
       if (C && C.st === 'MANGE' && C.t - C.liftT > 8) cureeEntree();
       simStep(1 / 30); } }; }, MODE);
   await p.evaluate(() => _bot(5)); await shot('cu_tenir.png');
-  { const d = await p.evaluate(() => { const C = HAL.cur, a = HAL.a, gy = groundHeight(a.x, a.z), R = window._R, cam = new THREE.PerspectiveCamera(42, 900 / 560, 0.02, 300), an = HAL.ang + 0.9;   // la tête sur la nappe, de près
-      cam.position.set(a.x + Math.cos(an) * 2.6, gy + 1.1, a.z + Math.sin(an) * 2.6); cam.lookAt(a.x + C.dir.x * 0.5, gy + 0.3, a.z + C.dir.z * 0.5); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
+  { const d = await p.evaluate(() => { const C = HAL.cur, a = HAL.a, gy = groundHeight(a.x, a.z), R = window._R, cam = new THREE.PerspectiveCamera(42, 900 / 560, 0.02, 300), an = HAL.ang + Math.PI / 2;   // la tête sur la nappe, de près
+      cam.position.set(a.x + Math.cos(an) * 2.4, gy + 2.3, a.z + Math.sin(an) * 2.4); cam.lookAt(a.x + C.dir.x * 0.4, gy + 0.2, a.z + C.dir.z * 0.4); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
     fs.writeFileSync(CAPT + 'cu_tete.png', Buffer.from(d.split(',')[1], 'base64')); }
   await p.evaluate(() => { const a = HAL.a, c = camera.position; window._camSave = c.clone(); }); 
   if (MODE === 'echap') { console.log(log.concat(await p.evaluate(() => `passée : HAL.on=${HAL.on}, curée=${JSON.stringify(state.curee)} ; rapport : ${(document.querySelector('#start-screen p') || {}).textContent}`)).join('\n')); console.log('erreurs', errs.slice(0, 5)); await b.close(); return; }
