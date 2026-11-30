@@ -3,7 +3,7 @@ const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 760 } }); const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
-  await p.goto(JEU + 'simulateur_venerie_pro.html', { timeout: 240000 }); await p.waitForFunction(() => typeof startTutorial === 'function', null, { timeout: 300000 });
+  await p.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html'), { timeout: 240000 }); await p.waitForFunction(() => typeof startTutorial === 'function', null, { timeout: 300000 });
   await p.waitForTimeout(1500);
   await p.screenshot({ path: CAPT + 'apercu_v875_menu.png' });
   await p.evaluate(() => startTutorial());
