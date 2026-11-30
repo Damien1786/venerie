@@ -9865,6 +9865,7 @@
                     }
                 }
             }
+            for (const q of pts) obsPush(q, AN_R);   // au bois, elle passe à côté des troncs
             const gapP = 0.012 * pf.ruse * (small ? 1.6 : 1) * ({ DEBUTANT: 0.6, INTERMEDIAIRE: 1, EXPERT: 1.5 }[selectedLevel] || 1);
             let gap = 0, n = 0;
             for (let i = 0; i < pts.length; i++) {
@@ -10306,6 +10307,102 @@
             if (cellOk(cx, nz) && !isBlocked(cx, nz, r2)) return [cx, nz];
             if (isBlocked(cx, cz, r2) && cellOk(nx, nz)) return [nx, nz];   // déjà coincé : on se dégage
             return [cx, cz];
+        }
+        // --- AU BOIS : l'animal et les chiens contournent les troncs, les rochers, les murs (au lieu de passer au travers),
+        //     pendant la menée comme à la prise ; les obstacles sont des cercles rangés par cases de 8 m (obsGrid), on ne regarde jamais à plus de 6 m
+        const PR_DOG = 0.28, AN_R = 0.25;   // le « rayon » d'un chien, de l'animal
+        function obsEach(x, z, fn) {
+            const gi = (x + GOFF) / 8 | 0, gj = (z + GOFF) / 8 | 0;
+            for (let a = gi - 1; a <= gi + 1; a++) for (let b = gj - 1; b <= gj + 1; b++) { const c = obsGrid.get(a * 4096 + b); if (c) for (const o of c) fn(o); }
+        }
+        function obsFree(x, z, r) { let ok = true; obsEach(x, z, o => { if (ok) { const dx = x - o.x, dz = z - o.z, rr = r + o.r; if (dx * dx + dz * dz < rr * rr) ok = false; } }); return ok; }
+        // se dégager d'un tronc : on sort du cercle par le plus court ; sauf du tronc contre lequel se trouve le but (tx, tz), pour pouvoir l'atteindre
+        function obsPush(p, r, tx, tz) {
+            for (let it = 0; it < 3; it++) { let moved = false;
+                obsEach(p.x, p.z, o => { const dx = p.x - o.x, dz = p.z - o.z, rr = r + o.r, d2 = dx * dx + dz * dz;
+                    if (d2 < rr * rr && !(tx !== undefined && Math.hypot(tx - o.x, tz - o.z) < rr)) { const d = Math.sqrt(d2) || 0.001, k = rr - d + 0.01; p.x += dx / d * k; p.z += dz / d * k; moved = true; } });
+                if (!moved) break; }
+        }
+        // la direction qui contourne : si un obstacle barre le chemin (sur « la » mètres), on file sur la tangente à son bord ;
+        // le côté choisi est gardé tant que c'est le même obstacle (sinon on hésiterait devant le tronc) ;
+        // un obstacle contre lequel se trouve le but (à la distance d, si on la donne) ne compte pas : on va jusqu'à lui
+        function obsSteer(mem, x, z, ux, uz, la, r, d) {
+            let best = null, bt = Infinity;
+            obsEach(x, z, o => { const wx = o.x - x, wz = o.z - z, t = wx * ux + wz * uz; if (t <= 0 || t > la + o.r) return;
+                const tc = Math.min(la, t), cx = wx - ux * tc, cz = wz - uz * tc, R = o.r + r; if (cx * cx + cz * cz >= R * R || t >= bt) return;
+                if (d !== undefined && Math.hypot(x + ux * d - o.x, z + uz * d - o.z) < R) return;
+                bt = t; best = o; });
+            if (!best) { if (mem) mem.o = null; return { x: ux, z: uz }; }
+            const wx = best.x - x, wz = best.z - z, L = Math.hypot(wx, wz) || 0.001, R = best.r + r + 0.12, al = L <= R ? Math.PI / 2 : Math.asin(R / L);
+            const cs = Math.cos(al), sn = Math.sin(al), nx = wx / L, nz = wz / L;
+            const t1 = { x: nx * cs - nz * sn, z: nx * sn + nz * cs }, t2 = { x: nx * cs + nz * sn, z: -nx * sn + nz * cs };
+            const keep = mem && mem.s && (mem.o === best || state.elapsed - (mem.lt || -9) < 0.6);   // d'un tronc à l'autre, on tourne du même côté (on longe, comme un mur)
+            const side = keep ? mem.s : ((t1.x * ux + t1.z * uz) >= (t2.x * ux + t2.z * uz) ? 1 : -1);
+            if (mem) { mem.o = best; mem.s = side; mem.lt = state.elapsed; }
+            return side > 0 ? t1 : t2;
+        }
+        // le garde-fou : celui qui contourne et n'avance plus (coincé entre des troncs) change de côté ; au troisième essai, il passe outre 1,5 s
+        function obsUnstick(mem, p, step) {
+            const now = state.elapsed, dt = Math.max(0, Math.min(0.2, now - (mem.le ?? now))); mem.le = now;
+            if (mem.gh > 0) { mem.gh -= dt; return true; }
+            if (mem.ax === undefined || mem.t > 3) { mem.ax = p.x; mem.az = p.z; mem.rq = 0; mem.t = 0; mem.nb = mem.nb || 0; }
+            mem.rq += step; mem.t += dt;
+            if (mem.t >= 1.2) {
+                const mv = Math.hypot(p.x - mem.ax, p.z - mem.az);
+                if (mem.o && mem.rq > 1.5 && mv < mem.rq * 0.3) { mem.nb++; mem.s = -(mem.s || 1); mem.lt = now; if (mem.nb >= 3) { mem.gh = 1.5; mem.nb = 0; } }
+                else mem.nb = 0;
+                mem.ax = p.x; mem.az = p.z; mem.rq = 0; mem.t = 0;
+            }
+            return false;
+        }
+        // un pas de « step » mètres vers (tx, tz), en contournant les troncs ; renvoie la direction prise
+        function obsMove(mem, p, tx, tz, step, r) {
+            const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d < 1e-4) return { x: 0, z: 0 };
+            const ux = dx / d, uz = dz / d, ghost = obsUnstick(mem, p, step);
+            const u = ghost ? { x: ux, z: uz } : obsSteer(mem, p.x, p.z, ux, uz, Math.min(d, 2.5), r, d), st = Math.min(step, d);
+            p.x += u.x * st; p.z += u.z * st;
+            if (!ghost) obsPush(p, r, tx, tz);
+            return u;
+        }
+        // une place libre autour d'un centre : si l'angle voulu tombe dans un tronc, on tourne un peu, d'un côté puis de l'autre
+        function obsSlot(o, cx, cz, rr, r) {
+            if (obsFree(cx + Math.sin(o.an) * rr, cz + Math.cos(o.an) * rr, r)) return;
+            for (let k = 1; k <= 12; k++) for (const sg of [1, -1]) { const an = o.an + sg * k * 0.26;
+                if (obsFree(cx + Math.sin(an) * rr, cz + Math.cos(an) * rr, r)) { o.an = an; return; } }
+        }
+        // le segment (x0, z0) → (x1, z1) ne touche aucun obstacle (à r près)
+        function obsSegFree(x0, z0, x1, z1, r) {
+            const L = Math.hypot(x1 - x0, z1 - z0) || 0.001, ux = (x1 - x0) / L, uz = (z1 - z0) / L; let ok = true;
+            for (let s = 0; s <= L + 0.01 && ok; s += 4) obsEach(x0 + ux * Math.min(s, L), z0 + uz * Math.min(s, L), o => { if (!ok) return;
+                const t = Math.max(0, Math.min(L, (o.x - x0) * ux + (o.z - z0) * uz)); if (Math.hypot(x0 + ux * t - o.x, z0 + uz * t - o.z) < o.r + r) ok = false; });
+            return ok;
+        }
+        // le saut de côté (au bout d'un double, d'un contre-pied…) : on ne saute pas au travers d'un arbre, on ne retombe pas dedans ;
+        // si la ligne prévue est barrée, il saute un peu plus court, plus long, ou un peu de biais
+        function obsJump(from, land) {
+            const dx = land.x - from.x, dz = land.z - from.z, L = Math.hypot(dx, dz); if (L < 0.5) return;
+            if (obsSegFree(from.x, from.z, land.x, land.z, AN_R) && obsFree(land.x, land.z, AN_R + 0.3)) return;
+            for (const k of [0.8, 1.2, 0.6, 1.4, 0.45]) for (const da of [0, 0.25, -0.25, 0.5, -0.5]) {
+                const c = Math.cos(da), sn = Math.sin(da), x = from.x + (dx * c - dz * sn) * k, z = from.z + (dx * sn + dz * c) * k;
+                if (Math.abs(x) < CONFIG.pathLimit && Math.abs(z) < CONFIG.pathLimit && LT[getLandId(x, z)].water < 2 && obsFree(x, z, AN_R + 0.3) && obsSegFree(from.x, from.z, x, z, AN_R)) {
+                    land.x = x; land.z = z; if (land.jump) land.jump *= k; return; }
+            }
+        }
+        // la voie de l'animal (une courbe tracée d'avance) passe parfois par un tronc : le point visé s'en écarte, de côté,
+        // en suivant le bord de l'obstacle (un arrondi sans à-coup) ; le côté, choisi en arrivant, est gardé jusqu'à ce qu'il soit passé
+        function obsBend(P, ux, uz, r) {
+            const nx = -uz, nz = ux;
+            for (let it = 0; it < 3; it++) {
+                let best = null, bp = 0;
+                obsEach(P.x, P.z, o => { const R = o.r + r, e = R - Math.hypot(P.x - o.x, P.z - o.z); if (e > bp) { bp = e; best = o; } });
+                if (!best) return P;
+                const R = best.r + r, wx = P.x - best.x, wz = P.z - best.z, t = wx * ux + wz * uz, e = wx * nx + wz * nz;
+                if (!(best.sdT > state.elapsed - 2)) best.sd = e >= 0 ? 1 : -1;
+                best.sdT = state.elapsed;
+                const k = best.sd * Math.sqrt(Math.max(0, R * R - t * t)) - e + best.sd * 0.01;
+                P.x += nx * k; P.z += nz * k;
+            }
+            return P;
         }
         // Mettre pied à terre / remonter (il faut revenir à son cheval)
         function toggleMount() {
@@ -15438,15 +15535,19 @@
             state.animalState = 'DOUBLE'; bstat('double ' + Math.round(acc) + 'm'); ruseEvent('double');
             state.doubleCooldown = 30 + Math.random() * 50;
         }
+        // un pas de l'animal vers un but (direction ux, uz ; à la distance d) : au bois, il contourne les troncs
+        function animStep(ux, uz, d, step) {
+            const a = animalGroup.position; obsMove(state.avA || (state.avA = {}), a, a.x + ux * d, a.z + uz * d, step, AN_R);
+        }
         function updateDouble(dt, type) {
             const d = state.dbl, a = animalGroup.position;
             if (d.jumpT < 0) {
                 const t = d.pts[d.i], dx = t.x - a.x, dz = t.z - a.z, dist = Math.hypot(dx, dz);
                 const speed = (state.enduAnim < 20 ? type.tiredMps * (0.68 + 0.32 * state.enduAnim / 20) : type.cruiseMps * 0.85) * getTerrainData(a.x, a.z).anim, step = Math.min(dist, speed * dt);
-                if (dist > 0.01) { a.x += dx / dist * step; a.z += dz / dist * step; lookFlat(animalGroup, t.x, t.z); }
+                if (dist > 0.01) { animStep(dx / dist, dz / dist, dist, step); lookFlat(animalGroup, t.x, t.z); }
                 state.hareDist += step;
                 emitAnimalScent();
-                if (dist < 0.7) { d.i++; if (d.i >= d.pts.length) { d.jumpT = 0; d.from = { x: a.x, z: a.z }; } }
+                if (dist < 0.7) { d.i++; if (d.i >= d.pts.length) { d.jumpT = 0; d.from = { x: a.x, z: a.z }; if (!d.water) obsJump(d.from, d.land); } }
                 return speed;
             }
             // le saut de côté : aucune odeur ne relie les deux voies
@@ -15863,7 +15964,7 @@
                 // il quitte sa voie d'un bond et revient se taper à côté, sans relier les deux voies
                 const R = state.rabat, dx = R.H.x - a.x, dz = R.H.z - a.z, d = Math.hypot(dx, dz);
                 if (d < 0.8) { state.animalState = 'HIDE'; R.phase = 'WAIT'; R.t = 0; state.inCover = getTerrainData(a.x, a.z).cover; state.inBush = state.inCover > 0.5; state.giteTimer = 0; }
-                else { speed = state.enduAnim < 20 ? type.tiredMps * 0.8 : type.cruiseMps * 0.7; const step = Math.min(d, speed * dt); a.x += dx / d * step; a.z += dz / d * step; state.hareDist += step; lookFlat(animalGroup, R.H.x, R.H.z); moved = true; }
+                else { speed = state.enduAnim < 20 ? type.tiredMps * 0.8 : type.cruiseMps * 0.7; const step = Math.min(d, speed * dt); animStep(dx / d, dz / d, d, step); state.hareDist += step; lookFlat(animalGroup, R.H.x, R.H.z); moved = true; }
             } else if (st0 === 'REMISE') {
                 const b = state.remiseTarget, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
                 if (pd < 25) launchAnimal(distToPlayer >= 25);
@@ -15871,7 +15972,7 @@
                 else {
                     speed = type.trotMps * getTerrainData(a.x, a.z).anim;
                     const step = Math.min(d, speed * dt);
-                    a.x += dx / d * step; a.z += dz / d * step; state.hareDist += step;
+                    animStep(dx / d, dz / d, d, step); state.hareDist += step;
                     lookFlat(animalGroup, b.x, b.z); emitAnimalScent(); moved = true;
                 }
             } else if (st0 === 'FLUSH' && state.pace && state.pace.stop > 0) {
@@ -15986,7 +16087,7 @@
                 if (!H) state.animalState = 'FLUSH';
                 else {
                     const tx = H.x + Math.cos(state.inHardeT * 0.2) * 5, tz = H.z + Math.sin(state.inHardeT * 0.2) * 5, dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
-                    if (d > 0.3) { const st = Math.min(d, 0.8 * dt); a.x += dx / d * st; a.z += dz / d * st; state.hareDist += st; lookFlat(animalGroup, tx, tz); emitAnimalScent(); speed = 0.8; moved = true; pose = 'RUN'; }
+                    if (d > 0.3) { const st = Math.min(d, 0.8 * dt); animStep(dx / d, dz / d, d, st); state.hareDist += st; lookFlat(animalGroup, tx, tz); emitAnimalScent(); speed = 0.8; moved = true; pose = 'RUN'; }
                     const nh = nearestHound(a, h => h.mode !== 'REPOS' && h.mode !== 'TENU' && h.mode !== 'CAMION');
                     if (nh && nh.mesh.position.distanceTo(a) < 22) leaveHarde(nh.mesh.position);
                     else if (distToPlayer < 28) leaveHarde(camera.position);
@@ -16116,8 +16217,10 @@
             if (speed > 0 && (state.animalState === 'FLUSH' || state.animalState === 'TIRED')) {
                 const local = Math.min(state.hareDist - state.curveOffset + speed * dt, len);
                 state.hareDist = state.curveOffset + local;
-                a.lerp(mainCurve.getPointAt(local / len), 0.2);
-                const look = mainCurve.getPointAt(Math.min(1, (local + 2) / len));
+                const tgt = mainCurve.getPointAt(local / len), look = mainCurve.getPointAt(Math.min(1, (local + 2) / len));
+                { const ux = look.x - tgt.x, uz = look.z - tgt.z, ul = Math.hypot(ux, uz);   // au bois : il passe à côté des troncs
+                  if (ul > 0.01) { obsBend(tgt, ux / ul, uz / ul, AN_R + 0.1); obsBend(look, ux / ul, uz / ul, AN_R + 0.1); } }
+                a.lerp(tgt, 0.2); obsPush(a, AN_R);
                 lookFlat(animalGroup, look.x, look.z);
                 emitAnimalScent(); moved = true;
             }
@@ -17010,7 +17113,7 @@
                     const lead = G.lead, ap = lead ? lead.mesh.position : hunted, hd = headingOf(lead ? lead.mesh : animalGroup), fx = hd.x, fz = hd.z;
                     const tx = ap.x - fz * w.gOff.side - fx * w.gOff.back, tz = ap.z + fx * w.gOff.side - fz * w.gOff.back, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
                     const base = lead ? (lead.speedNow || 8) : (state.animSpeed || 8), sp = Math.min(24, d * 2.5 + base * 0.95), st = Math.min(d, sp * dt);
-                    if (d > 0.05 && !LT[getLandId(p.x + dx / d * st, p.z + dz / d * st)].water) { p.x += dx / d * st; p.z += dz / d * st; }
+                    if (d > 0.05 && !LT[getLandId(p.x + dx / d * st, p.z + dz / d * st)].water) { p.x += dx / d * st; p.z += dz / d * st; obsPush(p, AN_R); }   // au bois, il passe à côté des troncs
                     lookFlat(w.mesh, p.x + fx * 3 + dx * 0.3, p.z + fz * 3 + dz * 0.3);
                     w.speedNow = st / dt; w.mesh.visible = true;
                     p.y = groundHeight(p.x, p.z) + (dPl < 250 ? animateGait(w.anim, w.speedNow, dt, null) : 0);
@@ -17023,7 +17126,7 @@
                     const hd = headingOf(animalGroup), fx = hd.x, fz = hd.z;
                     const tx = hunted.x - fz * w.escort.off - fx * 1.5, tz = hunted.z + fx * w.escort.off - fz * 1.5, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
                     const sp = Math.min(22, d * 3 + (state.animSpeed || 8)), st = Math.min(d, sp * dt);
-                    if (d > 0.05) { p.x += dx / d * st; p.z += dz / d * st; lookFlat(w.mesh, p.x + fx, p.z + fz); }
+                    if (d > 0.05) { p.x += dx / d * st; p.z += dz / d * st; obsPush(p, AN_R); lookFlat(w.mesh, p.x + fx, p.z + fz); }
                     w.speedNow = st / dt; w.mesh.visible = true;
                     p.y = groundHeight(p.x, p.z) + (dPl < 250 ? animateGait(w.anim, w.speedNow, dt, null) : 0);
                     if (p.distanceTo(w.lastEmit) > 0.8) { const f = emitScentPair(p, null, w.key, 1); if (f > 0) logTrail(w.log, p.x, p.z, null, f); w.lastEmit.copy(p); }
@@ -17042,8 +17145,9 @@
                 const step = speed * getTerrainData(p.x, p.z).anim * dt;
                 w.along = Math.min(w.curveLen, w.along + step);
                 const pt = w.curve.getPointAt(w.along / w.curveLen);
-                p.x = pt.x; p.z = pt.z;
                 const look = w.curve.getPointAt(Math.min(1, (w.along + 1.5) / w.curveLen));
+                { const ux = look.x - pt.x, uz = look.z - pt.z, ul = Math.hypot(ux, uz); if (ul > 0.01) obsBend(pt, ux / ul, uz / ul, AN_R + 0.1); }   // au bois, il passe à côté des troncs
+                p.x = pt.x; p.z = pt.z;
                 lookFlat(w.mesh, look.x, look.z);
                 w.speedNow = speed;
                 p.y = groundHeight(p.x, p.z) + (dPl < 250 ? animateGait(w.anim, speed, dt, null) : 0);
@@ -17123,13 +17227,17 @@
         }
 
         function moveDog(h, tx, tz, speed, dt) {
-            const p = h.mesh.position, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+            const p = h.mesh.position, d = Math.hypot(tx - p.x, tz - p.z);
             if (d < 0.05) return d;
-            const step = Math.min(d, speed * (h.fatigueMul || 1) * (h.stunT > 0 ? 0.35 : 1) * LT[getLandId(p.x, p.z)].hound * dt);
-            const L = CONFIG.mapLimit;
-            p.x = Math.max(-L, Math.min(L, p.x + dx / d * step));
-            p.z = Math.max(-L, Math.min(L, p.z + dz / d * step));
-            lookFlat(h.mesh, p.x + dx, p.z + dz);
+            // un but au fond d'un tronc (un point de quête, de défaut…) : il vise plutôt son bord ; un but juste contre le tronc (la voie), il y va
+            obsEach(tx, tz, o => { const ex = tx - o.x, ez = tz - o.z, R = o.r + PR_DOG, l = Math.hypot(ex, ez); if (l < R - 0.2) { const k = (R + 0.02) / (l || 0.001); tx = o.x + ex * k; tz = o.z + ez * k; } });
+            const dx = tx - p.x, dz = tz - p.z, dg = Math.hypot(dx, dz);
+            if (dg < 0.05) return d;
+            const step = Math.min(dg, speed * (h.fatigueMul || 1) * (h.stunT > 0 ? 0.35 : 1) * LT[getLandId(p.x, p.z)].hound * dt);
+            const L = CONFIG.mapLimit, u = obsMove(h.av || (h.av = {}), p, tx, tz, step, PR_DOG);   // au bois, il contourne les troncs
+            p.x = Math.max(-L, Math.min(L, p.x));
+            p.z = Math.max(-L, Math.min(L, p.z));
+            lookFlat(h.mesh, p.x + u.x, p.z + u.z);
             h.speedNow = dt > 0 ? step / dt : 0;
             return d;
         }
@@ -18425,49 +18533,14 @@
             const i = P.ring.length; P.ring.push(h);
             h.pr = { role: role || 'RING', ml: priseMl(h), an: P.ang + Math.PI + (i % 2 ? 1 : -1) * (0.55 + 0.62 * Math.ceil(i / 2)) + (Math.random() - 0.5) * 0.2, row: i >= 7 ? 1 : 0, jaw: 0, ph: Math.random() * 6.3, back: 0 };
         }
-        // --- AU BOIS : chiens et animal contournent les troncs, les rochers, les murs (au lieu de passer au travers) ---
-        //     les obstacles sont des cercles rangés par cases de 8 m (obsGrid) ; on ne regarde jamais à plus de 6 m
-        const PR_DOG = 0.28;   // le « rayon » d'un chien
-        function obsEach(x, z, fn) {
-            const gi = (x + GOFF) / 8 | 0, gj = (z + GOFF) / 8 | 0;
-            for (let a = gi - 1; a <= gi + 1; a++) for (let b = gj - 1; b <= gj + 1; b++) { const c = obsGrid.get(a * 4096 + b); if (c) for (const o of c) fn(o); }
-        }
-        function obsFree(x, z, r) { let ok = true; obsEach(x, z, o => { if (ok) { const dx = x - o.x, dz = z - o.z, rr = r + o.r; if (dx * dx + dz * dz < rr * rr) ok = false; } }); return ok; }
-        function obsPush(p, r) {   // se dégager d'un tronc : on sort du cercle par le plus court
-            for (let it = 0; it < 3; it++) { let moved = false;
-                obsEach(p.x, p.z, o => { const dx = p.x - o.x, dz = p.z - o.z, rr = r + o.r, d2 = dx * dx + dz * dz;
-                    if (d2 < rr * rr) { const d = Math.sqrt(d2) || 0.001, k = rr - d + 0.01; p.x += dx / d * k; p.z += dz / d * k; moved = true; } });
-                if (!moved) break; }
-        }
-        // la direction qui contourne : si un obstacle barre le chemin (sur « la » mètres), on file sur la tangente à son bord ;
-        // le côté choisi est gardé tant que c'est le même obstacle (sinon on hésiterait devant le tronc)
-        function obsSteer(mem, x, z, ux, uz, la, r) {
-            let best = null, bt = Infinity;
-            obsEach(x, z, o => { const wx = o.x - x, wz = o.z - z, t = wx * ux + wz * uz; if (t <= 0 || t > la + o.r) return;
-                const tc = Math.min(la, t), cx = wx - ux * tc, cz = wz - uz * tc, R = o.r + r; if (cx * cx + cz * cz < R * R && t < bt) { bt = t; best = o; } });
-            if (!best) { if (mem) mem.o = null; return { x: ux, z: uz }; }
-            const wx = best.x - x, wz = best.z - z, L = Math.hypot(wx, wz) || 0.001, R = best.r + r + 0.12, al = L <= R ? Math.PI / 2 : Math.asin(R / L);
-            const cs = Math.cos(al), sn = Math.sin(al), nx = wx / L, nz = wz / L;
-            const t1 = { x: nx * cs - nz * sn, z: nx * sn + nz * cs }, t2 = { x: nx * cs + nz * sn, z: -nx * sn + nz * cs };
-            const side = mem && mem.o === best ? mem.s : ((t1.x * ux + t1.z * uz) >= (t2.x * ux + t2.z * uz) ? 1 : -1);
-            if (mem) { mem.o = best; mem.s = side; }
-            return side > 0 ? t1 : t2;
-        }
-        // une place libre autour d'un centre : si l'angle voulu tombe dans un tronc, on tourne un peu, d'un côté puis de l'autre
-        function obsSlot(o, cx, cz, rr, r) {
-            if (obsFree(cx + Math.sin(o.an) * rr, cz + Math.cos(o.an) * rr, r)) return;
-            for (let k = 1; k <= 12; k++) for (const sg of [1, -1]) { const an = o.an + sg * k * 0.26;
-                if (obsFree(cx + Math.sin(an) * rr, cz + Math.cos(an) * rr, r)) { o.an = an; return; } }
-        }
         // déplacer un chien de la prise vers un point, au trot ou au galop ; il se tourne vers où il va, puis vers ce qu'il regarde ;
         // il contourne les troncs plutôt que de passer au travers
         function priseMove(h, tx, tz, lookX, lookZ, dt, vmax, pose) {
             const p = h.mesh.position, d = Math.hypot(tx - p.x, tz - p.z);
             let v = 0, dx = tx - p.x, dz = tz - p.z;
-            if (d > 0.12) { v = Math.min(vmax, d * 4 + 0.5); const st = Math.min(d, v * dt);
-                const u = obsSteer(h.pr ? (h.pr.av || (h.pr.av = {})) : null, p.x, p.z, dx / d, dz / d, Math.min(d, 2.5), PR_DOG);
-                p.x += u.x * st; p.z += u.z * st; dx = u.x * d; dz = u.z * d; }
-            obsPush(p, PR_DOG);
+            const mem = h.pr ? (h.pr.av || (h.pr.av = {})) : (h.av || (h.av = {}));
+            if (d > 0.12) { v = Math.min(vmax, d * 4 + 0.5); const u = obsMove(mem, p, tx, tz, Math.min(d, v * dt), PR_DOG); dx = u.x * d; dz = u.z * d; }
+            if (!(mem.gh > 0)) obsPush(p, PR_DOG);
             if (d > 1.2) h.mesh.lookAt(p.x + dx, p.y, p.z + dz); else lookFlat(h.mesh, lookX, lookZ);
             const off = animateGait(h, d > 0.12 ? v : 0, dt, d < 0.4 ? pose : null) || 0;
             p.y = groundHeight(p.x, p.z) + (d < 0.4 && pose === 'LIE' ? 0 : off);

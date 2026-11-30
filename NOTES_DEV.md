@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v8.82** (30 novembre 2026).
+Version décrite : **v8.83** (30 novembre 2026).
 
 ---
 
@@ -28,7 +28,7 @@ Trois niveaux (Débutant, Intermédiaire, Expert), une chasse libre, un **mode c
 
 ## 2. Organiser le travail
 
-- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.82) et un nom court (`v8.82_prise_au_bois`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
+- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.83) et un nom court (`v8.83_menee_au_bois`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
 - **Livrer** : le fichier du jeu + des captures d'écran de ce qui a changé + un résumé en français de ce qui a changé et de ce qui reste à surveiller.
 - **Modifier le fichier** : il fait 19 000 lignes, dont plusieurs lignes géantes (Three.js, les modèles en base64). Ne jamais l'ouvrir en entier.
   - On repère le code avec `grep -n` (les sections ont des titres `// --- TITRE ---`, voir § 3).
@@ -76,7 +76,7 @@ Sections principales du grand script (titres à chercher) :
 - `--- LE CHEVAL`, `--- LES GENS` (`HUMAN`, `humanPoseBones` : poses SEAT/STAND ; `FIST` / `humanFist` : poings fermés sur les rênes), `--- LA TROMPE` (`trompeGeos`, pavillon noir dedans), `--- LA LANIÈRE SOUPLE` (`makeLash`, `lashPhys` : fouet et flotte simulés)
 - `--- JOURNAUX DE VOIE`, `--- LA VOIE DE L'ANIMAL DE MEUTE` (`Trail`, `mainLog`, odeur, rétention, champ odorant)
 - `--- COMMANDES` : touches (`KEY_ACTIONS`, `KEYMAP` reconfigurable), manette, pause, `joinHunt` (J)
-- `--- LE PIQUEUX`, `--- PHYSIOLOGIE`, `--- LES SAUTS DU CHEVAL` (`autoJump`, `startJump`, `landJump`), `--- LA CONDUITE DU CHEVAL` (`horseControl`), le **pilote automatique** (`autoRideDir`, `arPlan` : chemin le plus rapide sur une grille de 2 m ; aussi à pied), `--- LA VUE À LA TROISIÈME PERSONNE`
+- `--- LE PIQUEUX`, `--- PHYSIOLOGIE`, `--- LES SAUTS DU CHEVAL` (`autoJump`, `startJump`, `landJump`), `--- LA CONDUITE DU CHEVAL` (`horseControl`), le **pilote automatique** (`autoRideDir`, `arPlan` : chemin le plus rapide sur une grille de 2 m ; aussi à pied), `--- AU BOIS` (juste après `slideMove` : contourner les troncs, pour l'animal, les chiens, le change — voir § 4), `--- LA VUE À LA TROISIÈME PERSONNE`
 - `--- MODE CARRIÈRE` : `CAREER`, `saveCareer`, **emplacements de sauvegarde** (`SLOTS`, `careerSlotsScreen`), calendrier (`carCal*`), courrier (`carLetter*`), imprévus (`EVENTS`), les gens (`carGens*`), fil rouge (`LEGENDES`, `carFil*`), équilibre (`ECO`), élevage, infirmerie, salle des trophées
 - `--- REJOUER SANS RECHARGER`, `--- FAIRE LE BOIS` (limier, rapport, cantons)
 - `--- LE PIED` (`piedSpec`, `drawPrint`, `PIED_GUIDE`, `SP_PIED`), `--- LA LOUPE`, `--- EN CHASSE : … lire les voies` (`huntLoupe`, touches F ou L)
@@ -86,7 +86,7 @@ Sections principales du grand script (titres à chercher) :
 - `--- LES SUIVEURS`, `--- AUTRES ANIMAUX` (congénères = le change), `LA HARDE QUI DÉBOULE`
 - `--- LA MEUTE` : `HOUND_MODES`, `updatePack`, `startVoie`, `onTrueVoie`, `callPack` (R), `voicePack` (V), `rompreChiens` (Maj+C)
 - `--- LE CAMION À CHIENS` (relais : `truckGoTo`, `updateTruck`, `RELAIS_RANGE`), `--- LES VALETS POSTÉS`
-- `--- VOIE PERDUE` (`updateLostTimer`), `--- ABOIS`, `--- LA PRISE` (`startPrise`, `priseStep`, `prisePress`, `priseMeute`), `--- AU BOIS` (contourner les troncs : `obsFree`, `obsPush`, `obsSteer`, `obsSlot`), `--- L'HALLALI` (`startHallaliScene`, `endGame`)
+- `--- VOIE PERDUE` (`updateLostTimer`), `--- ABOIS`, `--- LA PRISE` (`startPrise`, `priseStep`, `prisePress`, `priseMeute`), `--- L'HALLALI` (`startHallaliScene`, `endGame`)
 - `--- MINI-CARTE` (`updateMinimap`), carte de la meute (`drawPackMap`, `packMapClick`), carte du camion (`drawTruckMap`)
 - `--- BOUCLE` : `animate()`, `simStep(dt)` (un pas de jeu : joueur, animal, meute, suiveurs…)
 
@@ -108,6 +108,11 @@ Sections principales du grand script (titres à chercher) :
 - Camion : 25 m/s sur le goudron, 16 sur les chemins ; recalé sur la chasse toutes les 5 s ; relais possible à `RELAIS_RANGE = 650` m de la tête.
 - Cheval : `slopeK` (pentes), `jumpSpd` (élan gardé au saut), `AR` (pilote : grille de 41 × 41 cases de 2 m, replanifié toutes les 0,45 s).
 - Graphismes : `GFX_LEVELS.*.smallD` (170 / 250 / 420 m), `DYNRES` (résolution adaptative jusqu'à 60 %).
+- **Au bois** (`--- AU BOIS`) : les troncs, rochers, murs sont des cercles (`obs`, rangés par cases de 8 m dans `obsGrid`) ; le cercle d'un tronc (0,6 × sa taille, ≈ 1 m) est plus large que le tronc dessiné.
+  - `obsMove` (le pas qui contourne) = `obsSteer` (tangente au bord ; le côté est gardé, aussi d'un tronc à l'autre : on longe comme un mur) + `obsPush` (se dégager) + `obsUnstick` (garde-fou : coincé, on change de côté ; au 3e essai, on passe outre 1,5 s). Utilisé par `moveDog` (tous les chiens), `priseMove`, `animStep` (l'animal qui se rabat, gagne sa remise, double, suit la harde).
+  - `obsBend` : l'animal (et le change) suit une courbe tracée d'avance ; le point visé s'écarte du tronc en arrondi, du côté choisi en arrivant. Sa voie (l'odeur) suit ce détour, donc les chiens aussi.
+  - `obsJump` : le saut de côté (double, contre-pied, tapi…) ne traverse pas un arbre et ne retombe pas dedans.
+  - Un but au fond d'un tronc (> 20 cm) est ramené au bord (`moveDog`) ; un but juste contre (la voie) reste atteignable : les chiens valident un point de voie à 1,5 m.
 
 ---
 
@@ -132,14 +137,17 @@ Sans carte graphique, le rendu est très lent : on fait avancer le jeu « à la 
 | `tests/autoride.js` | le pilote automatique (I) : temps dans les fourrés, distance à la meute, élan gardé aux sauts |
 | `tests/prisetest.js` | la prise jouée de bout en bout (coiffé, mis bas, fouet, relevé, meute, hallali) |
 | `tests/prisebois.js` | la prise au plus serré d'une futaie : chiens ou animal « dans » un tronc (doit rester à 0 ou presque) |
+| `tests/meneebois.js` | la menée au cœur d'une futaie : temps dans un tronc, meute sur la voie, plan vu de dessus (`captures/mb_plan.png`) |
 | `tests/tuto.js`, `tests/tutoch.js` | les chasses guidées à pied et à cheval, étape par étape |
 | `tests/piedtest2.js` | la lecture du pied (F) au change, en Expert |
 | `tests/slots.js` | les emplacements de carrière |
 | `tests/perfcount.js` | ce qui est dessiné à chaque image (triangles, appels de dessin) |
-| `tests/sim14.js` | une chasse entière jouée par un robot (statistiques, ruses, durée) |
+| `tests/sim14.js` | une chasse entière jouée par un robot (statistiques, ruses, durée) ; avec `MESBOIS=1`, le temps passé dans un tronc |
 | `tests/seasons.js` | des saisons de carrière simulées (équilibre de l'économie) |
 
 Pour les simulations sans scène finale : `window.NO_HALLALI_SCENE = true` (et `window.NO_PRISE = true`).
+
+La forêt (position des arbres) change à chaque chargement, même à graine égale : pour comparer deux versions, faire plusieurs essais de chaque côté (`FILE=ancienne.html`).
 
 ---
 
@@ -166,6 +174,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v8.83** : la menée au bois — l'animal (et le change) passe à côté des troncs, sa voie aussi ; tous les chiens contournent (`moveDog`), en longeant, avec un garde-fou contre les creux entre deux troncs ; les sauts de côté évitent les arbres. Mesures : `meneebois.js`, chiens en mouvement dans un tronc de 1,5-3 % des pas à 0-0,07 %, l'animal de 1-2 % à 0-0,1 % ; robot (`sim14.js MESBOIS=1`) : animal 1-3 % → 0-0,1 %, chiens jusqu'à 3,6 % → 0,1 % au plus. La meute garde la voie autant qu'avant ; coût en calcul dans le bruit.
 
 ---
 
@@ -175,13 +184,14 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 1. **Retours de vraies parties** du propriétaire (fluidité sur portable, chasses guidées, prise, lecture du pied en Expert).
 2. **Équilibrage sur parties réelles** : durées de chasse, Expert, économie de la carrière.
 3. **Sons réels** du propriétaire à la place des fanfares et des récris de synthèse.
-4. **Finitions** : l'animal et les chiens qui contournent les troncs **pendant la menée** aussi (réutiliser `obsSteer` / `obsPush` dans `updateAnimal` et `moveDog` : la voie suivrait alors les détours de l'animal), curée jouée, suiveurs plus vivants.
+4. **Finitions** : curée jouée, suiveurs plus vivants ; le cheval du pilote automatique et le camion pourraient aussi utiliser `obsMove`.
 5. **Découper le fichier** (code / modèles / sons) si le propriétaire accepte un dossier au lieu d'un fichier unique.
 6. **Contenus** : territoires, races, ruses, événements de carrière.
 
 Limites connues :
-- Pendant la menée (hors prise), l'animal et les chiens passent encore au travers des troncs : seuls le piqueux, le cheval, les suiveurs et, depuis v8.82, la prise les contournent.
-- Les cercles de collision des troncs (≈ 1 m) sont plus larges que les troncs dessinés : un chien peut rester un instant dans le creux entre deux cercles qui se touchent (invisible).
+- Les cercles de collision des troncs (≈ 1 m) sont plus larges que les troncs dessinés : un chien peut rester un instant dans le creux entre deux cercles qui se touchent (invisible). Le garde-fou laisse, au pire, un chien coincé traverser un tronc pendant 1,5 s.
+- Un animal au gîte (ou tapi) peut se trouver contre un tronc : on ne déplace pas les gîtes.
+- `tests/tuto.js` ne suit plus les étapes de la chasse guidée à pied (il reste à l'étape 2 après le lancer, déjà en v8.81) : à remettre à jour.
 - Le pilote automatique peut encore traverser un court passage lent quand la meute s'enfonce dans un grand fourré sans chemin autour.
 - Chasses guidées : si l'animal est pris très vite, l'étape du défaut se valide sans vrai défaut.
 - Le mode navigation privée n'a qu'une seule carrière (pas de base locale).
