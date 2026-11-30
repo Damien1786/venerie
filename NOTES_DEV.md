@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v8.81** (30 novembre 2026).
+Version décrite : **v8.82** (30 novembre 2026).
 
 ---
 
@@ -28,7 +28,7 @@ Trois niveaux (Débutant, Intermédiaire, Expert), une chasse libre, un **mode c
 
 ## 2. Organiser le travail
 
-- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.81) et un nom court (`v8.81_legende_carte_k`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
+- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.82) et un nom court (`v8.82_prise_au_bois`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
 - **Livrer** : le fichier du jeu + des captures d'écran de ce qui a changé + un résumé en français de ce qui a changé et de ce qui reste à surveiller.
 - **Modifier le fichier** : il fait 19 000 lignes, dont plusieurs lignes géantes (Three.js, les modèles en base64). Ne jamais l'ouvrir en entier.
   - On repère le code avec `grep -n` (les sections ont des titres `// --- TITRE ---`, voir § 3).
@@ -86,7 +86,7 @@ Sections principales du grand script (titres à chercher) :
 - `--- LES SUIVEURS`, `--- AUTRES ANIMAUX` (congénères = le change), `LA HARDE QUI DÉBOULE`
 - `--- LA MEUTE` : `HOUND_MODES`, `updatePack`, `startVoie`, `onTrueVoie`, `callPack` (R), `voicePack` (V), `rompreChiens` (Maj+C)
 - `--- LE CAMION À CHIENS` (relais : `truckGoTo`, `updateTruck`, `RELAIS_RANGE`), `--- LES VALETS POSTÉS`
-- `--- VOIE PERDUE` (`updateLostTimer`), `--- ABOIS`, `--- LA PRISE` (`startPrise`, `priseStep`, `prisePress`, `priseMeute`), `--- L'HALLALI` (`startHallaliScene`, `endGame`)
+- `--- VOIE PERDUE` (`updateLostTimer`), `--- ABOIS`, `--- LA PRISE` (`startPrise`, `priseStep`, `prisePress`, `priseMeute`), `--- AU BOIS` (contourner les troncs : `obsFree`, `obsPush`, `obsSteer`, `obsSlot`), `--- L'HALLALI` (`startHallaliScene`, `endGame`)
 - `--- MINI-CARTE` (`updateMinimap`), carte de la meute (`drawPackMap`, `packMapClick`), carte du camion (`drawTruckMap`)
 - `--- BOUCLE` : `animate()`, `simStep(dt)` (un pas de jeu : joueur, animal, meute, suiveurs…)
 
@@ -131,6 +131,7 @@ Sans carte graphique, le rendu est très lent : on fait avancer le jeu « à la 
 | `tests/loaderr.js` | le fichier se charge sans erreur JavaScript (à lancer après **chaque** modification) |
 | `tests/autoride.js` | le pilote automatique (I) : temps dans les fourrés, distance à la meute, élan gardé aux sauts |
 | `tests/prisetest.js` | la prise jouée de bout en bout (coiffé, mis bas, fouet, relevé, meute, hallali) |
+| `tests/prisebois.js` | la prise au plus serré d'une futaie : chiens ou animal « dans » un tronc (doit rester à 0 ou presque) |
 | `tests/tuto.js`, `tests/tutoch.js` | les chasses guidées à pied et à cheval, étape par étape |
 | `tests/piedtest2.js` | la lecture du pied (F) au change, en Expert |
 | `tests/slots.js` | les emplacements de carrière |
@@ -164,6 +165,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.78** : jeu allégé (12,1 → 9,7 Mo ; −83 % de triangles par image).
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
+- **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
 
 ---
 
@@ -173,12 +175,13 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 1. **Retours de vraies parties** du propriétaire (fluidité sur portable, chasses guidées, prise, lecture du pied en Expert).
 2. **Équilibrage sur parties réelles** : durées de chasse, Expert, économie de la carrière.
 3. **Sons réels** du propriétaire à la place des fanfares et des récris de synthèse.
-4. **Finitions** : chiens qui contournent les arbres pendant la prise, curée jouée, suiveurs plus vivants.
+4. **Finitions** : l'animal et les chiens qui contournent les troncs **pendant la menée** aussi (réutiliser `obsSteer` / `obsPush` dans `updateAnimal` et `moveDog` : la voie suivrait alors les détours de l'animal), curée jouée, suiveurs plus vivants.
 5. **Découper le fichier** (code / modèles / sons) si le propriétaire accepte un dossier au lieu d'un fichier unique.
 6. **Contenus** : territoires, races, ruses, événements de carrière.
 
 Limites connues :
-- Pendant la prise, les chiens et l'animal se déplacent en ligne droite (pas de contournement des obstacles).
+- Pendant la menée (hors prise), l'animal et les chiens passent encore au travers des troncs : seuls le piqueux, le cheval, les suiveurs et, depuis v8.82, la prise les contournent.
+- Les cercles de collision des troncs (≈ 1 m) sont plus larges que les troncs dessinés : un chien peut rester un instant dans le creux entre deux cercles qui se touchent (invisible).
 - Le pilote automatique peut encore traverser un court passage lent quand la meute s'enfonce dans un grand fourré sans chemin autour.
 - Chasses guidées : si l'animal est pris très vite, l'étape du défaut se valide sans vrai défaut.
 - Le mode navigation privée n'a qu'une seule carrière (pas de base locale).

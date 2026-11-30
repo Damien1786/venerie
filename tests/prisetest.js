@@ -10,7 +10,7 @@ const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + 
   const shot = async (name, dist) => { const d = await p.evaluate((dist) => { const R = window._R || (window._R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true })); R.setSize(800, 500); R.outputEncoding = renderer.outputEncoding;
       const a = animalGroup.position, P = state.prise, ang = P ? P.ang : 0; const cam = new THREE.PerspectiveCamera(40, 1.6, 0.05, 400);
       cam.position.set(a.x + Math.cos(ang) * dist, groundHeight(a.x, a.z) + dist * 0.55, a.z - Math.sin(ang) * dist); cam.lookAt(a.x, groundHeight(a.x, a.z) + 0.25, a.z); R.render(scene, cam); return R.domElement.toDataURL('image/png'); }, dist);
-    fs.writeFileSync(name, Buffer.from(d.split(',')[1], 'base64')); };
+    fs.writeFileSync(CAPT + name, Buffer.from(d.split(',')[1], 'base64')); };
   const r = await p.evaluate(() => { state.isPaused = true; const out = [];
     for (let i = 0; i < 30 * 20; i++) simStep(1 / 30);
     // l'animal court devant ; le chien de tête derrière ; quelques chiens pas loin

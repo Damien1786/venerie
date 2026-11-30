@@ -18425,11 +18425,49 @@
             const i = P.ring.length; P.ring.push(h);
             h.pr = { role: role || 'RING', ml: priseMl(h), an: P.ang + Math.PI + (i % 2 ? 1 : -1) * (0.55 + 0.62 * Math.ceil(i / 2)) + (Math.random() - 0.5) * 0.2, row: i >= 7 ? 1 : 0, jaw: 0, ph: Math.random() * 6.3, back: 0 };
         }
-        // déplacer un chien de la prise vers un point, au trot ou au galop ; il se tourne vers où il va, puis vers ce qu'il regarde
+        // --- AU BOIS : chiens et animal contournent les troncs, les rochers, les murs (au lieu de passer au travers) ---
+        //     les obstacles sont des cercles rangés par cases de 8 m (obsGrid) ; on ne regarde jamais à plus de 6 m
+        const PR_DOG = 0.28;   // le « rayon » d'un chien
+        function obsEach(x, z, fn) {
+            const gi = (x + GOFF) / 8 | 0, gj = (z + GOFF) / 8 | 0;
+            for (let a = gi - 1; a <= gi + 1; a++) for (let b = gj - 1; b <= gj + 1; b++) { const c = obsGrid.get(a * 4096 + b); if (c) for (const o of c) fn(o); }
+        }
+        function obsFree(x, z, r) { let ok = true; obsEach(x, z, o => { if (ok) { const dx = x - o.x, dz = z - o.z, rr = r + o.r; if (dx * dx + dz * dz < rr * rr) ok = false; } }); return ok; }
+        function obsPush(p, r) {   // se dégager d'un tronc : on sort du cercle par le plus court
+            for (let it = 0; it < 3; it++) { let moved = false;
+                obsEach(p.x, p.z, o => { const dx = p.x - o.x, dz = p.z - o.z, rr = r + o.r, d2 = dx * dx + dz * dz;
+                    if (d2 < rr * rr) { const d = Math.sqrt(d2) || 0.001, k = rr - d + 0.01; p.x += dx / d * k; p.z += dz / d * k; moved = true; } });
+                if (!moved) break; }
+        }
+        // la direction qui contourne : si un obstacle barre le chemin (sur « la » mètres), on file sur la tangente à son bord ;
+        // le côté choisi est gardé tant que c'est le même obstacle (sinon on hésiterait devant le tronc)
+        function obsSteer(mem, x, z, ux, uz, la, r) {
+            let best = null, bt = Infinity;
+            obsEach(x, z, o => { const wx = o.x - x, wz = o.z - z, t = wx * ux + wz * uz; if (t <= 0 || t > la + o.r) return;
+                const tc = Math.min(la, t), cx = wx - ux * tc, cz = wz - uz * tc, R = o.r + r; if (cx * cx + cz * cz < R * R && t < bt) { bt = t; best = o; } });
+            if (!best) { if (mem) mem.o = null; return { x: ux, z: uz }; }
+            const wx = best.x - x, wz = best.z - z, L = Math.hypot(wx, wz) || 0.001, R = best.r + r + 0.12, al = L <= R ? Math.PI / 2 : Math.asin(R / L);
+            const cs = Math.cos(al), sn = Math.sin(al), nx = wx / L, nz = wz / L;
+            const t1 = { x: nx * cs - nz * sn, z: nx * sn + nz * cs }, t2 = { x: nx * cs + nz * sn, z: -nx * sn + nz * cs };
+            const side = mem && mem.o === best ? mem.s : ((t1.x * ux + t1.z * uz) >= (t2.x * ux + t2.z * uz) ? 1 : -1);
+            if (mem) { mem.o = best; mem.s = side; }
+            return side > 0 ? t1 : t2;
+        }
+        // une place libre autour d'un centre : si l'angle voulu tombe dans un tronc, on tourne un peu, d'un côté puis de l'autre
+        function obsSlot(o, cx, cz, rr, r) {
+            if (obsFree(cx + Math.sin(o.an) * rr, cz + Math.cos(o.an) * rr, r)) return;
+            for (let k = 1; k <= 12; k++) for (const sg of [1, -1]) { const an = o.an + sg * k * 0.26;
+                if (obsFree(cx + Math.sin(an) * rr, cz + Math.cos(an) * rr, r)) { o.an = an; return; } }
+        }
+        // déplacer un chien de la prise vers un point, au trot ou au galop ; il se tourne vers où il va, puis vers ce qu'il regarde ;
+        // il contourne les troncs plutôt que de passer au travers
         function priseMove(h, tx, tz, lookX, lookZ, dt, vmax, pose) {
-            const p = h.mesh.position, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
-            let v = 0;
-            if (d > 0.12) { v = Math.min(vmax, d * 4 + 0.5); const st = Math.min(d, v * dt); p.x += dx / d * st; p.z += dz / d * st; }
+            const p = h.mesh.position, d = Math.hypot(tx - p.x, tz - p.z);
+            let v = 0, dx = tx - p.x, dz = tz - p.z;
+            if (d > 0.12) { v = Math.min(vmax, d * 4 + 0.5); const st = Math.min(d, v * dt);
+                const u = obsSteer(h.pr ? (h.pr.av || (h.pr.av = {})) : null, p.x, p.z, dx / d, dz / d, Math.min(d, 2.5), PR_DOG);
+                p.x += u.x * st; p.z += u.z * st; dx = u.x * d; dz = u.z * d; }
+            obsPush(p, PR_DOG);
             if (d > 1.2) h.mesh.lookAt(p.x + dx, p.y, p.z + dz); else lookFlat(h.mesh, lookX, lookZ);
             const off = animateGait(h, d > 0.12 ? v : 0, dt, d < 0.4 ? pose : null) || 0;
             p.y = groundHeight(p.x, p.z) + (d < 0.4 && pose === 'LIE' ? 0 : off);
@@ -18450,13 +18488,16 @@
                 const T1 = 2.6, T2 = 4.4;
                 let v; if (P.stage === 'COIFFE') { const k = P.t / T1; v = P.v * (1 - 0.45 * k); P.ang += (P.t > 0.8 && P.t < 1.5 ? Math.sin((P.t - 0.8) / 0.7 * Math.PI) * 1.6 : 0) * dt; }
                 else v = P.v * 0.55 * Math.max(0, 1 - (P.t - T1) / (T2 - T1));
+                if (v > 0.3) {   // un tronc devant : il le contourne (tourne d'au plus 3 rad/s)
+                    const d0 = dir(), u = obsSteer(P.av || (P.av = {}), a.x, a.z, d0.x, d0.z, 2.2, 0.25), want = Math.atan2(u.x, u.z);
+                    let da = want - P.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); P.ang += Math.max(-3 * dt, Math.min(3 * dt, da)); }
                 const D = dir(), nx = a.x + D.x * v * dt, nz = a.z + D.z * v * dt;
-                if (!isBlocked(nx, nz, 0.3, false, false, true) && Math.abs(nx) < CONFIG.pathLimit && Math.abs(nz) < CONFIG.pathLimit) { a.x = nx; a.z = nz; } else P.ang += 1.5 * dt;
+                if (!isBlocked(nx, nz, 0.3, false, false, true) && Math.abs(nx) < CONFIG.pathLimit && Math.abs(nz) < CONFIG.pathLimit) { a.x = nx; a.z = nz; obsPush(a, 0.25); } else P.ang += 1.5 * dt;
                 lookFlat(animalGroup, a.x + D.x, a.z + D.z); a.y = groundHeight(a.x, a.z) + (animateGait(animObj, v, dt, null) || 0); state.animSpeed = v;
                 // le chien de tête : il revient sur l'animal, happe (gueule ouverte), le manque au crochet, puis lui pose les crocs sur le dos
                 const k = Math.min(1, P.t / T1), gap = P.stage === 'COIFFE' ? 0.85 - 0.78 * k * k : 0.06, side = P.stage === 'COIFFE' ? 0.18 * Math.sin(P.t * 3) : 0;
                 const mx = a.x - D.x * gap + D.z * side, mz = a.z - D.z * gap - D.x * side, hp = L.mesh.position;   // où doit être sa gueule
-                hp.x = mx - D.x * L.pr.ml; hp.z = mz - D.z * L.pr.ml; L.mesh.lookAt(hp.x + D.x, hp.y, hp.z + D.z);
+                hp.x = mx - D.x * L.pr.ml; hp.z = mz - D.z * L.pr.ml; obsPush(hp, 0.2); L.mesh.lookAt(hp.x + D.x, hp.y, hp.z + D.z);
                 animateGait(L, Math.max(v, 0.5), dt, null); hp.y = groundHeight(hp.x, hp.z);
                 const bite = P.stage === 'COIFFE' ? (P.t < 2.2 ? Math.pow(Math.max(0, Math.sin(P.t * 7)), 0.6) : 1) : 0.6;
                 L.pr.jaw += (bite - L.pr.jaw) * Math.min(1, dt * 18); setJaw(L, L.pr.jaw);
@@ -18474,16 +18515,16 @@
             for (const h of ringList) {
                 const o = h.pr; o.ph += dt;
                 if (held) {   // à la botte, autour de vous, la tête levée vers l'animal que vous tenez
-                    const rr = 1.6 + o.row * 0.8 + (o.role === 'GATHER' ? 0.6 : 0), tx = cx + Math.sin(o.an) * rr, tz = cz + Math.cos(o.an) * rr;
+                    const rr = 1.6 + o.row * 0.8 + (o.role === 'GATHER' ? 0.6 : 0); obsSlot(o, cx, cz, rr, PR_DOG); const tx = cx + Math.sin(o.an) * rr, tz = cz + Math.cos(o.an) * rr;
                     priseMove(h, tx, tz, cx, cz, dt, 11, null); o.jaw += (0 - o.jaw) * Math.min(1, dt * 6); setJaw(h, o.jaw); continue;
                 }
                 if (o.back > 0) {   // écarté au fouet : il recule et attend ; s'il n'est pas tenu, il revient peu à peu
-                    o.back -= dt; const rr = P.r + o.ml + 1.9, tx = a.x + Math.sin(o.an) * rr, tz = a.z + Math.cos(o.an) * rr;
+                    o.back -= dt; const rr = P.r + o.ml + 1.9; obsSlot(o, a.x, a.z, rr, PR_DOG); const tx = a.x + Math.sin(o.an) * rr, tz = a.z + Math.cos(o.an) * rr;
                     priseMove(h, tx, tz, a.x, a.z, dt, 5, null); o.jaw += (0 - o.jaw) * Math.min(1, dt * 6); setJaw(h, o.jaw);
                     if (o.back <= 0 && P.stage === 'RELEVER') P.stage = 'BAS';
                     continue;
                 }
-                const rr = P.r + o.ml + o.row * 0.45, tx = a.x + Math.sin(o.an) * rr, tz = a.z + Math.cos(o.an) * rr;
+                const rr = P.r + o.ml + o.row * 0.45; obsSlot(o, a.x, a.z, rr, 0.2); const tx = a.x + Math.sin(o.an) * rr, tz = a.z + Math.cos(o.an) * rr;
                 const d = priseMove(h, tx, tz, a.x, a.z, dt, 12, P.stage === 'COIFFE' || P.stage === 'TENU' ? null : 'LIE');
                 if (d < 0.5 && P.stage !== 'COIFFE') {   // il tient : la gueule sur l'animal, il secoue la tête
                     const want = 0.45 + 0.55 * Math.max(0, Math.sin(o.ph * 5.5)); o.jaw += (want - o.jaw) * Math.min(1, dt * 10); setJaw(h, o.jaw);
@@ -18591,17 +18632,19 @@
             { const t = getTerrainData(a.x, a.z), w = woodDensity(a.x, a.z); HAL.camH = t.cover > 0.4 || w > 0.4 || t === T_.MAIS ? 6.5 : 3.4; }   // au fourré, on regarde par-dessus les ronces
             HAL.group = new THREE.Group(); scene.add(HAL.group);
             const at = (r, an) => { const x = a.x + Math.cos(an) * r, z = a.z + Math.sin(an) * r; return { x, z, y: groundHeight(x, z) }; };
+            // au bois : personne ne se tient dans un tronc — on tourne un peu autour de l'animal jusqu'à une place libre
+            const freeAn = (r, an, rad) => { for (let k = 0; k <= 14; k++) for (const sg of k ? [1, -1] : [1]) { const b = an + sg * k * 0.2, q = at(r, b); if (obsFree(q.x, q.z, rad)) return b; } return an; };
             // le valet de chiens se tient derrière l'animal, face à la meute ; il agite seulement le bout du fouet devant les chiens
-            const R0 = size * 0.5 + 1.0, vp = at(size * 0.3 + 0.8, ang + Math.PI);
+            const R0 = size * 0.5 + 1.0, vp = at(size * 0.3 + 0.8, freeAn(size * 0.3 + 0.8, ang + Math.PI, 0.35));
             const valet = buildPerson('TENUE', false, { trompe: false }); valet.position.set(vp.x, vp.y, vp.z);
             valet.lookAt(a.x + Math.cos(ang) * 20, vp.y, a.z + Math.sin(ang) * 20); HAL.group.add(valet); HAL.valet = valet; HAL.R0 = R0;
             HAL.whip = buildVenerieWhip(); HAL.group.add(HAL.whip.group);
             // le piqueux et deux sonneurs, un peu à l'écart, trompe en main, face à l'animal
-            for (let i = 0; i < 3; i++) { const sp = at(size * 0.5 + 3.4, ang + Math.PI + (i < 2 ? (i ? 1.05 : -1.05) : 1.55)), pers = buildPerson('TENUE', false, { trompe: true });
+            for (let i = 0; i < 3; i++) { const sr = size * 0.5 + 3.4, sp = at(sr, freeAn(sr, ang + Math.PI + (i < 2 ? (i ? 1.05 : -1.05) : 1.55), 0.35)), pers = buildPerson('TENUE', false, { trompe: true });
                 pers.position.set(sp.x, sp.y, sp.z); pers.lookAt(a.x, sp.y, a.z); HAL.group.add(pers); }
             // la meute, en demi-cercle serré devant l'animal, qui pousse pour l'approcher
             const hs = pack.filter(h => h.mesh && h.mode !== 'CAMION').slice(0, 32), k = hs.length;
-            HAL.hounds = hs.map((h, i) => { const an = ang + ((i + 0.5) / Math.max(1, k) - 0.5) * 2.0, r = R0 + 1.0 + (i % 3) * 0.75 + Math.random() * 0.3;
+            HAL.hounds = hs.map((h, i) => { const r = R0 + 1.0 + (i % 3) * 0.75 + Math.random() * 0.3, an = freeAn(r, ang + ((i + 0.5) / Math.max(1, k) - 0.5) * 2.0, PR_DOG);
                 const p = at(r, an); h.mesh.visible = true; h.mesh.position.set(p.x, p.y, p.z); lookFlat(h.mesh, a.x, a.z);
                 return { h, r, an, push: Math.random() * 0.6, ph: Math.random() * 6.3 }; });
             const el = document.getElementById('assemblee'); el.style.display = 'block'; document.getElementById('assemblee-skip').textContent = 'Passer ›';

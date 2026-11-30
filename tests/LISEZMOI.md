@@ -25,6 +25,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `loaderr.js` | le fichier se charge sans erreur JavaScript — **après chaque modification** | 1 min |
 | `autoride.js` | pilote automatique (I) : fourrés, distance à la meute, sauts | 10 min |
 | `prisetest.js` | la prise jouée de bout en bout | 5 min |
+| `prisebois.js` | la prise au bois : personne dans un tronc (`ANIMAL=CHEVREUIL`, `SEED=…`) | 2 min |
 | `tuto.js`, `tutoch.js` | chasses guidées à pied et à cheval | 10 min |
 | `piedtest2.js` | lecture du pied (F) au change, en Expert | 10 min |
 | `slots.js` | emplacements de carrière | 5 min |
