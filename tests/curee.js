@@ -1,4 +1,4 @@
-// La curée jouée : après l'hallali et les honneurs, tenir la meute à la nappe, lever la nappe, le forhu.
+// Les honneurs du pied et la curée jouée : après l'hallali, choisir à qui présenter le pied ; puis tenir la meute à la nappe, découvrir la curée, « Ensemble ! ».
 // Un robot la joue : MODE=bon (il tient la meute au fouet, lève la nappe à la fin de la fanfare), MODE=passif (il ne fait rien), MODE=echap (il passe la curée).
 // Usage : node tests/curee.js   (FILE=autre.html, ANIMAL=CERF, MODE=passif) ; captures : captures/cu_*.png
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -10,7 +10,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
   await p.goto(JEU + FILE, { timeout: 240000 }); await p.waitForTimeout(200);
   await p.evaluate((A) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: pickMapFor(A), seed: 31, animal: A, level: 'INTERMEDIAIRE', hareMount: 'PIED', autostart: true })), ANIMAL);
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 }); await p.evaluate(() => startGame()); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
-  const shot = async (name) => { const d = await p.evaluate(() => { const R = window._R || (window._R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true })); R.setSize(900, 560); R.outputEncoding = renderer.outputEncoding;
+  const shot = async (name) => { const d = await p.evaluate(() => { const R = window._R || (window._R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true })); R.setSize(900, 560); R.outputEncoding = renderer.outputEncoding; R.localClippingEnabled = true;
       const cam = new THREE.PerspectiveCamera(camera.fov, 900 / 560, 0.05, 600); cam.position.copy(camera.position); cam.quaternion.copy(camera.quaternion); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
     fs.writeFileSync(CAPT + name, Buffer.from(d.split(',')[1], 'base64')); };
   const log = [];
@@ -23,9 +23,19 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
     state.hasLaunched = true; animalGroup.visible = true;
     startHallaliScene(true, `${pack[0].name} et la meute ont pris ${GAME_TYPES[selectedAnimal].le} ! (Pris)`);
     for (let i = 0; i < 30 * 3; i++) simStep(1 / 30);
-    const ok = cureeOk(); halKey('Space');   // on passe les honneurs : à la curée
-    return `hallali → curée possible : ${ok}, curée commencée : ${!!HAL.cur}, chiens : ${HAL.hounds.length}`;
+    halKey('Space');   // on passe l'hallali par terre : les honneurs du pied
+    const O = HAL.hon; return `honneurs : ${O ? O.st : 'non'} — candidats : ${O ? O.cands.map((c, i) => (i + 1) + '. ' + c.who + ' (' + c.why + ')').join(' ; ') : '-'}`;
   }));
+  await p.evaluate(() => { for (let i = 0; i < 30 * 2; i++) simStep(1 / 30); }); await shot('cu_choix.png');
+  log.push(await p.evaluate(() => { halKey('Digit2'); let t = 0; while (HAL.hon && HAL.hon.st !== 'PRESENTE' && t < 20) { simStep(1 / 30); t += 1 / 30; }
+    for (let i = 0; i < 30 * 1.5; i++) simStep(1 / 30); const O = HAL.hon; return `choisi : ${O && O.c.who} ; présentation après ${t.toFixed(1)} s : ${O && O.st}`; }));
+  await shot('cu_honneurs.png');
+  if (process.env.DEBUG_BOMBE) { const d = await p.evaluate(() => { const O = HAL.hon, h = O.hat.getWorldPosition(new THREE.Vector3()), R = window._R; const cam = new THREE.PerspectiveCamera(40, 900 / 560, 0.02, 50);
+      const q = O.pq.position; cam.position.set(h.x + (h.x - q.x) * 4 + 0.6, h.y + 0.5, h.z + (h.z - q.z) * 4 + 0.6); cam.lookAt(h); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
+    fs.writeFileSync(CAPT + 'cu_bombe.png', Buffer.from(d.split(',')[1], 'base64')); }
+  log.push(await p.evaluate(() => { const O = HAL.hon; if (!O || !O.hat) return 'pas de bombe'; const P = O.pq.position, h = O.hat.position; let n = 0; O.hat.traverse(o => { if (o.isMesh) n++; }); return `bombe : (${(h.x - P.x).toFixed(2)}, ${(h.y - P.y).toFixed(2)}, ${(h.z - P.z).toFixed(2)}) du piqueux, ${n} pièces, visible=${O.hat.visible}, dans la scène=${!!O.hat.parent}`; }));
+  log.push(await p.evaluate(() => { let t = 0; while (HAL.on && !HAL.cur && t < 30) { simStep(1 / 30); t += 1 / 30; }
+    return `curée commencée ${t.toFixed(1)} s plus tard : ${!!HAL.cur}, tête sur la nappe : ${!!(HAL.cur && HAL.cur.tete)}, chiens : ${HAL.hounds.length}, honneurs=${JSON.stringify(state.honneurs && state.honneurs.who)}`; }));
   // le robot
   await p.evaluate((MODE) => { window._bot = (sec) => { for (let i = 0; i < sec * 30 && HAL.on; i++) { const C = HAL.cur;
       if (C && MODE === 'echap' && C.t > 4) { halKey('Escape'); break; }
@@ -34,12 +44,15 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
       if (C && C.st === 'MANGE' && C.t - C.liftT > 8) cureeEntree();
       simStep(1 / 30); } }; }, MODE);
   await p.evaluate(() => _bot(5)); await shot('cu_tenir.png');
+  { const d = await p.evaluate(() => { const C = HAL.cur, a = HAL.a, gy = groundHeight(a.x, a.z), R = window._R, cam = new THREE.PerspectiveCamera(42, 900 / 560, 0.02, 300), an = HAL.ang + 0.9;   // la tête sur la nappe, de près
+      cam.position.set(a.x + Math.cos(an) * 2.6, gy + 1.1, a.z + Math.sin(an) * 2.6); cam.lookAt(a.x + C.dir.x * 0.5, gy + 0.3, a.z + C.dir.z * 0.5); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
+    fs.writeFileSync(CAPT + 'cu_tete.png', Buffer.from(d.split(',')[1], 'base64')); }
+  await p.evaluate(() => { const a = HAL.a, c = camera.position; window._camSave = c.clone(); }); 
   if (MODE === 'echap') { console.log(log.concat(await p.evaluate(() => `passée : HAL.on=${HAL.on}, curée=${JSON.stringify(state.curee)} ; rapport : ${(document.querySelector('#start-screen p') || {}).textContent}`)).join('\n')); console.log('erreurs', errs.slice(0, 5)); await b.close(); return; }
   log.push(await p.evaluate(() => { const C = HAL.cur; return `à la nappe (5 s) : ${C.st}, fanfare jusqu'à ${C.fanEnd && C.fanEnd.toFixed(1)} s, ${HAL.hounds.filter(o => o.broke).length} sur la nappe, ${C.whips} coups de fouet`; }));
   await p.evaluate(() => { for (let k = 0; k < 40 && HAL.cur && HAL.cur.st === 'TENIR'; k++) _bot(0.5); _bot(4); }); await shot('cu_mange.png');
   log.push(await p.evaluate(() => { const C = HAL.cur; return `nappe levée à ${C.liftT && C.liftT.toFixed(1)} s (${C.byValet ? 'par le valet' : C.volee ? 'forcée par la meute' : 'par le piqueux'}) ; voleurs : ${[...C.voleurs].join(', ') || 'aucun'} ; ${C.whips} coups de fouet (${C.vides} à vide)`; }));
-  await p.evaluate(() => { for (let k = 0; k < 40 && HAL.cur && HAL.cur.st === 'MANGE'; k++) _bot(0.5); _bot(2); }); await shot('cu_forhu.png');
-  await p.evaluate(() => _bot(6)); await shot('cu_forhu_jete.png');
+  await p.evaluate(() => { for (let k = 0; k < 40 && HAL.cur && HAL.cur.st === 'MANGE'; k++) _bot(0.5); _bot(2); }); await shot('cu_ensemble.png');
   log.push(await p.evaluate(() => { _bot(40); return `fin : HAL.on=${HAL.on}, curée=${JSON.stringify(state.curee)}`; }));
   log.push(await p.evaluate(() => 'rapport : ' + (document.querySelector('#start-screen p') || {}).textContent));
   console.log(log.join('\n')); console.log('erreurs', errs.slice(0, 5)); await b.close();

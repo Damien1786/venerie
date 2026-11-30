@@ -4586,6 +4586,7 @@
         <div class="btn-row"><button class="btn btn-small" onclick="truckComeToMe(); closeTruckMap()">Le camion me rejoint</button><button class="btn btn-small" onclick="closeTruckMap()">Retour à la chasse</button></div>
     </div>
     <div id="assemblee" style="display:none; position:fixed; left:0; right:0; bottom:7%; z-index:55; text-align:center; pointer-events:none; padding:0 16px">
+        <div id="hon-choix" style="display:none; pointer-events:auto; margin-bottom:8px"></div>
         <div id="assemblee-text" style="display:inline-block; max-width:820px; background:rgba(0,0,0,0.72); color:#f2e6c8; padding:14px 22px; border-radius:8px; font-size:1.15rem; font-style:italic; min-height:1.4em"></div>
         <div style="margin-top:10px; pointer-events:auto"><button id="assemblee-skip" class="btn btn-small" onclick="state.phase === 'HALLALI' ? halSkip() : showBriseeMap()">Passer le rapport ›</button></div>
     </div>
@@ -5490,9 +5491,10 @@
                 <tr><td><kbd>Échap</kbd></td><td>Pause (et cet écran d'aide, les messages, les touches, le plein écran).</td></tr>
                 <tr><td><kbd>1</kbd>…<kbd>9</kbd></td><td>Dans la liste des fanfares (G), sonner celle du chiffre ; en dialogue avec un suiveur, choisir une réponse.</td></tr>
                 <tr><td><kbd>Entrée</kbd></td><td>Pendant une chasse guidée : passer l'étape.</td></tr>
-                <tr><td colspan="2" style="padding-top:8px"><b>La curée</b> (après l'hallali et les honneurs ; Espace pendant l'hallali y mène, Échap va droit au rapport)</td></tr>
-                <tr><td><kbd>Espace</kbd> (clic)</td><td>« Derrière ! » : tenir la meute à la nappe — le valet fait passer la flotte devant le nez des plus avancés. Un chien qui atteint la nappe vole la curée.</td></tr>
-                <tr><td><kbd>Entrée</kbd></td><td>La fanfare de la Curée finie : lever la nappe (« Allez, mes beaux ! ») ; puis, la meute repue, le forhu (« Tayaut ! »).</td></tr></table>
+                <tr><td colspan="2" style="padding-top:8px"><b>Après la prise : les honneurs du pied, puis la curée</b> (Espace pendant l'hallali y mène, Échap va droit au rapport)</td></tr>
+                <tr><td><kbd>1</kbd>…<kbd>4</kbd> (clic)</td><td>Les honneurs du pied : à qui le piqueux, tête nue, présente le pied sur sa bombe. En carrière, la personne s'en souvient.</td></tr>
+                <tr><td><kbd>Espace</kbd> (clic)</td><td>La curée : « Derrière ! » — tenir la meute à la nappe ; le valet fait passer la flotte devant le nez des plus avancés. Un chien qui atteint la nappe vole la curée.</td></tr>
+                <tr><td><kbd>Entrée</kbd></td><td>La fanfare de la Curée finie : découvrir la curée (« Allez, mes beaux ! ») ; puis, la curée faite, « Ensemble ! » — le valet rappelle la meute, on sonne la Retraite prise.</td></tr></table>
                 <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="openKeys()">Changer les touches…</button></div>`],
             cartes: ['🗺️ Cartes', () => `<h3>Les chiens (points ronds)</h3><table>
                 <tr><td>${hdot('#44ff44')} vert</td><td>Ils <b>chassent</b> : ils sont sur la voie et donnent de la voix.</td></tr>
@@ -9432,15 +9434,16 @@
             const coatM = MS(C.coat, { roughness: 0.8 }), cuffM = MS(C.cuffs, { roughness: 0.85 }), capM = MS(T ? 0x0d0d0f : 0x4a3e2e, { roughness: 0.85 }), brass = MS(0xd0a548, { metalness: 0.7, roughness: 0.35 });
             coatM.side = THREE.DoubleSide;
             const hb = I.head, hc = hb.getCenter(new THREE.Vector3()), hr = Math.max(hb.max.z - hb.min.z, hb.max.x - hb.min.x) / 2;
-            // la bombe de velours noir (ou la casquette du suiveur), sa visière
+            // la bombe de velours noir (ou la casquette du suiveur), sa visière ; marquée (userData.hat), pour qu'on puisse l'ôter (les honneurs du pied se présentent tête nue)
+            const hatM = m => { if (m) m.userData.hat = true; return m; };
             if (T) {   // la bombe de velours : une calotte étroite et haute, bien enfoncée, le petit bouton au sommet, le ruban noué derrière
-                tagB(add(new THREE.SphereGeometry(hr, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y - hr * 1.02, hc.z), null, [1.04, 1.42, 0.94]), 'head');
-                tagB(add(new THREE.SphereGeometry(hr * 0.12, 8, 6), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y + hr * 0.39, hc.z), null, [1, 0.5, 1]), 'head');
-                tagB(add(new THREE.BoxGeometry(hr * 0.05, hr * 0.22, hr * 0.12), capM, new THREE.Vector3(hc.x - hr * 1.07, hb.max.y - hr * 0.82, hc.z), [0, 0, -0.25]), 'head');
-                tagB(add(new THREE.CylinderGeometry(hr * 0.72, hr * 0.72, hr * 0.05, 16, 1, false, 0, Math.PI), capM, new THREE.Vector3(hc.x + hr * 0.6, hb.max.y - hr * 0.98, hc.z), [0.2, 0, 0], [1, 1, 0.82]), 'head');   // la visière, courte
+                hatM(tagB(add(new THREE.SphereGeometry(hr, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y - hr * 1.02, hc.z), null, [1.04, 1.42, 0.94]), 'head'));
+                hatM(tagB(add(new THREE.SphereGeometry(hr * 0.12, 8, 6), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y + hr * 0.39, hc.z), null, [1, 0.5, 1]), 'head'));
+                hatM(tagB(add(new THREE.BoxGeometry(hr * 0.05, hr * 0.22, hr * 0.12), capM, new THREE.Vector3(hc.x - hr * 1.07, hb.max.y - hr * 0.82, hc.z), [0, 0, -0.25]), 'head'));
+                hatM(tagB(add(new THREE.CylinderGeometry(hr * 0.72, hr * 0.72, hr * 0.05, 16, 1, false, 0, Math.PI), capM, new THREE.Vector3(hc.x + hr * 0.6, hb.max.y - hr * 0.98, hc.z), [0.2, 0, 0], [1, 1, 0.82]), 'head'));   // la visière, courte
             } else {   // la casquette du suiveur
-                tagB(add(new THREE.SphereGeometry(hr * 1.06, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), capM, new THREE.Vector3(hc.x - hr * 0.08, hb.max.y - hr * 0.95, hc.z), null, [1, 1.02, 1]), 'head');
-                tagB(add(new THREE.CylinderGeometry(hr * 0.95, hr * 0.95, hr * 0.06, 14, 1, false, 0, Math.PI), capM, new THREE.Vector3(hc.x + hr * 0.62, hb.max.y - hr * 0.95, hc.z), [0.12, 0, 0], [1, 1, 0.9]), 'head');
+                hatM(tagB(add(new THREE.SphereGeometry(hr * 1.06, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), capM, new THREE.Vector3(hc.x - hr * 0.08, hb.max.y - hr * 0.95, hc.z), null, [1, 1.02, 1]), 'head'));
+                hatM(tagB(add(new THREE.CylinderGeometry(hr * 0.95, hr * 0.95, hr * 0.06, 14, 1, false, 0, Math.PI), capM, new THREE.Vector3(hc.x + hr * 0.62, hb.max.y - hr * 0.95, hc.z), [0.12, 0, 0], [1, 1, 0.9]), 'head'));
             }
             // les basques de la redingote
             const pb = I.pelvis, pc = pb.getCenter(new THREE.Vector3()), hipR = Math.max(pb.max.z - pb.min.z, pb.max.x - pb.min.x) / 2 * 1.12;
@@ -10026,7 +10029,7 @@
                 if (Math.abs(ry) > 0.15) camera.rotation.x = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, camera.rotation.x - ry * dt * 1.6));
                 keys.shift = B(7) || (keys.shift && !P[7] ? keys.shift : B(7));
                 if (B(6) !== !!P[6]) { keys.space = B(6); state.isSniffing = B(6); }
-                if (state.phase === 'HALLALI') { if (down(0)) halKey('Space'); if (down(2) || down(3)) halKey('Enter'); if (down(1)) halKey('Escape'); }
+                if (state.phase === 'HALLALI') { if (down(12)) halKey('ArrowUp'); if (down(13)) halKey('ArrowDown'); if (down(0)) halKey('Space'); if (down(2) || down(3)) halKey('Enter'); if (down(1)) halKey('Escape'); }
                 else if (state.inAbois) { if (down(0)) tryServe(); const sx = ax < -0.6 ? -1 : ax > 0.6 ? 1 : 0; if (sx && sx !== GP.dodge) handleDodge(sx); GP.dodge = sx; }
                 else if (!state.phase) {
                     { if (down(12)) adjustEffort(5); if (down(13)) adjustEffort(-5); if (down(14)) rompreChiens(); if (down(15)) truckKey(false); }
@@ -10052,7 +10055,7 @@
             if (state.trompeMenu) { e.preventDefault(); if (!e.repeat) trompeMenuKey(e); return; }
             if (state.phase === 'BOIS' && !e.repeat && !state.isPaused) { if (e.code === 'KeyF') { boisMark(); return; } if (e.code === 'KeyT') { endBois(); return; } if (e.code === 'KeyE') { boisEnceinte(); return; } }
             if (state.phase === 'ASSEMBLEE' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); showBriseeMap(); return; }
-            if (state.phase === 'HALLALI') { if (['Space', 'Enter', 'NumpadEnter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) halKey(e.code); } return; }
+            if (state.phase === 'HALLALI') { if (['Space', 'Enter', 'NumpadEnter', 'Escape', 'ArrowUp', 'ArrowDown'].includes(e.code) || /^(Digit|Numpad)[1-4]$/.test(e.code)) { e.preventDefault(); if (!e.repeat) halKey(e.code); } return; }
             if(e.code==='KeyW'||e.code==='ArrowUp') keys.w=true;
             if(e.code==='KeyS'||e.code==='ArrowDown') keys.s=true;
             if(e.code==='KeyA'||e.code==='ArrowLeft') { keys.a=true; if(state.inAbois && !e.repeat) handleDodge(-1); }
@@ -10134,7 +10137,7 @@
             document.getElementById('hunt-pause').style.display = state.phase === 'BOIS' ? 'none' : '';
             if (paused) resetKeys();
         }
-        renderer.domElement.addEventListener('click', () => { if (state.phase === 'HALLALI') halKey('Space'); else requestLock(); });
+        renderer.domElement.addEventListener('click', () => { if (state.phase === 'HALLALI') { if (!(HAL.hon && HAL.hon.st === 'CHOIX')) halKey('Space'); } else requestLock(); });
         document.getElementById('pause-screen').addEventListener('click', requestLock);
         document.addEventListener('pointerlockchange', () => { if (state.gameStarted && (!state.phase || state.phase === 'BOIS')) setPaused(document.pointerLockElement !== document.body); });
         document.addEventListener('pointerlockerror', () => { if (state.gameStarted && (!state.phase || state.phase === 'BOIS')) setPaused(true); });
@@ -12473,6 +12476,12 @@
                 else if (dT < 0) out.piqueux.push(`<span class="car-bad">Des « taïaut » ou des fanfares à contretemps : l'équipage le remarque (${dT} réputation).</span>`);
                 dRep += dT;
             }
+            if (win && state.honneurs && state.honneurs.eff && !night) {   // les honneurs du pied : la personne honorée s'en souvient
+                const Hn = state.honneurs, e = Hn.eff;
+                if (e.ami) { amiAdd(C, e.ami, 8); out.piqueux.push(`🦶 Honneurs du pied ${aQui(Hn.who)}, votre hôte : il en est touché (relations +8).`); }
+                else if (e.p) { gRel(C, e.p, 10, "a reçu le pied d'honneur"); out.piqueux.push(`🦶 Honneurs du pied ${aQui(Hn.who)} (${e.p.role}) : ${ilElle(e.p)} en est touché${eF(e.p)} (relations +10).`); }
+                else if (e.staff) { gMoral(e.staff, 12); gNote(C, e.staff, "a reçu le pied d'honneur"); out.piqueux.push(`🦶 Honneurs du pied ${aQui(Hn.who)}, ${Hn.why} : son moral s'en ressent (+12).`); }
+            }
             if (win && state.curee && !night) {   // la curée : une meute qui tient à la nappe fait honneur à l'équipage
                 const K = state.curee;
                 if (K.note === 'BELLE') { dRep += 1; out.meute.push('🍖 Belle curée : la meute a tenu à la nappe jusqu\'au bout (+1 réputation).'); }
@@ -13637,7 +13646,7 @@
             return true;
         }
         function startGame() {
-            state.curee = null;
+            state.curee = null; state.honneurs = null;
             try { AR_CACHE.clear(); AR_HCACHE.clear(); AR.wp = null; } catch (e) {}
             const carryNow = wolfCarry(), okMaps = carryNow && carryNow.map ? [carryNow.map] : mapsFor(selectedAnimal);
             if (!mapFresh || !okMaps.includes(MAP_KEY)) { bootReload(); return; }
@@ -15075,7 +15084,7 @@
         }
         function fmtDur(s) { s = Math.round(s); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}`; }
         // le récit du soir : la carte de la chasse, ses grandes étapes, et le jugement du maître d'équipage
-        const CHRON_ICON = { curee: '🍖', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
+        const CHRON_ICON = { curee: '🍖', honneurs: '🦶', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
         function huntStoryHTML() {
             const C = (state.chron || []).filter(e => e.k !== 'voix' || true);
             if (!C.length || !state.hasLaunched) return '';
@@ -18706,7 +18715,7 @@
             if (typeof horseView !== 'undefined') horseView.visible = false;
             state.phase = 'HALLALI'; state.isPaused = false; state.inAbois = false; state.digging = false;
             const a = animalGroup.position.clone(), gy = groundHeight(a.x, a.z), hd = headingOf(animalGroup);
-            Object.assign(HAL, { on: true, args: [win, msg, night], t: 0, step: 0, voixT: 2.5, barkT: 0.2, a, rot: animalGroup.rotation.clone(), pos: animalGroup.position.clone(), vis: animalGroup.visible });
+            Object.assign(HAL, { on: true, args: [win, msg, night], t: 0, step: 0, people: [], hon: null, cur: null, voixT: 2.5, barkT: 0.2, a, rot: animalGroup.rotation.clone(), pos: animalGroup.position.clone(), vis: animalGroup.visible });
             // l'animal, couché sur le flanc
             animalGroup.visible = true; animalGroup.rotation.set(0, 0, 0); lookFlat(animalGroup, a.x + hd.x, a.z + hd.z); animalGroup.rotateZ(Math.PI / 2);
             animalGroup.updateMatrixWorld(true);
@@ -18727,14 +18736,14 @@
             HAL.whip = buildVenerieWhip(); HAL.group.add(HAL.whip.group);
             // le piqueux et deux sonneurs, un peu à l'écart, trompe en main, face à l'animal
             for (let i = 0; i < 3; i++) { const sr = size * 0.5 + 3.4, sp = at(sr, freeAn(sr, ang + Math.PI + (i < 2 ? (i ? 1.05 : -1.05) : 1.55), 0.35)), pers = buildPerson('TENUE', false, { trompe: true });
-                pers.position.set(sp.x, sp.y, sp.z); pers.lookAt(a.x, sp.y, a.z); HAL.group.add(pers); }
+                pers.position.set(sp.x, sp.y, sp.z); pers.lookAt(a.x, sp.y, a.z); HAL.group.add(pers); HAL.people.push(pers); }
             // la meute, en demi-cercle serré devant l'animal, qui pousse pour l'approcher
             const hs = pack.filter(h => h.mesh && h.mode !== 'CAMION').slice(0, 32), k = hs.length;
             HAL.hounds = hs.map((h, i) => { const r = R0 + 1.0 + (i % 3) * 0.75 + Math.random() * 0.3, an = freeAn(r, ang + ((i + 0.5) / Math.max(1, k) - 0.5) * 2.0, PR_DOG);
                 const p = at(r, an); h.mesh.visible = true; h.mesh.position.set(p.x, p.y, p.z); lookFlat(h.mesh, a.x, a.z);
                 return { h, r, an, push: Math.random() * 0.6, ph: Math.random() * 6.3 }; });
             state.curee = null;
-            const el = document.getElementById('assemblee'); el.style.display = 'block'; document.getElementById('assemblee-skip').textContent = cureeOk() ? 'Passer › (Échap : aller au rapport)' : 'Passer ›';
+            const el = document.getElementById('assemblee'); el.style.display = 'block'; document.getElementById('assemblee-skip').textContent = 'Passer › (Échap : aller au rapport)'; state.honneurs = null;
             setHud('assemblee-text', 'text', `${msg.replace(/\s*\(Pris\)\s*$/, '')} — Derrière l'animal, le valet de chiens tient la meute à distance en agitant la flotte de son fouet.`);
             hornStop(); hornBusyUntil = 0; hornPriority = 0;
         }
@@ -18763,10 +18772,9 @@
             if (H.barkT <= 0 && H.hounds.length) { H.barkT = 0.2 + Math.random() * 0.6; const o = H.hounds[Math.floor(Math.random() * H.hounds.length)]; o.bay = 1; if (o.h.voice) playHoundVoice(o.h.mesh.position, o.h.voice, 0.9, false, false, 'HURLE'); }
             // les fanfares : l'hallali par terre, puis les honneurs
             if (H.step === 0 && H.t > 1.2) { H.step = 1; H.next = H.t + (playFanfare('HALLALI_TERRE', null, null, true) || 6) + 1.2; }
-            else if (H.step === 1 && H.t > H.next) { H.step = 2; const f = FANFARES[selectedAnimal];
-                H.next = H.t + (f ? (playFanfare(selectedAnimal, null, null, true) || 6) : 0) + 1.5;
-                if (f) setHud('assemblee-text', 'text', `Les honneurs : les trompes sonnent « ${f.name} ».`); }
-            else if ((H.step === 2 && H.t > H.next) || H.t > 50) { if (cureeOk()) startCuree(); else endHallali(false); }
+            else if (H.step === 1 && H.t > H.next) { H.step = 2; if (honOk()) startHonneurs(); else afterHonneurs(); }   // les honneurs du pied
+            else if (H.step === 2 && H.hon) honStep(dt);
+            else if (H.t > 120) afterHonneurs();
         }
         // le fouet de vénerie : un manche court, une longue lanière de cuir tressé, et la flotte, en ficelle, au bout
         function buildVenerieWhip() {
@@ -18789,8 +18797,11 @@
         }
         function endHallali(skip) {
             if (!HAL.on) return;
+            if (HAL.hon) honFin();
             if (HAL.cur) cureeFin(skip);
-            HAL.on = false; HAL.cur = null;
+            HAL.on = false; HAL.cur = null; HAL.hon = null;
+            if (!(window.ROOM && window.ROOM.open)) renderer.localClippingEnabled = false;
+            { const hc = document.getElementById('hon-choix'); if (hc) hc.style.display = 'none'; }
             if (skip) hornStop();
             if (HAL.group) { scene.remove(HAL.group); HAL.group = null; }
             for (const o of HAL.hounds || []) setJaw(o.h, 0);
@@ -18800,41 +18811,199 @@
             try { endGame(...HAL.args); } finally { HAL.done = false; }
         }
         // =====================================================================
-        // --- LA CURÉE : après les honneurs, le valet a fait l'animal ; la curée est étendue sous la nappe (la peau).
+        // --- LES HONNEURS DU PIED : l'hallali sonné, on choisit à qui présenter le pied (touches 1 à 4, ou un clic) ; le piqueux, tête nue,
+        //     le lui présente sur sa bombe pendant que les trompes sonnent la fanfare de l'animal. En carrière, la personne s'en souvient.
+        // --- LA CURÉE : le valet a fait l'animal ; la curée est étendue sous la nappe (la peau), la tête posée dessus, face à la meute.
         //     1. la meute est tenue « à la nappe » pendant que les trompes sonnent la Curée : ESPACE, « Derrière ! » — le valet fait passer
         //        la flotte devant le nez des plus avancés (on ne frappe pas un chien) ; un chien qui atteint la nappe vole la curée ;
-        //     2. ENTRÉE, la fanfare finie : on lève la nappe, « Allez, mes beaux ! » — la meute fait sa curée ;
-        //     3. ENTRÉE : le forhu — le valet le lève au bout de la fourche, « Tayaut ! », la meute le rejoint ; la Retraite prise.
-        //     Échap : passer. Le bilan (belle, correcte, désordonnée, volée) va au récit de la chasse et, en carrière, à la réputation.
+        //     2. ENTRÉE, la fanfare finie : le valet relève la nappe par la tête, « Allez, mes beaux ! » — la meute fait sa curée ;
+        //     3. ENTRÉE, la curée faite : « Ensemble ! », le valet rappelle la meute ; les trompes sonnent la Retraite prise.
+        //     Échap : aller au rapport. Le bilan (belle, correcte, désordonnée, volée) va au récit de la chasse et, en carrière, à la réputation.
         // =====================================================================
         const CUREE_NON = ['LOUP'];
         const NAPPE_COL = { CERF: 0x6e4b31, CHEVREUIL: 0x7d5434, SANGLIER: 0x3b342d, LIEVRE: 0x8b7455, LAPIN: 0x82725c, RENARD: 0xa4552c };
+        const PIED_COL = { CERF: 0x6b4a30, CHEVREUIL: 0x7a5a3a, SANGLIER: 0x2e2620, LIEVRE: 0x8c7656, LAPIN: 0x7a7268, RENARD: 0x8a4a22, LOUP: 0x6e6a62 };
+        const TETE_CUT = { CERF: [0.42, 0.3], CHEVREUIL: [0.27, 0.18], SANGLIER: [0.3, 0.14], RENARD: [0.18, 0.1] };   // [recul, abaissement] de la coupe de l'encolure, depuis l'os de la tête
+        const POSE_PRESENTE = [0.3, -0.45, 0.7];   // les bras : l'épaule en avant, rentrée ; le coude plié — les avant-bras à l'horizontale, paumes en l'air
         function cureeOk() { return !!(HAL.args && HAL.args[0] && !HAL.args[2] && !CUREE_NON.includes(selectedAnimal) && HAL.hounds && HAL.hounds.length >= 3 && !window.NO_CUREE); }
-        function halSkip() { if (HAL.cur || !cureeOk()) endHallali(true); else startCuree(); }
+        function honOk() { return !!(HAL.args && HAL.args[0] && !HAL.args[2] && HAL.people && HAL.people.length && !window.NO_HONNEURS); }
+        function afterHonneurs() { if (HAL.hon) honFin(); if (cureeOk()) startCuree(); else endHallali(false); }
+        // « Passer » : l'hallali → les honneurs (le choix par défaut) → la curée → le rapport
+        function halSkip() {
+            const H = HAL; if (!H.on) return;
+            if (H.cur) { endHallali(true); return; }
+            if (H.hon) { if (H.hon.st === 'CHOIX') honChoose(H.hon.sel); else { hornStop(); afterHonneurs(); } return; }
+            hornStop(); hornBusyUntil = 0; hornPriority = 0;
+            if (honOk()) { H.step = 2; startHonneurs(); } else afterHonneurs();
+        }
         function halKey(code) {
-            if (!HAL.on) return;
+            const H = HAL; if (!H.on) return;
             if (code === 'Escape') { endHallali(true); return; }
-            if (!HAL.cur) { halSkip(); return; }   // l'hallali et les honneurs : on passe à la curée
+            const dg = /^(?:Digit|Numpad)([1-4])$/.exec(code);
+            if (H.hon && H.hon.st === 'CHOIX') { if (dg) honChoose(+dg[1] - 1); else if (code === 'ArrowUp' || code === 'ArrowDown') honSel(code === 'ArrowUp' ? -1 : 1); else honChoose(H.hon.sel); return; }
+            if (dg) return;
+            if (!H.cur) { halSkip(); return; }
             if (code === 'Space') cureeFouet(); else cureeEntree();
         }
         function cureeText(t) { setHud('assemblee-text', 'text', t); }
+
+        // --- les honneurs du pied ---
+        // à qui présenter le pied : en carrière, les gens qui comptent (l'hôte, le propriétaire, l'agriculteur fâché, le maire ou le garde, votre valet) ; sinon, l'assistance
+        function honCands() {
+            if (CAREER.on && CAREER.data && CAREER.run && CAREER.data.gens) {
+                const C = CAREER.data, Rn = CAREER.run, L = [];
+                if (Rn.invite) L.push({ who: hote(Rn.invite).m, why: `votre hôte, maître ${Rn.invite.replace(/^le /, 'du ').replace(/^la /, 'de la ').replace(/^l'/, "de l'")}`, tenue: true, eff: { ami: Rn.invite } });
+                const P = gen1(C, 'proprio'); if (P) L.push({ who: civ(P), why: P.role, f: P.f, eff: { p: P } });
+                const ag = gensOf(C, 'agri').slice().sort((u, v) => (u.rel ?? 50) - (v.rel ?? 50))[0];
+                if (ag) L.push({ who: civ(ag), why: ag.role + ((ag.rel ?? 50) < 40 ? ', qui vous en veut un peu' : ''), f: ag.f, eff: { p: ag } });
+                const M = gen1(C, 'maire'), G = gen1(C, 'garde'), o = Math.random() < 0.5 ? (M || G) : (G || M); if (o) L.push({ who: civ(o), why: o.role, f: o.f, eff: { p: o } });
+                const V = carLeader(C); if (V && L.length < 4) L.push({ who: V.name, why: 'votre ' + ROLE_N[V.role], tenue: true, eff: { staff: V } });
+                if (L.length >= 2) return L.slice(0, 4);
+            }
+            return [{ who: 'un invité de marque', why: "venu de loin pour suivre l'équipage" }, { who: 'le plus ancien des suiveurs', why: 'il ne manque pas une journée depuis quarante ans' },
+                    { who: "l'enfant qui a suivi toute la journée", why: 'à pied, sans jamais lâcher', kid: true }, { who: 'la propriétaire du bois', why: "elle vous ouvre ses enceintes", f: true }];
+        }
+        // le pied d'honneur : l'antérieur droit, coupé au-dessus du genou — la patte, le canon, le boulet, les onglons (ou le pied velu du lièvre)
+        function piedHonneur(sp) {
+            const g = new THREE.Group(), fur = new THREE.MeshStandardMaterial({ color: PIED_COL[sp] || 0x6b4a30, roughness: 0.95, side: THREE.DoubleSide }), hoofM = new THREE.MeshStandardMaterial({ color: 0x1e1812, roughness: 0.5 });
+            const hare = sp === 'LIEVRE' || sp === 'LAPIN', paw = hare || sp === 'RENARD' || sp === 'LOUP', sc = { CERF: 1, CHEVREUIL: 0.72, SANGLIER: 0.8, LIEVRE: 0.55, LAPIN: 0.42, RENARD: 0.55, LOUP: 0.7 }[sp] || 0.7;
+            const prof = paw ? [[0.0, 0.032], [0.02, 0.03], [0.12, 0.022], [0.22, 0.02], [0.3, 0.024], [0.36, 0.022]] : [[0.0, 0.034], [0.03, 0.036], [0.06, 0.028], [0.2, 0.019], [0.26, 0.021], [0.3, 0.027], [0.33, 0.026], [0.37, 0.022]];
+            const lg = new THREE.Mesh(new THREE.LatheGeometry(prof.map(([y, r]) => new THREE.Vector2(r * sc, -y * sc)).reverse(), 14), fur); lg.scale.z = 0.85; g.add(lg);
+            const yEnd = -(paw ? 0.36 : 0.37) * sc;
+            if (paw) { const p = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), fur); p.scale.set(0.024 * sc, (hare ? 0.11 : 0.04) * sc, 0.028 * sc); p.position.set(0, yEnd - (hare ? 0.08 : 0.025) * sc, 0.014 * sc); g.add(p); }
+            else for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8, 0, Math.PI), hoofM); h.scale.set(0.017 * sc, 0.045 * sc, 0.03 * sc); h.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; h.position.set(sx * 0.0035 * sc, yEnd - 0.03 * sc, 0.006 * sc); g.add(h); }
+            const w = new THREE.Group(); g.rotation.z = Math.PI / 2; g.position.x = yEnd * 0.5; w.rotation.y = -Math.PI / 2; w.add(g); return w;   // couché sur la bombe, centré, le pied vers la personne honorée
+        }
+        // la bombe ôtée, tenue à deux mains, la calotte en dessous
+        function bombeMain() {
+            const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.85 });
+            const cal = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), m); cal.scale.set(1.04, 1.1, 0.94); cal.rotation.x = Math.PI; g.add(cal);
+            const vis = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.006, 12, 1, false, 0, Math.PI), m); vis.position.set(0, -0.002, 0.07); g.add(vis);
+            return g;
+        }
+        const aQui = w => /^le /.test(w) ? 'au ' + w.slice(3) : /^les /.test(w) ? 'aux ' + w.slice(4) : 'à ' + w;   // « au plus ancien des suiveurs »
+        function setHat(g, on) { g.traverse(o => { if (o.userData && o.userData.hat) o.visible = on; }); }
+        function startHonneurs() {
+            const H = HAL, a = H.a, sz = H.size; if (H.hon || !H.people || !H.people.length) { afterHonneurs(); return; }
+            hornStop(); hornBusyUntil = 0; hornPriority = 0;
+            const cands = honCands(), pq = H.people[0], at = (r, an) => { const x = a.x + Math.cos(an) * r, z = a.z + Math.sin(an) * r; return { x, z, y: groundHeight(x, z) }; };
+            const COATS = [0x4a5a3c, 0x5a4a3a, 0x2e3a4e, 0x6a6050];
+            cands.forEach((c, k) => {   // l'assistance, à l'écart, du côté du piqueux
+                const r = sz * 0.5 + 6.2; let an = H.ang + Math.PI - 1.05 + (k - (cands.length - 1) / 2) * 0.3;
+                for (let t = 0; t < 12; t++) { const q = at(r, an); if (obsFree(q.x, q.z, 0.4)) break; an += (t % 2 ? -1 : 1) * 0.12 * (t + 1); }
+                const p = at(r, an), g = c.tenue ? buildPerson('TENUE', false, { trompe: false }) : buildPerson(COATS[k % COATS.length], false);
+                if (c.kid) g.scale.setScalar(0.72);
+                g.position.set(p.x, p.y, p.z); g.lookAt(a.x, p.y, a.z); H.group.add(g); c.g = g;
+            });
+            H.hon = { st: 'CHOIX', t: 0, cands, sel: 0, pq, p0: pq.position.clone() };
+            const box = document.getElementById('hon-choix');
+            box.innerHTML = cands.map((c, i) => `<button class="btn btn-small" style="margin:3px" onclick="honChoose(${i})"><b>${i + 1}</b> · ${c.who.charAt(0).toUpperCase() + c.who.slice(1)} <span style="opacity:0.7">— ${c.why}</span></button>`).join('<br>');
+            box.style.display = 'block';
+            cureeText("Les honneurs du pied : à qui le piqueux présente-t-il le pied ? Choisissez (1 à " + cands.length + ", ou un clic).");
+            document.getElementById('assemblee-skip').textContent = 'Passer › (Échap : aller au rapport)';
+        }
+        function honSel(d) { const O = HAL.hon; if (!O) return; O.sel = (O.sel + d + O.cands.length) % O.cands.length; }
+        function honChoose(i) {
+            const H = HAL, O = H.hon; if (!O || O.st !== 'CHOIX' || !O.cands[i]) return;
+            O.st = 'MARCHE'; O.c = O.cands[i]; O.t0 = O.t; document.getElementById('hon-choix').style.display = 'none';
+            const g = O.c.g.position, p = O.pq.position, d = Math.hypot(p.x - g.x, p.z - g.z) || 1;
+            O.to = { x: g.x + (p.x - g.x) / d * 0.95, z: g.z + (p.z - g.z) / d * 0.95 };
+            setHat(O.pq, false);   // tête nue
+            O.hat = bombeMain(); O.pied = piedHonneur(selectedAnimal); O.hat.add(O.pied); O.pied.position.y = 0.035; H.group.add(O.hat);
+            cureeText(O.timeout ? `Le maître d'équipage désigne ${O.c.who} : le piqueux se découvre et lui porte le pied.` : `Le piqueux se découvre et porte le pied ${aQui(O.c.who)}.`);
+        }
+        function honStep(dt) {
+            const H = HAL, O = H.hon; O.t += dt; const pq = O.pq, A = pq.userData.anim;
+            if (O.st === 'CHOIX' && O.t > 25) { O.timeout = true; honChoose(O.sel); }
+            // la caméra : sur le piqueux et la personne honorée (au choix : sur l'assistance)
+            const tg = O.c ? O.c.g.position : O.cands[Math.floor(O.cands.length / 2)].g.position, P = pq.position, mx = (P.x + tg.x) / 2, mz = (P.z + tg.z) / 2, gy = groundHeight(mx, mz);
+            // un angle dégagé : ni tronc ni personne entre la caméra et la scène (choisi une fois par moment, pour ne pas sauter)
+            const key = O.st === 'CHOIX' ? 'C' : 'P';
+            if (O.camKey !== key) { O.camKey = key; const base = Math.atan2(tg.x - P.x, -(tg.z - P.z)), dist = O.c ? 3.2 : 5.5;   // de profil sur le piqueux et la personne honorée
+                const others = H.people.concat(O.cands.map(c => c.g)).filter(g => g !== pq && (!O.c || g !== O.c.g));
+                let best = null, bs = -1e9;
+                // (les troncs, avec une large marge : les basses branches des résineux)
+                for (const da of [0, Math.PI, 0.35, -0.35, Math.PI + 0.35, Math.PI - 0.35, 0.7, -0.7, Math.PI + 0.7, Math.PI - 0.7]) {
+                    const an = base + da, cx = mx + Math.cos(an) * dist, cz = mz + Math.sin(an) * dist;
+                    let sc = (obsSegFree(cx, cz, mx, mz, 1.6) ? 0 : -10) + (obsFree(cx, cz, 2.4) ? 0 : -6); for (const g of others) { const q = g.position, t = Math.max(0, Math.min(1, ((q.x - cx) * (mx - cx) + (q.z - cz) * (mz - cz)) / (dist * dist)));
+                        if (Math.hypot(cx + (mx - cx) * t - q.x, cz + (mz - cz) * t - q.z) < 0.55) sc -= 3; }
+                    sc -= Math.abs(da) * 0.4 - Math.hypot(cx - H.a.x, cz - H.a.z) * 0.05;   // de préférence de face, et du côté opposé à l'animal
+                    if (sc > bs) { bs = sc; best = { x: cx, z: cz }; } }
+                O.camAt = best; }
+            const want = new THREE.Vector3(O.camAt.x, Math.max(gy, groundHeight(O.camAt.x, O.camAt.z)) + (O.c ? 1.55 : 2.4), O.camAt.z);
+            O.cam = O.cam || camera.position.clone(); O.cam.lerp(want, Math.min(1, dt * 1.8)); camera.position.copy(O.cam); camera.lookAt(mx, gy + 1.05, mz);
+            if (O.st === 'MARCHE') {   // il va à pas comptés, le pied sur sa bombe
+                const d = Math.hypot(O.to.x - P.x, O.to.z - P.z), st = Math.min(d, 1.25 * dt);
+                if (d > 0.05) { P.x += (O.to.x - P.x) / d * st; P.z += (O.to.z - P.z) / d * st; P.y = groundHeight(P.x, P.z); pq.lookAt(O.to.x, P.y, O.to.z); }
+                if (A) humanAnim(pq, d > 0.05 ? 1.25 : 0, dt);
+                if (d <= 0.05) { O.st = 'PRESENTE'; O.t1 = O.t; pq.lookAt(tg.x, P.y, tg.z); O.c.g.lookAt(P.x, tg.y, P.z);
+                    const f = FANFARES[selectedAnimal]; O.endAt = O.t + Math.max(6, (f ? (playFanfare(selectedAnimal, null, null, true) || 6) : 4) + 1.5);
+                    cureeText(`Le piqueux, tête nue, présente le pied d'honneur ${aQui(O.c.who)}, sur sa bombe.${f ? ` Les trompes sonnent « ${f.name} ».` : ''}`); }
+            } else if (O.st === 'PRESENTE') {
+                if (A) { humanAnim(pq, 0, dt); const k = Math.min(1, (O.t - O.t1) / 0.8); for (const sd2 of ['l', 'r']) { const sx = sd2 === 'l' ? 1 : -1; hset(A, 'upperarm_' + sd2, POSE_PRESENTE[0] * k, POSE_PRESENTE[1] * sx * k, 0); hset(A, 'lowerarm_' + sd2, POSE_PRESENTE[2] * k, 0, 0); } }
+                if (O.t > O.endAt) { afterHonneurs(); return; }
+            }
+            // la bombe et le pied : dans la main droite en marchant, sur les deux mains pour présenter
+            if (O.hat && A && A.b.hand_r) { pq.updateMatrixWorld(true); const hr = A.b.hand_r.b.getWorldPosition(new THREE.Vector3()), hl = A.b.hand_l.b.getWorldPosition(new THREE.Vector3());
+                const m = O.st === 'PRESENTE' ? hr.clone().add(hl).multiplyScalar(0.5) : hr; O.hat.position.set(m.x, m.y + (O.st === 'PRESENTE' ? 0.07 : 0.0), m.z); O.hat.rotation.set(0, pq.rotation.y, 0);
+                O.hat.quaternion.copy(pq.quaternion); }
+            else if (O.hat) { O.hat.position.set(P.x, P.y + 1.15, P.z); }
+        }
+        // le pied remis : la personne honorée le garde ; le piqueux se recouvre
+        function honFin() {
+            const H = HAL, O = H.hon; if (!O) return; H.hon = null;
+            document.getElementById('hon-choix').style.display = 'none';
+            const pq = O.pq; setHat(pq, true); if (pq.userData.anim) { const A = pq.userData.anim; for (const n of ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r']) hset(A, n, 0, 0, 0); humanAnim(pq, 0, 0.1); }
+            if (O.hat) H.group.remove(O.hat);
+            if (O.c) {
+                state.honneurs = { who: O.c.who, why: O.c.why, eff: O.c.eff || null };
+                const txt = `honneurs du pied ${aQui(O.c.who)}`;
+                H.args[1] = H.args[1].replace(/\s*\(Pris\)\s*$/, '') + ` — Les ${txt}.` + (/\(Pris\)\s*$/.test(H.args[1]) ? ' (Pris)' : '');
+                chron('honneurs', 'Les ' + txt, H.a.x, H.a.z);
+            }
+        }
+
+        // --- la curée ---
+        // la tête, posée à l'avant de la nappe, face à la meute : le modèle de l'animal, coupé à l'encolure (comme une tête montée)
+        function cureeTete() {
+            const sp = selectedAnimal, D = TETE_CUT[sp]; if (!D) return null;
+            try {
+                const look = state.profile && state.profile.look, q = buildQuadruped(sp, look), sc = look && look.scale ? look.scale : 1; if (sc !== 1) q.scale.setScalar(sc);
+                const G = q.userData && q.userData.gltf; if (G) { try { gltfGait(G, 0, 0.02); if (G.mixer) G.mixer.update(0.02); } catch (e) {} }
+                q.updateMatrixWorld(true);
+                let hb = null; q.traverse(o => { if (!hb && o.isBone && /^Head$/i.test(o.name)) hb = o; }); if (!hb) return null;
+                const hd = hb.getWorldPosition(new THREE.Vector3()), cut = new THREE.Vector3(hd.x, hd.y - D[1] * sc, hd.z - D[0] * sc);
+                const tilt = new THREE.Group(); tilt.rotation.x = -0.25; tilt.add(q); q.position.set(-cut.x, -cut.y, -cut.z);   // la tête dressée, le nez un peu relevé
+                const holder = new THREE.Group(); holder.add(tilt);
+                const P = [new THREE.Plane(), new THREE.Plane()], cl = mm => { const c = mm.clone(); c.clippingPlanes = P; c.side = THREE.DoubleSide; return c; };
+                q.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(cl) : cl(o.material); });
+                return { holder, tilt, P };
+            } catch (e) { console.warn('tête sur la nappe', e); return null; }
+        }
+        function teteClip(T) {   // la découpe suit la tête : rien derrière l'encolure, rien sous la nappe
+            T.holder.updateMatrixWorld(true);
+            T.P[0].set(new THREE.Vector3(0, 0, 1), 0).applyMatrix4(T.tilt.matrixWorld); T.P[1].set(new THREE.Vector3(0, 1, 0), 0.01).applyMatrix4(T.tilt.matrixWorld);
+        }
         function startCuree() {
             const H = HAL; if (H.cur || !H.on) return;
             hornStop(); hornBusyUntil = 0; hornPriority = 0;
-            const a = H.a, gy = groundHeight(a.x, a.z), sz = H.size, hr = Math.max(0.28, sz * 0.4);
+            const a = H.a, gy = groundHeight(a.x, a.z), sz = H.size, hr = Math.max(0.28, sz * 0.4), dir = { x: Math.cos(H.ang), z: Math.sin(H.ang) };
             animalGroup.visible = false;   // l'animal est fait : il ne reste que la curée, sous sa peau
             const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-            const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 9), mat(0x4a221d, 0.75)); heap.scale.set(hr, hr * 0.38, hr * 0.8); heap.position.set(a.x, gy + hr * 0.06, a.z); heap.rotation.y = H.ang;
+            const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 9), mat(0x4a221d, 0.75)); heap.scale.set(hr, hr * 0.3, hr * 0.8); heap.position.set(a.x, gy + hr * 0.04, a.z);   // sous la nappe, sans la percer heap.rotation.y = H.ang;
             const nappe = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 9), mat(NAPPE_COL[selectedAnimal] || 0x6e4b31, 0.95)); nappe.scale.set(hr * 1.3, hr * 0.2, hr * 1.05); nappe.position.set(a.x, gy + hr * 0.22, a.z); nappe.rotation.y = H.ang;
             H.group.add(heap); H.group.add(nappe);
+            // la tête sur la nappe, à l'avant, face aux chiens
+            const tete = cureeTete();
+            if (tete) { tete.off = hr * 0.8; tete.holder.position.set(a.x + dir.x * tete.off, gy + hr * 0.4, a.z + dir.z * tete.off); tete.holder.rotation.y = Math.atan2(dir.x, dir.z); H.group.add(tete.holder); teteClip(tete); renderer.localClippingEnabled = true; }
             // les chiens reviennent en ligne, tenus ; chacun son impatience : les jeunes et les moins sages poussent plus
             const at = (r, an) => ({ x: a.x + Math.cos(an) * r, z: a.z + Math.sin(an) * r });
             for (const o of H.hounds) { const h = o.h, sag = h.sag != null ? h.sag : 0.6;
                 o.push = Math.random() * 0.25; o.broke = false; o.reach = Math.max(0.9, o.r - hr - 0.55); o.eager = (0.12 + Math.random() * 0.14) * (1.5 - sag) * (h.young ? 1.25 : 1); }
-            H.cur = { st: 'TENIR', t: 0, hr, heap, nappe, fanEnd: null, cd: 0, whips: 0, vides: 0, voleurs: new Set(), volee: false, wait: 0, liftT: null, tip: null, growlT: 0.5, textT: 0,
-                      v0: H.valet.position.clone(), forhuAt: at(hr + 4.2, H.ang + Math.PI), napAt: at(hr + 1.3, H.ang + Math.PI + 0.9) };
+            H.cur = { st: 'TENIR', t: 0, hr, heap, nappe, tete, dir, fanEnd: null, cd: 0, whips: 0, vides: 0, voleurs: new Set(), volee: false, wait: 0, liftT: null, tip: null, textT: 0,
+                      v0: H.valet.position.clone(), ensAt: at(hr + 4.2, H.ang + Math.PI), napAt: at(hr + 1.3, H.ang + Math.PI + 0.9) };
             document.getElementById('assemblee-skip').textContent = 'Passer la curée ›';
-            cureeText("La curée : le valet a fait l'animal, la curée est étendue sous la nappe. Les trompes sonnent la Curée — tenez la meute ! ESPACE : « Derrière ! »");
+            cureeText(`La curée : le valet a fait l'animal ; la curée est étendue sous la nappe${tete ? ', la tête posée dessus' : ''}. Les trompes sonnent la Curée — tenez la meute ! ESPACE : « Derrière ! »`);
         }
         // la flotte passe devant le nez du chien le plus avancé (et de ses voisins) : ils reculent ; un chien déjà sur la nappe est renvoyé
         function cureeFouet() {
@@ -18856,7 +19025,7 @@
                 cureeLever(false);
             } else if (C.st === 'MANGE') {
                 if (C.t - C.liftT < 6) { showAlert('LAISSEZ-LES FAIRE LEUR CURÉE'); return; }
-                cureeForhu();
+                cureeEnsemble();
             }
         }
         function cureeLever(byValet) {
@@ -18865,43 +19034,39 @@
             // les places autour de la curée : en rond, au plus près ; ceux qui n'y tiennent pas font un second rang
             const n = H.hounds.length, slots = Math.max(6, Math.floor(2 * Math.PI * (C.hr + 0.5) / 0.34));
             H.hounds.slice().sort((u, v) => u.an - v.an).forEach((o, i) => { o.row = i < slots ? 0 : 1; o.ma = (i % slots) / Math.min(n, slots) * 2 * Math.PI + H.ang + (o.row ? 0.2 : 0); o.broke = false; });
-            cureeText(C.volee ? "La meute a forcé la nappe : elle vole sa curée ! ENTRÉE (dans un moment) : le forhu."
-                : byValet ? "Le valet, las d'attendre, lève la nappe : « Allez, mes beaux ! » — la meute fait sa curée. ENTRÉE (dans un moment) : le forhu."
-                : "« Allez, mes beaux ! » La nappe est levée : la meute fait sa curée. ENTRÉE (dans un moment) : le forhu — « Tayaut ! »");
+            const T = C.tete ? ' en la relevant par la tête' : '';
+            cureeText(C.volee ? "La meute a forcé la nappe : elle vole sa curée ! ENTRÉE, la curée faite : « Ensemble ! »"
+                : byValet ? `Le valet, las d'attendre, découvre la curée${T} : « Allez, mes beaux ! » — la meute fait sa curée. ENTRÉE, la curée faite : « Ensemble ! »`
+                : `« Allez, mes beaux ! » Le valet découvre la curée${T} : la meute fait sa curée. ENTRÉE, la curée faite : « Ensemble ! »`);
         }
-        function cureeForhu() {
+        // la curée faite : « Ensemble ! » — le valet rappelle la meute autour de lui ; la Retraite prise
+        function cureeEnsemble() {
             const H = HAL, C = H.cur; if (!C || C.st !== 'MANGE') return;
-            C.st = 'FORHU'; C.forhuT = C.t; C.fanR = false;
-            // la fourche, le forhu piqué au bout
-            const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.8 });
-            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 1.7, 6), wood); shaft.position.y = 0.85; g.add(shaft);
-            for (const sx of [-0.05, 0.05]) { const tn = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.22, 5), wood); tn.position.set(sx, 1.8, 0); g.add(tn); }
-            const blob = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5c2420, roughness: 0.6 })); blob.scale.set(1, 0.8, 1.3); blob.position.y = 1.86; g.add(blob);
-            g.position.set(-0.32, 0.2, 0.22); H.valet.add(g); C.fork = g; C.blob = blob;
-            playVoice(); showBanner('« Tayaut ! Tayaut ! » — le valet lève le forhu au bout de la fourche.', 3);
-            cureeText("Le forhu : le valet le lève au bout de la fourche et appelle la meute — « Tayaut ! » Elle quitte la curée et le rejoint.");
+            C.st = 'ENSEMBLE'; C.ensT = C.t; C.fanR = false;
+            playVoice(); setTimeout(() => { if (HAL.cur) playVoice(); }, 600);
+            showBanner('« Ensemble, mes beaux ! » — le valet rappelle la meute.', 3);
+            cureeText('La curée est faite : le valet rappelle la meute autour de lui.');
         }
         function cureeStep(dt) {
             const H = HAL, C = H.cur, a = H.a, gy = groundHeight(a.x, a.z); C.t += dt; H.t += dt; C.cd -= dt;
-            // la caméra : de côté, la curée entre le valet et la meute
-            // (du côté où ne se tient personne : les sonneurs sont derrière la curée, de l'autre côté)
-            const fx = C.st === 'FORHU' ? (a.x + C.forhuAt.x) / 2 : a.x + Math.cos(H.ang) * 1.2, fz = C.st === 'FORHU' ? (a.z + C.forhuAt.z) / 2 : a.z + Math.sin(H.ang) * 1.2;
-            const ca = H.ang + Math.PI / 2 + 0.35 + 0.1 * Math.sin(C.t * 0.15), R = Math.max(5.5, H.size * 2 + 4.5), cx = fx + Math.cos(ca) * R, cz = fz + Math.sin(ca) * R;
+            // la caméra : de côté (du côté où ne se tient personne : les sonneurs sont derrière la curée), la curée entre le valet et la meute
+            const ens = C.st === 'ENSEMBLE', fx = ens ? (a.x + C.ensAt.x) / 2 : a.x + Math.cos(H.ang) * 1.2, fz = ens ? (a.z + C.ensAt.z) / 2 : a.z + Math.sin(H.ang) * 1.2;
+            const ca = H.ang + Math.PI / 2 + 0.35 + 0.1 * Math.sin(C.t * 0.15), Rc = Math.max(5.5, H.size * 2 + 4.5), cx = fx + Math.cos(ca) * Rc, cz = fz + Math.sin(ca) * Rc;
             camera.position.set(cx, Math.max(groundHeight(cx, cz), gy) + (H.camH > 5 ? 4.5 : 2.3), cz); camera.lookAt(fx, gy + 0.3, fz);
-            // le valet : il recule jusqu'à sa place pour le forhu, la fourche levée haut
+            // le valet : la curée faite, il recule de quelques pas et rappelle la meute
             const V = H.valet.position;
-            if (C.st === 'FORHU') { const p = C.forhuAt, k = Math.min(1, (C.t - C.forhuT) / 1.2); V.x = C.v0.x + (p.x - C.v0.x) * k; V.z = C.v0.z + (p.z - C.v0.z) * k; V.y = groundHeight(V.x, V.z);
-                H.valet.lookAt(a.x, V.y, a.z); if (C.fork) C.fork.position.y = 0.2 + 0.6 * k + 0.08 * Math.sin(C.t * 6); }
-            // la nappe : levée, emportée de côté par le valet
-            if (C.liftT != null) { const k = Math.min(1, (C.t - C.liftT) / 1.2), n = C.nappe, p = C.napAt;
-                n.position.set(a.x + (p.x - a.x) * k, gy + C.hr * 0.22 + Math.sin(k * Math.PI) * 1.1, a.z + (p.z - a.z) * k); n.rotation.z = Math.sin(k * Math.PI) * 0.6;
-                C.heap.scale.set(C.hr * Math.max(0.25, 1 - (C.t - C.liftT) / 22), C.hr * 0.38 * Math.max(0.25, 1 - (C.t - C.liftT) / 22), C.hr * 0.8 * Math.max(0.25, 1 - (C.t - C.liftT) / 22)); }
+            if (ens) { const p = C.ensAt, k = Math.min(1, (C.t - C.ensT) / 1.2); V.x = C.v0.x + (p.x - C.v0.x) * k; V.z = C.v0.z + (p.z - C.v0.z) * k; V.y = groundHeight(V.x, V.z); H.valet.lookAt(a.x, V.y, a.z); }
+            // la nappe : relevée (par la tête), emportée de côté par le valet ; la curée se réduit
+            if (C.liftT != null) { const k = Math.min(1, (C.t - C.liftT) / 1.2), n = C.nappe, p = C.napAt, up = Math.sin(k * Math.PI) * 1.1;
+                n.position.set(a.x + (p.x - a.x) * k, gy + C.hr * 0.22 + up, a.z + (p.z - a.z) * k); n.rotation.z = Math.sin(k * Math.PI) * 0.6;
+                if (C.tete && k < 1.01 && !C.teteDone) { const T = C.tete; T.holder.position.set(n.position.x + C.dir.x * T.off, n.position.y + C.hr * 0.18, n.position.z + C.dir.z * T.off); teteClip(T); if (k >= 1) C.teteDone = true; }
+                const hk = Math.max(0.25, 1 - (C.t - C.liftT) / 16); C.heap.scale.set(C.hr * hk, C.hr * 0.3 * hk, C.hr * 0.8 * hk); }
             // le fouet : la flotte va devant le nez du chien visé, sinon elle traîne devant la ligne
             let tip;
             if (C.tip && C.tip.t > 0) { C.tip.t -= dt; const o = C.tip.o, r = o.r - o.push - 0.55; tip = new THREE.Vector3(a.x + Math.cos(o.an) * r, gy + 0.35 + 0.25 * Math.sin(C.tip.t * 12), a.z + Math.sin(o.an) * r); }
             else if (C.st === 'TENIR') { const th = H.ang + 0.6 * Math.sin(C.t * 1.3), tr = H.R0 + 0.1; tip = new THREE.Vector3(a.x + Math.cos(th) * tr, gy + 0.15, a.z + Math.sin(th) * tr); }
             else tip = new THREE.Vector3(V.x + Math.cos(H.ang + 2.2) * 1.6, gy + 0.03, V.z + Math.sin(H.ang + 2.2) * 1.6);
-            const tipR = poseVenerieWhip(H.whip, H.valet, tip, gy, dt);
+            poseVenerieWhip(H.whip, H.valet, tip, gy, dt);
             // 1. tenir à la nappe
             if (C.st === 'TENIR') {
                 if (C.fanEnd == null && C.t > 0.9) C.fanEnd = C.t + (playFanfare('CUREE', null, null, true) || 9);
@@ -18917,44 +19082,38 @@
                 if (nb >= Math.max(3, Math.ceil(H.hounds.length * 0.45))) { C.volee = true; showAlert('LA MEUTE FORCE LA NAPPE : ELLE VOLE LA CURÉE !'); cureeLever(false); }
                 else if (late && C.t - C.fanEnd > 14) cureeLever(true);
                 C.textT -= dt; if (C.textT <= 0) { C.textT = 0.3; const tenus = H.hounds.length - nb;
-                    cureeText(late ? `La fanfare est finie : ENTRÉE, levez la nappe ! — ${tenus}/${H.hounds.length} chiens tenus · ESPACE : « Derrière ! »`
+                    cureeText(late ? `La fanfare est finie : ENTRÉE, découvrez la curée ! — ${tenus}/${H.hounds.length} chiens tenus · ESPACE : « Derrière ! »`
                         : `Les trompes sonnent la Curée : tenez la meute à la nappe — ${tenus}/${H.hounds.length} chiens tenus · ESPACE : « Derrière ! » (le valet fait passer la flotte devant leur nez)`); }
             }
             // les chiens
             for (const o of H.hounds) {
-                const m = o.h.mesh; let x, z, y = 0, eat = false, look = { x: a.x, z: a.z }, sp = 0;
+                const m = o.h.mesh; let x, z, eat = false, look = { x: a.x, z: a.z }, sp = 0;
                 if (C.st === 'TENIR' && !o.broke) { const r = o.r - o.push; x = a.x + Math.cos(o.an) * r; z = a.z + Math.sin(o.an) * r; sp = Math.max(0, Math.min(3, (o.prevR != null ? o.prevR - r : 0) / Math.max(dt, 1e-3))); o.prevR = r; }
-                else if (C.st === 'FORHU') {   // au forhu : ils se pressent autour du valet, sautent, donnent de la voix ; puis sur le forhu jeté
-                    const p = C.forhuAt, thrown = !!C.drop, rr = thrown ? 0.55 + (o.row || 0) * 0.5 + 0.15 * Math.sin(o.ph) : 1.25 + (o.row || 0) * 0.6, an = (o.ma || o.an) + C.t * 0.05;
-                    const tx = (thrown ? C.drop.x : p.x) + Math.cos(an) * rr, tz = (thrown ? C.drop.z : p.z) + Math.sin(an) * rr;
-                    const P = m.position, d = Math.hypot(tx - P.x, tz - P.z), st = Math.min(d, 9 * dt); x = P.x + (tx - P.x) / (d || 1) * st; z = P.z + (tz - P.z) / (d || 1) * st; sp = st / dt;
-                    look = thrown ? C.drop : { x: p.x, z: p.z }; if (!thrown && d < 0.5) y = Math.abs(Math.sin(C.t * 5 + o.ph)) * 0.22; eat = thrown && d < 0.4;
+                else if (ens) {   // « Ensemble ! » : ils quittent la curée et se pressent autour du valet, la tête levée vers lui
+                    const p = C.ensAt, rr = 1.15 + (o.row || 0) * 0.6 + 0.1 * Math.sin(o.ph), an = (o.ma || o.an) + C.t * 0.04, tx = p.x + Math.cos(an) * rr, tz = p.z + Math.sin(an) * rr;
+                    const P = m.position, d = Math.hypot(tx - P.x, tz - P.z), st = Math.min(d, 8 * dt); x = P.x + (tx - P.x) / (d || 1) * st; z = P.z + (tz - P.z) / (d || 1) * st; sp = st / dt; look = { x: V.x, z: V.z };
                 } else {   // sur la curée : en rond, la tête dedans
                     const ma = o.broke && C.st === 'TENIR' ? o.an : o.ma, rr = C.hr + 0.48 + (o.row || 0) * 0.55, tx = a.x + Math.cos(ma) * rr, tz = a.z + Math.sin(ma) * rr;
                     const P = m.position, d = Math.hypot(tx - P.x, tz - P.z), st = Math.min(d, 8 * dt); x = P.x + (tx - P.x) / (d || 1) * st; z = P.z + (tz - P.z) / (d || 1) * st; sp = st / dt; eat = d < 0.35;
                 }
-                m.position.set(x, groundHeight(x, z) + y, z); lookFlat(m, look.x, look.z);
+                m.position.set(x, groundHeight(x, z), z); lookFlat(m, look.x, look.z);
                 if (eat) { m.rotateX(0.3); m.rotateY(Math.sin(C.t * 7 + o.ph) * 0.08); }
-                else if (C.st === 'FORHU' && !C.drop) m.rotateX(-0.22);   // la tête levée vers le forhu
+                else if (ens && sp < 0.5) m.rotateX(-0.15);
                 const G = m.userData.gltf; if (G) gltfGait(G, sp, dt);
                 o.bay = Math.max(0, (o.bay || 0) - dt * 2.2);
                 setJaw(o.h, eat ? 0.25 + 0.45 * Math.max(0, Math.sin(C.t * 9 + o.ph)) : Math.max(0.1 + 0.15 * Math.max(0, Math.sin(C.t * 4 + o.ph)), o.bay));
             }
-            // les voix : récris à la nappe, grondements à la curée, la meute qui crie au forhu
+            // les voix : récris à la nappe, grondements à la curée
             H.barkT -= dt;
-            if (H.barkT <= 0) { H.barkT = C.st === 'MANGE' ? 0.5 + Math.random() * 0.9 : 0.25 + Math.random() * 0.6;
+            if (H.barkT <= 0) { H.barkT = C.st === 'MANGE' ? 0.5 + Math.random() * 0.9 : ens ? 0.6 + Math.random() * 1.2 : 0.25 + Math.random() * 0.6;
                 const o = H.hounds[Math.floor(Math.random() * H.hounds.length)]; o.bay = 1;
-                if (o.h.voice) playHoundVoice(o.h.mesh.position, o.h.voice, C.st === 'MANGE' ? 0.45 : 0.85, C.st === 'MANGE', false, C.st === 'FORHU' ? 'VUE' : 'HURLE'); }
-            // 2. la curée : au bout d'un moment, le valet lève le forhu de lui-même
-            if (C.st === 'MANGE' && C.t - C.liftT > 6 && !C.saidF) { C.saidF = true; cureeText("La meute fait sa curée. ENTRÉE : le forhu — le valet le lève et appelle « Tayaut ! »"); }
-            if (C.st === 'MANGE' && C.t - C.liftT > 24) cureeForhu();
-            // 3. le forhu : jeté à la meute, puis la Retraite prise
-            if (C.st === 'FORHU') {
-                if (C.t - C.forhuT > 3.2 && !C.drop) { const p = C.forhuAt; C.drop = { x: p.x + Math.cos(H.ang) * 1.6, z: p.z + Math.sin(H.ang) * 1.6 };
-                    if (C.blob) { C.fork.remove(C.blob); H.group.add(C.blob); C.blob.position.set(C.drop.x, groundHeight(C.drop.x, C.drop.z) + 0.08, C.drop.z); }
-                    showBanner('Le valet jette le forhu à la meute.', 2.5); }
-                if (C.t - C.forhuT > 5 && !C.fanR) { C.fanR = true; C.endAt = C.t + (playFanfare('RETRAITE_PRISE', null, null, true) || 7) + 1.2;
-                    cureeText('Les trompes sonnent la Retraite prise. La journée est finie.'); }
+                if (o.h.voice) playHoundVoice(o.h.mesh.position, o.h.voice, C.st === 'MANGE' ? 0.45 : 0.7, C.st === 'MANGE', false, 'HURLE'); }
+            // 2. la curée : faite au bout d'un moment, le valet rappelle de lui-même
+            if (C.st === 'MANGE' && C.t - C.liftT > 6 && !C.saidF) { C.saidF = true; cureeText("La meute fait sa curée. ENTRÉE, quand elle est faite : « Ensemble ! » — le valet rappelle la meute."); }
+            if (C.st === 'MANGE' && C.t - C.liftT > 18) cureeEnsemble();
+            // 3. la meute ensemble : la Retraite prise
+            if (ens) {
+                if (C.t - C.ensT > 2 && !C.fanR) { C.fanR = true; C.endAt = C.t + (playFanfare('RETRAITE_PRISE', null, null, true) || 7) + 1.2; cureeText('Les trompes sonnent la Retraite prise. La journée est finie.'); }
                 if (C.endAt && C.t > C.endAt) { endHallali(false); return; }
             }
             if (C.t > 150) endHallali(false);
@@ -18962,7 +19121,7 @@
         // le bilan : à la nappe, la meute a-t-elle tenu ?
         function cureeFin(skip) {
             const H = HAL, C = H.cur; if (!C) return;
-            if (skip && C.st === 'TENIR') return;   // passée avant de lever la nappe : elle ne compte pas (ni bonne, ni mauvaise)
+            if (skip && C.st === 'TENIR') return;   // passée avant de découvrir la curée : elle ne compte pas (ni bonne, ni mauvaise)
             const n = H.hounds.length, v = [...C.voleurs], nv = v.length;
             const note = C.volee ? 'VOLEE' : nv === 0 ? 'BELLE' : nv <= Math.max(2, Math.round(n * 0.12)) ? 'CORRECTE' : 'DESORDRE';
             state.curee = { note, voleurs: v, n, whips: C.whips, wait: Math.round(C.wait || 0) };
