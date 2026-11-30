@@ -30,6 +30,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
   log.push(await p.evaluate(() => { halKey('Digit2'); let t = 0; while (HAL.hon && HAL.hon.st !== 'PRESENTE' && t < 20) { simStep(1 / 30); t += 1 / 30; }
     for (let i = 0; i < 30 * 1.5; i++) simStep(1 / 30); const O = HAL.hon; return `choisi : ${O && O.c.who} ; présentation après ${t.toFixed(1)} s : ${O && O.st}`; }));
   await shot('cu_honneurs.png');
+  await p.evaluate(() => { let t = 0; while (HAL.hon && !(HAL.honored && HAL.honored.pied) && t < 15) { simStep(1 / 30); t += 1 / 30; } for (let i = 0; i < 20; i++) simStep(1 / 30); }); await shot('cu_recu.png');
   if (process.env.DEBUG_BOMBE) { const d = await p.evaluate(() => { const O = HAL.hon, h = O.hat.getWorldPosition(new THREE.Vector3()), R = window._R; const cam = new THREE.PerspectiveCamera(40, 900 / 560, 0.02, 50);
       const q = O.pq.position; cam.position.set(h.x + (h.x - q.x) * 4 + 0.6, h.y + 0.5, h.z + (h.z - q.z) * 4 + 0.6); cam.lookAt(h); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
     fs.writeFileSync(CAPT + 'cu_bombe.png', Buffer.from(d.split(',')[1], 'base64')); }

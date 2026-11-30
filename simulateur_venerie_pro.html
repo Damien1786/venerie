@@ -9415,6 +9415,81 @@
             if (g.userData.hands && A.by.hand_l) { g.updateMatrixWorld(true);
                 for (const [k, n] of [[0, 'hand_l'], [1, 'hand_r']]) { A.by[n].getWorldPosition(_rw); g.worldToLocal(_rw); g.userData.hands[k].copy(_rw).add(new THREE.Vector3(0, -0.02, 0.06)); } }
         }
+        // =====================================================================
+        // --- LA VIE DES GENS : le regard (la tête suit ce qui l'intéresse : l'animal qui passe, les chiens qui chassent, le piqueux, son voisin ;
+        //     sinon des coups d'œil alentour ; au-delà de ce que permet le cou, on se tourne), le souffle, les gestes (montrer l'animal du bras,
+        //     saluer le piqueux de la main, parler avec les mains, tendre les mains) — à pied comme en selle.
+        //     Étalonné une fois par posture (debout, en selle) sur un personnage témoin : on mesure ce que donnent les réglages des os.
+        // =====================================================================
+        const LIFE_CAL = {}, _vq = new THREE.Quaternion(), _vq2 = new THREE.Quaternion(), _vv = new THREE.Vector3(), _vv2 = new THREE.Vector3();
+        function lifeCal(mounted) {
+            const key = mounted ? 'SEAT' : 'STAND'; if (LIFE_CAL[key] !== undefined) return LIFE_CAL[key];
+            LIFE_CAL[key] = null;
+            try {
+                const g = buildPerson('TENUE', mounted, { trompe: false }), A = g.userData.anim; if (!A || !A.b.head) return null;
+                const V = THREE.Vector3, Q = THREE.Quaternion; g.updateMatrixWorld(true);
+                const hb = A.b.head.b, faceH = new V(0, 0, 1).applyQuaternion(hb.getWorldQuaternion(new Q()).invert());   // le personnage regarde vers +z
+                const face = () => { g.updateMatrixWorld(true); return faceH.clone().applyQuaternion(hb.getWorldQuaternion(new Q())); };
+                hset(A, 'head', 0, 0.5, 0); let f = face(); const kY = Math.atan2(f.x, f.z) / 0.5;
+                hset(A, 'head', 0.3, 0, 0); f = face(); const kP = Math.atan2(f.y, Math.hypot(f.x, f.z)) / 0.3; hset(A, 'head', 0, 0, 0);
+                // le bras droit : où va la main (depuis l'épaule) selon les réglages de l'épaule, le coude presque tendu
+                const arm = [], ua = A.b.upperarm_r.b, hd = A.b.hand_r.b;
+                for (let rz = -0.6; rz <= 2.01; rz += 0.2) for (let ry = -1.6; ry <= 1.61; ry += 0.2) {
+                    hset(A, 'upperarm_r', rz, ry, 0); hset(A, 'lowerarm_r', 0.15, 0, 0); g.updateMatrixWorld(true);
+                    arm.push({ rz, ry, d: hd.getWorldPosition(new V()).sub(ua.getWorldPosition(new V())).normalize() }); }
+                return LIFE_CAL[key] = { kY: Math.abs(kY) > 0.2 ? kY : 1, kP: Math.abs(kP) > 0.2 ? kP : 1, arm };
+            } catch (e) { console.warn('étalonnage des gestes', e); return null; }
+        }
+        function armFor(C, x, y, z) { let b = null, bd = -9; for (const e of C.arm) { const d = e.d.x * x + e.d.y * y + e.d.z * z; if (d > bd) { bd = d; b = e; } } return b; }
+        function personsOf(o) { const L = []; o.traverse(x => { if (x.userData && x.userData.human && x.userData.anim) L.push(x); }); return L; }
+        // un geste, pour un temps : 'POINT' (montrer, vers p), 'SALUE' (lever la main)
+        function lifeGesture(g, k, p, dur) { if (!g || !g.userData.anim) return; const L = g.userData.life || (g.userData.life = {}); L.gest = { k, p, t: 0, dur: dur || (k === 'SALUE' ? 1.6 : 3.5) }; }
+        // o : { look (un point, ou rien : coups d'œil), root (l'objet à tourner quand c'est trop de côté), breathe, cont ('CAUSE', 'RECOIT' : un geste qui dure), arms (le bras est à nous) }
+        function lifeTick(g, dt, o) {
+            const A = g && g.userData && g.userData.anim; if (!A || !A.b.head) return;
+            const C = lifeCal(!!A.mounted); if (!C) return;
+            const L = g.userData.life || (g.userData.life = {}); if (L.t === undefined) Object.assign(L, { t: Math.random() * 9, hy: 0, hp: 0, gT: 0, gy: 0, gp: 0, cw: 0 });
+            L.t += dt; o = o || {};
+            const gqi = g.getWorldQuaternion(_vq).invert();
+            let wy, wp;
+            if (o.look) {
+                const hp = A.b.head.b.getWorldPosition(_vv), d = _vv2.set(o.look.x - hp.x, (o.look.y != null ? o.look.y : hp.y) - hp.y, o.look.z - hp.z).applyQuaternion(gqi);
+                wy = Math.atan2(d.x, d.z); wp = Math.atan2(d.y, Math.hypot(d.x, d.z));
+                if (o.root && Math.abs(wy) > 0.85) o.root.rotateY(Math.sign(wy) * Math.min(Math.abs(wy) - 0.6, 1.4 * dt));   // trop de côté : il se tourne
+            } else { L.gT -= dt; if (L.gT <= 0) { L.gT = 2 + Math.random() * 4.5; L.gy = (Math.random() - 0.5) * 1.6; L.gp = (Math.random() - 0.65) * 0.3; } wy = L.gy; wp = L.gp; }
+            wy = Math.max(-1.15, Math.min(1.15, wy)); wp = Math.max(-0.55, Math.min(0.35, wp));
+            const k = Math.min(1, dt * (o.look ? 5 : 2.5)); L.hy += (wy - L.hy) * k; L.hp += (wp - L.hp) * k;
+            // les gestes
+            let nod = 0, armSet = false; const G = L.gest;
+            L.cw += ((o.cont ? 1 : 0) - L.cw) * Math.min(1, dt * 3);
+            const kind = G ? G.k : L.cw > 0.02 ? (o.cont || L.lastCont) : null; if (o.cont) L.lastCont = o.cont;
+            if (kind) {
+                const w = G ? Math.max(0, Math.min(1, G.t / 0.35, (G.dur - G.t) / 0.45)) : L.cw;
+                if (kind === 'POINT' && G && G.p) {   // le bras tendu vers ce qu'il montre
+                    const sh = A.b.upperarm_r.b.getWorldPosition(_vv), d = _vv2.set(G.p.x - sh.x, (G.p.y != null ? G.p.y : sh.y) - sh.y, G.p.z - sh.z).applyQuaternion(gqi).normalize(), e = armFor(C, d.x, d.y, d.z);
+                    hset(A, 'upperarm_r', e.rz * w, e.ry * w, 0); hset(A, 'lowerarm_r', 0.15 * w, 0, 0);
+                } else if (kind === 'SALUE') { const e = armFor(C, -0.35, 0.92, 0.15); hset(A, 'upperarm_r', e.rz * w, e.ry * w, 0); hset(A, 'lowerarm_r', (0.55 + 0.25 * Math.sin(L.t * 9)) * w, 0, 0); }
+                else if (kind === 'CAUSE') { const e = armFor(C, -0.25, -0.4, 0.88), s2 = Math.sin(L.t * 2.6), s3 = Math.sin(L.t * 1.9 + 1.3);
+                    hset(A, 'upperarm_r', e.rz * 0.55 * w, e.ry * 0.55 * w, 0); hset(A, 'lowerarm_r', (0.6 + 0.35 * s2) * w, 0, 0);
+                    if (!A.mounted) hset(A, 'lowerarm_l', (0.25 + 0.3 * Math.max(0, s3)) * w, 0, 0); nod = 0.05 * Math.sin(L.t * 3.3) * w; }
+                else if (kind === 'RECOIT') for (const s3 of ['l', 'r']) { const sx = s3 === 'l' ? 1 : -1; hset(A, 'upperarm_' + s3, POSE_PRESENTE[0] * w, POSE_PRESENTE[1] * sx * w, 0); hset(A, 'lowerarm_' + s3, POSE_PRESENTE[2] * w, 0, 0); }
+                armSet = true; L.armDirty = true;
+                if (G) { G.t += dt; if (G.t >= G.dur) L.gest = null; }
+            }
+            if (!armSet && L.armDirty && !o.arms) { L.armDirty = false; for (const n of ['upperarm_r', 'lowerarm_r', 'upperarm_l', 'lowerarm_l']) hset(A, n, 0, 0, 0); }   // le geste fini : les bras retombent
+            hset(A, 'head', (L.hp + nod) / C.kP, L.hy / C.kY, 0);
+            if (o.breathe) hset(A, 'spine_03', 0.014 * Math.sin(L.t * 1.6), 0, 0);   // il respire
+        }
+        // ce qui attire le regard, près d'un point : l'animal qui passe, les chiens qui chassent, le piqueux
+        function lifeFocus(x, z, r) {
+            const a = animalGroup.position, c = camera.position, st = state.animalState;
+            if (state.hasLaunched && animalGroup.visible && ['FLUSH', 'TIRED', 'DOUBLE', 'RABAT', 'REMISE', 'BAYED', 'BAT_EAU'].includes(st) && Math.hypot(a.x - x, a.z - z) < r) return { x: a.x, y: a.y + 0.5, z: a.z, k: 'A' };
+            let hb = null, hd = Math.min(r * 0.55, 80);
+            for (const h of pack) { if (!['VOIE', 'ABOIS', 'RALLIE'].includes(h.mode) || !h.mesh.visible) continue; const d = Math.hypot(h.mesh.position.x - x, h.mesh.position.z - z); if (d < hd) { hd = d; hb = h; } }
+            if (hb) { const p = hb.mesh.position; return { x: p.x, y: p.y + 0.4, z: p.z, k: 'H' }; }
+            if (Math.hypot(c.x - x, c.z - z) < 20) return { x: c.x, y: c.y, z: c.z, k: 'P' };
+            return null;
+        }
         function buildHumanPerson(coat, mounted, opts) {
             const T = coat === 'TENUE' ? tenue() : null, S = HUMAN.S, PZ = HUMAN.poses[mounted ? 'SEAT' : 'STAND'], I = PZ.info;
             const C = T ? { coat: T.coat, cuffs: T.cuffs, gilet: T.coat, breech: 0xeeeadf, boot: 0x141110, glove: 0xb8996c, cravat: 0xf4f0e6 }
@@ -14598,6 +14673,12 @@
         }
         function assembleeStep(dt) {
             const R = BOIS.R;
+            if (assemblyGroup) {   // la vie du rendez-vous : on cause deux à deux, on regarde la meute, on se retourne vers vous
+                const P = assemblyGroup.userData.persons || (assemblyGroup.userData.persons = personsOf(assemblyGroup)), c = camera.position;
+                P.forEach((g, i) => { const L = g.userData.life || {}; const j = i ^ 1, q = P[j] || P[0], ph = ((L.t || 0) + i * 3.1) % 14;
+                    let look; if (ph < 8 && q !== g) { const w = q.getWorldPosition(_vv); look = { x: w.x, y: w.y + 1.6, z: w.z }; } else if (ph < 11) look = { x: R.x, y: groundHeight(R.x, R.z) + 0.4, z: R.z }; else look = { x: c.x, y: c.y, z: c.z };
+                    lifeTick(g, dt, { look, breathe: !g.userData.anim.mounted, cont: ph < 8 && ((ph < 4) === (i % 2 === 0)) ? 'CAUSE' : null, arms: !!g.userData.anim.mounted }); });
+            }
             BOIS.ang += dt * 0.12; BOIS.lt -= dt;
             if (assemblyGroup) assemblyGroup.traverse(o => { if (o.userData.gltf) gltfGait(o.userData.gltf, 0, dt); });   // les chevaux et les chiens bougent sur place
             { const x = R.x + Math.cos(BOIS.ang) * 13, z = R.z + Math.sin(BOIS.ang) * 17; camera.position.set(x, Math.max(groundHeight(x, z), groundHeight(R.x, R.z)) + 3.0, z); }   // jamais sous le sol, même à flanc de coteau
@@ -16687,7 +16768,8 @@
                 const hasT = Math.random() < 0.3, coat = hasT && mounted ? 'TENUE' : COAT_COLORS[Math.floor(Math.random() * COAT_COLORS.length)];   // les boutons à cheval, en tenue et trompe ; les suiveurs en civil
                 const mesh = new THREE.Group(); let horse = null;
                 if (mounted) { horse = buildHorseFull(0, { random: true }); mesh.add(horse); mountRider(horse, buildPerson(coat, true), mesh); }
-                else mesh.add(buildPerson(coat, false));
+                else { mesh.add(buildPerson(coat, false));
+                    if (Math.random() < 0.35) { const p2 = buildPerson(COAT_COLORS[Math.floor(Math.random() * COAT_COLORS.length)], false); p2.position.set(1.15, 0, 0.25); p2.rotation.y = -0.45; mesh.add(p2); } }   // souvent par deux : on cause en attendant la chasse
                 mesh.position.set(x, groundHeight(x, z), z); mesh.rotation.y = Math.random() * Math.PI * 2;
                 scene.add(mesh);
                 const sk = FQ.skill;
@@ -16720,8 +16802,25 @@
             if (Math.random() > p) { j = i + (Math.random() < 0.5 ? -1 : 1); if (j < 0) j = 1; if (j >= L.length) j = L.length - 2; }
             return { name: className(L[j]), conf: Math.round(55 + 42 * p * (0.8 + Math.random() * 0.2)), right: j === i };
         }
+        // la vie du suiveur : il regarde passer l'animal, les chiens, le piqueux ; il montre du bras ce qu'il a vu ; il salue le piqueux qui passe ; à deux, on cause
+        function followerLife(f, P, dt) {
+            if (!P.length) return;
+            const c = camera.position, dp = Math.hypot(f.x - c.x, f.z - c.z), still = !f.moving;
+            let look = null, cont = null;
+            if (state.dialog === f) { look = { x: c.x, y: c.y, z: c.z }; cont = 'CAUSE'; }
+            else if (f.pointT > state.elapsed) look = f.pointAt;
+            else look = lifeFocus(f.x, f.z, 170);
+            if (still && dp < 14 && state.dialog !== f && (!look || look.k === 'P') && state.elapsed - (f.saluT ?? -999) > 150) { f.saluT = state.elapsed; lifeGesture(P[0], 'SALUE'); look = { x: c.x, y: c.y, z: c.z }; }
+            if (P.length > 1 && !look) {   // à deux, ils causent : l'un parle, l'autre écoute ; puis l'inverse
+                f.talkT = ((f.talkT || Math.random() * 10) + dt) % 11; const who = f.talkT < 4.5 ? 0 : f.talkT < 9 ? 1 : -1;
+                P.forEach((g, i) => { const q = P[1 - i].getWorldPosition(_vv); lifeTick(g, dt, { look: { x: q.x, y: q.y + 1.6, z: q.z }, breathe: still, cont: who === i ? 'CAUSE' : null, arms: !still }); });
+                return;
+            }
+            P.forEach((g, i) => lifeTick(g, dt, { look, root: i === 0 && still && !f.mounted ? f.mesh : null, breathe: still && !f.mounted, cont: i === 0 ? cont : null, arms: !still || f.mounted }));
+        }
         function followerSignal(f, x, z, truth, w) {
             const type = GAME_TYPES[selectedAnimal];
+            { f.pointAt = { x, y: groundHeight(x, z) + 0.6, z }; f.pointT = state.elapsed + 4; const P = f.persons || (f.persons = personsOf(f.mesh)); if (P[0]) lifeGesture(P[0], 'POINT', f.pointAt, 3.5); }   // il montre l'animal du bras
             const { opinion, conf } = followerOpinion(f, truth);
             const ident = followerIdentify(f, truth === 'LUI' ? state.profile : (w && w.profile), x, z);
             let dx = 0, dz = 0;
@@ -16822,7 +16921,11 @@
                 if (f.horse && f.mesh.visible) {
                     f.anim = f.anim || { mesh: f.horse, phase: 0 }; animateGait(f.anim, f.moving ? f.speed : 0, dt, null);
                 }
-                if (!f.mounted && f.mesh.visible && Math.hypot(f.x - c.x, f.z - c.z) < 110) humanAnim(f.mesh.children[0], f.jump && f.jump.t >= 0 ? Math.max(2.4, f.jump.sp) : f.moving || 0, dt);   // le suiveur à pied marche, trotte ou court
+                if (f.mesh.visible && Math.hypot(f.x - c.x, f.z - c.z) < 110) {
+                    const P = f.persons || (f.persons = personsOf(f.mesh));
+                    if (!f.mounted) for (const g of P) humanAnim(g, f.jump && f.jump.t >= 0 ? Math.max(2.4, f.jump.sp) : f.moving || 0, dt);   // le suiveur à pied marche, trotte ou court
+                    followerLife(f, P, dt);
+                }
                 // ce qu'il voit
                 if (f.cooldown > 0 || state.followerGlobalCd > 0) return;
                 if (visible && state.elapsed - (f.lastLui ?? -999) > 120 && Math.hypot(f.x - a.x, f.z - a.z) < CONFIG.followerSight * ((state.fq && state.fq.sight) || 1) * (0.8 + 0.4 * f.skill) * (1 - 0.7 * coverAt)) { followerSignal(f, a.x, a.z, 'LUI', null); return; }
@@ -17728,6 +17831,11 @@
             chron('valet', `Vous postez ${name} à un passage`, x, z);
         }
         function valetsTick(dt) {
+            for (const v of state.valets || []) {   // la vie du valet à son poste : il regarde l'animal, les chiens, le piqueux qui arrive
+                if (v.gone || !v.mesh.visible || v.ride || Math.hypot(v.x - camera.position.x, v.z - camera.position.z) > 150) continue;
+                const P = v.persons || (v.persons = personsOf(v.mesh));
+                for (const g of P) lifeTick(g, dt, { look: v.pointT > state.elapsed ? v.pointAt : lifeFocus(v.x, v.z, 170), arms: true });
+            }
             for (const v of state.valets || []) {
                 if (v.gone) continue;
                 if (v.ride) {   // il rejoint son poste au galop, en sautant les haies, les barrières et les fossés
@@ -17756,6 +17864,7 @@
                 // l'animal passe à sa vue : il sonne la vue, les chiens à portée reprennent la voie toute chaude
                 if (state.hasLaunched && animalGroup.visible && !state.inAbois && ['FLUSH', 'TIRED', 'DOUBLE', 'RABAT'].includes(state.animalState) && Math.hypot(a.x - v.x, a.z - v.z) < 60 && state.elapsed - v.seenT > 90) {
                     v.seenT = state.elapsed; v.cnt.vue++; playFanfare('VUE', new THREE.Vector3(v.x, groundHeight(v.x, v.z), v.z), v.name);
+                    { v.pointAt = { x: a.x, y: a.y + 0.5, z: a.z }; v.pointT = state.elapsed + 4; const P = v.persons || (v.persons = personsOf(v.mesh)); if (P[0]) lifeGesture(P[0], 'POINT', v.pointAt, 3.5); }   // et il le montre du bras
                     const idx = findTrailNear(mainLog, a.x, a.z, 20, 0, 0.02); let n = 0;
                     if (idx >= 0) for (const h of pack) { if (['REPOS', 'CAMION', 'TENU', 'BOTTE', 'ABOIS'].includes(h.mode) || h.mesh.position.distanceTo(vp) > CONFIG.houndHearRange * 0.8) continue;
                         if (onTrueVoie(h) && h.idx >= idx - 10) continue; startVoie(h, idx, null, false, n > 2); h.graceT = 6; n++; }
@@ -18737,6 +18846,15 @@
             // le piqueux et deux sonneurs, un peu à l'écart, trompe en main, face à l'animal
             for (let i = 0; i < 3; i++) { const sr = size * 0.5 + 3.4, sp = at(sr, freeAn(sr, ang + Math.PI + (i < 2 ? (i ? 1.05 : -1.05) : 1.55), 0.35)), pers = buildPerson('TENUE', false, { trompe: true });
                 pers.position.set(sp.x, sp.y, sp.z); pers.lookAt(a.x, sp.y, a.z); HAL.group.add(pers); HAL.people.push(pers); }
+            // les suiveurs venus voir l'hallali, à l'écart, derrière l'équipage ; quelques-uns à cheval
+            HAL.spect = []; HAL.candsG = []; HAL.honored = null;
+            { const n = Math.max(3, Math.min(7, followers.length || 4)), nM = isHorseHunt() ? Math.min(2, Math.floor(n / 3)) : 0;
+              for (let i = 0; i < n; i++) { const r = size * 0.5 + 10 + (i % 2) * 2.2 + Math.random(); let an = ang + Math.PI + 0.55 + (i - (n - 1) / 2) * 0.34;
+                for (let t = 0; t < 10; t++) { const q = at(r, an); if (obsFree(q.x, q.z, i < nM ? 1.2 : 0.5)) break; an += (t % 2 ? -1 : 1) * 0.1 * (t + 1); }
+                const p = at(r, an), g = new THREE.Group(); g.position.set(p.x, p.y, p.z);
+                if (i < nM) { const hz = buildHorseFull(0, { random: true }); g.add(hz); mountRider(hz, buildPerson(Math.random() < 0.4 ? 'TENUE' : COAT_COLORS[i % COAT_COLORS.length], true), g); }
+                else g.add(buildPerson(COAT_COLORS[(i * 3) % COAT_COLORS.length], false));
+                g.lookAt(a.x, p.y, a.z); HAL.group.add(g); HAL.spect.push(g); } }
             // la meute, en demi-cercle serré devant l'animal, qui pousse pour l'approcher
             const hs = pack.filter(h => h.mesh && h.mode !== 'CAMION').slice(0, 32), k = hs.length;
             HAL.hounds = hs.map((h, i) => { const r = R0 + 1.0 + (i % 3) * 0.75 + Math.random() * 0.3, an = freeAn(r, ang + ((i + 0.5) / Math.max(1, k) - 0.5) * 2.0, PR_DOG);
@@ -18775,6 +18893,7 @@
             else if (H.step === 1 && H.t > H.next) { H.step = 2; if (honOk()) startHonneurs(); else afterHonneurs(); }   // les honneurs du pied
             else if (H.step === 2 && H.hon) honStep(dt);
             else if (H.t > 120) afterHonneurs();
+            halLife(dt);
         }
         // le fouet de vénerie : un manche court, une longue lanière de cuir tressé, et la flotte, en ficelle, au bout
         function buildVenerieWhip() {
@@ -18846,6 +18965,27 @@
             if (code === 'Space') cureeFouet(); else cureeEntree();
         }
         function cureeText(t) { setHud('assemblee-text', 'text', t); }
+        // la vie de la scène : chacun suit des yeux ce qui se passe — l'animal, puis le piqueux qui porte le pied, puis la curée ; la personne honorée garde le pied en main
+        function halLife(dt) {
+            const H = HAL; if (!H.on || !H.group) return;
+            const a = H.a, O = H.hon, gy = groundHeight(a.x, a.z), ho = H.honored;
+            const focus = O && O.st !== 'CHOIX' ? (() => { const p = O.pq.position; return { x: p.x, y: p.y + 1.4, z: p.z }; })() : { x: a.x, y: gy + 0.4, z: a.z };
+            const list = [];
+            for (const g of H.people.concat(H.candsG || [])) list.push(g);
+            for (const g of H.spect || []) for (const p of g.userData.persons || (g.userData.persons = personsOf(g))) list.push(p);
+            for (const p of list) {
+                if (O && p === O.pq) continue;   // le piqueux, aux honneurs, est mené par la scène
+                const mounted = !!(p.userData.anim && p.userData.anim.mounted), me = ho && ho.g === p;
+                const look = me && O ? (() => { const q = O.pq.position; return { x: q.x, y: q.y + 1.5, z: q.z }; })() : O && O.st === 'CHOIX' && H.candsG.includes(p) ? { x: O.pq.position.x, y: O.pq.position.y + 1.5, z: O.pq.position.z } : focus;
+                lifeTick(p, dt, { look, breathe: !mounted, cont: me ? 'RECOIT' : null, arms: mounted });
+            }
+            if (H.valet) lifeTick(H.valet, dt, { look: { x: a.x + Math.cos(H.ang) * 2.5, y: gy + 0.3, z: a.z + Math.sin(H.ang) * 2.5 }, breathe: true });   // le valet ne quitte pas la meute des yeux
+            if (ho && ho.pied && ho.g.userData.anim) {   // le pied, dans les mains de la personne honorée
+                const A = ho.g.userData.anim; ho.g.updateMatrixWorld(true);
+                const hl = A.b.hand_l.b.getWorldPosition(new THREE.Vector3()), hr = A.b.hand_r.b.getWorldPosition(new THREE.Vector3());
+                ho.pied.position.copy(hl.add(hr).multiplyScalar(0.5)); ho.pied.position.y += 0.05; ho.g.getWorldQuaternion(ho.pied.quaternion);
+            }
+        }
 
         // --- les honneurs du pied ---
         // à qui présenter le pied : en carrière, les gens qui comptent (l'hôte, le propriétaire, l'agriculteur fâché, le maire ou le garde, votre valet) ; sinon, l'assistance
@@ -18893,7 +19033,7 @@
                 for (let t = 0; t < 12; t++) { const q = at(r, an); if (obsFree(q.x, q.z, 0.4)) break; an += (t % 2 ? -1 : 1) * 0.12 * (t + 1); }
                 const p = at(r, an), g = c.tenue ? buildPerson('TENUE', false, { trompe: false }) : buildPerson(COATS[k % COATS.length], false);
                 if (c.kid) g.scale.setScalar(0.72);
-                g.position.set(p.x, p.y, p.z); g.lookAt(a.x, p.y, a.z); H.group.add(g); c.g = g;
+                g.position.set(p.x, p.y, p.z); g.lookAt(a.x, p.y, a.z); H.group.add(g); c.g = g; H.candsG.push(g);
             });
             H.hon = { st: 'CHOIX', t: 0, cands, sel: 0, pq, p0: pq.position.clone() };
             const box = document.getElementById('hon-choix');
@@ -18941,6 +19081,8 @@
                     cureeText(`Le piqueux, tête nue, présente le pied d'honneur ${aQui(O.c.who)}, sur sa bombe.${f ? ` Les trompes sonnent « ${f.name} ».` : ''}`); }
             } else if (O.st === 'PRESENTE') {
                 if (A) { humanAnim(pq, 0, dt); const k = Math.min(1, (O.t - O.t1) / 0.8); for (const sd2 of ['l', 'r']) { const sx = sd2 === 'l' ? 1 : -1; hset(A, 'upperarm_' + sd2, POSE_PRESENTE[0] * k, POSE_PRESENTE[1] * sx * k, 0); hset(A, 'lowerarm_' + sd2, POSE_PRESENTE[2] * k, 0, 0); } }
+                if (!H.honored && O.t > O.endAt - 3.4) H.honored = { g: O.c.g };   // elle tend les mains…
+                if (H.honored && !H.honored.pied && O.t > O.endAt - 2.2) { O.hat.remove(O.pied); H.group.add(O.pied); H.honored.pied = O.pied; }   // … et reçoit le pied
                 if (O.t > O.endAt) { afterHonneurs(); return; }
             }
             // la bombe et le pied : dans la main droite en marchant, sur les deux mains pour présenter
@@ -19116,6 +19258,7 @@
                 if (C.t - C.ensT > 2 && !C.fanR) { C.fanR = true; C.endAt = C.t + (playFanfare('RETRAITE_PRISE', null, null, true) || 7) + 1.2; cureeText('Les trompes sonnent la Retraite prise. La journée est finie.'); }
                 if (C.endAt && C.t > C.endAt) { endHallali(false); return; }
             }
+            halLife(dt);
             if (C.t > 150) endHallali(false);
         }
         // le bilan : à la nappe, la meute a-t-elle tenu ?
