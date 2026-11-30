@@ -26,6 +26,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `autoride.js` | pilote automatique (I) : fourrés, distance à la meute, sauts | 10 min |
 | `prisetest.js` | la prise jouée de bout en bout | 5 min |
 | `prisebois.js` | la prise au bois : personne dans un tronc (`ANIMAL=CHEVREUIL`, `SEED=…`) | 2 min |
+| `curee.js` | la curée jouée (`MODE=bon`, `passif`, `echap` ; `ANIMAL=CERF`) | 3 min |
 | `meneebois.js` | la menée au bois : temps dans un tronc, meute sur la voie, plan vu de dessus (`DUREE=60`) | 2 min |
 | `tuto.js`, `tutoch.js` | chasses guidées à pied et à cheval | 10 min |
 | `piedtest2.js` | lecture du pied (F) au change, en Expert | 10 min |

@@ -4587,7 +4587,7 @@
     </div>
     <div id="assemblee" style="display:none; position:fixed; left:0; right:0; bottom:7%; z-index:55; text-align:center; pointer-events:none; padding:0 16px">
         <div id="assemblee-text" style="display:inline-block; max-width:820px; background:rgba(0,0,0,0.72); color:#f2e6c8; padding:14px 22px; border-radius:8px; font-size:1.15rem; font-style:italic; min-height:1.4em"></div>
-        <div style="margin-top:10px; pointer-events:auto"><button id="assemblee-skip" class="btn btn-small" onclick="state.phase === 'HALLALI' ? endHallali(true) : showBriseeMap()">Passer le rapport ›</button></div>
+        <div style="margin-top:10px; pointer-events:auto"><button id="assemblee-skip" class="btn btn-small" onclick="state.phase === 'HALLALI' ? halSkip() : showBriseeMap()">Passer le rapport ›</button></div>
     </div>
     <div id="trompe-menu" class="overlay-screen" style="display:none; z-index:62; padding:10px 18px; width:760px; max-height:94vh; overflow:auto; font-size:0.92rem">
         <h2 style="color:#ffaa00;margin:0 0 4px">🎺 La trompe — quelle fanfare sonnez-vous ?</h2>
@@ -4921,7 +4921,7 @@
             ['LANCER', "Le Lancer"], ['RELANCER', "Le Relancer"], ['VUE', "La Vue"], ['BIEN_ALLER', "Le Bien-Aller"],
             ['DEBUCHE', "Le Débuché"], ['RENTREE', "Le Rembucher"], ['BAT_LEAU', "Le Bat-l'eau"],
             ['HALLALI', "L'Hallali sur pied (au ferme, hallali courant)"], ['HALLALI_TERRE', "L'Hallali par terre (pris ou servi)"],
-            ['RETRAITE', "La Retraite manquée"], ['LAPIN', "Fanfare du Lapin"], ['LIEVRE', "Fanfare du Lièvre"], ['RENARD', "Fanfare du Renard"], ['CHEVREUIL', "Fanfare du Chevreuil"],
+            ['RETRAITE', "La Retraite manquée"], ['CUREE', "La Curée (pendant que la meute est tenue à la nappe)"], ['RETRAITE_PRISE', "La Retraite prise (après la curée)"], ['LAPIN', "Fanfare du Lapin"], ['LIEVRE', "Fanfare du Lièvre"], ['RENARD', "Fanfare du Renard"], ['CHEVREUIL', "Fanfare du Chevreuil"],
             ['SANGLIER', "Fanfare du Sanglier"], ['CERF', "Fanfare du Cerf"],
             ['PIBOLE', "Coup de pibole (un seul coup, il sera répété)"], ['HOUNDS', "Récris de chiens (plusieurs fichiers)"],
             ['MEUTE_MENEE', "🐕‍🦺 Meute entière en menée (un long enregistrement, joué en boucle)"], ['MEUTE_VUE', "🐕‍🦺 Meute entière à vue, au relancer (en boucle)"], ['MEUTE_ABOIS', "🐕‍🦺 Meute entière aux abois (en boucle, facultatif)"]
@@ -5136,6 +5136,8 @@
             BAT_LEAU:   { name: "Le Bat-l'eau",  prio: 1, beat: 0.13, notes: [['D5',1],['D5',1],['Fs5',1],['Fs5',1],['A5',2],['G5',1],['E5',1],['C5',1],['D5',3]] },
             HALLALI:    { name: "L'Hallali sur pied",     prio: 3, beat: 0.14, notes: [['D5',1],['Fs5',1],['A5',2],['A5',1],['A5',1],['Fs5',1],['A5',1],['D5',1],['Fs5',1],['A5',1],['-',1],['A5',1],['Fs5',1],['D5',1],['A4',1],['D5',6]] },
             HALLALI_TERRE: { name: "L'Hallali par terre", prio: 3, beat: 0.15, notes: [['A4',1],['D5',1],['Fs5',1],['A5',2],['Fs5',1],['D5',1],['A4',1],['D5',1],['Fs5',1],['D5',1],['A4',2],['D5',6]] },
+            CUREE:      { name: "La Curée", prio: 3, beat: 0.17, notes: [['D5',1],['A4',1],['D5',1],['Fs5',2],['A5',1],['Fs5',1],['D5',2],['E5',1],['Fs5',1],['E5',1],['D5',1],['A4',2],['-',1],['A4',1],['D5',1],['Fs5',1],['A5',2],['A5',1],['Fs5',1],['D5',1],['E5',1],['Fs5',2],['E5',1],['D5',1],['A4',1],['D5',3],['-',1],['D5',1],['A4',1],['D5',1],['Fs5',2],['A5',1],['Fs5',1],['D5',2],['E5',1],['Fs5',1],['E5',1],['D5',1],['A4',2],['-',1],['D5',1],['Fs5',1],['A5',2],['Fs5',1],['E5',1],['D5',1],['A4',2],['D5',1],['Fs5',1],['A5',2],['Fs5',1],['E5',1],['D5',4]] },   // avec sa reprise
+            RETRAITE_PRISE: { name: "La Retraite Prise", prio: 3, beat: 0.17, notes: [['A4',1],['D5',1],['Fs5',1],['A5',2],['Fs5',1],['A5',1],['D5',2],['Fs5',1],['E5',1],['D5',1],['A4',2],['D5',1],['Fs5',1],['D5',4]] },
             RETRAITE:   { name: "La Retraite Manquée", prio: 3, beat: 0.22, notes: [['A4',2],['Fs4',1],['D4',2],['A3',2],['D4',1],['Fs4',1],['A4',2],['Fs4',1],['D4',4]] }
         };
         let hornBus = null, hornNodes = [], hornBusyUntil = 0, hornPriority = 0, fanfareTimeout = null;
@@ -5487,7 +5489,10 @@
                 <tr><td><kbd>Souris</kbd></td><td>Regarder ; à cheval, Z mène le cheval vers où vous regardez.</td></tr>
                 <tr><td><kbd>Échap</kbd></td><td>Pause (et cet écran d'aide, les messages, les touches, le plein écran).</td></tr>
                 <tr><td><kbd>1</kbd>…<kbd>9</kbd></td><td>Dans la liste des fanfares (G), sonner celle du chiffre ; en dialogue avec un suiveur, choisir une réponse.</td></tr>
-                <tr><td><kbd>Entrée</kbd></td><td>Pendant une chasse guidée : passer l'étape.</td></tr></table>
+                <tr><td><kbd>Entrée</kbd></td><td>Pendant une chasse guidée : passer l'étape.</td></tr>
+                <tr><td colspan="2" style="padding-top:8px"><b>La curée</b> (après l'hallali et les honneurs ; Espace pendant l'hallali y mène, Échap va droit au rapport)</td></tr>
+                <tr><td><kbd>Espace</kbd> (clic)</td><td>« Derrière ! » : tenir la meute à la nappe — le valet fait passer la flotte devant le nez des plus avancés. Un chien qui atteint la nappe vole la curée.</td></tr>
+                <tr><td><kbd>Entrée</kbd></td><td>La fanfare de la Curée finie : lever la nappe (« Allez, mes beaux ! ») ; puis, la meute repue, le forhu (« Tayaut ! »).</td></tr></table>
                 <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="openKeys()">Changer les touches…</button></div>`],
             cartes: ['🗺️ Cartes', () => `<h3>Les chiens (points ronds)</h3><table>
                 <tr><td>${hdot('#44ff44')} vert</td><td>Ils <b>chassent</b> : ils sont sur la voie et donnent de la voix.</td></tr>
@@ -10021,7 +10026,8 @@
                 if (Math.abs(ry) > 0.15) camera.rotation.x = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, camera.rotation.x - ry * dt * 1.6));
                 keys.shift = B(7) || (keys.shift && !P[7] ? keys.shift : B(7));
                 if (B(6) !== !!P[6]) { keys.space = B(6); state.isSniffing = B(6); }
-                if (state.inAbois) { if (down(0)) tryServe(); const sx = ax < -0.6 ? -1 : ax > 0.6 ? 1 : 0; if (sx && sx !== GP.dodge) handleDodge(sx); GP.dodge = sx; }
+                if (state.phase === 'HALLALI') { if (down(0)) halKey('Space'); if (down(2) || down(3)) halKey('Enter'); if (down(1)) halKey('Escape'); }
+                else if (state.inAbois) { if (down(0)) tryServe(); const sx = ax < -0.6 ? -1 : ax > 0.6 ? 1 : 0; if (sx && sx !== GP.dodge) handleDodge(sx); GP.dodge = sx; }
                 else if (!state.phase) {
                     { if (down(12)) adjustEffort(5); if (down(13)) adjustEffort(-5); if (down(14)) rompreChiens(); if (down(15)) truckKey(false); }
                     if (down(0)) jumpKey(); if (down(1)) toggleMount(); if (down(2)) voicePack(); if (down(3)) callPack(); if (down(4)) toggleTrompe(); if (down(5)) packMapKey(); if (down(8)) huntLoupe();
@@ -10046,7 +10052,7 @@
             if (state.trompeMenu) { e.preventDefault(); if (!e.repeat) trompeMenuKey(e); return; }
             if (state.phase === 'BOIS' && !e.repeat && !state.isPaused) { if (e.code === 'KeyF') { boisMark(); return; } if (e.code === 'KeyT') { endBois(); return; } if (e.code === 'KeyE') { boisEnceinte(); return; } }
             if (state.phase === 'ASSEMBLEE' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); showBriseeMap(); return; }
-            if (state.phase === 'HALLALI') { if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); endHallali(true); } return; }
+            if (state.phase === 'HALLALI') { if (['Space', 'Enter', 'NumpadEnter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) halKey(e.code); } return; }
             if(e.code==='KeyW'||e.code==='ArrowUp') keys.w=true;
             if(e.code==='KeyS'||e.code==='ArrowDown') keys.s=true;
             if(e.code==='KeyA'||e.code==='ArrowLeft') { keys.a=true; if(state.inAbois && !e.repeat) handleDodge(-1); }
@@ -10128,7 +10134,7 @@
             document.getElementById('hunt-pause').style.display = state.phase === 'BOIS' ? 'none' : '';
             if (paused) resetKeys();
         }
-        renderer.domElement.addEventListener('click', () => { if (state.phase === 'HALLALI') endHallali(true); else requestLock(); });
+        renderer.domElement.addEventListener('click', () => { if (state.phase === 'HALLALI') halKey('Space'); else requestLock(); });
         document.getElementById('pause-screen').addEventListener('click', requestLock);
         document.addEventListener('pointerlockchange', () => { if (state.gameStarted && (!state.phase || state.phase === 'BOIS')) setPaused(document.pointerLockElement !== document.body); });
         document.addEventListener('pointerlockerror', () => { if (state.gameStarted && (!state.phase || state.phase === 'BOIS')) setPaused(true); });
@@ -12467,6 +12473,12 @@
                 else if (dT < 0) out.piqueux.push(`<span class="car-bad">Des « taïaut » ou des fanfares à contretemps : l'équipage le remarque (${dT} réputation).</span>`);
                 dRep += dT;
             }
+            if (win && state.curee && !night) {   // la curée : une meute qui tient à la nappe fait honneur à l'équipage
+                const K = state.curee;
+                if (K.note === 'BELLE') { dRep += 1; out.meute.push('🍖 Belle curée : la meute a tenu à la nappe jusqu\'au bout (+1 réputation).'); }
+                else if (K.note === 'CORRECTE') out.meute.push(`🍖 Curée correcte : ${K.voleurs.join(', ')} ${K.voleurs.length > 1 ? 'se sont jetés' : 's\'est jeté'} sur la nappe avant l'heure.`);
+                else out.meute.push(`<span class="car-bad">🍖 ${K.note === 'VOLEE' ? 'La meute a volé la curée' : 'Curée désordonnée'} : ${K.voleurs.length} chiens sur la nappe avant l'heure. Il faudra la reprendre en main.</span>`);
+            }
             dRep = Math.round(dRep * 10) / 10;
             C.rep = Math.max(0, Math.min(100, C.rep + dRep)); C.caisse += dCash;
             C.stats.hunts++; if (win) C.stats.prises++;
@@ -13625,6 +13637,7 @@
             return true;
         }
         function startGame() {
+            state.curee = null;
             try { AR_CACHE.clear(); AR_HCACHE.clear(); AR.wp = null; } catch (e) {}
             const carryNow = wolfCarry(), okMaps = carryNow && carryNow.map ? [carryNow.map] : mapsFor(selectedAnimal);
             if (!mapFresh || !okMaps.includes(MAP_KEY)) { bootReload(); return; }
@@ -15062,7 +15075,7 @@
         }
         function fmtDur(s) { s = Math.round(s); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}`; }
         // le récit du soir : la carte de la chasse, ses grandes étapes, et le jugement du maître d'équipage
-        const CHRON_ICON = { harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
+        const CHRON_ICON = { curee: '🍖', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
         function huntStoryHTML() {
             const C = (state.chron || []).filter(e => e.k !== 'voix' || true);
             if (!C.length || !state.hasLaunched) return '';
@@ -18720,11 +18733,13 @@
             HAL.hounds = hs.map((h, i) => { const r = R0 + 1.0 + (i % 3) * 0.75 + Math.random() * 0.3, an = freeAn(r, ang + ((i + 0.5) / Math.max(1, k) - 0.5) * 2.0, PR_DOG);
                 const p = at(r, an); h.mesh.visible = true; h.mesh.position.set(p.x, p.y, p.z); lookFlat(h.mesh, a.x, a.z);
                 return { h, r, an, push: Math.random() * 0.6, ph: Math.random() * 6.3 }; });
-            const el = document.getElementById('assemblee'); el.style.display = 'block'; document.getElementById('assemblee-skip').textContent = 'Passer ›';
+            state.curee = null;
+            const el = document.getElementById('assemblee'); el.style.display = 'block'; document.getElementById('assemblee-skip').textContent = cureeOk() ? 'Passer › (Échap : aller au rapport)' : 'Passer ›';
             setHud('assemblee-text', 'text', `${msg.replace(/\s*\(Pris\)\s*$/, '')} — Derrière l'animal, le valet de chiens tient la meute à distance en agitant la flotte de son fouet.`);
             hornStop(); hornBusyUntil = 0; hornPriority = 0;
         }
         function hallaliStep(dt) {
+            if (HAL.cur) { cureeStep(dt); return; }
             const H = HAL, a = H.a, gy = groundHeight(a.x, a.z); H.t += dt;
             // la caméra tourne lentement autour de la scène
             const ca = H.ang + 0.8 + H.t * 0.06, cx = a.x + Math.cos(ca) * H.camR, cz = a.z + Math.sin(ca) * H.camR;
@@ -18751,7 +18766,7 @@
             else if (H.step === 1 && H.t > H.next) { H.step = 2; const f = FANFARES[selectedAnimal];
                 H.next = H.t + (f ? (playFanfare(selectedAnimal, null, null, true) || 6) : 0) + 1.5;
                 if (f) setHud('assemblee-text', 'text', `Les honneurs : les trompes sonnent « ${f.name} ».`); }
-            else if ((H.step === 2 && H.t > H.next) || H.t > 50) endHallali(false);
+            else if ((H.step === 2 && H.t > H.next) || H.t > 50) { if (cureeOk()) startCuree(); else endHallali(false); }
         }
         // le fouet de vénerie : un manche court, une longue lanière de cuir tressé, et la flotte, en ficelle, au bout
         function buildVenerieWhip() {
@@ -18773,7 +18788,9 @@
             return lashStep(W.L, hEnd, hEnd.clone().sub(hand).normalize(), dt || 1 / 60);
         }
         function endHallali(skip) {
-            if (!HAL.on) return; HAL.on = false;
+            if (!HAL.on) return;
+            if (HAL.cur) cureeFin(skip);
+            HAL.on = false; HAL.cur = null;
             if (skip) hornStop();
             if (HAL.group) { scene.remove(HAL.group); HAL.group = null; }
             for (const o of HAL.hounds || []) setJaw(o.h, 0);
@@ -18781,6 +18798,179 @@
             animalGroup.rotation.copy(HAL.rot); animalGroup.position.copy(HAL.pos); animalGroup.visible = HAL.vis;
             state.phase = null; HAL.done = true;
             try { endGame(...HAL.args); } finally { HAL.done = false; }
+        }
+        // =====================================================================
+        // --- LA CURÉE : après les honneurs, le valet a fait l'animal ; la curée est étendue sous la nappe (la peau).
+        //     1. la meute est tenue « à la nappe » pendant que les trompes sonnent la Curée : ESPACE, « Derrière ! » — le valet fait passer
+        //        la flotte devant le nez des plus avancés (on ne frappe pas un chien) ; un chien qui atteint la nappe vole la curée ;
+        //     2. ENTRÉE, la fanfare finie : on lève la nappe, « Allez, mes beaux ! » — la meute fait sa curée ;
+        //     3. ENTRÉE : le forhu — le valet le lève au bout de la fourche, « Tayaut ! », la meute le rejoint ; la Retraite prise.
+        //     Échap : passer. Le bilan (belle, correcte, désordonnée, volée) va au récit de la chasse et, en carrière, à la réputation.
+        // =====================================================================
+        const CUREE_NON = ['LOUP'];
+        const NAPPE_COL = { CERF: 0x6e4b31, CHEVREUIL: 0x7d5434, SANGLIER: 0x3b342d, LIEVRE: 0x8b7455, LAPIN: 0x82725c, RENARD: 0xa4552c };
+        function cureeOk() { return !!(HAL.args && HAL.args[0] && !HAL.args[2] && !CUREE_NON.includes(selectedAnimal) && HAL.hounds && HAL.hounds.length >= 3 && !window.NO_CUREE); }
+        function halSkip() { if (HAL.cur || !cureeOk()) endHallali(true); else startCuree(); }
+        function halKey(code) {
+            if (!HAL.on) return;
+            if (code === 'Escape') { endHallali(true); return; }
+            if (!HAL.cur) { halSkip(); return; }   // l'hallali et les honneurs : on passe à la curée
+            if (code === 'Space') cureeFouet(); else cureeEntree();
+        }
+        function cureeText(t) { setHud('assemblee-text', 'text', t); }
+        function startCuree() {
+            const H = HAL; if (H.cur || !H.on) return;
+            hornStop(); hornBusyUntil = 0; hornPriority = 0;
+            const a = H.a, gy = groundHeight(a.x, a.z), sz = H.size, hr = Math.max(0.28, sz * 0.4);
+            animalGroup.visible = false;   // l'animal est fait : il ne reste que la curée, sous sa peau
+            const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+            const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 9), mat(0x4a221d, 0.75)); heap.scale.set(hr, hr * 0.38, hr * 0.8); heap.position.set(a.x, gy + hr * 0.06, a.z); heap.rotation.y = H.ang;
+            const nappe = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 9), mat(NAPPE_COL[selectedAnimal] || 0x6e4b31, 0.95)); nappe.scale.set(hr * 1.3, hr * 0.2, hr * 1.05); nappe.position.set(a.x, gy + hr * 0.22, a.z); nappe.rotation.y = H.ang;
+            H.group.add(heap); H.group.add(nappe);
+            // les chiens reviennent en ligne, tenus ; chacun son impatience : les jeunes et les moins sages poussent plus
+            const at = (r, an) => ({ x: a.x + Math.cos(an) * r, z: a.z + Math.sin(an) * r });
+            for (const o of H.hounds) { const h = o.h, sag = h.sag != null ? h.sag : 0.6;
+                o.push = Math.random() * 0.25; o.broke = false; o.reach = Math.max(0.9, o.r - hr - 0.55); o.eager = (0.12 + Math.random() * 0.14) * (1.5 - sag) * (h.young ? 1.25 : 1); }
+            H.cur = { st: 'TENIR', t: 0, hr, heap, nappe, fanEnd: null, cd: 0, whips: 0, vides: 0, voleurs: new Set(), volee: false, wait: 0, liftT: null, tip: null, growlT: 0.5, textT: 0,
+                      v0: H.valet.position.clone(), forhuAt: at(hr + 4.2, H.ang + Math.PI), napAt: at(hr + 1.3, H.ang + Math.PI + 0.9) };
+            document.getElementById('assemblee-skip').textContent = 'Passer la curée ›';
+            cureeText("La curée : le valet a fait l'animal, la curée est étendue sous la nappe. Les trompes sonnent la Curée — tenez la meute ! ESPACE : « Derrière ! »");
+        }
+        // la flotte passe devant le nez du chien le plus avancé (et de ses voisins) : ils reculent ; un chien déjà sur la nappe est renvoyé
+        function cureeFouet() {
+            const H = HAL, C = H.cur; if (!C || C.st !== 'TENIR' || C.cd > 0) return;
+            C.cd = 0.45; C.whips++;
+            let tgt = H.hounds.find(o => o.broke);
+            if (!tgt) { let m = -1; for (const o of H.hounds) { const k = o.push / o.reach; if (k > m) { m = k; tgt = o; } } if (m < 0.3) C.vides++; }
+            if (!tgt) return;
+            playWhip(); if (Math.random() < 0.55) playVoice();
+            C.tip = { o: tgt, t: 0.5 };
+            if (tgt.broke) { tgt.broke = false; tgt.push = -0.3; tgt.back = 0.8; showBanner(`« Derrière, ${tgt.h.name} ! » Il retourne à la meute.`, 2); return; }
+            for (const o of H.hounds) { if (o.broke) continue; const da = Math.abs(Math.atan2(Math.sin(o.an - tgt.an), Math.cos(o.an - tgt.an)));
+                if (da < 0.55) o.push = Math.max(-0.4, o.push - 1.1 * (1 - 0.6 * da / 0.55)); }
+        }
+        function cureeEntree() {
+            const H = HAL, C = H.cur; if (!C) return;
+            if (C.st === 'TENIR') {
+                if (!C.fanEnd || C.t < C.fanEnd - 0.3) { showAlert('TENEZ-LES ENCORE : ON LÈVE LA NAPPE À LA FIN DE LA FANFARE'); return; }
+                cureeLever(false);
+            } else if (C.st === 'MANGE') {
+                if (C.t - C.liftT < 6) { showAlert('LAISSEZ-LES FAIRE LEUR CURÉE'); return; }
+                cureeForhu();
+            }
+        }
+        function cureeLever(byValet) {
+            const H = HAL, C = H.cur; C.st = 'MANGE'; C.liftT = C.t; C.wait = C.fanEnd ? Math.max(0, C.t - C.fanEnd) : 0; C.byValet = byValet;
+            hornStop(); hornBusyUntil = 0; hornPriority = 0; playVoice(); setTimeout(() => { if (HAL.cur) playVoice(); }, 650);
+            // les places autour de la curée : en rond, au plus près ; ceux qui n'y tiennent pas font un second rang
+            const n = H.hounds.length, slots = Math.max(6, Math.floor(2 * Math.PI * (C.hr + 0.5) / 0.34));
+            H.hounds.slice().sort((u, v) => u.an - v.an).forEach((o, i) => { o.row = i < slots ? 0 : 1; o.ma = (i % slots) / Math.min(n, slots) * 2 * Math.PI + H.ang + (o.row ? 0.2 : 0); o.broke = false; });
+            cureeText(C.volee ? "La meute a forcé la nappe : elle vole sa curée ! ENTRÉE (dans un moment) : le forhu."
+                : byValet ? "Le valet, las d'attendre, lève la nappe : « Allez, mes beaux ! » — la meute fait sa curée. ENTRÉE (dans un moment) : le forhu."
+                : "« Allez, mes beaux ! » La nappe est levée : la meute fait sa curée. ENTRÉE (dans un moment) : le forhu — « Tayaut ! »");
+        }
+        function cureeForhu() {
+            const H = HAL, C = H.cur; if (!C || C.st !== 'MANGE') return;
+            C.st = 'FORHU'; C.forhuT = C.t; C.fanR = false;
+            // la fourche, le forhu piqué au bout
+            const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.8 });
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 1.7, 6), wood); shaft.position.y = 0.85; g.add(shaft);
+            for (const sx of [-0.05, 0.05]) { const tn = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.22, 5), wood); tn.position.set(sx, 1.8, 0); g.add(tn); }
+            const blob = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5c2420, roughness: 0.6 })); blob.scale.set(1, 0.8, 1.3); blob.position.y = 1.86; g.add(blob);
+            g.position.set(-0.32, 0.2, 0.22); H.valet.add(g); C.fork = g; C.blob = blob;
+            playVoice(); showBanner('« Tayaut ! Tayaut ! » — le valet lève le forhu au bout de la fourche.', 3);
+            cureeText("Le forhu : le valet le lève au bout de la fourche et appelle la meute — « Tayaut ! » Elle quitte la curée et le rejoint.");
+        }
+        function cureeStep(dt) {
+            const H = HAL, C = H.cur, a = H.a, gy = groundHeight(a.x, a.z); C.t += dt; H.t += dt; C.cd -= dt;
+            // la caméra : de côté, la curée entre le valet et la meute
+            // (du côté où ne se tient personne : les sonneurs sont derrière la curée, de l'autre côté)
+            const fx = C.st === 'FORHU' ? (a.x + C.forhuAt.x) / 2 : a.x + Math.cos(H.ang) * 1.2, fz = C.st === 'FORHU' ? (a.z + C.forhuAt.z) / 2 : a.z + Math.sin(H.ang) * 1.2;
+            const ca = H.ang + Math.PI / 2 + 0.35 + 0.1 * Math.sin(C.t * 0.15), R = Math.max(5.5, H.size * 2 + 4.5), cx = fx + Math.cos(ca) * R, cz = fz + Math.sin(ca) * R;
+            camera.position.set(cx, Math.max(groundHeight(cx, cz), gy) + (H.camH > 5 ? 4.5 : 2.3), cz); camera.lookAt(fx, gy + 0.3, fz);
+            // le valet : il recule jusqu'à sa place pour le forhu, la fourche levée haut
+            const V = H.valet.position;
+            if (C.st === 'FORHU') { const p = C.forhuAt, k = Math.min(1, (C.t - C.forhuT) / 1.2); V.x = C.v0.x + (p.x - C.v0.x) * k; V.z = C.v0.z + (p.z - C.v0.z) * k; V.y = groundHeight(V.x, V.z);
+                H.valet.lookAt(a.x, V.y, a.z); if (C.fork) C.fork.position.y = 0.2 + 0.6 * k + 0.08 * Math.sin(C.t * 6); }
+            // la nappe : levée, emportée de côté par le valet
+            if (C.liftT != null) { const k = Math.min(1, (C.t - C.liftT) / 1.2), n = C.nappe, p = C.napAt;
+                n.position.set(a.x + (p.x - a.x) * k, gy + C.hr * 0.22 + Math.sin(k * Math.PI) * 1.1, a.z + (p.z - a.z) * k); n.rotation.z = Math.sin(k * Math.PI) * 0.6;
+                C.heap.scale.set(C.hr * Math.max(0.25, 1 - (C.t - C.liftT) / 22), C.hr * 0.38 * Math.max(0.25, 1 - (C.t - C.liftT) / 22), C.hr * 0.8 * Math.max(0.25, 1 - (C.t - C.liftT) / 22)); }
+            // le fouet : la flotte va devant le nez du chien visé, sinon elle traîne devant la ligne
+            let tip;
+            if (C.tip && C.tip.t > 0) { C.tip.t -= dt; const o = C.tip.o, r = o.r - o.push - 0.55; tip = new THREE.Vector3(a.x + Math.cos(o.an) * r, gy + 0.35 + 0.25 * Math.sin(C.tip.t * 12), a.z + Math.sin(o.an) * r); }
+            else if (C.st === 'TENIR') { const th = H.ang + 0.6 * Math.sin(C.t * 1.3), tr = H.R0 + 0.1; tip = new THREE.Vector3(a.x + Math.cos(th) * tr, gy + 0.15, a.z + Math.sin(th) * tr); }
+            else tip = new THREE.Vector3(V.x + Math.cos(H.ang + 2.2) * 1.6, gy + 0.03, V.z + Math.sin(H.ang + 2.2) * 1.6);
+            const tipR = poseVenerieWhip(H.whip, H.valet, tip, gy, dt);
+            // 1. tenir à la nappe
+            if (C.st === 'TENIR') {
+                if (C.fanEnd == null && C.t > 0.9) C.fanEnd = C.t + (playFanfare('CUREE', null, null, true) || 9);
+                const late = C.fanEnd != null && C.t > C.fanEnd;
+                for (const o of H.hounds) {
+                    if (o.back > 0) { o.back -= dt; continue; }
+                    if (o.broke) continue;
+                    o.push += dt * o.eager * (0.4 + 1.2 * Math.max(0, Math.sin(C.t * 0.9 + o.ph))) * (late ? 1.5 : 1) * Math.min(2, 1 + 0.2 * H.hounds.filter(q => q.broke).length);   // un chien sur la nappe, et les autres s'enhardissent
+                    if (o.push >= o.reach) { o.broke = true; C.voleurs.add(o.h.name); o.bay = 1; if (o.h.voice) playHoundVoice(o.h.mesh.position, o.h.voice, 0.8, false, false, 'VUE');
+                        showBanner(`${o.h.name} se jette sur la nappe ! ESPACE : « Derrière ! »`, 2); }
+                }
+                const nb = H.hounds.filter(o => o.broke).length;
+                if (nb >= Math.max(3, Math.ceil(H.hounds.length * 0.45))) { C.volee = true; showAlert('LA MEUTE FORCE LA NAPPE : ELLE VOLE LA CURÉE !'); cureeLever(false); }
+                else if (late && C.t - C.fanEnd > 14) cureeLever(true);
+                C.textT -= dt; if (C.textT <= 0) { C.textT = 0.3; const tenus = H.hounds.length - nb;
+                    cureeText(late ? `La fanfare est finie : ENTRÉE, levez la nappe ! — ${tenus}/${H.hounds.length} chiens tenus · ESPACE : « Derrière ! »`
+                        : `Les trompes sonnent la Curée : tenez la meute à la nappe — ${tenus}/${H.hounds.length} chiens tenus · ESPACE : « Derrière ! » (le valet fait passer la flotte devant leur nez)`); }
+            }
+            // les chiens
+            for (const o of H.hounds) {
+                const m = o.h.mesh; let x, z, y = 0, eat = false, look = { x: a.x, z: a.z }, sp = 0;
+                if (C.st === 'TENIR' && !o.broke) { const r = o.r - o.push; x = a.x + Math.cos(o.an) * r; z = a.z + Math.sin(o.an) * r; sp = Math.max(0, Math.min(3, (o.prevR != null ? o.prevR - r : 0) / Math.max(dt, 1e-3))); o.prevR = r; }
+                else if (C.st === 'FORHU') {   // au forhu : ils se pressent autour du valet, sautent, donnent de la voix ; puis sur le forhu jeté
+                    const p = C.forhuAt, thrown = !!C.drop, rr = thrown ? 0.55 + (o.row || 0) * 0.5 + 0.15 * Math.sin(o.ph) : 1.25 + (o.row || 0) * 0.6, an = (o.ma || o.an) + C.t * 0.05;
+                    const tx = (thrown ? C.drop.x : p.x) + Math.cos(an) * rr, tz = (thrown ? C.drop.z : p.z) + Math.sin(an) * rr;
+                    const P = m.position, d = Math.hypot(tx - P.x, tz - P.z), st = Math.min(d, 9 * dt); x = P.x + (tx - P.x) / (d || 1) * st; z = P.z + (tz - P.z) / (d || 1) * st; sp = st / dt;
+                    look = thrown ? C.drop : { x: p.x, z: p.z }; if (!thrown && d < 0.5) y = Math.abs(Math.sin(C.t * 5 + o.ph)) * 0.22; eat = thrown && d < 0.4;
+                } else {   // sur la curée : en rond, la tête dedans
+                    const ma = o.broke && C.st === 'TENIR' ? o.an : o.ma, rr = C.hr + 0.48 + (o.row || 0) * 0.55, tx = a.x + Math.cos(ma) * rr, tz = a.z + Math.sin(ma) * rr;
+                    const P = m.position, d = Math.hypot(tx - P.x, tz - P.z), st = Math.min(d, 8 * dt); x = P.x + (tx - P.x) / (d || 1) * st; z = P.z + (tz - P.z) / (d || 1) * st; sp = st / dt; eat = d < 0.35;
+                }
+                m.position.set(x, groundHeight(x, z) + y, z); lookFlat(m, look.x, look.z);
+                if (eat) { m.rotateX(0.3); m.rotateY(Math.sin(C.t * 7 + o.ph) * 0.08); }
+                else if (C.st === 'FORHU' && !C.drop) m.rotateX(-0.22);   // la tête levée vers le forhu
+                const G = m.userData.gltf; if (G) gltfGait(G, sp, dt);
+                o.bay = Math.max(0, (o.bay || 0) - dt * 2.2);
+                setJaw(o.h, eat ? 0.25 + 0.45 * Math.max(0, Math.sin(C.t * 9 + o.ph)) : Math.max(0.1 + 0.15 * Math.max(0, Math.sin(C.t * 4 + o.ph)), o.bay));
+            }
+            // les voix : récris à la nappe, grondements à la curée, la meute qui crie au forhu
+            H.barkT -= dt;
+            if (H.barkT <= 0) { H.barkT = C.st === 'MANGE' ? 0.5 + Math.random() * 0.9 : 0.25 + Math.random() * 0.6;
+                const o = H.hounds[Math.floor(Math.random() * H.hounds.length)]; o.bay = 1;
+                if (o.h.voice) playHoundVoice(o.h.mesh.position, o.h.voice, C.st === 'MANGE' ? 0.45 : 0.85, C.st === 'MANGE', false, C.st === 'FORHU' ? 'VUE' : 'HURLE'); }
+            // 2. la curée : au bout d'un moment, le valet lève le forhu de lui-même
+            if (C.st === 'MANGE' && C.t - C.liftT > 6 && !C.saidF) { C.saidF = true; cureeText("La meute fait sa curée. ENTRÉE : le forhu — le valet le lève et appelle « Tayaut ! »"); }
+            if (C.st === 'MANGE' && C.t - C.liftT > 24) cureeForhu();
+            // 3. le forhu : jeté à la meute, puis la Retraite prise
+            if (C.st === 'FORHU') {
+                if (C.t - C.forhuT > 3.2 && !C.drop) { const p = C.forhuAt; C.drop = { x: p.x + Math.cos(H.ang) * 1.6, z: p.z + Math.sin(H.ang) * 1.6 };
+                    if (C.blob) { C.fork.remove(C.blob); H.group.add(C.blob); C.blob.position.set(C.drop.x, groundHeight(C.drop.x, C.drop.z) + 0.08, C.drop.z); }
+                    showBanner('Le valet jette le forhu à la meute.', 2.5); }
+                if (C.t - C.forhuT > 5 && !C.fanR) { C.fanR = true; C.endAt = C.t + (playFanfare('RETRAITE_PRISE', null, null, true) || 7) + 1.2;
+                    cureeText('Les trompes sonnent la Retraite prise. La journée est finie.'); }
+                if (C.endAt && C.t > C.endAt) { endHallali(false); return; }
+            }
+            if (C.t > 150) endHallali(false);
+        }
+        // le bilan : à la nappe, la meute a-t-elle tenu ?
+        function cureeFin(skip) {
+            const H = HAL, C = H.cur; if (!C) return;
+            if (skip && C.st === 'TENIR') return;   // passée avant de lever la nappe : elle ne compte pas (ni bonne, ni mauvaise)
+            const n = H.hounds.length, v = [...C.voleurs], nv = v.length;
+            const note = C.volee ? 'VOLEE' : nv === 0 ? 'BELLE' : nv <= Math.max(2, Math.round(n * 0.12)) ? 'CORRECTE' : 'DESORDRE';
+            state.curee = { note, voleurs: v, n, whips: C.whips, wait: Math.round(C.wait || 0) };
+            const txt = { BELLE: 'belle curée, la meute a tenu à la nappe jusqu\'au bout', CORRECTE: `curée correcte (${v.join(', ')} ${nv > 1 ? 'se sont jetés' : 's\'est jeté'} sur la nappe avant l'heure)`,
+                          DESORDRE: `curée désordonnée (${nv} chiens sur la nappe avant l'heure)`, VOLEE: 'la meute a volé la curée' }[note]
+                + (C.wait > 8 ? ', après l\'avoir fait attendre' : '');
+            H.args[1] = H.args[1].replace(/\s*\(Pris\)\s*$/, '') + ` — Curée : ${txt}.` + (/\(Pris\)\s*$/.test(H.args[1]) ? ' (Pris)' : '');
+            chron('curee', 'Curée : ' + txt, H.a.x, H.a.z);
         }
         function endGame(win, msg, night) {
             if (!state.gameStarted || HAL.on) return;

@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v8.83** (30 novembre 2026).
+Version décrite : **v8.84** (30 novembre 2026).
 
 ---
 
@@ -28,7 +28,7 @@ Trois niveaux (Débutant, Intermédiaire, Expert), une chasse libre, un **mode c
 
 ## 2. Organiser le travail
 
-- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.83) et un nom court (`v8.83_menee_au_bois`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
+- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.84) et un nom court (`v8.84_curee`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
 - **Livrer** : le fichier du jeu + des captures d'écran de ce qui a changé + un résumé en français de ce qui a changé et de ce qui reste à surveiller.
 - **Modifier le fichier** : il fait 19 000 lignes, dont plusieurs lignes géantes (Three.js, les modèles en base64). Ne jamais l'ouvrir en entier.
   - On repère le code avec `grep -n` (les sections ont des titres `// --- TITRE ---`, voir § 3).
@@ -86,12 +86,12 @@ Sections principales du grand script (titres à chercher) :
 - `--- LES SUIVEURS`, `--- AUTRES ANIMAUX` (congénères = le change), `LA HARDE QUI DÉBOULE`
 - `--- LA MEUTE` : `HOUND_MODES`, `updatePack`, `startVoie`, `onTrueVoie`, `callPack` (R), `voicePack` (V), `rompreChiens` (Maj+C)
 - `--- LE CAMION À CHIENS` (relais : `truckGoTo`, `updateTruck`, `RELAIS_RANGE`), `--- LES VALETS POSTÉS`
-- `--- VOIE PERDUE` (`updateLostTimer`), `--- ABOIS`, `--- LA PRISE` (`startPrise`, `priseStep`, `prisePress`, `priseMeute`), `--- L'HALLALI` (`startHallaliScene`, `endGame`)
+- `--- VOIE PERDUE` (`updateLostTimer`), `--- ABOIS`, `--- LA PRISE` (`startPrise`, `priseStep`, `prisePress`, `priseMeute`), `--- L'HALLALI` (`startHallaliScene`, `hallaliStep`, `endHallali`), `--- LA CURÉE` (`cureeOk`, `startCuree`, `cureeStep`, `cureeFouet`, `cureeEntree`, `cureeFin` ; touches : `halKey`), `endGame`
 - `--- MINI-CARTE` (`updateMinimap`), carte de la meute (`drawPackMap`, `packMapClick`), carte du camion (`drawTruckMap`)
 - `--- BOUCLE` : `animate()`, `simStep(dt)` (un pas de jeu : joueur, animal, meute, suiveurs…)
 
 ### Le déroulement d'une chasse
-`startGame()` → si le territoire n'est pas prêt : `bootReload()` écrit `sessionStorage['venerie-boot']` (animal, niveau, carte, graine, carrière, chasse guidée…) puis **recharge la page** → au chargement, `BOOT` relit ces réglages → `showReadyScreen()` → `startGame()` → éventuellement l'assemblée et le rapport → la chasse (`simStep` à chaque image) → `startPrise` ou les abois → `startHallaliScene` → `endGame` (rapport, carnet, carrière).
+`startGame()` → si le territoire n'est pas prêt : `bootReload()` écrit `sessionStorage['venerie-boot']` (animal, niveau, carte, graine, carrière, chasse guidée…) puis **recharge la page** → au chargement, `BOOT` relit ces réglages → `showReadyScreen()` → `startGame()` → éventuellement l'assemblée et le rapport → la chasse (`simStep` à chaque image) → `startPrise` ou les abois → `startHallaliScene` (hallali par terre, honneurs) → `startCuree` (la curée jouée ; Échap la passe) → `endHallali` → `endGame` (rapport, carnet, carrière).
 
 ### Ce que le jeu garde dans le navigateur
 - `localStorage` : `venerie-carriere-v1` (copie de la carrière active, relue au rechargement), `venerie-slot` (emplacement actif), `venerie-gfx`, `venerie-touches`, `venerie-volume`, `venerie-vue`, `venerie-conseils(-vus)`, `venerie-tuto-fait`, `venerie-bilans`, `venerie-carnet`, `venerie-meute`, `venerie-map`, `venerie-sons-gain`.
@@ -104,6 +104,7 @@ Sections principales du grand script (titres à chercher) :
 - `LEVELS` : nez des chiens, portée d'identification, tolérance à la voie perdue (`lostMul`), ce que montrent les cartes (`mapModes`).
 - `ECO` (carrière) : entretien, cotisations, réputation, objectifs par niveau. `CAL_MINE = 20` journées par saison.
 - Chasse guidée : le lancer est retenu jusqu'à l'étape « Le lancer » (`tutoLancerI()`), garde-fou 10 min.
+- Curée (`--- LA CURÉE`) : impatience de chaque chien `o.eager` = (0,12 à 0,26 m/s) × (1,5 − sagesse) × 1,25 s'il est jeune ; elle monte de 20 % par chien déjà sur la nappe (×2 au plus) et de 50 % une fois la fanfare finie. Un coup de fouet (« Derrière ! », 0,45 s entre deux) fait reculer de 1,1 m le chien le plus avancé et ses voisins (±0,55 rad). 45 % des chiens sur la nappe : la meute vole la curée. Le valet lève la nappe de lui-même 14 s après la fanfare, le forhu 24 s après la nappe. Bilan : BELLE (aucun chien sur la nappe avant l'heure ; +1 réputation en carrière), CORRECTE (≤ 12 %), DESORDRE, VOLEE. Pas de curée au loup (`CUREE_NON`), ni passée avant de lever la nappe.
 - Prise : `PRISE_V` (vitesse de l'animal coiffé), recrutement des chiens à 25 m puis 60 m, le valet relève l'animal si le piqueux n'est pas venu en 150 s.
 - Camion : 25 m/s sur le goudron, 16 sur les chemins ; recalé sur la chasse toutes les 5 s ; relais possible à `RELAIS_RANGE = 650` m de la tête.
 - Cheval : `slopeK` (pentes), `jumpSpd` (élan gardé au saut), `AR` (pilote : grille de 41 × 41 cases de 2 m, replanifié toutes les 0,45 s).
@@ -137,6 +138,7 @@ Sans carte graphique, le rendu est très lent : on fait avancer le jeu « à la 
 | `tests/autoride.js` | le pilote automatique (I) : temps dans les fourrés, distance à la meute, élan gardé aux sauts |
 | `tests/prisetest.js` | la prise jouée de bout en bout (coiffé, mis bas, fouet, relevé, meute, hallali) |
 | `tests/prisebois.js` | la prise au plus serré d'une futaie : chiens ou animal « dans » un tronc (doit rester à 0 ou presque) |
+| `tests/curee.js` | la curée jouée par un robot (`MODE=bon`, `passif`, `echap`) : bilan, rapport, captures `cu_*.png` |
 | `tests/meneebois.js` | la menée au cœur d'une futaie : temps dans un tronc, meute sur la voie, plan vu de dessus (`captures/mb_plan.png`) |
 | `tests/tuto.js`, `tests/tutoch.js` | les chasses guidées à pied et à cheval, étape par étape |
 | `tests/piedtest2.js` | la lecture du pied (F) au change, en Expert |
@@ -174,6 +176,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v8.84** : la curée jouée — après les honneurs : tenir la meute à la nappe pendant la fanfare de la Curée (Espace, « Derrière ! »), lever la nappe (Entrée, « Allez, mes beaux ! »), le forhu (Entrée, « Tayaut ! »), la Retraite prise ; bilan dans le récit, la carrière et le carnet ; deux fanfares de plus (« La Curée », « La Retraite prise »), qu'on peut remplacer par ses enregistrements ; aide et manette.
 - **v8.83** : la menée au bois — l'animal (et le change) passe à côté des troncs, sa voie aussi ; tous les chiens contournent (`moveDog`), en longeant, avec un garde-fou contre les creux entre deux troncs ; les sauts de côté évitent les arbres. Mesures : `meneebois.js`, chiens en mouvement dans un tronc de 1,5-3 % des pas à 0-0,07 %, l'animal de 1-2 % à 0-0,1 % ; robot (`sim14.js MESBOIS=1`) : animal 1-3 % → 0-0,1 %, chiens jusqu'à 3,6 % → 0,1 % au plus. La meute garde la voie autant qu'avant ; coût en calcul dans le bruit.
 
 ---
@@ -183,8 +186,8 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 À faire, par ordre d'intérêt :
 1. **Retours de vraies parties** du propriétaire (fluidité sur portable, chasses guidées, prise, lecture du pied en Expert).
 2. **Équilibrage sur parties réelles** : durées de chasse, Expert, économie de la carrière.
-3. **Sons réels** du propriétaire à la place des fanfares et des récris de synthèse.
-4. **Finitions** : curée jouée, suiveurs plus vivants ; le cheval du pilote automatique et le camion pourraient aussi utiliser `obsMove`.
+3. **Sons réels** du propriétaire à la place des fanfares et des récris de synthèse (les mélodies de synthèse sont des approximations ; « La Curée » et « La Retraite prise » ont maintenant leur place dans la bibliothèque de sons).
+4. **Finitions** : à la curée, la tête (le massacre du cerf) posée sur la nappe et les honneurs du pied ; suiveurs plus vivants ; le cheval du pilote automatique et le camion pourraient aussi utiliser `obsMove`.
 5. **Découper le fichier** (code / modèles / sons) si le propriétaire accepte un dossier au lieu d'un fichier unique.
 6. **Contenus** : territoires, races, ruses, événements de carrière.
 
