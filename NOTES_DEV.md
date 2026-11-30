@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v8.89** (30 novembre 2026).
+Version décrite : **v8.90** (30 novembre 2026).
 
 ---
 
@@ -28,7 +28,7 @@ Trois niveaux (Débutant, Intermédiaire, Expert), une chasse libre, un **mode c
 
 ## 2. Organiser le travail
 
-- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.89) et un nom court (`v8.89_peau_et_pied_d_honneur`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
+- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.90) et un nom court (`v8.90_sonner_et_marcher`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
 - **Livrer** : le fichier du jeu + des captures d'écran de ce qui a changé + un résumé en français de ce qui a changé et de ce qui reste à surveiller.
 - **Modifier le fichier** : il fait 19 000 lignes, dont plusieurs lignes géantes (Three.js, les modèles en base64). Ne jamais l'ouvrir en entier.
   - On repère le code avec `grep -n` (les sections ont des titres `// --- TITRE ---`, voir § 3).
@@ -75,7 +75,7 @@ Sections principales du grand script (titres à chercher) :
 - `--- LES RACES DE CHIENS COURANTS` : `BREEDS` (robes peintes d'après les standards)
 - La curée : la peau (`cureePeau`) et le pied d'honneur (`piedHonneurModel`) sont taillés dans le modèle de l'animal (`animalModel`), avec ses proportions et sa texture ; découpes par plans (`clipMats`, `clipUpdate`). ⚠️ Les modèles des animaux sont **quantifiés** : pour lire un sommet à la main, utiliser `attrK` et `skinnedWorld` (le `boneTransform` de Three.js r128 ne décompresse pas).
 - `--- LA VIE DES GENS` (juste avant `buildHumanPerson` : `lifeCal`, `lifeTick`, `lifeGesture`, `lifeFocus`, `personsOf` — voir § 4)
-- `--- LE CHEVAL` (à l'arrêt : `horseIdlePose` — il encense, il piaffe ; `horsesIdle(groupe, dt)` fait vivre les chevaux immobiles d'un groupe), `--- LES GENS` (`HUMAN`, `humanPoseBones` : poses SEAT/STAND ; `FIST` / `humanFist` : poings fermés sur les rênes), `--- LA TROMPE` (`trompeGeos`, pavillon noir dedans), `--- LA LANIÈRE SOUPLE` (`makeLash`, `lashPhys` : fouet et flotte simulés)
+- `--- LE CHEVAL` (à l'arrêt : `horseIdlePose` — il encense, il piaffe ; `horsesIdle(groupe, dt)` fait vivre les chevaux immobiles d'un groupe), `--- LES GENS` (`HUMAN`, `humanPoseBones` : poses SEAT/STAND ; `FIST` / `humanFist` : poings fermés sur les rênes), `--- LA TROMPE` (`trompeGeos` : la trompe d'Orléans, 3 tours et demi un peu superposés, ⌀ 40 cm ; repères `TROMPE.mouthL`, `bellL`, `bellDir` ; pavillon noir dedans), `--- LA LANIÈRE SOUPLE` (`makeLash`, `lashPhys` : fouet et flotte simulés)
 - `--- JOURNAUX DE VOIE`, `--- LA VOIE DE L'ANIMAL DE MEUTE` (`Trail`, `mainLog`, odeur, rétention, champ odorant)
 - `--- COMMANDES` : touches (`KEY_ACTIONS`, `KEYMAP` reconfigurable), manette, pause, `joinHunt` (J)
 - `--- LE PIQUEUX`, `--- PHYSIOLOGIE`, `--- LES SAUTS DU CHEVAL` (`autoJump`, `startJump`, `landJump`), `--- LA CONDUITE DU CHEVAL` (`horseControl`), le **pilote automatique** (`autoRideDir`, `arPlan` : chemin le plus rapide sur une grille de 2 m ; aussi à pied), `--- AU BOIS` (juste après `slideMove` : contourner les troncs, pour l'animal, les chiens, le change — voir § 4), `--- LA VUE À LA TROISIÈME PERSONNE`
@@ -185,6 +185,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v8.90** : sonner de la trompe — la trompe d'Orléans (3 tours et demi, d'après l'inventaire du patrimoine et le catalogue Périnet) ; le geste (`lifeTick` 'SONNE', `trompeSonne`) : l'embouchure aux lèvres, tenue d'une main (étalonnée), l'autre le long du corps ou aux rênes, le pavillon horizontal en arrière au-dessus de l'épaule, à hauteur des omoplates ; à cheval, debout sur les étriers, le buste penché ; un sonneur sur huit est gaucher ; sonnent : valets postés et suiveurs en tenue à la vue, sonneurs de l'hallali, de la curée et du rendez-vous, et le piqueux (vue C). La démarche plus naturelle (bassin qui tourne et s'abaisse, épaules à contre, bras en retard, pied qui se déroule, poids d'un pied sur l'autre) ; les basques de la redingote en deux pans qui suivent les cuisses ; la silhouette du piqueux à pied refaite si elle avait été fabriquée avant le corps animé (le piqueux qui glissait sans bouger les jambes).
 - **v8.89** : l'écart et le refus à leur mesure (du pas de côté au grand écart ; petit refus, dérobade, refus obstiné qui oblige à passer ailleurs ; le gibier qui déboule effraie le cheval) ; la nappe taillée dans la peau même de l'animal (ses proportions, son pelage, pattes écartées, la tête attachée dans l'encolure) ; le pied d'honneur pris sur l'animal (sa taille, son poil ; tressé pour le cerf, le chevreuil, le sanglier ; patte velue pour le lièvre, le lapin, le renard), couché sur la bombe dans l'axe ; la bombe doublée de clair ; la personne honorée tient le pied d'une main, droit, sabot en bas.
 - **v8.88** : les chevaux à l'arrêt — l'animation au repos pour les chevaux du rendez-vous, des valets postés et des spectateurs (chacun à son heure) ; ils encensent et piaffent de temps en temps ; `tests/tuto.js` remis à jour (la chasse guidée à pied passe de bout en bout).
 - **v8.87** : l'étiquette des honneurs du pied (invités de renom, terres de la prise, hôte ; verdict ; renommée, rancunes, invitations retirées) ; des cheveux sous les bombes et les casquettes ; le pied posé dans l'axe de la bombe ; la nappe en forme de peau (longue, ses quatre pattes), la tête attachée à son extrémité.

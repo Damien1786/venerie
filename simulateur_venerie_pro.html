@@ -5192,7 +5192,8 @@
         // src : position d'un suiveur qui sonne au loin (null = le piqueux lui-même)
         function playFanfare(key, src, who, mine) {
             const f = FANFARES[key]; if (!f) return;
-            if (!src && typeof horseSpook === 'function' && state.gameStarted) setTimeout(() => horseSpook('trompe'), 300);   // le piqueux sonne : son cheval doit y être fait
+            if (!src && typeof horseSpook === 'function' && state.gameStarted) setTimeout(() => horseSpook('trompe'), 300);
+            if (!src && typeof VIEW !== 'undefined') VIEW.sonneT = 1;   // le piqueux sonne : on le verra la trompe à la bouche (vue à la troisième personne)   // le piqueux sonne : son cheval doit y être fait
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const now = audioCtx.currentTime;
             const prio = src ? 0.5 : f.prio;
@@ -9222,15 +9223,17 @@
         const TROMPE = {};
         function trompeGeos() {
             if (TROMPE.mat) return TROMPE;
-            const R = 0.235, pitch = 0.0135, turns = 4.5, th1 = Math.PI * 1.25, th0 = th1 + turns * Math.PI * 2, N = 150, pts = [];
-            for (let i = 0; i <= N; i++) { const t = i / N, th = th0 + (th1 - th0) * t; pts.push([R * Math.cos(th), pitch * turns * (1 - t) - pitch * turns / 2, R * Math.sin(th)]); }
+            // la trompe d'Orléans (la trompe d'aujourd'hui) : 3 tours et demi, les tours serrés et un peu superposés — moins large qu'à plat
+            const R = 0.2, pitch = 0.0058, dR = 0.0045, turns = 3.5, th1 = Math.PI * 1.25, th0 = th1 + turns * Math.PI * 2, N = 140, pts = [];
+            for (let i = 0; i <= N; i++) { const t = i / N, th = th0 + (th1 - th0) * t, r = R - dR * turns * (1 - t); pts.push([r * Math.cos(th), pitch * turns * (1 - t) - pitch * turns / 2, r * Math.sin(th)]); }
             TROMPE.coil = tubeGeo(pts, t => 0.0052 + 0.0068 * Math.pow(t, 2.2), 0, 7, 220);
             // le pavillon : il prolonge la dernière spire, s'évase d'un coup (27 cm d'ouverture)
             const prof = []; for (let i = 0; i <= 16; i++) { const u = i / 16; prof.push(new THREE.Vector2(0.012 + 0.123 * Math.pow(u, 3.2), u * 0.27)); }
             const bell = new THREE.LatheGeometry(prof, 22); const end = new THREE.Vector3(...pts[N]), pre = new THREE.Vector3(...pts[N - 2]), tan = end.clone().sub(pre).normalize();
             bell.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan))); bell.translate(end.x, end.y, end.z); TROMPE.bell = bell;
+            TROMPE.bellL = end.clone().addScaledVector(tan, 0.27); TROMPE.bellDir = tan.clone();   // l'ouverture du pavillon, et son axe
             const mp = new THREE.CylinderGeometry(0.009, 0.004, 0.05, 8); const st = new THREE.Vector3(...pts[0]), st2 = new THREE.Vector3(...pts[2]), t0 = st.clone().sub(st2).normalize();
-            mp.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), t0))); mp.translate(st.x + t0.x * 0.025, st.y + t0.y * 0.025, st.z + t0.z * 0.025); TROMPE.mouth = mp;   // l'embouchure
+            mp.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), t0))); mp.translate(st.x + t0.x * 0.025, st.y + t0.y * 0.025, st.z + t0.z * 0.025); TROMPE.mouthL = st.clone().addScaledVector(t0, 0.05); TROMPE.mouth = mp;   // l'embouchure
             TROMPE.mat = MS(0xd6ad55, { metalness: 0.35, roughness: 0.32 }); TROMPE.mat2 = MS(0xc69a44, { metalness: 0.35, roughness: 0.3 }); TROMPE.mat2.side = THREE.FrontSide;
             TROMPE.matIn = new THREE.MeshBasicMaterial({ color: 0x010101, side: THREE.BackSide });   // l'intérieur du pavillon : noir
             return TROMPE;
@@ -9240,7 +9243,7 @@
             const T = trompeGeos(), g = new THREE.Group();
             for (const [geo, m] of [[T.coil, T.mat], [T.bell, T.mat2], [T.bell, T.matIn], [T.mouth, T.mat]]) { const me = new THREE.Mesh(geo, m); me.castShadow = !!GFX.shadows; g.add(me); }
             const F = new THREE.Vector3(0, 0, 1), D = new THREE.Vector3(-0.8, 0.6, 0).normalize(), Nn = new THREE.Vector3().crossVectors(F, D).normalize(), D2 = new THREE.Vector3().crossVectors(Nn, F).normalize();
-            g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, Nn.clone().negate(), D2)); g.position.copy(center); parent.add(g); return g;   // (repère direct)
+            g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, Nn.clone().negate(), D2)); g.position.copy(center); g.userData.isTrompe = true; parent.add(g); return g;   // (repère direct)
         }
         // --- LA LANIÈRE SOUPLE : une corde simulée (points reliés, pesanteur, inertie) — elle suit la main, ondule, retombe ---
         const LASHES = [];
@@ -9338,16 +9341,27 @@
             const L = lerp3(1.45, 2.25, 3.7);   // la longueur d'un cycle (deux pas)
             A.ph = (A.ph + dt * Math.max(V, 0.3) / L) % 1; const f = A.ph * Math.PI * 2;
             const H = lerp3(0.36, 0.5, 0.8), Kst = lerp3(0.06, 0.22, 0.3), Ksw = lerp3(0.72, 1.35, 1.95), AR = lerp3(0.3, 0.42, 0.85), EL = lerp3(0.1, 0.95, 1.15), LEAN = lerp3(0.03, 0.09, 0.22), BOB = lerp3(0.012, 0.035, 0.05);
-            for (const [s, o] of [['l', 0], ['r', Math.PI]]) {
+            for (const [s, o, sd] of [['l', 0, 1], ['r', Math.PI, -1]]) {
                 const p = f + o, hip = a * (H * Math.sin(p) + 0.08 * kj), swing = Math.max(0, Math.cos(p - 0.35));
-                hset(A, 'thigh_' + s, hip); hset(A, 'calf_' + s, -a * (Kst + Ksw * Math.pow(swing, 1.6)));
-                hset(A, 'foot_' + s, a * (0.18 * Math.sin(p + 0.9) + 0.1 * kj));
-                hset(A, 'upperarm_' + s, -a * AR * Math.sin(p) - 0.04 * a * kj);   // au pas, les bras pendent et balancent ; en courant, le coude plié à angle droit, les mains à la taille
-                hset(A, 'lowerarm_' + s, -0.32 * (1 - kj) + a * (EL + (0.15 + 0.15 * kj) * Math.max(0, -Math.sin(p))));
+                hset(A, 'thigh_' + s, hip);
+                // le genou : un peu fléchi à l'attaque (il amortit), presque tendu en appui, très plié au passage de la jambe
+                hset(A, 'calf_' + s, -a * (Kst * (0.5 + 0.9 * Math.max(0, Math.sin(p + 0.6))) * (1 - swing) + Ksw * Math.pow(swing, 1.6)));
+                // le pied se déroule : il attaque du talon, se pose à plat, pousse sur la pointe
+                hset(A, 'foot_' + s, a * (0.22 * Math.sin(p + 0.9) + 0.12 * Math.max(0, Math.sin(p + 2.6)) + 0.1 * kj));
+                // les bras balancent à l'opposé des jambes, avec un léger retard, un peu écartés du corps ; en courant, le coude plié, les mains à la taille
+                const pa = p - 0.25;
+                hset(A, 'upperarm_' + s, -a * AR * Math.sin(pa) - 0.04 * a * kj, 0, sd * a * 0.03 * (1 + kj));
+                hset(A, 'lowerarm_' + s, -0.32 * (1 - kj) + a * (EL + (0.18 + 0.15 * kj) * Math.max(0, -Math.sin(pa - 0.3))));
             }
-            hset(A, 'pelvis', 0, a * 0.08 * Math.sin(f)); hset(A, 'spine_01', -a * LEAN * 0.5, -a * 0.05 * Math.sin(f)); hset(A, 'spine_02', -a * LEAN * 0.3); hset(A, 'spine_03', -a * LEAN * 0.2, -a * 0.05 * Math.sin(f));
-            hset(A, 'neck_01', a * LEAN * 0.6);
-            if (A.body) A.body.position.y = A.y0 + a * BOB * (Math.abs(Math.cos(f)) - 0.6) * 2;
+            // le bassin tourne avec la jambe qui avance et s'abaisse du côté de la jambe en l'air ; les épaules tournent à l'inverse ; la tête garde le cap
+            hset(A, 'pelvis', 0, a * 0.09 * Math.sin(f), a * 0.05 * Math.cos(f));
+            hset(A, 'spine_01', -a * LEAN * 0.5, -a * 0.04 * Math.sin(f), -a * 0.025 * Math.cos(f)); hset(A, 'spine_02', -a * LEAN * 0.3, -a * 0.04 * Math.sin(f));
+            hset(A, 'spine_03', -a * LEAN * 0.2, -a * 0.06 * Math.sin(f), -a * 0.02 * Math.cos(f));
+            hset(A, 'neck_01', a * LEAN * 0.6, a * 0.05 * Math.sin(f));
+            if (A.skirt) for (const S of A.skirt) { const th = A.b['thigh_' + S.side]; if (!th) continue;   // la basque suit la cuisse, à moitié
+                _haq2.copy(th.q0).invert(); _haq.copy(th.b.quaternion).multiply(_haq2); _haq2.identity().slerp(_haq, 0.5); S.m.quaternion.copy(_haq2).multiply(S.q0); }
+            if (A.body) { A.body.position.y = A.y0 + a * BOB * (Math.abs(Math.cos(f)) - 0.6) * 2;
+                if (A.x0 == null) A.x0 = A.body.position.x; A.body.position.x = A.x0 + a * 0.022 * (1 - 0.6 * kj) * Math.sin(f); }   // le poids passe d'un pied sur l'autre
             A.jw = (A.jw || 0) + ((A.jumpK != null ? 1 : 0) - (A.jw || 0)) * Math.min(1, dt * 14); const jw = A.jw;
             if (jw > 0.02) { const k = A.jumpK != null ? A.jumpK : 1;
                 if (A.jumpKind === 'barriere') {   // la barrière : on lève haut la première jambe, on bascule par-dessus, puis la seconde suit
@@ -9459,18 +9473,44 @@
                 for (let rz = -0.6; rz <= 2.01; rz += 0.2) for (let ry = -1.6; ry <= 1.61; ry += 0.2) {
                     hset(A, 'upperarm_r', rz, ry, 0); hset(A, 'lowerarm_r', 0.15, 0, 0); g.updateMatrixWorld(true);
                     arm.push({ rz, ry, d: hd.getWorldPosition(new V()).sub(ua.getWorldPosition(new V())).normalize() }); }
-                return LIFE_CAL[key] = { kY: Math.abs(kY) > 0.2 ? kY : 1, kP: Math.abs(kP) > 0.2 ? kP : 1, arm };
+                // sonner : la main (droite, ou gauche pour un gaucher) tient la trompe aux tenons, sous l'embouchure, devant le menton
+                const h0 = hb.getWorldPosition(new V()), son = {};
+                for (const sd of ['r', 'l']) { const sx = sd === 'r' ? -1 : 1, tgt = new V(h0.x + sx * 0.09, h0.y - 0.17, h0.z + 0.17), ua = A.b['upperarm_' + sd].b, hn = A.b['hand_' + sd].b; let best = null, bd = 1e9;
+                    for (let rz = -0.4; rz <= 2.21; rz += 0.3) for (let ry = -1.6; ry <= 1.61; ry += 0.3) for (const lo of [0.6, 0.9, 1.2, 1.5, 1.8, 2.1]) {
+                        hset(A, 'upperarm_' + sd, rz, ry, 0); hset(A, 'lowerarm_' + sd, lo, 0, 0); g.updateMatrixWorld(true); const dd = hn.getWorldPosition(new V()).distanceTo(tgt); if (dd < bd) { bd = dd; best = [rz, ry, lo]; } }
+                    hset(A, 'upperarm_' + sd, 0, 0, 0); hset(A, 'lowerarm_' + sd, 0, 0, 0); son[sd] = best; }
+                g.updateMatrixWorld(true);
+                return LIFE_CAL[key] = { kY: Math.abs(kY) > 0.2 ? kY : 1, kP: Math.abs(kP) > 0.2 ? kP : 1, arm, son };
             } catch (e) { console.warn('étalonnage des gestes', e); return null; }
+        }
+        // la trompe portée à la bouche : l'embouchure aux lèvres, le pavillon en arrière, à l'horizontale, au-dessus de l'épaule (droite ; gauche pour un gaucher), à hauteur des omoplates
+        function trompeSonne(g, A, L, w) {
+            const tr = g.userData.trompeObj, T = TROMPE; if (!tr || !tr.parent || !T.mouthL) return;
+            if (!L.tr0) L.tr0 = { p: tr.position.clone(), q: tr.quaternion.clone(), s: tr.scale.clone() };
+            if (w <= 0.001) { tr.position.copy(L.tr0.p); tr.quaternion.copy(L.tr0.q); tr.scale.copy(L.tr0.s); return; }
+            const V = THREE.Vector3, gq = g.getWorldQuaternion(new THREE.Quaternion()); g.updateMatrixWorld(true);
+            const fwd = new V(0, 0, 1).applyQuaternion(gq), right = new V(-1, 0, 0).applyQuaternion(gq), up = new V(0, 1, 0), sd = L.gaucher ? -1 : 1;
+            fwd.y = 0; fwd.normalize();
+            const hd = A.b.head.b.getWorldPosition(new V()), nk = (A.b.neck_01 || A.b.head).b.getWorldPosition(new V());
+            const M = hd.clone().addScaledVector(fwd, 0.11).addScaledVector(up, -0.05);   // les lèvres
+            const B = nk.clone().addScaledVector(right, sd * 0.17).addScaledVector(fwd, -0.32).addScaledVector(up, -0.12);   // le pavillon, derrière l'épaule, à hauteur des omoplates
+            const D = fwd.clone().negate();   // vers l'arrière, à l'horizontale
+            const mL = T.mouthL.clone(), bL = T.bellL.clone(), dL = T.bellDir.clone(); if (L.gaucher) { mL.x *= -1; bL.x *= -1; dL.x *= -1; }
+            const frame = (a, d) => { const e1 = a.clone().normalize(), e2 = d.clone().addScaledVector(e1, -d.dot(e1)).normalize(), e3 = new V().crossVectors(e1, e2); return new THREE.Matrix4().makeBasis(e1, e2, e3); };
+            const Rm = frame(B.clone().sub(M), D).multiply(frame(bL.clone().sub(mL), dL).transpose());
+            const pos = M.clone().sub(mL.clone().applyMatrix4(Rm)), W = new THREE.Matrix4().makeTranslation(pos.x, pos.y, pos.z).multiply(Rm).multiply(new THREE.Matrix4().makeScale(L.gaucher ? -1 : 1, 1, 1));
+            const Lm = new THREE.Matrix4().copy(tr.parent.matrixWorld).invert().multiply(W), p = new V(), q = new THREE.Quaternion(), sc = new V(); Lm.decompose(p, q, sc);
+            tr.position.copy(L.tr0.p).lerp(p, w); tr.quaternion.copy(L.tr0.q).slerp(q, w); if (w > 0.5) tr.scale.copy(sc); else tr.scale.copy(L.tr0.s);
         }
         function armFor(C, x, y, z) { let b = null, bd = -9; for (const e of C.arm) { const d = e.d.x * x + e.d.y * y + e.d.z * z; if (d > bd) { bd = d; b = e; } } return b; }
         function personsOf(o) { const L = []; o.traverse(x => { if (x.userData && x.userData.human && x.userData.anim) L.push(x); }); return L; }
         // un geste, pour un temps : 'POINT' (montrer, vers p), 'SALUE' (lever la main)
-        function lifeGesture(g, k, p, dur) { if (!g || !g.userData.anim) return; const L = g.userData.life || (g.userData.life = {}); L.gest = { k, p, t: 0, dur: dur || (k === 'SALUE' ? 1.6 : 3.5) }; }
+        function lifeGesture(g, k, p, dur) { if (!g || !g.userData.anim) return; if (k === 'SONNE' && !g.userData.trompeObj) k = 'POINT'; const L = g.userData.life || (g.userData.life = {}); L.gest = { k, p, t: 0, dur: dur || (k === 'SALUE' ? 1.6 : 3.5) }; }
         // o : { look (un point, ou rien : coups d'œil), root (l'objet à tourner quand c'est trop de côté), breathe, cont ('CAUSE', 'RECOIT' : un geste qui dure), arms (le bras est à nous) }
         function lifeTick(g, dt, o) {
             const A = g && g.userData && g.userData.anim; if (!A || !A.b.head) return;
             const C = lifeCal(!!A.mounted); if (!C) return;
-            const L = g.userData.life || (g.userData.life = {}); if (L.t === undefined) Object.assign(L, { t: Math.random() * 9, hy: 0, hp: 0, gT: 0, gy: 0, gp: 0, cw: 0 });
+            const L = g.userData.life || (g.userData.life = {}); if (L.t === undefined) Object.assign(L, { t: Math.random() * 9, hy: 0, hp: 0, gT: 0, gy: 0, gp: 0, cw: 0, gaucher: Math.random() < 0.12 });
             L.t += dt; o = o || {};
             const gqi = g.getWorldQuaternion(_vq).invert();
             let wy, wp;
@@ -9494,14 +9534,26 @@
                 else if (kind === 'CAUSE') { const e = armFor(C, -0.25, -0.4, 0.88), s2 = Math.sin(L.t * 2.6), s3 = Math.sin(L.t * 1.9 + 1.3);
                     hset(A, 'upperarm_r', e.rz * 0.55 * w, e.ry * 0.55 * w, 0); hset(A, 'lowerarm_r', (0.6 + 0.35 * s2) * w, 0, 0);
                     if (!A.mounted) hset(A, 'lowerarm_l', (0.25 + 0.3 * Math.max(0, s3)) * w, 0, 0); nod = 0.05 * Math.sin(L.t * 3.3) * w; }
+                else if (kind === 'SONNE') {   // il sonne : la trompe levée, l'embouchure aux lèvres, tenue d'une main ; l'autre le long du corps (ou aux rênes) ; à cheval, en suspension, le buste penché
+                    const sd = L.gaucher ? 'l' : 'r', P = C.son && C.son[sd]; if (P) { hset(A, 'upperarm_' + sd, P[0] * w, P[1] * w, 0); hset(A, 'lowerarm_' + sd, P[2] * w, 0, 0); }
+                    if (!A.mounted) { const o2 = sd === 'r' ? 'l' : 'r'; hset(A, 'upperarm_' + o2, 0, 0, 0); hset(A, 'lowerarm_' + o2, 0, 0, 0); }
+                    else { hset(A, 'spine_01', -0.24 * w); hset(A, 'spine_02', -0.16 * w); hset(A, 'spine_03', -0.1 * w); hset(A, 'neck_01', 0.32 * w);   // une trentaine de degrés
+                        for (const s4 of ['l', 'r']) { hset(A, 'thigh_' + s4, -0.22 * w); hset(A, 'calf_' + s4, 0.3 * w); }
+                        if (A.body && A.y0 != null) A.body.position.y = A.y0 + 0.09 * w; }   // debout sur ses étriers
+                    nod = 0.12 * w;   // la tête droite, le regard au loin
+                    L.sonW = w;
+                }
                 else if (kind === 'TIENT') { hset(A, 'upperarm_r', 0.25 * w, 0.55 * w, 0); hset(A, 'lowerarm_r', 1.1 * w, 0, 0); hset(A, 'upperarm_l', 0, 0, 0); hset(A, 'lowerarm_l', 0, 0, 0); }   // le pied tenu d'une main, devant la poitrine
                 else if (kind === 'RECOIT') for (const s3 of ['l', 'r']) { const sx = s3 === 'l' ? 1 : -1; hset(A, 'upperarm_' + s3, POSE_PRESENTE[0] * w, POSE_PRESENTE[1] * sx * w, 0); hset(A, 'lowerarm_' + s3, POSE_PRESENTE[2] * w, 0, 0); }
                 armSet = true; L.armDirty = true;
                 if (G) { G.t += dt; if (G.t >= G.dur) L.gest = null; }
             }
             if (!armSet && L.armDirty && !o.arms) { L.armDirty = false; for (const n of ['upperarm_r', 'lowerarm_r', 'upperarm_l', 'lowerarm_l']) hset(A, n, 0, 0, 0); }   // le geste fini : les bras retombent
-            hset(A, 'head', (L.hp + nod) / C.kP, L.hy / C.kY, 0);
-            if (o.breathe) hset(A, 'spine_03', 0.014 * Math.sin(L.t * 1.6), 0, 0);   // il respire
+            hset(A, 'head', (L.hp + nod) / C.kP, (kind === 'SONNE' ? L.hy * 0.3 : L.hy) / C.kY, 0);
+            if (o.breathe && kind !== 'SONNE') hset(A, 'spine_03', 0.014 * Math.sin(L.t * 1.6), 0, 0);   // il respire
+            if (kind === 'SONNE' && L.sonW > 0.01) { trompeSonne(g, A, L, L.sonW); L.trDirty = true; }
+            else if (L.trDirty) { trompeSonne(g, A, L, 0); L.trDirty = false; }
+            L.sonW = 0;
         }
         // ce qui attire le regard, près d'un point : l'animal qui passe, les chiens qui chassent, le piqueux
         function lifeFocus(x, z, r) {
@@ -9550,7 +9602,13 @@
               tagB(add(new THREE.SphereGeometry(hr * 1.03, 16, 10, -Math.PI / 2, Math.PI, 0, Math.PI * 0.66), hm, new THREE.Vector3(hc.x - hr * 0.06, hy, hc.z), null, [1, 1, 0.9]), 'head'); }   // l'arrière et la nuque
             // les basques de la redingote
             const pb = I.pelvis, pc = pb.getCenter(new THREE.Vector3()), hipR = Math.max(pb.max.z - pb.min.z, pb.max.x - pb.min.x) / 2 * 1.12;
-            if (!mounted) { const h = (pb.max.y - I.knee.y) * 0.92, sk = tagB(add(new THREE.CylinderGeometry(hipR, hipR * 1.22, h, 20, 1, true, Math.PI / 2 + 0.55, Math.PI * 2 - 1.1), coatM, new THREE.Vector3(pc.x - 0.005, pb.max.y - h / 2 + 0.005, pc.z)), 'pelvis'); }
+            if (!mounted) {   // deux pans, chacun pendu à la hanche de son côté : ils suivent la cuisse à moitié (rig.skirt, dans humanAnim) — la redingote flotte au pas
+                const h = (pb.max.y - I.knee.y) * 0.92, top = pb.max.y + 0.005, half = (Math.PI * 2 - 1.1) / 2, a0 = Math.PI / 2 + 0.55;
+                for (const [side, st] of [['r', a0], ['l', a0 + half]]) {
+                    const geo = new THREE.CylinderGeometry(hipR, hipR * 1.22, h, 12, 1, true, st, half + 0.04), piv = new THREE.Vector3(pc.x - 0.005, top, pc.z + (side === 'l' ? -1 : 1) * hipR * 0.35);
+                    geo.translate(pc.x - 0.005 - piv.x, top - h / 2 - piv.y, pc.z - piv.z);
+                    const m = tagB(add(geo, coatM, piv), 'pelvis'); m.userData.skirt = side;
+                } }
             else { const h = 0.2, sk = add(new THREE.CylinderGeometry(hipR, hipR * 1.35, h, 16, 1, true, Math.PI / 2 + 1.0, Math.PI * 2 - 2.0), coatM, new THREE.Vector3(pc.x - 0.01, pb.max.y - h / 2 + 0.01, pc.z), [0, 0, 0.35]); }
             if (T) {
                 // le col de velours, les boutons de l'équipage
@@ -9560,13 +9618,14 @@
             }
             // dans le repère du jeu (mètres, z vers l'avant)
             const gp = v => new THREE.Vector3(-v.z * S, v.y * S + dy, v.x * S);
-            if (T && opts.trompe !== false) { const cc = I.chest.getCenter(new THREE.Vector3()); tagB(trompeBandouliere(g, gp(cc).add(new THREE.Vector3(0, -0.02, -0.01))), 'spine_03'); }
+            if (T && opts.trompe !== false) { const cc = I.chest.getCenter(new THREE.Vector3()); g.userData.trompeObj = tagB(trompeBandouliere(g, gp(cc).add(new THREE.Vector3(0, -0.02, -0.01))), 'spine_03'); }
             const hL = gp(I.handL).add(new THREE.Vector3(0, -0.01, 0.05)), hR = gp(I.handR).add(new THREE.Vector3(0, -0.01, 0.05));
             g.userData.hands = [hL, hR];
             if (mounted && T && opts.whip !== false) { g.userData.lash = riderWhip(g, hR.clone()); if (rig) g.userData.lash.tip.parent.userData.bone = 'hand_r'; }
             if (rig) {   // les accessoires suivent leur os (la tête, le buste, le bassin)
                 g.updateMatrixWorld(true); const att = []; g.traverse(o => { if (o.userData && o.userData.bone) att.push(o); });
                 for (const o of att) { const b = rig.by[o.userData.bone]; if (b) b.attach(o); }
+                rig.skirt = att.filter(o => o.userData.skirt).map(o => ({ m: o, side: o.userData.skirt, q0: o.quaternion.clone() }));
                 rig.body = body; rig.y0 = body.position.y; rig.z0 = body.position.z; g.userData.anim = rig;
             }
             g.userData.human = true;
@@ -11094,6 +11153,8 @@
                 hz.traverse(o => { if (!VIEW.gl && o.userData && o.userData.gltf) VIEW.gl = o.userData.gltf; });
                 VIEW.g.add(hg);
             }
+            if (VIEW.footG && !VIEW.footG.userData.anim && HUMAN.skinGeo) { VIEW.g.remove(VIEW.footG); VIEW.footG = null; }   // fabriquée avant que le corps animé soit prêt : on la refait
+            if (VIEW.horseG && HUMAN.skinGeo && !VIEW.horseRigOk) { let ok = false; VIEW.horseG.traverse(o => { if (o.userData && o.userData.human && o.userData.anim) ok = true; }); if (ok) VIEW.horseRigOk = true; else VIEW.coatKey = null; }
             if (!VIEW.footG) { VIEW.footG = buildPerson('TENUE', false, { trompe: true }); VIEW.g.add(VIEW.footG); }
             VIEW.horseG.visible = mounted; VIEW.footG.visible = !mounted;
         }
@@ -11113,6 +11174,10 @@
             if (!mounted) VIEW.footHd = hd;
             VIEW.g.position.set(c.x, gy + lift * 0.9 + (mounted || (VIEW.footG && VIEW.footG.userData.anim) ? 0 : Math.abs(Math.sin(now * 9)) * 0.04 * Math.min(1, v / 2)), c.z);   // (le bond est déjà dans la hauteur de l'œil)
             if (!mounted && VIEW.footG) humanAnim(VIEW.footG, v, dt);
+            { if (VIEW.sonneT === 1) VIEW.sonneT = Math.max(1, (hornBusyUntil || 0) - audioCtx.currentTime);   // tant que dure la fanfare
+              const who = mounted ? (() => { let r = null; if (VIEW.horseG) VIEW.horseG.traverse(o => { if (!r && o.userData && o.userData.human && o.userData.anim) r = o; }); return r; })() : VIEW.footG;
+              const WL = who && who.userData.life; if (who && (VIEW.sonneT > 0 || (WL && (WL.trDirty || WL.cw > 0.02)))) lifeTick(who, dt, { look: null, cont: VIEW.sonneT > 0 ? 'SONNE' : null, arms: true });
+              if (VIEW.sonneT > 0) VIEW.sonneT -= dt; }
             VIEW.g.rotation.set(0, hd + Math.PI, 0);
             const jk = mounted && state.jumpT > 0 ? 1 - state.jumpT / state.jumpDur : null;
             if (VIEW.horseG) { const H = VIEW.horseG; VIEW.pitch = VIEW.pitch || 0;
@@ -14739,7 +14804,7 @@
             camera.position.set(R.x + 13, groundHeight(R.x, R.z) + 3, R.z); streamWorld(true);
             const el = document.getElementById('assemblee'); el.style.display = 'block';
             setHud('assemblee-text', 'text', '');
-            playFanfare(selectedAnimal);
+            BOIS.sonneT = playFanfare(selectedAnimal) || 6;   // les trompes sonnent : les sonneurs, la trompe à la bouche
         }
         function assembleeStep(dt) {
             const R = BOIS.R;
@@ -14748,7 +14813,9 @@
                 const P = assemblyGroup.userData.persons || (assemblyGroup.userData.persons = personsOf(assemblyGroup)), c = camera.position;
                 P.forEach((g, i) => { const L = g.userData.life || {}; const j = i ^ 1, q = P[j] || P[0], ph = ((L.t || 0) + i * 3.1) % 14;
                     let look; if (ph < 8 && q !== g) { const w = q.getWorldPosition(_vv); look = { x: w.x, y: w.y + 1.6, z: w.z }; } else if (ph < 11) look = { x: R.x, y: groundHeight(R.x, R.z) + 0.4, z: R.z }; else look = { x: c.x, y: c.y, z: c.z };
-                    lifeTick(g, dt, { look, breathe: !g.userData.anim.mounted, cont: ph < 8 && ((ph < 4) === (i % 2 === 0)) ? 'CAUSE' : null, arms: !!g.userData.anim.mounted }); });
+                    const sonne = (BOIS.sonneT || 0) > 0 && g.userData.trompeObj;
+                    lifeTick(g, dt, { look: sonne ? null : look, breathe: !g.userData.anim.mounted, cont: sonne ? 'SONNE' : ph < 8 && ((ph < 4) === (i % 2 === 0)) ? 'CAUSE' : null, arms: !!g.userData.anim.mounted }); });
+                if (BOIS.sonneT > 0) BOIS.sonneT -= dt;
             }
             BOIS.ang += dt * 0.12; BOIS.lt -= dt;
             if (assemblyGroup) assemblyGroup.traverse(o => { if (o.userData.gltf) gltfGait(o.userData.gltf, 0, dt); });   // les chevaux et les chiens bougent sur place
@@ -16892,7 +16959,7 @@
         }
         function followerSignal(f, x, z, truth, w) {
             const type = GAME_TYPES[selectedAnimal];
-            { f.pointAt = { x, y: groundHeight(x, z) + 0.6, z }; f.pointT = state.elapsed + 4; const P = f.persons || (f.persons = personsOf(f.mesh)); if (P[0]) lifeGesture(P[0], 'POINT', f.pointAt, 3.5); }   // il montre l'animal du bras
+            { f.pointAt = { x, y: groundHeight(x, z) + 0.6, z }; f.pointT = state.elapsed + 4; const P = f.persons || (f.persons = personsOf(f.mesh)); if (P[0]) lifeGesture(P[0], f.hasTrompe && P[0].userData.trompeObj ? 'SONNE' : 'POINT', f.pointAt, 3.5); }   // il sonne la vue (s'il a sa trompe), ou montre l'animal du bras
             const { opinion, conf } = followerOpinion(f, truth);
             const ident = followerIdentify(f, truth === 'LUI' ? state.profile : (w && w.profile), x, z);
             let dx = 0, dz = 0;
@@ -17938,7 +18005,7 @@
                 // l'animal passe à sa vue : il sonne la vue, les chiens à portée reprennent la voie toute chaude
                 if (state.hasLaunched && animalGroup.visible && !state.inAbois && ['FLUSH', 'TIRED', 'DOUBLE', 'RABAT'].includes(state.animalState) && Math.hypot(a.x - v.x, a.z - v.z) < 60 && state.elapsed - v.seenT > 90) {
                     v.seenT = state.elapsed; v.cnt.vue++; playFanfare('VUE', new THREE.Vector3(v.x, groundHeight(v.x, v.z), v.z), v.name);
-                    { v.pointAt = { x: a.x, y: a.y + 0.5, z: a.z }; v.pointT = state.elapsed + 4; const P = v.persons || (v.persons = personsOf(v.mesh)); if (P[0]) lifeGesture(P[0], 'POINT', v.pointAt, 3.5); }   // et il le montre du bras
+                    { v.pointAt = { x: a.x, y: a.y + 0.5, z: a.z }; v.pointT = state.elapsed + 4; const P = v.persons || (v.persons = personsOf(v.mesh)); if (P[0]) lifeGesture(P[0], 'SONNE', null, 4); }   // il sonne la vue, la trompe à la bouche
                     const idx = findTrailNear(mainLog, a.x, a.z, 20, 0, 0.02); let n = 0;
                     if (idx >= 0) for (const h of pack) { if (['REPOS', 'CAMION', 'TENU', 'BOTTE', 'ABOIS'].includes(h.mode) || h.mesh.position.distanceTo(vp) > CONFIG.houndHearRange * 0.8) continue;
                         if (onTrueVoie(h) && h.idx >= idx - 10) continue; startVoie(h, idx, null, false, n > 2); h.graceT = 6; n++; }
@@ -18963,7 +19030,7 @@
             H.barkT -= dt;
             if (H.barkT <= 0 && H.hounds.length) { H.barkT = 0.2 + Math.random() * 0.6; const o = H.hounds[Math.floor(Math.random() * H.hounds.length)]; o.bay = 1; if (o.h.voice) playHoundVoice(o.h.mesh.position, o.h.voice, 0.9, false, false, 'HURLE'); }
             // les fanfares : l'hallali par terre, puis les honneurs
-            if (H.step === 0 && H.t > 1.2) { H.step = 1; H.next = H.t + (playFanfare('HALLALI_TERRE', null, null, true) || 6) + 1.2; }
+            if (H.step === 0 && H.t > 1.2) { H.step = 1; H.next = H.t + (playFanfare('HALLALI_TERRE', null, null, true) || 6) + 1.2; H.sonneUntil = H.next - 1.2; }
             else if (H.step === 1 && H.t > H.next) { H.step = 2; if (honOk()) startHonneurs(); else afterHonneurs(); }   // les honneurs du pied
             else if (H.step === 2 && H.hon) honStep(dt);
             else if (H.t > 120) afterHonneurs();
@@ -19051,7 +19118,8 @@
                 if (O && p === O.pq) continue;   // le piqueux, aux honneurs, est mené par la scène
                 const mounted = !!(p.userData.anim && p.userData.anim.mounted), me = ho && ho.g === p;
                 const look = me && O ? (() => { const q = O.pq.position; return { x: q.x, y: q.y + 1.5, z: q.z }; })() : O && O.st === 'CHOIX' && H.candsG.includes(p) ? { x: O.pq.position.x, y: O.pq.position.y + 1.5, z: O.pq.position.z } : focus;
-                lifeTick(p, dt, { look, breathe: !mounted, cont: me ? (ho.pied ? 'TIENT' : 'RECOIT') : null, arms: mounted });
+                const sonne = !me && H.people.includes(p) && (H.sonneUntil || 0) > H.t && p.userData.trompeObj;   // les sonneurs sonnent tant que dure la fanfare
+                lifeTick(p, dt, { look: sonne ? null : look, breathe: !mounted, cont: me ? (ho.pied ? 'TIENT' : 'RECOIT') : sonne ? 'SONNE' : null, arms: mounted });
             }
             if (H.valet) lifeTick(H.valet, dt, { look: { x: a.x + Math.cos(H.ang) * 2.5, y: gy + 0.3, z: a.z + Math.sin(H.ang) * 2.5 }, breathe: true });   // le valet ne quitte pas la meute des yeux
             if (ho && ho.pied && ho.g.userData.anim) {   // le pied, tenu d'une main par la personne honorée, droit, le sabot en bas
@@ -19192,7 +19260,7 @@
                 if (d > 0.05) { P.x += (O.to.x - P.x) / d * st; P.z += (O.to.z - P.z) / d * st; P.y = groundHeight(P.x, P.z); pq.lookAt(O.to.x, P.y, O.to.z); }
                 if (A) humanAnim(pq, d > 0.05 ? 1.25 : 0, dt);
                 if (d <= 0.05) { O.st = 'PRESENTE'; O.t1 = O.t; pq.lookAt(tg.x, P.y, tg.z); O.c.g.lookAt(P.x, tg.y, P.z);
-                    const f = FANFARES[selectedAnimal]; O.endAt = O.t + Math.max(6, (f ? (playFanfare(selectedAnimal, null, null, true) || 6) : 4) + 1.5);
+                    const f = FANFARES[selectedAnimal], fd = f ? (playFanfare(selectedAnimal, null, null, true) || 6) : 0; O.endAt = O.t + Math.max(6, (f ? fd : 4) + 1.5); H.sonneUntil = H.t + fd;
                     cureeText(`Le piqueux, tête nue, présente le pied d'honneur ${aQui(O.c.who)}, sur sa bombe.${f ? ` Les trompes sonnent « ${f.name} ».` : ''}`); }
             } else if (O.st === 'PRESENTE') {
                 if (A) { humanAnim(pq, 0, dt); const k = Math.min(1, (O.t - O.t1) / 0.8); for (const sd2 of ['l', 'r']) { const sx = sd2 === 'l' ? 1 : -1; hset(A, 'upperarm_' + sd2, POSE_PRESENTE[0] * k, POSE_PRESENTE[1] * sx * k, 0); hset(A, 'lowerarm_' + sd2, POSE_PRESENTE[2] * k, 0, 0); } }
@@ -19424,7 +19492,7 @@
             poseVenerieWhip(H.whip, H.valet, tip, gy, dt);
             // 1. tenir à la nappe
             if (C.st === 'TENIR') {
-                if (C.fanEnd == null && C.t > 0.9) C.fanEnd = C.t + (playFanfare('CUREE', null, null, true) || 9);
+                if (C.fanEnd == null && C.t > 0.9) { C.fanEnd = C.t + (playFanfare('CUREE', null, null, true) || 9); H.sonneUntil = H.t + (C.fanEnd - C.t); }
                 const late = C.fanEnd != null && C.t > C.fanEnd;
                 for (const o of H.hounds) {
                     if (o.back > 0) { o.back -= dt; continue; }
@@ -19468,7 +19536,7 @@
             if (C.st === 'MANGE' && C.t - C.liftT > 18) cureeEnsemble();
             // 3. la meute ensemble : la Retraite prise
             if (ens) {
-                if (C.t - C.ensT > 2 && !C.fanR) { C.fanR = true; C.endAt = C.t + (playFanfare('RETRAITE_PRISE', null, null, true) || 7) + 1.2; cureeText('Les trompes sonnent la Retraite prise. La journée est finie.'); }
+                if (C.t - C.ensT > 2 && !C.fanR) { C.fanR = true; C.endAt = C.t + (playFanfare('RETRAITE_PRISE', null, null, true) || 7) + 1.2; H.sonneUntil = H.t + (C.endAt - C.t) - 1.2; cureeText('Les trompes sonnent la Retraite prise. La journée est finie.'); }
                 if (C.endAt && C.t > C.endAt) { endHallali(false); return; }
             }
             halLife(dt);
