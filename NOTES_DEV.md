@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v8.88** (30 novembre 2026).
+Version décrite : **v8.89** (30 novembre 2026).
 
 ---
 
@@ -28,7 +28,7 @@ Trois niveaux (Débutant, Intermédiaire, Expert), une chasse libre, un **mode c
 
 ## 2. Organiser le travail
 
-- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.88) et un nom court (`v8.88_chevaux_a_l_arret`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
+- **Une version = une sauvegarde** : chaque livraison porte un numéro (v8.89) et un nom court (`v8.89_peau_et_pied_d_honneur`). Dans le dépôt Git, c'est **un commit dont le message commence par le numéro** (« v8.81 : … »). Les étiquettes Git ne peuvent pas être envoyées depuis les sessions Claude : on retrouve une version dans l'historique des commits (et le propriétaire peut, s'il le veut, créer une « Release » sur GitHub à partir d'un commit).
 - **Livrer** : le fichier du jeu + des captures d'écran de ce qui a changé + un résumé en français de ce qui a changé et de ce qui reste à surveiller.
 - **Modifier le fichier** : il fait 19 000 lignes, dont plusieurs lignes géantes (Three.js, les modèles en base64). Ne jamais l'ouvrir en entier.
   - On repère le code avec `grep -n` (les sections ont des titres `// --- TITRE ---`, voir § 3).
@@ -73,6 +73,7 @@ Sections principales du grand script (titres à chercher) :
 - `--- VÉGÉTATION (instanciée)` : tuiles de 125 m `VEG_TILES`, `instanced()`, `streamWorld()` ; `--- L'HERBE DRUE ET LES FOUGÈRES` (`GRASS`, carrés de 12 m)
 - `--- MODÈLES ANIMÉS (glTF)` : `EMBED`, `instModel`, `gltfGait` (allures), `addMouth` / `addJaw` / `setJaw` (gueule des chiens)
 - `--- LES RACES DE CHIENS COURANTS` : `BREEDS` (robes peintes d'après les standards)
+- La curée : la peau (`cureePeau`) et le pied d'honneur (`piedHonneurModel`) sont taillés dans le modèle de l'animal (`animalModel`), avec ses proportions et sa texture ; découpes par plans (`clipMats`, `clipUpdate`). ⚠️ Les modèles des animaux sont **quantifiés** : pour lire un sommet à la main, utiliser `attrK` et `skinnedWorld` (le `boneTransform` de Three.js r128 ne décompresse pas).
 - `--- LA VIE DES GENS` (juste avant `buildHumanPerson` : `lifeCal`, `lifeTick`, `lifeGesture`, `lifeFocus`, `personsOf` — voir § 4)
 - `--- LE CHEVAL` (à l'arrêt : `horseIdlePose` — il encense, il piaffe ; `horsesIdle(groupe, dt)` fait vivre les chevaux immobiles d'un groupe), `--- LES GENS` (`HUMAN`, `humanPoseBones` : poses SEAT/STAND ; `FIST` / `humanFist` : poings fermés sur les rênes), `--- LA TROMPE` (`trompeGeos`, pavillon noir dedans), `--- LA LANIÈRE SOUPLE` (`makeLash`, `lashPhys` : fouet et flotte simulés)
 - `--- JOURNAUX DE VOIE`, `--- LA VOIE DE L'ANIMAL DE MEUTE` (`Trail`, `mainLog`, odeur, rétention, champ odorant)
@@ -113,6 +114,8 @@ Sections principales du grand script (titres à chercher) :
 - Prise : `PRISE_V` (vitesse de l'animal coiffé), recrutement des chiens à 25 m puis 60 m, le valet relève l'animal si le piqueux n'est pas venu en 150 s.
 - Camion : 25 m/s sur le goudron, 16 sur les chemins ; recalé sur la chasse toutes les 5 s ; relais possible à `RELAIS_RANGE = 650` m de la tête.
 - Cheval : `slopeK` (pentes), `jumpSpd` (élan gardé au saut), `AR` (pilote : grille de 41 × 41 cases de 2 m, replanifié toutes les 0,45 s).
+- **L'écart** (`horseSpook(kind, hound, src)`, causes : trompe, fouet, chiens, gibier qui déboule à moins de 22 m) : violence = (1 − dressage) × (0,35 + 0,45 × fougue) × cause (gibier 1,25, trompe 1, fouet 0,8, chiens 0,7) × âge (`horseYoungK` : ≤ 5 ans 1,35, ≥ 12 ans 0,8) × hasard (0,25 à 1,1) ; distance 0,35 + 5,5 × violence² m (d'un pas de côté à ~6 m), au-delà de 0,45 il pivote ; joué sur la durée (`horseShove`, appliqué dans `updatePlayer`). Mesures : jeune cheval vert 1 à 5,8 m, cheval moyen 0,4 à 1,3 m, vieux routier 0,4 m.
+- **Le refus** (`horseObstacles`) : force = (1 − métier) × (0,35 + 0,5 × fougue) × âge × obstacle (eau 1,25, fossé 1,1) × hasard (0,3 à 1,3) − 0,15 × insistance. PETIT (< 0,35 : il pile, recule d'un pas, l'insistance aide beaucoup), GROS (il se dérobe de 1,5 à 4 m en pivotant), OBSTINÉ (≥ 0,7, jeune ou sans métier : `R.noGo`, il ne passera pas à cet endroit, 10 m autour, pendant 10 min ; le pilote automatique contourne, `arCellSpeed`).
 - Graphismes : `GFX_LEVELS.*.smallD` (170 / 250 / 420 m), `DYNRES` (résolution adaptative jusqu'à 60 %).
 - **Au bois** (`--- AU BOIS`) : les troncs, rochers, murs sont des cercles (`obs`, rangés par cases de 8 m dans `obsGrid`) ; le cercle d'un tronc (0,6 × sa taille, ≈ 1 m) est plus large que le tronc dessiné.
   - `obsMove` (le pas qui contourne) = `obsSteer` (tangente au bord ; le côté est gardé, aussi d'un tronc à l'autre : on longe comme un mur) + `obsPush` (se dégager) + `obsUnstick` (garde-fou : coincé, on change de côté ; au 3e essai, on passe outre 1,5 s). Utilisé par `moveDog` (tous les chiens), `priseMove`, `animStep` (l'animal qui se rabat, gagne sa remise, double, suit la harde).
@@ -182,6 +185,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v8.89** : l'écart et le refus à leur mesure (du pas de côté au grand écart ; petit refus, dérobade, refus obstiné qui oblige à passer ailleurs ; le gibier qui déboule effraie le cheval) ; la nappe taillée dans la peau même de l'animal (ses proportions, son pelage, pattes écartées, la tête attachée dans l'encolure) ; le pied d'honneur pris sur l'animal (sa taille, son poil ; tressé pour le cerf, le chevreuil, le sanglier ; patte velue pour le lièvre, le lapin, le renard), couché sur la bombe dans l'axe ; la bombe doublée de clair ; la personne honorée tient le pied d'une main, droit, sabot en bas.
 - **v8.88** : les chevaux à l'arrêt — l'animation au repos pour les chevaux du rendez-vous, des valets postés et des spectateurs (chacun à son heure) ; ils encensent et piaffent de temps en temps ; `tests/tuto.js` remis à jour (la chasse guidée à pied passe de bout en bout).
 - **v8.87** : l'étiquette des honneurs du pied (invités de renom, terres de la prise, hôte ; verdict ; renommée, rancunes, invitations retirées) ; des cheveux sous les bombes et les casquettes ; le pied posé dans l'axe de la bombe ; la nappe en forme de peau (longue, ses quatre pattes), la tête attachée à son extrémité.
 - **v8.86** : la vie des gens — regards, souffle, gestes (montrer l'animal, saluer, causer, recevoir le pied) pour les suiveurs à pied et à cheval, les valets postés, le rendez-vous et l'hallali ; suiveurs par deux ; spectateurs à l'hallali.
@@ -207,6 +211,7 @@ Limites connues :
 - Le pilote automatique peut encore traverser un court passage lent quand la meute s'enfonce dans un grand fourré sans chemin autour.
 - Chasses guidées : si l'animal est pris très vite, l'étape du défaut se valide sans vrai défaut.
 - Le mode navigation privée n'a qu'une seule carrière (pas de base locale).
+- Le pied tressé est une interprétation de la description du propriétaire (canon fendu, sabot repassé trois fois : trois brins tordus sur trois tours, la peau roulée au sommet) : à vérifier sur photo.
 - La vie des gens ne touche que le bras droit pour montrer ou saluer (le gauche tient les rênes en selle) ; au-delà de 110 m (suiveurs) ou 150 m (valets), les personnages ne sont plus animés ; à pied, un suiveur qui en accompagne un autre ne saute pas les obstacles avec lui.
 
 ---

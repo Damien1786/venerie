@@ -23,15 +23,18 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
     state.hasLaunched = true; animalGroup.visible = true;
     startHallaliScene(true, `${pack[0].name} et la meute ont pris ${GAME_TYPES[selectedAnimal].le} ! (Pris)`);
     for (let i = 0; i < 30 * 3; i++) simStep(1 / 30);
+    state.isPaused = true;   // (la scène de l'hallali remet le jeu en marche : on le garde en pause, le test mène le temps)
     halKey('Space');   // on passe l'hallali par terre : les honneurs du pied
     const O = HAL.hon; return `honneurs : ${O ? O.st : 'non'} — candidats : ${O ? O.cands.map((c, i) => (i + 1) + '. ' + c.who + ' (' + c.why + ')').join(' ; ') : '-'}`;
   }));
   await p.evaluate(() => { for (let i = 0; i < 30 * 2; i++) simStep(1 / 30); }); await shot('cu_choix.png');
   await p.screenshot({ path: CAPT + 'cu_choix_ecran.png' });   // l'écran du choix, avec ses boutons
-  log.push(await p.evaluate(() => { halKey('Digit2'); let t = 0; while (HAL.hon && HAL.hon.st !== 'PRESENTE' && t < 20) { simStep(1 / 30); t += 1 / 30; }
+  log.push(await p.evaluate(() => { state.isPaused = true; halKey('Digit2'); let t = 0; while (HAL.hon && HAL.hon.st !== 'PRESENTE' && t < 20) { simStep(1 / 30); t += 1 / 30; }
     for (let i = 0; i < 30 * 1.5; i++) simStep(1 / 30); const O = HAL.hon; return `choisi : ${O && O.c.who} ; présentation après ${t.toFixed(1)} s : ${O && O.st}`; }));
   await shot('cu_honneurs.png');
-  if (process.env.DEBUG_BOMBE) {  const info = await p.evaluate(() => HAL.hon ? '' : `honneurs finis : cur=${!!HAL.cur} on=${HAL.on} honneurs=${JSON.stringify(state.honneurs && state.honneurs.c.who)} verdict=${state.honneurs && state.honneurs.txt}`); if (info) console.log('DEBUG', info); else { const d = await p.evaluate(() => { const O = HAL.hon, h = O.hat.getWorldPosition(new THREE.Vector3()), R = window._R; const cam = new THREE.PerspectiveCamera(40, 900 / 560, 0.02, 50);
+  if (process.env.DEBUG_BOMBE) {  console.log('DEBUG positions', await p.evaluate(() => { const O = HAL.hon; if (!O || !O.hat) return '-'; O.hat.updateMatrixWorld(true); const h = O.hat.getWorldPosition(new THREE.Vector3()), pg = O.pied.getWorldPosition(new THREE.Vector3()); const bb = new THREE.Box3(); O.pied.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); const f = (v) => v.toArray().map(x => x.toFixed(2)).join(','); return `bombe ${f(h)} ; pied (origine) ${f(pg)} ; tresse ${f(bb.min)} → ${f(bb.max)} ; piqueux ${f(O.pq.position)} ; honoré ${f(O.c.g.position)}`; }));
+    console.log('DEBUG présentation', await p.evaluate(() => HAL.hon ? `st=${HAL.hon.st} depuis ${(HAL.hon.t - (HAL.hon.t1 || 0)).toFixed(1)} s, fin à ${((HAL.hon.endAt || 0) - (HAL.hon.t1 || 0)).toFixed(1)} s, pied sur la bombe=${HAL.hon.pied && HAL.hon.pied.parent === HAL.hon.hat}, PH=${!!HAL.hon.PH}` : 'finie'));
+    const info = await p.evaluate(() => HAL.hon ? '' : `honneurs finis : cur=${!!HAL.cur} on=${HAL.on} honneurs=${JSON.stringify(state.honneurs && state.honneurs.c.who)} verdict=${state.honneurs && state.honneurs.txt}`); if (info) console.log('DEBUG', info); else { const d = await p.evaluate(() => { const O = HAL.hon, h = O.hat.getWorldPosition(new THREE.Vector3()), R = window._R; const cam = new THREE.PerspectiveCamera(40, 900 / 560, 0.02, 50);
       const q = O.pq.position, fx = h.x - q.x, fz = h.z - q.z, fl = Math.hypot(fx, fz) || 1; cam.position.set(h.x - fz / fl * 1.1, h.y + 0.75, h.z + fx / fl * 1.1); cam.lookAt(h); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
     fs.writeFileSync(CAPT + 'cu_bombe.png', Buffer.from(d.split(',')[1], 'base64')); } }
   await p.evaluate(() => { let t = 0; while (HAL.hon && !(HAL.honored && HAL.honored.pied) && t < 15) { simStep(1 / 30); t += 1 / 30; } for (let i = 0; i < 20; i++) simStep(1 / 30); }); await shot('cu_recu.png');

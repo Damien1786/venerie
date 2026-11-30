@@ -9494,6 +9494,7 @@
                 else if (kind === 'CAUSE') { const e = armFor(C, -0.25, -0.4, 0.88), s2 = Math.sin(L.t * 2.6), s3 = Math.sin(L.t * 1.9 + 1.3);
                     hset(A, 'upperarm_r', e.rz * 0.55 * w, e.ry * 0.55 * w, 0); hset(A, 'lowerarm_r', (0.6 + 0.35 * s2) * w, 0, 0);
                     if (!A.mounted) hset(A, 'lowerarm_l', (0.25 + 0.3 * Math.max(0, s3)) * w, 0, 0); nod = 0.05 * Math.sin(L.t * 3.3) * w; }
+                else if (kind === 'TIENT') { hset(A, 'upperarm_r', 0.25 * w, 0.55 * w, 0); hset(A, 'lowerarm_r', 1.1 * w, 0, 0); hset(A, 'upperarm_l', 0, 0, 0); hset(A, 'lowerarm_l', 0, 0, 0); }   // le pied tenu d'une main, devant la poitrine
                 else if (kind === 'RECOIT') for (const s3 of ['l', 'r']) { const sx = s3 === 'l' ? 1 : -1; hset(A, 'upperarm_' + s3, POSE_PRESENTE[0] * w, POSE_PRESENTE[1] * sx * w, 0); hset(A, 'lowerarm_' + s3, POSE_PRESENTE[2] * w, 0, 0); }
                 armSet = true; L.armDirty = true;
                 if (G) { G.t += dt; if (G.t >= G.dur) L.gest = null; }
@@ -10654,16 +10655,29 @@
             if (!ah) { R.clearT = (R.clearT || 0) + dt; if (R.clearT > 1.5) { R.ok = null; R.insist = 0; } return speed; }
             R.clearT = 0;
             if (R.ok === ah) return speed;
-            if (R.refuseT > 0) return 0;
-            const mk = OBS_METIER[ah], m = R.metier[mk], hb = state.body.horse;
+            if (R.refuseT > 0 || state.shove) return 0;
+            const mk = OBS_METIER[ah], m = R.metier[mk], hb = state.body.horse, ax = c.x + move.x * look, az = c.z + move.z * look;
+            // un passage qu'il a refusé obstinément : il n'y passera pas, il faut en chercher un autre
+            R.noGo = (R.noGo || []).filter(z => z.until > state.elapsed);
+            if (R.noGo.some(z => Math.hypot(z.x - ax, z.z - az) < z.r)) {
+                R.refuseT = 0.8; state.spd = 0; const bx = c.x - move.x * 0.5, bz = c.z - move.z * 0.5; if (!isBlocked(bx, bz)) { c.x = bx; c.z = bz; }
+                if (state.elapsed - (R.noGoSaid || -9) > 4) { R.noGoSaid = state.elapsed; showAlert(`${R.name.toUpperCase()} NE PASSERA PAS ICI : CHERCHEZ UN AUTRE PASSAGE, CONTOURNEZ ${OBS_LABEL[ah].toUpperCase()}`); }
+                return 0;
+            }
             // un cheval vert hésite, mais passe le plus souvent ; au pas, on le mène sans trop de mal ; en insistant, il finit par passer
             const p = ((1 - m) * 0.2 * (ah === 'fosse' ? 0.6 : ah === 'eau' ? 0.5 : 1) * (speed < 4 ? 0.5 : 1) + (hb.fond < 25 ? 0.08 : 0)) * (1.3 - 0.6 * riderTech()) - (R.insist || 0) * 0.35;
             if (Math.random() < Math.max(0.01 * (1 - m), Math.min(0.6, p))) {
-                R.insist = (R.insist || 0) + 1; R.refuseT = 1.0; R.stats.refus++;
-                R.metier[mk] = Math.min(1, m + 0.004);
-                state.spd = 0;
-                const bx = c.x - move.x * 0.4, bz = c.z - move.z * 0.4; if (!isBlocked(bx, bz)) { c.x = bx; c.z = bz; }
-                state.landDip = Math.max(state.landDip || 0, 0.1);
+                R.stats.refus++; R.metier[mk] = Math.min(1, m + 0.004);
+                // sa force : un petit refus (il pile, recule d'un pas), un gros (il se dérobe de côté en pivotant), ou un refus obstiné (il ne passera pas là)
+                const sev = Math.max(0.05, Math.min(1, (1 - m) * (0.35 + 0.5 * (R.fougue || 0)) * horseYoungK(R) * (ah === 'eau' ? 1.25 : ah === 'fosse' ? 1.1 : 1) * (0.3 + Math.random() * 1.0) - (R.insist || 0) * 0.15));
+                const kind = sev < 0.35 ? 'PETIT' : sev < 0.7 || (m > 0.3 && horseYoungK(R) <= 1) ? 'GROS' : 'OBSTINE';
+                R.insist = (R.insist || 0) + (kind === 'PETIT' ? 1 : 0.5); R.refuseT = kind === 'PETIT' ? 0.7 : kind === 'GROS' ? 1.6 : 2.2;
+                state.spd = 0; R.lastRefus = kind;
+                const side = Math.random() < 0.5 ? 1 : -1, px = -move.z * side, pz = move.x * side;
+                if (kind === 'PETIT') horseShove(-move.x, -move.z, 0.3 + 0.6 * sev / 0.35, 0.35, 0);
+                else if (kind === 'GROS') horseShove(px - move.x * 0.4, pz - move.z * 0.4, 1.5 + 2.5 * (sev - 0.35) / 0.35, 0.6, side * (0.5 + 0.5 * Math.random()));
+                else { horseShove(px * 0.5 - move.x, pz * 0.5 - move.z, 2 + Math.random(), 0.8, side * 1.2); R.noGo.push({ x: ax, z: az, r: 10, until: state.elapsed + 600 }); try { AR.wp = null; } catch (e) {} }
+                state.landDip = Math.max(state.landDip || 0, kind === 'PETIT' ? 0.1 : 0.22);
                 if (speed > 14 && Math.random() < 0.02 + 0.06 * R.fougue) {
                     R.stats.chutes++; dismount(); state.body.foot.fond = Math.max(0, state.body.foot.fond - 10);
                     playSound('flush');
@@ -10674,26 +10688,37 @@
                     }
                     if (!R.stats.piqInjury && Math.random() < 0.2) { R.stats.piqInjury = 'entorse'; state.body.foot.fond = Math.max(0, state.body.foot.fond - 25); extra += ' — VOUS VOUS ÊTES FAIT UNE ENTORSE'; }
                     showAlert(`CHUTE ! ${R.name.toUpperCase()} A PILÉ DEVANT ${OBS_LABEL[ah].toUpperCase()}${extra} — P POUR REMONTER`);
-                } else showAlert(`${R.name.toUpperCase()} REFUSE ${OBS_LABEL[ah].toUpperCase()} — INSISTEZ OU CONTOURNEZ`);
+                } else showAlert(R.lastRefus === 'PETIT' ? `${R.name.toUpperCase()} HÉSITE ET REFUSE ${OBS_LABEL[ah].toUpperCase()} — INSISTEZ` : R.lastRefus === 'GROS' ? `${R.name.toUpperCase()} SE DÉROBE DEVANT ${OBS_LABEL[ah].toUpperCase()} — REPRENEZ-LE ET INSISTEZ, OU CONTOURNEZ` : `${R.name.toUpperCase()} NE VEUT RIEN SAVOIR DE ${OBS_LABEL[ah].toUpperCase()} : IL NE PASSERA PAS ICI — CHERCHEZ UN AUTRE PASSAGE`);
                 return 0;
             }
             R.ok = ah; return speed;
         }
 
         // --- LE DRESSAGE EN CHASSE : un cheval vert fait un écart à la trompe, au fouet, quand les chiens lui passent dans les jambes ---
-        const SPOOK_LBL = { trompe: 'À LA TROMPE', fouet: 'AU FOUET', chiens: 'DANS LES CHIENS' };
-        function horseSpook(kind, hound) {
-            const R = state.horseRide; if (!R || !R.dressage || !isMounted() || state.fallAnim || state.jumpT > 0) return;
-            const D = R.dressage, m = D[kind] || 0;
-            D[kind] = Math.min(1, m + 0.02 * (1 - m));   // chaque fois, il s'y fait un peu
-            if (Math.random() > (1 - m) * 0.4 * (0.6 + 0.6 * (R.fougue || 0))) return;
+        const SPOOK_LBL = { trompe: 'À LA TROMPE', fouet: 'AU FOUET', chiens: 'DANS LES CHIENS', gibier: 'DEVANT LE GIBIER QUI DÉBOULE' };
+        // la peur du cheval : un jeune cheval s'effraie plus, un vieux routier moins
+        const horseYoungK = R => R.age != null ? (R.age <= 5 ? 1.35 : R.age >= 12 ? 0.8 : 1) : 1;
+        // un déplacement du cheval qui se fait sur la durée (l'écart, la dérobade) : dist mètres le long de (dx, dz), en pivotant de turn
+        function horseShove(dx, dz, dist, dur, turn) { const l = Math.hypot(dx, dz) || 1; state.shove = { vx: dx / l, vz: dz / l, dist, dur, turn: turn || 0, t: 0, f: 0 }; }
+        function horseSpook(kind, hound, src) {
+            const R = state.horseRide; if (!R || !R.dressage || !isMounted() || state.fallAnim || state.jumpT > 0 || state.shove) return;
+            const D = R.dressage, m = D[kind] != null ? D[kind] : (D.chiens + D.trompe) / 2;
+            if (D[kind] != null) D[kind] = Math.min(1, m + 0.02 * (1 - m));   // chaque fois, il s'y fait un peu
+            if (Math.random() > (1 - m) * 0.4 * (0.6 + 0.6 * (R.fougue || 0)) * (kind === 'gibier' ? 1.6 : 1)) return;
             R.stats.ecarts = (R.stats.ecarts || 0) + 1;
-            const c = camera.position, yaw = camera.rotation.y, side = Math.random() < 0.5 ? 1 : -1, bx = c.x + Math.cos(yaw) * side * 1.8, bz = c.z - Math.sin(yaw) * side * 1.8;
-            if (!isBlocked(bx, bz)) { c.x = bx; c.z = bz; }
-            const fast = state.spd > 10; state.spd *= 0.3; state.landDip = 0.25; playThud(0.7);
+            // sa violence : de quelques centimètres à plusieurs mètres, selon le dressage, la fougue, l'âge, ce qui lui fait peur, et le hasard
+            const cause = { trompe: 1.0, fouet: 0.8, chiens: 0.7, gibier: 1.25 }[kind] || 1;
+            const sev = Math.max(0.05, Math.min(1, (1 - m) * (0.35 + 0.45 * (R.fougue || 0)) * cause * horseYoungK(R) * (0.25 + Math.random() * 0.85)));
+            const c = camera.position, yaw = camera.rotation.y, side = Math.random() < 0.5 ? 1 : -1;
+            let dx = Math.cos(yaw) * side, dz = -Math.sin(yaw) * side;   // de côté
+            if (src) { const ax = c.x - src.x, az = c.z - src.z, al = Math.hypot(ax, az) || 1; dx = dx * 0.5 + ax / al; dz = dz * 0.5 + az / al; }   // et loin de ce qui l'effraie
+            const dist = 0.35 + 5.5 * sev * sev, turn = sev > 0.45 ? side * (0.3 + 0.9 * (sev - 0.45)) : 0;
+            horseShove(dx, dz, dist, 0.25 + 0.6 * sev, turn);
+            const fast = state.spd > 10; state.spd *= 1 - 0.8 * sev; state.landDip = 0.1 + 0.25 * sev; playThud(0.4 + 0.5 * sev);
             if (kind === 'chiens' && hound && Math.random() < 0.3) { R.stats.ruades = (R.stats.ruades || 0) + 1; injureHound(hound, 'botté par le cheval', 4 + Math.random() * 8); }
-            if (fast && Math.random() < 0.18 * (1 - m) * (1.4 - riderTech())) { startFall(null); return; }   // un bon cavalier tient l'écart
-            showAlert(`${R.name.toUpperCase()} FAIT UN ÉCART ${SPOOK_LBL[kind]} !${kind === 'chiens' && R.stats.ruades && hound && hound.injured ? ' IL A BOTTÉ ' + hound.name.toUpperCase() : ''}`);
+            if (fast && sev > 0.55 && Math.random() < 0.3 * sev * (1 - m) * (1.4 - riderTech())) { startFall(null); return; }   // un bon cavalier tient l'écart
+            const quoi = sev < 0.25 ? 'FAIT UN PETIT ÉCART' : sev < 0.6 ? 'FAIT UN ÉCART' : 'FAIT UN GRAND ÉCART ET SE DÉROBE';
+            showAlert(`${R.name.toUpperCase()} ${quoi} ${SPOOK_LBL[kind] || ''}${kind === 'chiens' && R.stats.ruades && hound && hound.injured ? ' — IL A BOTTÉ ' + hound.name.toUpperCase() : ''}`);
         }
         // --- LES SAUTS DU CHEVAL ---
         const JUMP_H = { haie: 1.25, barriere: 1.05, fosse: 0.65, ruisseau: 0.55 }, JUMP_LBL = { haie: 'LA HAIE', barriere: 'LA BARRIÈRE', fosse: 'LE FOSSÉ', ruisseau: 'LE RUISSEAU' };
@@ -10935,6 +10960,7 @@
         const AR = { cs: 2, n: 41, t: 0, wp: null, g: null, prev: null, sp: null, heap: null };
         const AR_CACHE = new Map();   // le terrain ne bouge pas : chaque case de 2 m n'est évaluée qu'une fois par chasse
         function arCellSpeed(x, z) {
+            const NG = state.horseRide && state.horseRide.noGo; if (NG && NG.length && isMounted() && NG.some(q => q.until > state.elapsed && Math.hypot(q.x - x, q.z - z) < q.r) && obstacleAt(x, z)) return 0;   // un passage qu'il refuse : on contourne
             const foot = !isMounted(), key = ((x / 2) | 0) * 65536 + ((z / 2) | 0) + (foot ? 3e8 : 0); let v = AR_CACHE.get(key);
             if (v === undefined) { if (AR_CACHE.size > 400000) AR_CACHE.clear(); v = foot ? arCellSpeedFoot(x, z) : arCellSpeed0(x, z); AR_CACHE.set(key, v); }
             return v;
@@ -11184,6 +11210,11 @@
             let nx = cx + move.x * speed * dt, nz = cz + move.z * speed * dt;
             if (state.jumpT > 0 || fjOn) { cx = nx; cz = nz; }   // en l'air (ou à cheval sur la barrière) : il passe
             else [cx, cz] = slideMove(cx, cz, nx, nz, P.radius2);
+            if (state.shove) {   // l'écart, la dérobade : le cheval se jette de côté, en pivotant, sur une fraction de seconde
+                const S = state.shove; S.t += dt; const k = Math.min(1, S.t / S.dur), f = 1 - (1 - k) * (1 - k), inc = (f - S.f) * S.dist; S.f = f;
+                if (mounted) { [cx, cz] = slideMove(cx, cz, cx + S.vx * inc, cz + S.vz * inc, P.radius2); camera.rotation.y += S.turn * (inc / S.dist); }
+                if (k >= 1 || !mounted) state.shove = null;
+            }
             // à cheval devant un fourré : il faut mettre pied à terre
             if (mounted && move.lengthSq() > 0) {
                 const ahead = getTerrainData(cx + move.x * 3, cz + move.z * 3);
@@ -12519,7 +12550,7 @@
                 HB.C = Object.assign({}, HC, { speeds: HC.speeds.map(([p, v]) => [p, v * H.vit * ageK]), sprint: HC.sprint * H.vit * ageK,
                     fondT100: HC.fondT100 * H.fond, anaerDur: HC.anaerDur * (0.9 + 0.3 * H.fougue), fougue: H.fougue });
                 HB.fond = Math.max(5, 100 - H.fat);
-                state.horseRide = { id: H.id, name: H.name, fougue: H.fougue, metier: Object.assign({}, H.metier), dressage: Object.assign({}, horseDressage(H)), stats: { passed: { eau: 0, fosse: 0, haie: 0 }, refus: 0, chutes: 0 } };
+                state.horseRide = { id: H.id, name: H.name, age: H.age, fougue: H.fougue, metier: Object.assign({}, H.metier), dressage: Object.assign({}, horseDressage(H)), stats: { passed: { eau: 0, fosse: 0, haie: 0 }, refus: 0, chutes: 0 } };
                 R.metier0 = Object.assign({}, H.metier);
                 setPlayerHorseCoat(H.color, horseBreedOf(H)); state.horseBois = HORSE_BREEDS[horseBreedOf(H)].bois; { const HBr = HORSE_BREEDS[horseBreedOf(H)]; state.horseApt = { pied: HBr.pied || 1, lourd: HBr.lourd || 1, solide: HBr.solide || 1 }; }
             }
@@ -15001,6 +15032,7 @@
         }
         function launchAnimal(byPack) {
             const relance = state.hasLaunched;
+            { const a = animalGroup.position; if (isMounted() && Math.hypot(a.x - camera.position.x, a.z - camera.position.z) < 22) setTimeout(() => horseSpook('gibier', null, { x: a.x, z: a.z }), 150); }
             if (!relance && TUTO.on && TUTO.i < tutoLancerI() && state.elapsed < 600) {   // la chasse guidée : le lièvre tient au gîte jusqu'à l'étape « Le lancer »
                 if (!TUTO.holdSaid && pack.some(h => h.mesh.position.distanceTo(animalGroup.position) < 40)) { TUTO.holdSaid = true; showBanner('Les chiens sont tout près du gîte : le lièvre tient encore. Finissez les premières étapes, il partira ensuite.'.replace('le lièvre', tuLe()), 5); }
                 return;
@@ -17232,6 +17264,7 @@
         function flushWild(w, fromX, fromZ) {
             if (w.mode === 'FLEE') return;
             const p = w.mesh.position;
+            if (isMounted() && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 22) horseSpook('gibier', null, { x: p.x, z: p.z });
             w.mode = 'FLEE'; w.inBush = false;
             wildPath(w, new THREE.Vector3(p.x - fromX, 0, p.z - fromZ), 40, 12, 0.6);
             w.fleeLeft = CONFIG.wildFleeMin + Math.random() * CONFIG.wildFleeRand;
@@ -19018,13 +19051,14 @@
                 if (O && p === O.pq) continue;   // le piqueux, aux honneurs, est mené par la scène
                 const mounted = !!(p.userData.anim && p.userData.anim.mounted), me = ho && ho.g === p;
                 const look = me && O ? (() => { const q = O.pq.position; return { x: q.x, y: q.y + 1.5, z: q.z }; })() : O && O.st === 'CHOIX' && H.candsG.includes(p) ? { x: O.pq.position.x, y: O.pq.position.y + 1.5, z: O.pq.position.z } : focus;
-                lifeTick(p, dt, { look, breathe: !mounted, cont: me ? 'RECOIT' : null, arms: mounted });
+                lifeTick(p, dt, { look, breathe: !mounted, cont: me ? (ho.pied ? 'TIENT' : 'RECOIT') : null, arms: mounted });
             }
             if (H.valet) lifeTick(H.valet, dt, { look: { x: a.x + Math.cos(H.ang) * 2.5, y: gy + 0.3, z: a.z + Math.sin(H.ang) * 2.5 }, breathe: true });   // le valet ne quitte pas la meute des yeux
-            if (ho && ho.pied && ho.g.userData.anim) {   // le pied, dans les mains de la personne honorée
+            if (ho && ho.pied && ho.g.userData.anim) {   // le pied, tenu d'une main par la personne honorée, droit, le sabot en bas
                 const A = ho.g.userData.anim; ho.g.updateMatrixWorld(true);
-                const hl = A.b.hand_l.b.getWorldPosition(new THREE.Vector3()), hr = A.b.hand_r.b.getWorldPosition(new THREE.Vector3());
-                ho.pied.position.copy(hl.add(hr).multiplyScalar(0.5)); ho.pied.position.y += 0.05; ho.g.getWorldQuaternion(ho.pied.quaternion);
+                const hr = A.b.hand_r.b.getWorldPosition(new THREE.Vector3()), top = ho.PH ? ho.PH.top : 0.1;
+                ho.pied.position.set(hr.x, hr.y - top + 0.03, hr.z); ho.g.getWorldQuaternion(ho.pied.quaternion);
+                if (ho.PH) { ho.pied.updateMatrixWorld(true); clipUpdate(ho.PH.K); }
             }
         }
 
@@ -19095,6 +19129,7 @@
         function bombeMain() {
             const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.85 });
             const cal = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), m); cal.scale.set(1.04, 1.1, 0.94); cal.rotation.x = Math.PI; g.add(cal);
+            const dbl = new THREE.Mesh(cal.geometry, new THREE.MeshStandardMaterial({ color: 0xd9ccae, roughness: 0.6, side: THREE.BackSide })); dbl.scale.copy(cal.scale).multiplyScalar(0.985); dbl.rotation.x = Math.PI; g.add(dbl);   // la doublure de satin
             const vis = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.006, 12, 1, false, 0, Math.PI), m); vis.position.set(0, -0.002, 0.07); g.add(vis);
             return g;
         }
@@ -19126,7 +19161,10 @@
             const g = O.c.g.position, p = O.pq.position, d = Math.hypot(p.x - g.x, p.z - g.z) || 1;
             O.to = { x: g.x + (p.x - g.x) / d * 0.95, z: g.z + (p.z - g.z) / d * 0.95 };
             setHat(O.pq, false);   // tête nue
-            O.hat = bombeMain(); O.pied = piedHonneur(selectedAnimal); O.hat.add(O.pied); O.pied.position.y = 0.035; H.group.add(O.hat);
+            O.hat = bombeMain(); O.PH = piedHonneurModel();
+            if (O.PH) { O.pied = O.PH.g; O.pied.rotation.set(-Math.PI / 2, Math.PI, 0); O.pied.position.y = 0.04; renderer.localClippingEnabled = true; }   // couché sur la bombe, dans l'axe, le sabot vers la personne honorée
+            else { O.pied = piedHonneur(selectedAnimal); O.pied.position.y = 0.035; }
+            O.hat.add(O.pied); H.group.add(O.hat);
             cureeText(O.timeout ? `Le maître d'équipage désigne ${O.c.who} : le piqueux se découvre et lui porte le pied.` : `Le piqueux se découvre et porte le pied ${aQui(O.c.who)}.`);
         }
         function honStep(dt) {
@@ -19136,7 +19174,7 @@
             const tg = O.c ? O.c.g.position : O.cands[Math.floor(O.cands.length / 2)].g.position, P = pq.position, mx = (P.x + tg.x) / 2, mz = (P.z + tg.z) / 2, gy = groundHeight(mx, mz);
             // un angle dégagé : ni tronc ni personne entre la caméra et la scène (choisi une fois par moment, pour ne pas sauter)
             const key = O.st === 'CHOIX' ? 'C' : 'P';
-            if (O.camKey !== key) { O.camKey = key; const base = Math.atan2(tg.x - P.x, -(tg.z - P.z)), dist = O.c ? 3.2 : 5.5;   // de profil sur le piqueux et la personne honorée
+            if (O.camKey !== key) { O.camKey = key; const base = Math.atan2(tg.x - P.x, -(tg.z - P.z)), dist = O.c ? 2.5 : 5.5;   // de profil sur le piqueux et la personne honorée
                 const others = H.people.concat(O.cands.map(c => c.g)).filter(g => g !== pq && (!O.c || g !== O.c.g));
                 let best = null, bs = -1e9;
                 // (les troncs, avec une large marge : les basses branches des résineux)
@@ -19147,8 +19185,8 @@
                     sc -= Math.abs(da) * 0.4 - Math.hypot(cx - H.a.x, cz - H.a.z) * 0.05;   // de préférence de face, et du côté opposé à l'animal
                     if (sc > bs) { bs = sc; best = { x: cx, z: cz }; } }
                 O.camAt = best; }
-            const want = new THREE.Vector3(O.camAt.x, Math.max(gy, groundHeight(O.camAt.x, O.camAt.z)) + (O.c ? 1.55 : 2.4), O.camAt.z);
-            O.cam = O.cam || camera.position.clone(); O.cam.lerp(want, Math.min(1, dt * 1.8)); camera.position.copy(O.cam); camera.lookAt(mx, gy + 1.05, mz);
+            const want = new THREE.Vector3(O.camAt.x, Math.max(gy, groundHeight(O.camAt.x, O.camAt.z)) + (O.c ? 1.75 : 2.4), O.camAt.z);
+            O.cam = O.cam || camera.position.clone(); O.cam.lerp(want, Math.min(1, dt * 1.8)); camera.position.copy(O.cam); camera.lookAt(mx, gy + (O.c ? 1.2 : 1.05), mz);
             if (O.st === 'MARCHE') {   // il va à pas comptés, le pied sur sa bombe
                 const d = Math.hypot(O.to.x - P.x, O.to.z - P.z), st = Math.min(d, 1.25 * dt);
                 if (d > 0.05) { P.x += (O.to.x - P.x) / d * st; P.z += (O.to.z - P.z) / d * st; P.y = groundHeight(P.x, P.z); pq.lookAt(O.to.x, P.y, O.to.z); }
@@ -19159,13 +19197,13 @@
             } else if (O.st === 'PRESENTE') {
                 if (A) { humanAnim(pq, 0, dt); const k = Math.min(1, (O.t - O.t1) / 0.8); for (const sd2 of ['l', 'r']) { const sx = sd2 === 'l' ? 1 : -1; hset(A, 'upperarm_' + sd2, POSE_PRESENTE[0] * k, POSE_PRESENTE[1] * sx * k, 0); hset(A, 'lowerarm_' + sd2, POSE_PRESENTE[2] * k, 0, 0); } }
                 if (!H.honored && O.t > O.endAt - 3.4) H.honored = { g: O.c.g };   // elle tend les mains…
-                if (H.honored && !H.honored.pied && O.t > O.endAt - 2.2) { O.hat.remove(O.pied); H.group.add(O.pied); H.honored.pied = O.pied; }   // … et reçoit le pied
+                if (H.honored && !H.honored.pied && O.t > O.endAt - 2.2) { O.hat.remove(O.pied); H.group.add(O.pied); O.pied.rotation.set(0, 0, 0); H.honored.pied = O.pied; H.honored.PH = O.PH; }   // … et reçoit le pied
                 if (O.t > O.endAt) { afterHonneurs(); return; }
             }
             // la bombe et le pied : dans la main droite en marchant, sur les deux mains pour présenter
             if (O.hat && A && A.b.hand_r) { pq.updateMatrixWorld(true); const hr = A.b.hand_r.b.getWorldPosition(new THREE.Vector3()), hl = A.b.hand_l.b.getWorldPosition(new THREE.Vector3());
                 const m = O.st === 'PRESENTE' ? hr.clone().add(hl).multiplyScalar(0.5) : hr; O.hat.position.set(m.x, m.y + (O.st === 'PRESENTE' ? 0.07 : 0.0), m.z); O.hat.rotation.set(0, pq.rotation.y, 0);
-                O.hat.quaternion.copy(pq.quaternion); }
+                O.hat.quaternion.copy(pq.quaternion); if (O.PH && O.pied.parent === O.hat) { O.hat.updateMatrixWorld(true); clipUpdate(O.PH.K); } }
             else if (O.hat) { O.hat.position.set(P.x, P.y + 1.15, P.z); }
         }
         // le pied remis : la personne honorée le garde ; le piqueux se recouvre
@@ -19184,6 +19222,93 @@
             }
         }
 
+        // --- la peau et le pied, taillés dans le modèle même de l'animal chassé : ses proportions, son pelage ---
+        function animalModel() {   // un exemplaire de l'animal du jour, debout, immobile
+            const look = state.profile && state.profile.look, q = buildQuadruped(selectedAnimal, look), sc = look && look.scale ? look.scale : 1; if (sc !== 1) q.scale.setScalar(sc);
+            const G = q.userData && q.userData.gltf; if (G) { try { gltfGait(G, 0, 0.02); if (G.mixer) G.mixer.update(0.02); } catch (e) {} }
+            q.updateMatrixWorld(true);
+            const B = {}; q.traverse(o => { if (o.isBone && !B[o.name]) B[o.name] = o; });
+            const P = n => B[n] ? B[n].getWorldPosition(new THREE.Vector3()) : null;
+            return { q, B, P };
+        }
+        // lire un sommet d'un attribut compressé (entiers normalisés) : cette version de Three.js ne le fait pas d'elle-même
+        const attrK = a => !a.normalized ? 1 : a.array instanceof Int16Array ? 1 / 32767 : a.array instanceof Uint16Array ? 1 / 65535 : a.array instanceof Int8Array ? 1 / 127 : a.array instanceof Uint8Array ? 1 / 255 : 1;
+        // la position d'un sommet animé, dans le monde (positions et poids décompressés ; boneTransform de cette version ne le fait pas)
+        const _sk = { p: new THREE.Vector3(), t: new THREE.Vector3(), m: new THREE.Matrix4(), i: new THREE.Vector4(), w: new THREE.Vector4() };
+        function skinnedWorld(sk, i, out) {
+            const g = sk.geometry.attributes, S = sk.skeleton, kw = attrK(g.skinWeight);
+            _sk.p.fromBufferAttribute(g.position, i).multiplyScalar(attrK(g.position)).applyMatrix4(sk.bindMatrix);
+            _sk.i.fromBufferAttribute(g.skinIndex, i); _sk.w.fromBufferAttribute(g.skinWeight, i).multiplyScalar(kw);
+            out.set(0, 0, 0); let ws = 0;
+            for (let k = 0; k < 4; k++) { const w = _sk.w.getComponent(k); if (w <= 0) continue; const j = _sk.i.getComponent(k);
+                _sk.m.multiplyMatrices(S.bones[j].matrixWorld, S.boneInverses[j]); _sk.t.copy(_sk.p).applyMatrix4(_sk.m); out.addScaledVector(_sk.t, w); ws += w; }
+            if (ws > 0 && Math.abs(ws - 1) > 0.01) out.multiplyScalar(1 / ws);
+            return out;   // (les matrices des os sont déjà dans le monde)
+        }
+        function clipMats(root, P, inter) { root.traverse(o => { if (!o.isMesh) return; const cl = mm => { const c = mm.clone(); c.clippingPlanes = P; c.clipIntersection = !!inter; c.side = THREE.DoubleSide; return c; }; o.material = Array.isArray(o.material) ? o.material.map(cl) : cl(o.material); }); }
+        // les plans de coupe, donnés dans le repère du modèle, suivent le modèle : on les recalcule quand il bouge
+        function clipUpdate(K) { K.q.updateMatrixWorld(true); K.defs.forEach((d, i) => K.P[i].set(d[0].clone(), d[1]).applyMatrix4(K.q.matrixWorld)); }
+        // la taille du corps, mesurée sur les os (la boîte englobante d'un modèle animé n'est pas fiable)
+        function animalBodySize() {
+            const M = animalModel(), h = M.P('Head'), t = M.P('Tail1') || M.P('Hips'), c = M.P('Chest'), pw = M.P('PawR') || M.P('FootR');
+            return { len: h && t ? Math.hypot(h.x - t.x, h.z - t.z) : 1, hgt: c && pw ? c.y - Math.min(0, pw.y) : 0.6 };
+        }
+        // la nappe : la peau étalée, poil dessus — le modèle, les pattes écartées de chaque côté, aplati ; la tête coupée à l'encolure (une tête en relief la remplace)
+        function cureePeau() {
+            try {
+                const M = animalModel(), q = M.q, B = M.B, sp = selectedAnimal;
+                for (const [n, sx, fw] of [['UpperArmL', 1, 1], ['UpperArmR', -1, 1], ['ThighL', 1, -1], ['ThighR', -1, -1]]) if (B[n]) { rotModelAxis(q, B[n], AX_Z, sx * 1.45); rotModelAxis(q, B[n], AX_Y, -sx * fw * 0.5); }   // les antérieurs écartés vers l'avant, les postérieurs vers l'arrière
+                q.updateMatrixWorld(true);
+                const hips = M.P('Hips'), head = M.P('Head'), D = TETE_CUT[sp];
+                if (D && B.Head) B.Head.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; });   // les bois, les oreilles rapportées : la tête en relief les porte
+                if (D) for (const n in B) if (/^Antler/i.test(n)) { B[n].scale.setScalar(0.001); B[n].updateMatrixWorld(true); }   // les bois du modèle (portés par ses os) : réduits à rien
+                const flat = new THREE.Group(), inner = new THREE.Group(); flat.add(inner); inner.add(q);
+                q.position.set(-(hips.x + head.x) / 2, -hips.y, -(hips.z + head.z) / 2);   // la peau centrée sur le milieu du corps (des hanches à la tête)
+                const len = Math.hypot(head.x - hips.x, head.z - hips.z);
+                flat.scale.y = 0.14;   // aplatie
+                const K = { q, P: [], defs: [] };
+                if (D) { const cut = new THREE.Vector3(head.x, head.y - D[1], head.z - D[0]), w = Math.max(0.05, len * 0.16); K.cut = cut;   // l'encolure et la tête : une bande étroite devant la coupe (les antérieurs écartés restent) — la tête en relief prend sa place
+                    K.defs.push([new THREE.Vector3(0, 0, -1), cut.z], [new THREE.Vector3(1, 0, 0), -(head.x + w)], [new THREE.Vector3(-1, 0, 0), head.x - w]); }
+                K.P = K.defs.map(() => new THREE.Plane()); if (K.P.length) clipMats(q, K.P, true);
+                return { g: flat, K, len, hipsY: hips.y };
+            } catch (e) { console.warn('la peau', e); return null; }
+        }
+        // le pied d'honneur : l'antérieur droit, coupé au-dessus du genou. Aux animaux à sabots (cerf, chevreuil, sanglier), il est tressé : la peau du canon
+        // fendue en long, le sabot repassé trois fois dans la fente ; le paturon et le sabot gardent leur poil. Au lièvre, au lapin, au renard : la patte velue.
+        const PIED_TRESSE = ['CERF', 'CHEVREUIL', 'SANGLIER'];
+        const PIED_GENOU = { CERF: 0.34, CHEVREUIL: 0.34, SANGLIER: 0.3, RENARD: 0.3, LOUP: 0.3, LIEVRE: 0.32, LAPIN: 0.32 };   // la hauteur du genou, en part de celle de l'épaule
+        function piedHonneurModel() {
+            try {
+                const sp = selectedAnimal, M = animalModel(), q = M.q, pw = M.P('PawR'), sh = M.P('ShoulderR') || M.P('Chest'), ch = M.P('Chest') || M.P('Spine'); if (!pw || !sh) return null;
+                let sk = null; q.traverse(o => { if (o.isSkinnedMesh && !sk) sk = o; });
+                // le sol sous le pied, et le poil du canon (les coordonnées de texture des sommets du canon)
+                let gY = 1e9; const near = [], v = new THREE.Vector3(), rr = 0.15 * (q.scale.x || 1);
+                if (sk) { const g = sk.geometry.attributes, ku = g.uv ? attrK(g.uv) : 1;
+                    for (let i = 0; i < g.position.count; i++) { skinnedWorld(sk, i, v); if (Math.hypot(v.x - pw.x, v.z - pw.z) < rr) { gY = Math.min(gY, v.y); if (g.uv) near.push([v.y, g.uv.getX(i) * ku, g.uv.getY(i) * ku]); } } }
+                if (gY > 1e8) gY = 0;
+                const Hs = sh.y - gY, knee = gY + (PIED_GENOU[sp] || 0.32) * Hs, tresse = PIED_TRESSE.includes(sp), fet = tresse ? gY + 0.12 * Hs : knee;
+                const uvs = near.filter(n => n[0] > gY + 0.12 * Hs && n[0] < knee).map(n => [n[1], n[2]]);
+                const K = { q, P: [new THREE.Plane(), new THREE.Plane(), new THREE.Plane()], defs: [[new THREE.Vector3(0, -1, 0), fet + 0.003], [new THREE.Vector3(-1, 0, 0), (pw.x + (M.P('PawL') || pw).x) / 2], [new THREE.Vector3(0, 0, 1), -((ch.z + pw.z) / 2 - 0.05)]] };
+                clipMats(q, K.P);   // on ne garde que le bas de l'antérieur droit
+                const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); inner.add(q); q.position.set(-pw.x, -fet, -pw.z);   // le haut du morceau gardé à l'origine
+                let H = 0;
+                if (tresse) {   // la tresse : trois brins de la peau du canon, tordus ensemble sur trois tours, avec le poil de l'animal
+                    H = knee - fet; const legW = Math.max(0.008, Hs * 0.022);
+                    const m0 = [].concat((sk || q).material || [])[0], mat = new THREE.MeshStandardMaterial({ map: m0.map || null, color: m0.color ? m0.color.clone() : 0xffffff, roughness: 0.95 });   // la texture du pelage du corps (pas la langue ni les bois)
+                    const pick = (i, k) => uvs.length ? uvs[(i * 7 + k * 13) % uvs.length] : [0.5, 0.5];
+                    for (let k = 0; k < 3; k++) {
+                        const pts = []; for (let i = 0; i <= 30; i++) { const t = i / 30, a = k * 2 * Math.PI / 3 + t * 3 * 2 * Math.PI, r = legW * (0.75 + 0.2 * Math.sin(t * Math.PI)); pts.push(new THREE.Vector3(Math.cos(a) * r, t * H, Math.sin(a) * r)); }
+                        const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, legW * 0.6, 7, false), U = tg.attributes.uv;
+                        for (let i = 0; i < U.count; i++) { const w = pick(i, k); U.setXY(i, w[0], w[1]); }
+                        inner.add(new THREE.Mesh(tg, mat));
+                    }
+                    const knot = new THREE.Mesh(new THREE.TorusGeometry(legW * 1.15, legW * 0.55, 7, 18), mat); knot.rotation.x = Math.PI / 2; knot.position.y = H; inner.add(knot);   // le haut : la peau roulée où le sabot est repassé
+                    { const U = knot.geometry.attributes.uv; for (let i = 0; i < U.count; i++) { const w = pick(i, 1); U.setXY(i, w[0], w[1]); } }
+                }
+                const total = H + (fet - gY); inner.position.y = -(H - total / 2);   // le milieu du pied à l'origine du groupe
+                return { g, K, len: total, top: total / 2, bottom: -total / 2, tresse };
+            } catch (e) { console.warn('le pied d’honneur', e); return null; }
+        }
         // --- la curée ---
         // la tête, posée à l'avant de la nappe, face à la meute : le modèle de l'animal, coupé à l'encolure (comme une tête montée)
         function cureeTete() {
@@ -19208,25 +19333,29 @@
         function startCuree() {
             const H = HAL; if (H.cur || !H.on) return;
             hornStop(); hornBusyUntil = 0; hornPriority = 0;
-            const a = H.a, gy = groundHeight(a.x, a.z), sz = H.size, hr = Math.max(0.28, sz * 0.4), dir = { x: Math.cos(H.ang), z: Math.sin(H.ang) };
+            const a = H.a, gy = groundHeight(a.x, a.z), dir = { x: Math.cos(H.ang), z: Math.sin(H.ang) }, BS = animalBodySize();
+            const hr = Math.max(0.15, Math.min(0.7, BS.len * 0.32));   // la curée et le cercle des chiens : à la taille de l'animal
             animalGroup.visible = false;   // l'animal est fait : il ne reste que la curée, sous sa peau
             const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-            // la nappe : la peau de l'animal, longue et étroite, étendue dans l'axe de la meute ; la tête y tient, à l'avant, face aux chiens
-            const hL = hr * 1.75, hW = hr * 0.9, hH = hr * 0.2, yaw = Math.atan2(dir.x, dir.z);
-            const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 9), mat(0x4a221d, 0.75)); heap.scale.set(hW * 0.8, hr * 0.3, hL * 0.78); heap.position.set(a.x, gy + hr * 0.04, a.z); heap.rotation.y = yaw;   // sous la nappe, sans la percer
+            // la nappe : la peau de l'animal lui-même, étalée poil dessus, les pattes écartées, dans l'axe de la meute ; la tête y tient, à l'avant, face aux chiens
+            const hL = BS.len * 0.45, hW = BS.len * 0.2, yaw = Math.atan2(dir.x, dir.z);
+            const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 9), mat(0x4a221d, 0.75)); heap.scale.set(hW * 0.8, Math.min(0.18, hr * 0.3), hL * 0.7); heap.position.set(a.x, gy + 0.01, a.z); heap.rotation.y = yaw;   // sous la nappe, sans la percer
             const nappe = new THREE.Group(); nappe.rotation.order = 'YXZ'; nappe.rotation.y = yaw; nappe.position.set(a.x, gy, a.z);
-            const peau = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 10), mat(NAPPE_COL[selectedAnimal] || 0x6e4b31, 0.95)); peau.scale.set(hW, hH, hL); peau.position.y = hr * 0.22; nappe.add(peau);
-            for (const [sx, sz] of [[1, 0.5], [-1, 0.5], [1, -0.55], [-1, -0.55]]) {   // les pattes de la peau, qui débordent de chaque côté
-                const pt = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), peau.material); pt.scale.set(hW * 0.8, hH * 0.45, hL * 0.045);
-                pt.position.set(sx * hW * 1.2, hr * 0.1, sz * hL * 0.95); pt.rotation.y = sx * (sz > 0 ? -0.35 : 0.35); nappe.add(pt); }
-            H.group.add(heap); H.group.add(nappe);
+            const PE = cureePeau(); let peauK = null;
+            if (PE) { PE.g.position.y = 0.04 + Math.min(0.18, hr * 0.3) * 0.6; nappe.add(PE.g); peauK = PE.K; }
+            else { const pm = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 10), mat(NAPPE_COL[selectedAnimal] || 0x6e4b31, 0.95)); pm.scale.set(hW, 0.04, hL); pm.position.y = 0.08; nappe.add(pm); }   // (à défaut)
+            H.group.add(heap); H.group.add(nappe); nappe.updateMatrixWorld(true);
+            if (peauK && peauK.P.length) clipUpdate(peauK);
             const tete = cureeTete();
-            if (tete) { tete.holder.position.set(0, hr * 0.22 + hH * 0.5, hL * 0.86); nappe.add(tete.holder); tete.root = nappe; teteClip(tete); renderer.localClippingEnabled = true; }
+            if (tete) { let p = new THREE.Vector3(0, 0.1, hL * 0.9);
+                if (PE && PE.K.cut) { PE.K.q.updateMatrixWorld(true); p = nappe.worldToLocal(PE.K.q.localToWorld(PE.K.cut.clone())); p.y = PE.g.position.y + 0.02; }   // la tête, posée dans l'encolure de la peau
+                tete.holder.position.copy(p); nappe.add(tete.holder); tete.root = nappe; teteClip(tete); }
+            renderer.localClippingEnabled = true;
             // les chiens reviennent en ligne, tenus ; chacun son impatience : les jeunes et les moins sages poussent plus
             const at = (r, an) => ({ x: a.x + Math.cos(an) * r, z: a.z + Math.sin(an) * r });
             for (const o of H.hounds) { const h = o.h, sag = h.sag != null ? h.sag : 0.6;
                 o.push = Math.random() * 0.25; o.broke = false; o.reach = Math.max(0.9, o.r - hr - 0.55); o.eager = (0.12 + Math.random() * 0.14) * (1.5 - sag) * (h.young ? 1.25 : 1); }
-            H.cur = { st: 'TENIR', t: 0, hr, hL, hW, heap, nappe, tete, dir, fanEnd: null, cd: 0, whips: 0, vides: 0, voleurs: new Set(), volee: false, wait: 0, liftT: null, tip: null, textT: 0,
+            H.cur = { st: 'TENIR', t: 0, hr, hL, hW, heap, nappe, tete, peauK, dir, fanEnd: null, cd: 0, whips: 0, vides: 0, voleurs: new Set(), volee: false, wait: 0, liftT: null, tip: null, textT: 0,
                       v0: H.valet.position.clone(), ensAt: at(hr + 4.2, H.ang + Math.PI), napAt: at(hr + 1.3, H.ang + Math.PI + 0.9) };
             document.getElementById('assemblee-skip').textContent = 'Passer la curée ›';
             cureeText(`La curée : le valet a fait l'animal ; la curée est étendue sous la nappe${tete ? ', la tête posée dessus' : ''}. Les trompes sonnent la Curée — tenez la meute ! ESPACE : « Derrière ! »`);
@@ -19285,8 +19414,8 @@
             // la nappe : relevée (par la tête), emportée de côté par le valet ; la curée se réduit
             if (C.liftT != null) { const k = Math.min(1, (C.t - C.liftT) / 1.2), n = C.nappe, p = C.napAt, up = Math.sin(k * Math.PI) * 1.1;   // le valet relève la peau par la tête et l'emporte de côté
                 n.position.set(a.x + (p.x - a.x) * k, gy + up, a.z + (p.z - a.z) * k); n.rotation.x = -Math.sin(k * Math.PI) * 0.75;
-                if (C.tete && !C.teteDone) { teteClip(C.tete); if (k >= 1) C.teteDone = true; }
-                const hk = Math.max(0.25, 1 - (C.t - C.liftT) / 16); C.heap.scale.set(C.hW * 0.8 * hk, C.hr * 0.3 * hk, C.hL * 0.78 * hk); }
+                if (!C.teteDone) { if (C.tete) teteClip(C.tete); if (C.peauK && C.peauK.P.length) clipUpdate(C.peauK); if (k >= 1) C.teteDone = true; }
+                const hk = Math.max(0.25, 1 - (C.t - C.liftT) / 16); C.heap.scale.set(C.hW * 0.8 * hk, Math.min(0.18, C.hr * 0.3) * hk, C.hL * 0.7 * hk); }
             // le fouet : la flotte va devant le nez du chien visé, sinon elle traîne devant la ligne
             let tip;
             if (C.tip && C.tip.t > 0) { C.tip.t -= dt; const o = C.tip.o, r = o.r - o.push - 0.55; tip = new THREE.Vector3(a.x + Math.cos(o.an) * r, gy + 0.35 + 0.25 * Math.sin(C.tip.t * 12), a.z + Math.sin(o.an) * r); }
