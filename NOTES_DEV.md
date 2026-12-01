@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v9.03** (1er décembre 2026).
+Version décrite : **v9.04** (1er décembre 2026).
 
 ---
 
@@ -123,6 +123,8 @@ Sections principales du grand script (titres à chercher) :
 - **La gueule au contact** (prise) : `mouthW(h)` (le bout du museau, mesuré), `reachTo(h, o, T, dt)` corrige la place du chien (`o.ox`, `o.oz`) et la plongée de sa tête (`G.dip`, 0 à 1,6 rad : cou × 0,6, tête × 0,45 ; ôtée au début de chaque image par `dipUndo`, posée en dernier par `dipApply` dans `gltfGait`, pour ne jamais se cumuler avec le galop) jusqu'à toucher le point visé : le rein de l'animal en course (`P.hgt` × 0,82), puis le haut de son flanc à terre (`priseBodyPt`, une ellipse `P.len` × `P.wid`). Mesures réelles par espèce (`DIM` dans `startPrise`) — la boîte englobante du modèle est fausse. À terre, chacun son tour (`o.turn`, 0,75 s d'écart, le plus proche d'abord ; le second rang attend) ; crocs refermés (mâchoire 0,14-0,24) une fois au contact. Couché, l'animal bascule sur le milieu de son corps (`P.q0`).
 - **Porter l'animal** : le lièvre, le lapin, le renard par les quatre pattes dans une main, la tête en bas, le long de la jambe ; le chevreuil dans les bras.
 - **Happer** (`houndSnapTick`) : un chien sur la voie à moins de 3,2 m de l'animal en course ouvre la gueule et la fait claquer, la tête tendue vers lui.
+- **L'inclinaison dans les courbes** (`bankTick(S, wrap, root, dt)`, `bankSign`, `bankReset`) : tan(angle) = v·ω/g (comme une moto), × 0,85, au plus 0,5 rad (29°), lissée ; sur `root.rotation.z` du modèle, dans le sens (mesuré une fois par modèle) qui abaisse l'intérieur du virage. Chiens (dans `updatePack`), animal de meute, faune à moins de 250 m ; remis d'aplomb à la prise et à l'hallali.
+- **Le galop** : chiens (`gallopOverlay`) — balancier de tout le corps par la hanche (nez en haut quand les postérieurs poussent, en bas quand les antérieurs reçoivent), le dos qui se plie d'autant plus que la vitesse monte, et le **chevauchement** (`sv`, de 6 à 15 m/s : la cuisse se porte loin en avant, le postérieur se pose devant l'antérieur ; la suspension s'allonge) ; gibier (`addLife`) — balancier de la hanche calé sur la foulée de l'animation du modèle (0,03 à 0,11 rad).
 - **Les sauts** (chiens `houndJump`, animal `animalJump`) : trois temps (`jumpArc`) — montée nez en l'air (38 %), suspension à plat (24 %), descente nez en bas ; `root.rotation.x` > 0 = nez en bas (l'ancienne formule était inversée).
 - Prise : `PRISE_V` (vitesse de l'animal coiffé), recrutement des chiens à 25 m puis 60 m, le valet relève l'animal si le piqueux n'est pas venu en 150 s.
 - Camion : 25 m/s sur le goudron, 16 sur les chemins ; recalé sur la chasse toutes les 5 s ; relais possible à `RELAIS_RANGE = 650` m de la tête.
@@ -203,6 +205,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v9.04** : chiens et animaux penchés dans les courbes selon la vitesse et le rayon ; le galop avec balancier du corps et chevauchement des postérieurs qui grandit avec la vitesse.
 - **v9.03** : la prise au contact (la gueule du chien de tête se referme sur le dos de l'animal, puis chaque chien à tour de rôle sur l'animal à terre) ; l'animal porté par les quatre pattes, tête en bas ; les chiens qui happent à vue ; les sauts en trois temps, l'inclinaison remise dans le bon sens.
 - **v9.02** : la météo marquée pour tous les animaux ; au lapin, des ronceraies champ par champ et un lapin qui tient un ou deux champs ; en carrière, un second animal le même jour après une chasse courte (sauf loup, cerf, sanglier).
 - **v9.01** : la veste huilée type Beaufort pour les gens à pied (petite vénerie) ; le peuplement des territoires (`FAUNE_MAP`, `drawFaune` : pays vif — le change —, ou pauvre — rapprocher et lancer —, variable selon le jour) ; les hardes dans le pays de l'animal (250-900 m de sa remise) ; la météo plus marquée au lièvre (`WX_SENS`, `wxScent`, brouillard, bise) ; le second souffle du cheval loin de la chasse (`rejoinBoost`) ; envoyer des suiveurs arrêter les chiens au change (Maj+U : `sendStopper`, `stopperTick`, chiens `ARRETE`) ; l'animal frais qui gicle du terrier (`freshBolt`) ; le renard de roncier en roncier (deux ou trois tours, `foxLaps`, `foxNextFourre`) ; le lapin sur une carte de 1 km (`SMALL_COUNTRY`), ses ronciers épars (`paintRonciers`), de roncier en roncier (`R.hopAt`).
