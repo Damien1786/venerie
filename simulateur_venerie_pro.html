@@ -9651,10 +9651,10 @@
             const bodyKey = humanUse(humanPick(opts || {}));
             const T = coat === 'TENUE' ? tenue() : null, S = HUMAN.S, PZ = HUMAN.poses[mounted ? 'SEAT' : 'STAND'], I = PZ.info;
             // la petite vénerie à pied (le lapin, le lièvre à pied) : veste huilée légère, pantalon de velours, bottes de caoutchouc, casquette de tweed en pied-de-poule ;
-            // les gens de l'équipage gardent le petit gilet à leurs couleurs et la cravate de vénerie blanche
+            // les gens de l'équipage : le petit gilet (couleur mastic, sans rouge sous la veste) et la cravate de vénerie blanche
             const PV = !mounted && (opts.pv != null ? opts.pv : petiteVenerie());
             const pv = (a) => a[Math.floor(Math.random() * a.length)];
-            const C = PV ? (T ? { coat: 0x3b3d29, cuffs: 0x5a3e26, gilet: T.coat, breech: 0x6b5a3e, boot: 0x3c4a2d, glove: null, cravat: 0xf4f0e6, collar: 0x5a3e26, velours: true }
+            const C = PV ? (T ? { coat: 0x3b3d29, cuffs: 0x5a3e26, gilet: 0x9a8a62, breech: 0x6b5a3e, boot: 0x3c4a2d, glove: null, cravat: 0xf4f0e6, collar: 0x5a3e26, velours: true }
                               : { coat: pv([0x3b3d29, 0x46402c, 0x2f3540, 0x3e4934, 0x4a3a28]), cuffs: null, gilet: pv([0x9a8a62, 0x7a6a48, 0x8a7a5a]), breech: pv([0x6b5a3e, 0x5a5238, 0x7a6a4a, 0x4a4a3a]), boot: pv([0x3c4a2d, 0x2a2b24, 0x3c4a2d]), glove: null, cravat: pv([0xd8d0c0, 0xc8d0d8, 0xe0d8c4]), collar: pv([0x5a3e26, 0x4a3420]), velours: true })
                   : T ? { coat: T.coat, cuffs: T.cuffs, gilet: T.coat, breech: 0xeeeadf, boot: 0x141110, glove: 0xb8996c, cravat: 0xf4f0e6 }
                         : { coat, cuffs: new THREE.Color(coat).offsetHSL(0, 0, -0.07).getHex(), gilet: 0x6a5a42, breech: 0x8a7a5e, boot: 0x2a1e16, glove: 0x4a3424, cravat: 0xe6ded0 };
@@ -9676,11 +9676,18 @@
             const hb = I.head, hc = hb.getCenter(new THREE.Vector3()), hr = Math.max(hb.max.z - hb.min.z, hb.max.x - hb.min.x) / 2;
             // la bombe de velours noir (ou la casquette du suiveur), sa visière ; marquée (userData.hat), pour qu'on puisse l'ôter (les honneurs du pied se présentent tête nue)
             const hatM = m => { if (m) m.userData.hat = true; return m; };
-            if (PV) {   // la casquette anglaise de tweed (en pied-de-poule) : plate, le dessus avancé par-dessus une visière courte et cousue
+            if (PV) {   // la casquette anglaise de tweed (en pied-de-poule) : étroite, ajustée au crâne, le dessus plat qui descend vers l'avant, une petite visière cousue devant
                 const tw = piedDePoule(T ? 0 : Math.floor(Math.random() * 3));
-                hatM(tagB(add(new THREE.SphereGeometry(hr * 1.08, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), tw, new THREE.Vector3(hc.x + hr * 0.05, hb.max.y - hr * 0.46, hc.z), [0, 0, -0.17], [1.1, 0.5, 1.0]), 'head'));   // le dessus, plat, qui avance sur la visière
-                hatM(tagB(add(new THREE.CylinderGeometry(hr * 1.06, hr * 1.05, hr * 0.22, 20, 1, true), tw, new THREE.Vector3(hc.x, hb.max.y - hr * 0.58, hc.z), [0, 0, -0.17]), 'head'));   // le bandeau
-                hatM(tagB(add(new THREE.CylinderGeometry(hr * 0.9, hr * 0.9, hr * 0.045, 16, 1, false, 0, Math.PI), tw, new THREE.Vector3(hc.x + hr * 0.74, hb.max.y - hr * 0.7, hc.z), [-0.2, 0, 0], [0.62, 1, 0.94]), 'head'));   // la visière, courte, rabattue
+                const rz = (hb.max.z - hb.min.z) / 2 * 1.07, rx = rz * 1.12, cx = hc.x - hr * 0.12, yb = hb.max.y - hr * 0.62;   // (la tête, sans le nez : un peu plus longue que large)
+                hatM(tagB(add(new THREE.CylinderGeometry(1, 1, 1, 22, 1, true), tw, new THREE.Vector3(cx, yb, hc.z), [0, 0, -0.1], [rx, hr * 0.2, rz]), 'head'));   // le bandeau, serré sur la tête
+                {   // le dessus : des côtés presque droits, coupé à plat, en pente douce de l'arrière vers la visière (et qui avance un peu sur elle)
+                    const R = rx * 1.12, cr = new THREE.SphereGeometry(1, 26, 12, 0, Math.PI * 2, 0, Math.PI / 2); cr.scale(R, hr * 1.05, rz * 1.04);
+                    const P = cr.attributes.position, yc = yb + hr * 0.02, top = hb.max.y + hr * 0.15 - yc, drop = top - hr * 0.22;
+                    for (let i = 0; i < P.count; i++) { const u = Math.max(0, Math.min(1, (P.getX(i) / R - 0.05) / 0.95)), lim = top - drop * Math.pow(u * u * (3 - 2 * u), 1.2);   // plat derrière, il plonge vers la visière
+                        const e = hr * 0.3, y = P.getY(i); if (y > lim - e) P.setY(i, lim - e + e * Math.tanh((y - lim + e) / e));   // l'arrondi souple du bord
+                        const f = 1 + 0.13 * Math.pow(Math.max(0, P.getY(i)) / top, 1.6); P.setX(i, P.getX(i) * f); P.setZ(i, P.getZ(i) * f); }   // le dessus déborde un peu le bandeau, comme le drap souple d'une casquette
+                    cr.computeVertexNormals(); hatM(tagB(add(cr, tw, new THREE.Vector3(cx + rx * 0.08, yc, hc.z)), 'head')); }
+                hatM(tagB(add(new THREE.CylinderGeometry(1, 1, 1, 14, 1, false, 0, Math.PI), tw, new THREE.Vector3(cx + rx * 0.9, yb - hr * 0.05, hc.z), [0, 0, -0.28], [rz * 0.45, hr * 0.035, rz * 0.84]), 'head'));   // la petite visière, rabattue
             } else if (T) {   // la bombe de velours : une calotte étroite et haute, bien enfoncée, le petit bouton au sommet, le ruban noué derrière
                 hatM(tagB(add(new THREE.SphereGeometry(hr, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y - hr * 0.84, hc.z), null, [1.04, 1.24, 0.94]), 'head'));
                 hatM(tagB(add(new THREE.SphereGeometry(hr * 0.12, 8, 6), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y + hr * 0.39, hc.z), null, [1, 0.5, 1]), 'head'));
@@ -10472,13 +10479,13 @@
         const _PDP = {};
         function piedDePoule(k) {
             if (_PDP[k]) return _PDP[k];
-            const [c1, c2] = [['#4e3e2c', '#a8977a'], ['#2e2e2e', '#9e9b94'], ['#3e4430', '#8a7c5a']][k % 3], N = 8, cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+            const [c1, c2] = [['#5e4e3a', '#958670'], ['#3e3e3c', '#878480'], ['#4a4e3a', '#827660']][k % 3], N = 8, cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
             x.fillStyle = c2; x.fillRect(0, 0, 64, 64); x.fillStyle = c1;
             for (let i = 0; i < 64; i += N) for (let j = 0; j < 64; j += N) {   // un motif de dent de chien par case : le carré plein, la pointe en biais, l'ergot
                 x.fillRect(i, j, N / 2, N / 2); x.beginPath(); x.moveTo(i + N / 2, j); x.lineTo(i + N, j); x.lineTo(i + N / 2, j + N / 2); x.closePath(); x.fill();
                 x.beginPath(); x.moveTo(i, j + N / 2); x.lineTo(i + N / 2, j + N / 2); x.lineTo(i, j + N); x.closePath(); x.fill(); }
             const rr = mulberry32(5 + k); for (let n = 0; n < 900; n++) { x.fillStyle = rr() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.1)'; x.fillRect(rr() * 64, rr() * 64, 1, 1); }   // le grain du tweed
-            const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(11, 3); t.anisotropy = 8;
+            const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 5); t.anisotropy = 8;
             return (_PDP[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, metalness: 0 }));   // (une matière à elle : les matières MS sont partagées)
         }
         function isMounted() { return isHorseHunt() && !state.onFoot; }
