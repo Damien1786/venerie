@@ -32,6 +32,8 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `renard_roncier.js` | le renard au roncier : durée des tours, de fourré en fourré | 4 min |
 | `garenne.js` | le pays du lapin : la carte des ronciers champ par champ, une ronceraie vue du sol | 2 min |
 | `second.js` | carrière : le second animal de la journée après une prise rapide (`ANIMAL=LAPIN`) | 5 min |
+| `crocs.js` | la prise de près : la gueule du chien de tête sur l'animal en course, chaque chien à tour de rôle à terre (distance gueule-animal), l'animal porté tête en bas (`ANIMAL=RENARD`) | 4 min |
+| `sauts.js` | un chien et le lièvre sautent une haie : hauteur et inclinaison en trois temps, photos de profil | 3 min |
 | `corps.js` | le corps humain en studio : face, profil, tête, marche, sonneur à pied et à cheval (`PREFIX=…` pour comparer deux fichiers) | 3 min |
 | `curee.js` | les honneurs du pied et la curée jouée (`MODE=bon`, `passif`, `echap` ; `ANIMAL=CERF`) | 3 min |
 | `meneebois.js` | la menée au bois : temps dans un tronc, meute sur la voie, plan vu de dessus (`DUREE=60`) | 2 min |
