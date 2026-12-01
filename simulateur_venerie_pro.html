@@ -9095,7 +9095,7 @@
         // plusieurs corps (MakeHuman) : le piqueux (le corps principal, celui du joueur), un homme âgé, un jeune homme, une cavalière ;
         // HUMAN est le corps « en cours » : humanUse(clé) y recopie celui qu'on veut avant de bâtir un personnage
         const HUMANS = {}, HUMAN_HOMMES = [['piqueux', 0.45], ['ancien', 0.3], ['jeune', 0.25]];
-        const HUMAN_CHAMPS = ['ready', 'S', 'poses', 'mats', 'cls', 'wid', 'nw', 'nb', 'wcls', 'wtorso', 'sm', 'img', 'skinGeo', 'root', 'femme', 'key'];
+        const HUMAN_CHAMPS = ['ready', 'S', 'poses', 'mats', 'cls', 'wid', 'nw', 'nb', 'wcls', 'wtorso', 'headV', 'sm', 'img', 'skinGeo', 'root', 'femme', 'key'];
         function humanUse(k) { const B = HUMANS[k] || HUMANS.piqueux; if (B) for (const f of HUMAN_CHAMPS) HUMAN[f] = B[f]; return HUMAN.key; }
         // le corps d'un personnage : demandé (opts.body), une femme (opts.femme, ou d'après son nom), sinon un homme au hasard (et parfois une cavalière)
         function humanPick(opts) {
@@ -9115,10 +9115,10 @@
             let sm = null; scene.traverse(o => { if (!sm && o.isSkinnedMesh) sm = o; }); if (!sm || !sm.material.map) return;
             const g = sm.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count, bones = sm.skeleton.bones;
             const nk = a => !a.normalized ? 1 : a.array instanceof Uint16Array ? 65535 : a.array instanceof Int16Array ? 32767 : a.array instanceof Uint8Array ? 255 : a.array instanceof Int8Array ? 127 : 1;
-            const pk = nk(P), V = new THREE.Vector3(), cls = new Uint8Array(n), spineV = new Uint8Array(n);
+            const pk = nk(P), V = new THREE.Vector3(), cls = new Uint8Array(n), spineV = new Uint8Array(n), headV = new Uint8Array(n);
             for (let i = 0; i < n; i++) {
                 let b = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = SW.getComponent ? SW.getComponent(i, k) : [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)][k]; if (w > bw) { bw = w; b = [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)][k]; } }
-                const nm = bones[b].name; V.set(P.getX(i) / pk, P.getY(i) / pk, P.getZ(i) / pk).applyMatrix4(sm.matrixWorld); if (/^spine_0[123]$/.test(nm)) spineV[i] = 1;
+                const nm = bones[b].name; V.set(P.getX(i) / pk, P.getY(i) / pk, P.getZ(i) / pk).applyMatrix4(sm.matrixWorld); if (/^spine_0[123]$/.test(nm)) spineV[i] = 1; if (nm === 'head') headV[i] = 1;
                 let c = HCL.SKIN;
                 if (/^(hand|index|middle|ring|pinky|thumb)/.test(nm)) c = HCL.GLOVE;
                 else if (/^(calf|foot|ball)/.test(nm)) c = HCL.BOOT;
@@ -9153,7 +9153,7 @@
             for (let t = 0; t < nT; t++) { const a = wid[I ? I.getX(t * 3) : t * 3], b = wid[I ? I.getX(t * 3 + 1) : t * 3 + 1], c = wid[I ? I.getX(t * 3 + 2) : t * 3 + 2]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
             const wcls = new Uint8Array(nw); for (let i = 0; i < n; i++) wcls[wid[i]] = Math.max(wcls[wid[i]], cls[i]);
             const wtorso = new Uint8Array(nw); for (let i = 0; i < n; i++) if (spineV[i] && (cls[i] === HCL.COAT || cls[i] === HCL.GILET)) wtorso[wid[i]] = 1;
-            HUMAN.wid = wid; HUMAN.nw = nw; HUMAN.nb = nb.map(x => Int32Array.from(x)); HUMAN.wcls = wcls; HUMAN.wtorso = wtorso;
+            HUMAN.wid = wid; HUMAN.nw = nw; HUMAN.nb = nb.map(x => Int32Array.from(x)); HUMAN.wcls = wcls; HUMAN.wtorso = wtorso; HUMAN.headV = headV;
             HUMAN.sm = sm; HUMAN.cls = cls; HUMAN.img = sm.material.map.image;
             for (const pose of ['SEAT', 'STAND']) HUMAN.poses[pose] = humanBake(sm, pose);
             { const B = humanBake(sm, 'BIND'); B.geo.setAttribute('skinIndex', sm.geometry.attributes.skinIndex); B.geo.setAttribute('skinWeight', sm.geometry.attributes.skinWeight); HUMAN.skinGeo = B.geo; HUMAN.root = scene; }
@@ -9273,12 +9273,30 @@
             const E2 = E.slice(); for (let z = 0; z < NZ; z++) hull(y => E[y * NZ + z], (y, v) => { E2[y * NZ + z] = v; }, NY);
             for (const w of front) { const t = E2[yb(w) * NZ + zb(w)]; if (t > wp[w * 3]) wp[w * 3] += Math.min(0.035, t - wp[w * 3]); }
         }
+        // les cheveux courts peints sur la peau du crâne : le dessus, les tempes (dégagées en golfe), les pattes devant l'oreille, la nuque ; pas sur l'oreille ni le front
+        function humanHairPaint(o, W, H, hex, U, uk, I) {
+            const PZ = HUMAN.poses.STAND, hb = PZ.info.head, hc = hb.getCenter(new THREE.Vector3()), hr = Math.max(hb.max.z - hb.min.z, hb.max.x - hb.min.x) / 2, zh = (hb.max.z - hb.min.z) / 2;
+            const P = HUMAN.skinGeo.attributes.position, HV = HUMAN.headV, n = P.count, inZ = new Uint8Array(n);
+            for (let i = 0; i < n; i++) { if (!HV[i]) continue; const u = (P.getX(i) - hc.x) / hr, v = (P.getY(i) - hb.max.y) / hr, az = Math.abs(P.getZ(i) - hc.z) / zh;
+                if (az > 0.9 && v < -0.55 && v > -1.4 && u > -0.4 && u < 0.32) continue;   // l'oreille
+                const uF = 0.6 - Math.max(0, -0.32 - v) * 0.95;   // la ligne du front, qui recule aux tempes
+                if ((v > -0.72 && u < uF) || (v >= -1.12 && v <= -0.72 && u > 0.04 && u < 0.26 && az > 0.72) || (v >= -1.5 && u < -0.22)) inZ[i] = 1; }
+            const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), col = '#' + new THREE.Color(hex).getHexString();
+            x.fillStyle = x.strokeStyle = col; x.lineJoin = 'round'; x.lineWidth = 2;
+            const nT = I ? I.count / 3 : U.count / 3, vi = (t, k) => I ? I.getX(t * 3 + k) : t * 3 + k;
+            for (let t = 0; t < nT; t++) { const a = vi(t, 0), b = vi(t, 1), c = vi(t, 2); if (inZ[a] + inZ[b] + inZ[c] < 2) continue;
+                x.beginPath(); x.moveTo(U.getX(a) / uk * W, U.getY(a) / uk * H); x.lineTo(U.getX(b) / uk * W, U.getY(b) / uk * H); x.lineTo(U.getX(c) / uk * W, U.getY(c) / uk * H); x.closePath(); x.fill(); x.stroke(); }
+            x.globalCompositeOperation = 'source-atop'; const rr = mulberry32(31);   // le grain des cheveux ras : de petits traits plus clairs et plus sombres
+            for (let k = 0; k < 9000; k++) { const px = rr() * W, py = rr() * H, l = 2 + rr() * 3, d = rr() < 0.55; x.strokeStyle = d ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.12)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (rr() - 0.5) * l, py + l); x.stroke(); }
+            o.save(); o.globalAlpha = 0.88; o.filter = 'blur(2.4px)'; o.drawImage(cv, 0, 0); o.restore();   // (le bord fondu : des cheveux ras, pas une perruque)
+        }
         // la tenue peinte sur le corps : redingote, parements, gilet, cravate, gants, culotte, bottes
         function humanMat(C) {
-            const key = [C.coat, C.cuffs, C.gilet, C.breech, C.boot, C.glove, C.cravat, C.velours ? 'v' : ''].join(':'); if (HUMAN.mats[key]) return HUMAN.mats[key];
+            const key = [C.coat, C.cuffs, C.gilet, C.breech, C.boot, C.glove, C.cravat, C.velours ? 'v' : '', C.hair].join(':'); if (HUMAN.mats[key]) return HUMAN.mats[key];
             const img = HUMAN.img, W = img.width, H = img.height, g = HUMAN.sm.geometry, U = g.attributes.uv, I = g.index, cls = HUMAN.cls;
             const uk = !U.normalized ? 1 : U.array instanceof Uint16Array ? 65535 : U.array instanceof Uint8Array ? 255 : 1;
             const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d'); o.drawImage(img, 0, 0, W, H);
+            if (C.hair != null && HUMAN.headV && HUMAN.skinGeo) humanHairPaint(o, W, H, C.hair, U, uk, I);
             const lay = document.createElement('canvas'); lay.width = W; lay.height = H; const x = lay.getContext('2d'); x.lineJoin = 'round'; x.lineWidth = 3;
             const col = [null, C.coat, C.cuffs, C.gilet, C.cravat, C.glove, C.breech, C.boot].map(h => h == null ? null : '#' + new THREE.Color(h).getHexString());
             let vel = null, vx = null; if (C.velours) { vel = document.createElement('canvas'); vel.width = W; vel.height = H; vx = vel.getContext('2d'); vx.fillStyle = vx.strokeStyle = '#000'; vx.lineJoin = 'round'; vx.lineWidth = 3; }
@@ -9647,31 +9665,37 @@
             if (Math.hypot(c.x - x, c.z - z) < 20) return { x: c.x, y: c.y, z: c.z, k: 'P' };
             return null;
         }
-        // la forme de la casquette anglaise, pour un corps donné (dans le repère du modèle : x vers l'avant, y en haut) : des anneaux à la forme du tour de tête
-        // (allongés vers l'avant), empilés entre le bandeau et le dessus ; le dessus est un plan en pente (haut derrière, bas devant), arrondi au bord ;
-        // la hauteur de l'arrière est calculée sur la tête du corps : aucun point du crâne ne passe au travers
+        // la forme de la casquette anglaise (Hereford), pour un corps donné (dans le repère du modèle : x vers l'avant, y en haut) : des anneaux à la forme du tour de tête
+        // (allongés vers l'avant), empilés entre le bandeau et le dessus ; le dessus épouse le crâne de ce corps (son profil, plus l'épaisseur du drap) : court et arrondi
+        // derrière, juste au-dessus de la nuque, puis en ligne droite jusqu'à la pointe avant, qui dépasse le front et cache presque la visière
         function humanCapForm(PZ, hb, hc, hr) {
-            const rz = (hb.max.z - hb.min.z) / 2 * 1.1, rx = rz * 1.12, cx = hc.x - hr * 0.12, rxF = rx * 1.55, PW = 3.2;   // le crâne, sans le nez ; l'avant dépasse le front
-            const xB = cx - rx, xF = cx + rxF, yF = hb.max.y - hr * 0.56, yB = hb.max.y - hr * 0.64, hF = yF + hr * 0.1;
+            const rz = (hb.max.z - hb.min.z) / 2 * 1.08, rx = rz * 1.12, cx = hc.x - hr * 0.12, rxF = rx * 1.45;   // le crâne, sans le nez ; l'avant dépasse le front
+            const xB = cx - rx, xF = cx + rxF, yF = hb.max.y - hr * 0.62, yB = hb.max.y - hr * 0.74, hF = yF + hr * 0.05, NB = 28;
             const key = 'cap' + hb.max.y.toFixed(4);
-            let hB = PZ[key];
-            if (hB == null) {   // le dessus doit passer au-dessus de chaque point du crâne : hB ≥ (y + marge − hF·s) / (1 − s), s = (la place du point entre l'arrière et l'avant) puissance PW
-                hB = hb.max.y + hr * 0.1; const P = PZ.geo.attributes.position, m = hr * 0.07;
-                for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < yF || Math.abs(z - hc.z) > rz || x < xB || x > xF) continue;
-                    const sp = Math.pow((x - xB) / (xF - xB), PW); if (sp < 0.97) hB = Math.max(hB, (y + m - hF * sp) / (1 - sp)); }
-                PZ[key] = hB; }
-            const yb = x => yB + (yF - yB) * Math.max(0, Math.min(1, (x - xB) / (cx + rx - xB))), top = x => hB + (hF - hB) * Math.pow(Math.max(0, (x - xB) / (xF - xB)), PW);   // la pente : à peine bombée, elle plonge vers l'avant
+            let H = PZ[key];
+            if (!H) {   // le profil du dessus : l'enveloppe du crâne (vu de côté) + l'épaisseur du drap, tendue jusqu'à la pointe avant — il épouse la tête, arrondi derrière, en ligne droite devant
+                const prof = new Float32Array(NB + 1).fill(-1e9), P = PZ.geo.attributes.position, m = hr * 0.08;
+                for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < yB || Math.abs(z - hc.z) > rz * 0.75 || x < xB || x > cx + rx) continue;
+                    const b = Math.round((x - xB) / (xF - xB) * NB); prof[b] = Math.max(prof[b], y + m); }
+                const pts = [[0, yB]]; for (let b = 1; b < NB; b++) if (prof[b] > -1e8) pts.push([b, prof[b]]); pts.push([NB, hF]);
+                const Hh = []; for (const p of pts) { while (Hh.length >= 2) { const a = Hh[Hh.length - 2], c = Hh[Hh.length - 1]; if ((c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0]) >= 0) Hh.pop(); else break; } Hh.push(p); }
+                H = new Float32Array(NB + 1); for (let h = 0; h + 1 < Hh.length; h++) { const [ia, va] = Hh[h], [ib, vb] = Hh[h + 1]; for (let b = ia; b <= ib; b++) H[b] = va + (vb - va) * (b - ia) / Math.max(1, ib - ia); }
+                PZ[key] = H; }
+            const Hx = x => { const f = Math.max(0, Math.min(NB, (x - xB) / (xF - xB) * NB)), b = Math.min(NB - 1, Math.floor(f)); return H[b] + (H[b + 1] - H[b]) * (f - b); };
+            const yb = x => yB + (yF - yB) * Math.max(0, Math.min(1, (x - xB) / (cx + rx - xB)));
             const NA = 40, NT = 9, pos = [], uv = [], idx = [];
             const ring = (th, w) => { const c = Math.cos(th), s = Math.sin(th); return [cx + (c >= 0 ? rxF * (0.8 + 0.2 * c) : rx) * c * w, hc.z + rz * s * w * (1 + 0.05 * c)]; };   // (l'avant pointu, comme une visière cousue)
-            for (let t = 0; t <= NT; t++) { const u = t / NT, w = u < 0.72 ? 1 + 0.05 * Math.sin(u / 0.72 * Math.PI / 2) : 1.05 * Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.72) / 0.28, 2) * 0.32));   // les flancs gonflent un peu, le bord du dessus s'arrondit
-                for (let a = 0; a <= NA; a++) { const th = a / NA * Math.PI * 2, [x, z] = ring(th, w), y = yb(x) + (top(x) - yb(x)) * (u < 0.72 ? u / 0.72 * 0.9 : 0.9 + 0.1 * Math.sin((u - 0.72) / 0.28 * Math.PI / 2));
-                    pos.push(x, y, z); if (u > 0.72) uv.push((x - cx) / rx * 1.6, (z - hc.z) / rz * 1.4); else uv.push(a / NA * 3, u * 0.6); } }   // (le pan du dessus, cousu sur les flancs : le tissu y est à plat)
+            for (let t = 0; t <= NT; t++) { const u = t / NT, w = u < 0.7 ? 1 + 0.045 * Math.sin(u / 0.7 * Math.PI / 2) : 1.045 * Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.7) / 0.3, 2) * 0.4));   // les flancs gonflent un peu, le bord du dessus s'arrondit
+                for (let a = 0; a <= NA; a++) { const th = a / NA * Math.PI * 2, [x, z] = ring(th, w), zz = (z - hc.z) / rz, top = Hx(x) - hr * 0.12 * zz * zz, y0 = yb(x), y = y0 + Math.max(0, top - y0) * (u < 0.7 ? u / 0.7 * 0.9 : 0.9 + 0.1 * Math.sin((u - 0.7) / 0.3 * Math.PI / 2));
+                    pos.push(x, y, z); if (u > 0.7) uv.push((x - cx) / rx * 0.8, (z - hc.z) / rz * 0.7); else uv.push(a / NA * 2, u * 0.35); } }   // (le pan du dessus, cousu sur les flancs : le tissu y est à plat)
             for (let t = 0; t < NT; t++) for (let a = 0; a < NA; a++) { const p = t * (NA + 1) + a, q = p + NA + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
-            // le dessus : un éventail depuis son milieu, sur ses propres sommets (le tissu y est posé à plat, pas en rond)
-            const last = NT * (NA + 1), c0 = pos.length / 3, ctrX = cx + (rxF - rx) / 2, pl = (x, z) => [(x - cx) / rx * 1.6, (z - hc.z) / rz * 1.4];
-            pos.push(ctrX, top(ctrX), hc.z); uv.push(...pl(ctrX, hc.z));
-            for (let a = 0; a <= NA; a++) { const k = (last + a) * 3; pos.push(pos[k], pos[k + 1], pos[k + 2]); uv.push(...pl(pos[k], pos[k + 2])); }
-            for (let a = 0; a < NA; a++) idx.push(c0, c0 + a + 2, c0 + a + 1);
+            // le dessus : des anneaux de plus en plus petits jusqu'au milieu, chacun à la hauteur du profil (il reste au-dessus du crâne partout), le tissu posé à plat
+            const pl = (x, z) => [(x - cx) / rx * 0.8, (z - hc.z) / rz * 0.7], wT = 1.045 * Math.sqrt(0.6), NI = 6, ctrX = cx + (rxF - rx) * 0.3;
+            for (let k = 1; k <= NI; k++) { const f = 1 - k / (NI + 1);
+                for (let a = 0; a <= NA; a++) { const th = a / NA * Math.PI * 2, [x0, z] = ring(th, wT * f), x = ctrX + (x0 - ctrX) * (0.85 + 0.15 * f), zz = (z - hc.z) / rz; pos.push(x, Hx(x) - hr * 0.12 * zz * zz, z); uv.push(...pl(x, z)); } }
+            for (let t = NT; t < NT + NI; t++) for (let a = 0; a < NA; a++) { const p = t * (NA + 1) + a, q = p + NA + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+            const c0 = pos.length / 3, lastR = (NT + NI) * (NA + 1); pos.push(ctrX, Hx(ctrX), hc.z); uv.push(...pl(ctrX, hc.z));
+            for (let a = 0; a < NA; a++) idx.push(lastR + a, c0, lastR + a + 1);
             const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
             return { geo, rz, rx: rxF, cx, yF };
         }
@@ -9681,12 +9705,14 @@
             // la petite vénerie à pied (le lapin, le lièvre à pied) : veste huilée légère, pantalon de velours, bottes de caoutchouc, casquette de tweed en pied-de-poule ;
             // les gens de l'équipage : le petit gilet (couleur mastic, sans rouge sous la veste) et la cravate de vénerie blanche
             const PV = !mounted && (opts.pv != null ? opts.pv : petiteVenerie());
+            const HCOL = bodyKey === 'ancien' ? [0x7a7068, 0x9a9590, 0xbdb8b0, 0xd6d2ca] : [0x2a1d14, 0x3b2a1c, 0x5a4330, 0x6b4a2a, 0x8a6a3a], hairCol = opts.hair != null ? opts.hair : HCOL[Math.floor(Math.random() * HCOL.length)];
             const pv = (a) => a[Math.floor(Math.random() * a.length)];
             const C = PV ? (T ? { coat: 0x3b3d29, cuffs: 0x5a3e26, gilet: 0x9a8a62, breech: 0x6b5a3e, boot: 0x3c4a2d, glove: null, cravat: 0xf4f0e6, collar: 0x5a3e26, velours: true }
                               : { coat: pv([0x3b3d29, 0x46402c, 0x2f3540, 0x3e4934, 0x4a3a28]), cuffs: null, gilet: pv([0x9a8a62, 0x7a6a48, 0x8a7a5a]), breech: pv([0x6b5a3e, 0x5a5238, 0x7a6a4a, 0x4a4a3a]), boot: pv([0x3c4a2d, 0x2a2b24, 0x3c4a2d]), glove: null, cravat: pv([0xd8d0c0, 0xc8d0d8, 0xe0d8c4]), collar: pv([0x5a3e26, 0x4a3420]), velours: true })
                   : T ? { coat: T.coat, cuffs: T.cuffs, gilet: T.coat, breech: 0xeeeadf, boot: 0x141110, glove: 0xb8996c, cravat: 0xf4f0e6 }
                         : { coat, cuffs: new THREE.Color(coat).offsetHSL(0, 0, -0.07).getHex(), gilet: 0x6a5a42, breech: 0x8a7a5e, boot: 0x2a1e16, glove: 0x4a3424, cravat: 0xe6ded0 };
             if (PV && C.cuffs == null) C.cuffs = C.collar;   // (le col et les poignets de velours côtelé brun)
+            C.hair = hairCol;   // les cheveux courts, peints sur la peau : tempes, pattes, nuque
             const g = new THREE.Group(), body = new THREE.Group(); body.rotation.y = -Math.PI / 2; body.scale.setScalar(S); g.add(body);
             const dy = mounted ? 1.67 - (I.pelvis.min.y - 0.01) * S : -I.all.min.y * S; body.position.y = dy;
             let rig = null;
@@ -9721,10 +9747,10 @@
                 hatM(tagB(add(new THREE.CylinderGeometry(hr * 0.95, hr * 0.95, hr * 0.06, 14, 1, false, 0, Math.PI), capM, new THREE.Vector3(hc.x + hr * 0.62, hb.max.y - hr * 0.78, hc.z), [0.12, 0, 0], [1, 1, 0.9]), 'head'));
             }
             // les cheveux, sous la bombe ou la casquette : la calotte et la nuque ; on les voit quand on se découvre
-            { const HCOL = bodyKey === 'ancien' ? [0x7a7068, 0x9a9590, 0xbdb8b0, 0xd6d2ca] : [0x2a1d14, 0x3b2a1c, 0x5a4330, 0x6b4a2a, 0x7a7068, 0x8a6a3a], hm = MS(opts.hair != null ? opts.hair : HCOL[Math.floor(Math.random() * HCOL.length)], { roughness: 0.95 });
+            { const hm = MS(hairCol, { roughness: 0.95 });
               const hy = hb.max.y - hr * 0.86;
               tagB(add(new THREE.SphereGeometry(hr * (PV ? 0.95 : 1.02), 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), hm, new THREE.Vector3(hc.x - hr * 0.16, hy, hc.z), null, PV ? [0.95, 0.82, 0.8] : [1, 1, 0.9]), 'head');   // (sous la casquette anglaise : plaqués, serrés)   // la calotte, la raie du front en arrière
-              tagB(add(PV ? new THREE.SphereGeometry(hr * 0.99, 16, 10, -Math.PI / 2 + 0.25, Math.PI - 0.5, Math.PI * 0.18, Math.PI * 0.48) : new THREE.SphereGeometry(hr * 1.03, 16, 10, -Math.PI / 2, Math.PI, 0, Math.PI * 0.66), hm, new THREE.Vector3(hc.x - hr * 0.06, hy, hc.z), null, PV ? [0.97, 1, 0.84] : [1, 1, 0.9]), 'head');   // l'arrière et la nuque
+              /* la nuque est peinte sur la peau (humanHairPaint) */;   // l'arrière et la nuque
               if (HUMAN.femme) tagB(add(new THREE.SphereGeometry(hr * 0.44, 12, 9), hm, new THREE.Vector3(hc.x - hr * 1.02, hy - hr * 0.42, hc.z), null, [0.85, 0.8, 1.05]), 'head'); }   // le chignon, dans son filet, sur la nuque
             // les basques de la redingote
             const pb = I.pelvis, pc = pb.getCenter(new THREE.Vector3()), hipR = Math.max(pb.max.z - pb.min.z, pb.max.x - pb.min.x) / 2 * 1.12;
@@ -10502,7 +10528,7 @@
         const _PDP = {};
         function piedDePoule(k) {   // (k = 0 : l'équipage, roux et beige comme la Belfast de Stetson)
             if (_PDP[k]) return _PDP[k];
-            const [c1, c2] = [['#7a4630', '#c4ab86'], ['#4a4238', '#7a6c58'], ['#46503a', '#6e7456']][k % 3], N = 8, cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+            const [c1, c2] = [['#6a3e28', '#a8916e'], ['#4a4238', '#7a6c58'], ['#46503a', '#6e7456']][k % 3], N = 8, cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
             x.fillStyle = c2; x.fillRect(0, 0, 64, 64); x.fillStyle = c1;
             for (let i = 0; i < 64; i += N) for (let j = 0; j < 64; j += N) {   // un motif de dent de chien par case : le carré plein, la pointe en biais, l'ergot
                 x.fillRect(i, j, N / 2, N / 2); x.beginPath(); x.moveTo(i + N / 2, j); x.lineTo(i + N, j); x.lineTo(i + N / 2, j + N / 2); x.closePath(); x.fill();
