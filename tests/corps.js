@@ -30,6 +30,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.en
   await shot(PRE + '_face.png', 0, 4.2, 1.1, 0.95);
   await shot(PRE + '_profil.png', Math.PI / 2, 4.2, 1.1, 0.95);
   await shot(PRE + '_tete.png', 0.45, 1.1, 0, -1, 24);
+  await shot(PRE + '_tete_profil.png', -1.25, 1.1, 0, -1, 24);
   await shot(PRE + '_buste.png', 0.35, 2.0, 1.35, 1.25, 30);   // la poitrine sous la redingote, en lumière rasante
   // la marche : quelques pas
   await p.evaluate(() => { for (let i = 0; i < 20; i++) { for (const g of _G) humanAnim(g, 1.4, 1 / 30); } });
