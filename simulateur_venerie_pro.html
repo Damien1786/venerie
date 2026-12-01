@@ -9127,7 +9127,7 @@
                 else if (/^(lowerarm|upperarm|clavicle|spine)/.test(nm)) {
                     c = HCL.COAT;
                     if (/^lowerarm/.test(nm) && Math.abs(V.z) > 0.305) c = HCL.CUFF;   // les parements, au poignet
-                    if (/^spine_03/.test(nm) && V.x > 0.045 && Math.abs(V.z) < 0.02 && V.y > 0.72 && V.y < 0.8) c = HCL.GILET;   // le gilet dans l'ouverture de la redingote ; la cravate
+                    if (/^spine_03/.test(nm) && V.x > 0.045 && V.y > 0.71 && V.y < 0.835 && Math.abs(V.z) < 0.004 + (V.y - 0.71) * 0.3) c = HCL.GILET;   // (en V : étroit en bas, large sous le col)   // le gilet dans l'ouverture de la redingote ; la cravate
                 }
                 else if (nm === 'neck_01' && V.y < 0.842) c = V.x > 0.025 && Math.abs(V.z) < 0.03 ? HCL.CRAVAT : HCL.CUFF;   // le col de l'équipage, la cravate devant
                 cls[i] = c;
@@ -9275,22 +9275,28 @@
         }
         // la tenue peinte sur le corps : redingote, parements, gilet, cravate, gants, culotte, bottes
         function humanMat(C) {
-            const key = [C.coat, C.cuffs, C.gilet, C.breech, C.boot, C.glove, C.cravat].join(':'); if (HUMAN.mats[key]) return HUMAN.mats[key];
+            const key = [C.coat, C.cuffs, C.gilet, C.breech, C.boot, C.glove, C.cravat, C.velours ? 'v' : ''].join(':'); if (HUMAN.mats[key]) return HUMAN.mats[key];
             const img = HUMAN.img, W = img.width, H = img.height, g = HUMAN.sm.geometry, U = g.attributes.uv, I = g.index, cls = HUMAN.cls;
             const uk = !U.normalized ? 1 : U.array instanceof Uint16Array ? 65535 : U.array instanceof Uint8Array ? 255 : 1;
             const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d'); o.drawImage(img, 0, 0, W, H);
             const lay = document.createElement('canvas'); lay.width = W; lay.height = H; const x = lay.getContext('2d'); x.lineJoin = 'round'; x.lineWidth = 3;
             const col = [null, C.coat, C.cuffs, C.gilet, C.cravat, C.glove, C.breech, C.boot].map(h => h == null ? null : '#' + new THREE.Color(h).getHexString());
+            let vel = null, vx = null; if (C.velours) { vel = document.createElement('canvas'); vel.width = W; vel.height = H; vx = vel.getContext('2d'); vx.fillStyle = vx.strokeStyle = '#000'; vx.lineJoin = 'round'; vx.lineWidth = 3; }
             const nT = I ? I.count / 3 : U.count / 3, vi = (t, k) => I ? I.getX(t * 3 + k) : t * 3 + k;
             for (let t = 0; t < nT; t++) {
                 const a = vi(t, 0), b = vi(t, 1), c = vi(t, 2), cnt = {}; for (const q of [a, b, c]) cnt[cls[q]] = (cnt[cls[q]] || 0) + 1;
-                let best = cls[a]; for (const k in cnt) if (cnt[k] > (cnt[best] || 0)) best = +k; if (!best) continue;
+                let best = cls[a]; for (const k in cnt) if (cnt[k] > (cnt[best] || 0)) best = +k; if (!best || !col[best]) continue;   // (sans couleur : la peau, ainsi des mains nues)
+                if (vel && best === HCL.BREECH) { vx.beginPath(); vx.moveTo(U.getX(a) / uk * W, U.getY(a) / uk * H); vx.lineTo(U.getX(b) / uk * W, U.getY(b) / uk * H); vx.lineTo(U.getX(c) / uk * W, U.getY(c) / uk * H); vx.closePath(); vx.fill(); vx.stroke(); }
                 x.fillStyle = x.strokeStyle = col[best]; x.beginPath(); x.moveTo(U.getX(a) / uk * W, U.getY(a) / uk * H); x.lineTo(U.getX(b) / uk * W, U.getY(b) / uk * H); x.lineTo(U.getX(c) / uk * W, U.getY(c) / uk * H); x.closePath(); x.fill(); x.stroke();
             }
             // le grain du drap et du cuir, seulement sur les vêtements
             x.globalCompositeOperation = 'source-atop'; const rr = mulberry32(17);
             for (let k = 0; k < 26000; k++) { const v = rr(); x.fillStyle = v < 0.5 ? `rgba(0,0,0,${0.05 + v * 0.08})` : `rgba(255,255,255,${(v - 0.5) * 0.08})`; x.fillRect(rr() * W, rr() * H, 1 + rr() * 2, 1 + rr() * 2); }
             o.drawImage(lay, 0, 0);
+            if (vel) {   // le velours côtelé : de fines côtes dans le sens de la jambe, seulement sur le pantalon
+                const rib = document.createElement('canvas'); rib.width = W; rib.height = H; const rx = rib.getContext('2d'), step = Math.max(2, Math.round(W / 340));
+                for (let xx = 0; xx < W; xx += step) { rx.fillStyle = 'rgba(0,0,0,0.22)'; rx.fillRect(xx, 0, 1, H); rx.fillStyle = 'rgba(255,255,255,0.07)'; rx.fillRect(xx + 1, 0, 1, H); }
+                vx.globalCompositeOperation = 'source-in'; vx.drawImage(rib, 0, 0); o.drawImage(vel, 0, 0); }
             const tex = new THREE.CanvasTexture(out); tex.flipY = false; tex.encoding = THREE.LinearEncoding; tex.anisotropy = 4;
             return (HUMAN.mats[key] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, metalness: 0 }));
         }
@@ -9644,8 +9650,15 @@
         function buildHumanPerson(coat, mounted, opts) {
             const bodyKey = humanUse(humanPick(opts || {}));
             const T = coat === 'TENUE' ? tenue() : null, S = HUMAN.S, PZ = HUMAN.poses[mounted ? 'SEAT' : 'STAND'], I = PZ.info;
-            const C = T ? { coat: T.coat, cuffs: T.cuffs, gilet: T.coat, breech: 0xeeeadf, boot: 0x141110, glove: 0xb8996c, cravat: 0xf4f0e6 }
+            // la petite vénerie à pied (le lapin, le lièvre à pied) : veste huilée légère, pantalon de velours, bottes de caoutchouc, casquette de tweed en pied-de-poule ;
+            // les gens de l'équipage gardent le petit gilet à leurs couleurs et la cravate de vénerie blanche
+            const PV = !mounted && (opts.pv != null ? opts.pv : petiteVenerie());
+            const pv = (a) => a[Math.floor(Math.random() * a.length)];
+            const C = PV ? (T ? { coat: 0x3b3d29, cuffs: 0x5a3e26, gilet: T.coat, breech: 0x6b5a3e, boot: 0x3c4a2d, glove: null, cravat: 0xf4f0e6, collar: 0x5a3e26, velours: true }
+                              : { coat: pv([0x3b3d29, 0x46402c, 0x2f3540, 0x3e4934, 0x4a3a28]), cuffs: null, gilet: pv([0x9a8a62, 0x7a6a48, 0x8a7a5a]), breech: pv([0x6b5a3e, 0x5a5238, 0x7a6a4a, 0x4a4a3a]), boot: pv([0x3c4a2d, 0x2a2b24, 0x3c4a2d]), glove: null, cravat: pv([0xd8d0c0, 0xc8d0d8, 0xe0d8c4]), collar: pv([0x5a3e26, 0x4a3420]), velours: true })
+                  : T ? { coat: T.coat, cuffs: T.cuffs, gilet: T.coat, breech: 0xeeeadf, boot: 0x141110, glove: 0xb8996c, cravat: 0xf4f0e6 }
                         : { coat, cuffs: new THREE.Color(coat).offsetHSL(0, 0, -0.07).getHex(), gilet: 0x6a5a42, breech: 0x8a7a5e, boot: 0x2a1e16, glove: 0x4a3424, cravat: 0xe6ded0 };
+            if (PV && C.cuffs == null) C.cuffs = C.collar;   // (le col et les poignets de velours côtelé brun)
             const g = new THREE.Group(), body = new THREE.Group(); body.rotation.y = -Math.PI / 2; body.scale.setScalar(S); g.add(body);
             const dy = mounted ? 1.67 - (I.pelvis.min.y - 0.01) * S : -I.all.min.y * S; body.position.y = dy;
             let rig = null;
@@ -9663,7 +9676,12 @@
             const hb = I.head, hc = hb.getCenter(new THREE.Vector3()), hr = Math.max(hb.max.z - hb.min.z, hb.max.x - hb.min.x) / 2;
             // la bombe de velours noir (ou la casquette du suiveur), sa visière ; marquée (userData.hat), pour qu'on puisse l'ôter (les honneurs du pied se présentent tête nue)
             const hatM = m => { if (m) m.userData.hat = true; return m; };
-            if (T) {   // la bombe de velours : une calotte étroite et haute, bien enfoncée, le petit bouton au sommet, le ruban noué derrière
+            if (PV) {   // la casquette anglaise de tweed (en pied-de-poule) : plate, le dessus avancé par-dessus une visière courte et cousue
+                const tw = piedDePoule(T ? 0 : Math.floor(Math.random() * 3));
+                hatM(tagB(add(new THREE.SphereGeometry(hr * 1.08, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), tw, new THREE.Vector3(hc.x + hr * 0.05, hb.max.y - hr * 0.46, hc.z), [0, 0, -0.17], [1.1, 0.5, 1.0]), 'head'));   // le dessus, plat, qui avance sur la visière
+                hatM(tagB(add(new THREE.CylinderGeometry(hr * 1.06, hr * 1.05, hr * 0.22, 20, 1, true), tw, new THREE.Vector3(hc.x, hb.max.y - hr * 0.58, hc.z), [0, 0, -0.17]), 'head'));   // le bandeau
+                hatM(tagB(add(new THREE.CylinderGeometry(hr * 0.9, hr * 0.9, hr * 0.045, 16, 1, false, 0, Math.PI), tw, new THREE.Vector3(hc.x + hr * 0.74, hb.max.y - hr * 0.7, hc.z), [-0.2, 0, 0], [0.62, 1, 0.94]), 'head'));   // la visière, courte, rabattue
+            } else if (T) {   // la bombe de velours : une calotte étroite et haute, bien enfoncée, le petit bouton au sommet, le ruban noué derrière
                 hatM(tagB(add(new THREE.SphereGeometry(hr, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y - hr * 0.84, hc.z), null, [1.04, 1.24, 0.94]), 'head'));
                 hatM(tagB(add(new THREE.SphereGeometry(hr * 0.12, 8, 6), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y + hr * 0.39, hc.z), null, [1, 0.5, 1]), 'head'));
                 hatM(tagB(add(new THREE.BoxGeometry(hr * 0.05, hr * 0.22, hr * 0.12), capM, new THREE.Vector3(hc.x - hr * 1.07, hb.max.y - hr * 0.64, hc.z), [0, 0, -0.25]), 'head'));
@@ -9675,21 +9693,20 @@
             // les cheveux, sous la bombe ou la casquette : la calotte et la nuque ; on les voit quand on se découvre
             { const HCOL = bodyKey === 'ancien' ? [0x7a7068, 0x9a9590, 0xbdb8b0, 0xd6d2ca] : [0x2a1d14, 0x3b2a1c, 0x5a4330, 0x6b4a2a, 0x7a7068, 0x8a6a3a], hm = MS(opts.hair != null ? opts.hair : HCOL[Math.floor(Math.random() * HCOL.length)], { roughness: 0.95 });
               const hy = hb.max.y - hr * 0.86;
-              tagB(add(new THREE.SphereGeometry(hr * 1.02, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), hm, new THREE.Vector3(hc.x - hr * 0.16, hy, hc.z), null, [1, 1, 0.9]), 'head');   // la calotte, la raie du front en arrière
+              tagB(add(new THREE.SphereGeometry(hr * 1.02, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), hm, new THREE.Vector3(hc.x - hr * 0.16, hy, hc.z), null, [1, PV ? 0.86 : 1, 0.9]), 'head');   // la calotte, la raie du front en arrière
               tagB(add(new THREE.SphereGeometry(hr * 1.03, 16, 10, -Math.PI / 2, Math.PI, 0, Math.PI * 0.66), hm, new THREE.Vector3(hc.x - hr * 0.06, hy, hc.z), null, [1, 1, 0.9]), 'head');   // l'arrière et la nuque
               if (HUMAN.femme) tagB(add(new THREE.SphereGeometry(hr * 0.44, 12, 9), hm, new THREE.Vector3(hc.x - hr * 1.02, hy - hr * 0.42, hc.z), null, [0.85, 0.8, 1.05]), 'head'); }   // le chignon, dans son filet, sur la nuque
             // les basques de la redingote
             const pb = I.pelvis, pc = pb.getCenter(new THREE.Vector3()), hipR = Math.max(pb.max.z - pb.min.z, pb.max.x - pb.min.x) / 2 * 1.12;
             if (!mounted) {   // deux pans, chacun pendu à la hanche de son côté : ils suivent la cuisse à moitié (rig.skirt, dans humanAnim) — la redingote flotte au pas
-                const h = (pb.max.y - I.knee.y) * 0.92, top = pb.max.y + 0.005, half = (Math.PI * 2 - 1.1) / 2, a0 = Math.PI / 2 + 0.55;
+                const h = (pb.max.y - I.knee.y) * (PV ? 0.4 : 0.92), top = pb.max.y + 0.005, half = (Math.PI * 2 - 1.1) / 2, a0 = Math.PI / 2 + 0.55;
                 for (const [side, st] of [['r', a0], ['l', a0 + half]]) {
                     const geo = new THREE.CylinderGeometry(hipR, hipR * 1.22, h, 12, 1, true, st, half + 0.04), piv = new THREE.Vector3(pc.x - 0.005, top, pc.z + (side === 'l' ? -1 : 1) * hipR * 0.35);
                     geo.translate(pc.x - 0.005 - piv.x, top - h / 2 - piv.y, pc.z - piv.z);
                     const m = tagB(add(geo, coatM, piv), 'pelvis'); m.userData.skirt = side;
                 } }
             else { const h = 0.2, sk = add(new THREE.CylinderGeometry(hipR, hipR * 1.35, h, 16, 1, true, Math.PI / 2 + 1.0, Math.PI * 2 - 2.0), coatM, new THREE.Vector3(pc.x - 0.01, pb.max.y - h / 2 + 0.01, pc.z), [0, 0, 0.35]); }
-            if (T) {
-                // le col de velours, les boutons de l'équipage
+            if (T && !PV) {   // le col de velours, les boutons de l'équipage (la veste huilée a son col de velours côtelé peint au cou)
                 const nb = I.neck, nc = nb.getCenter(new THREE.Vector3()), nr = (nb.max.z - nb.min.z) / 2;
                 tagB(add(new THREE.TorusGeometry(nr * 0.98, nr * 0.15, 8, 20), cuffM, new THREE.Vector3(nc.x - nr * 0.1, nb.min.y - nr * 0.1, nc.z), [Math.PI / 2, 0.25, 0]), 'spine_03');
                 const cb = I.chest; for (let i = 0; i < 3; i++) tagB(add(SPH, brass, new THREE.Vector3(cb.max.x + 0.002, cb.min.y + (cb.max.y - cb.min.y) * (0.2 + i * 0.2), cb.min.z + (cb.max.z - cb.min.z) * 0.38), null, [0.007, 0.007, 0.007]), 'spine_03');
@@ -10449,6 +10466,21 @@
         }
         function refreshHareMount() { const r = document.getElementById('hare-mount'); if (r) r.style.display = selectedAnimal === 'LIEVRE' ? '' : 'none'; setHareMount(hareMount); }
         function isHorseHunt() { return huntMount() === 'CHEVAL'; }
+        // la petite vénerie à pied : le lapin, le lièvre chassé à pied (la tenue y est autre : veste huilée, velours, bottes de caoutchouc, casquette de tweed)
+        function petiteVenerie() { try { return ['LAPIN', 'LIEVRE'].includes(selectedAnimal) && !isHorseHunt(); } catch (e) { return false; } }
+        // le tweed en pied-de-poule de la casquette : la dent de chien, deux tons (brun et crème, gris et noir, vert et brun)
+        const _PDP = {};
+        function piedDePoule(k) {
+            if (_PDP[k]) return _PDP[k];
+            const [c1, c2] = [['#4e3e2c', '#a8977a'], ['#2e2e2e', '#9e9b94'], ['#3e4430', '#8a7c5a']][k % 3], N = 8, cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+            x.fillStyle = c2; x.fillRect(0, 0, 64, 64); x.fillStyle = c1;
+            for (let i = 0; i < 64; i += N) for (let j = 0; j < 64; j += N) {   // un motif de dent de chien par case : le carré plein, la pointe en biais, l'ergot
+                x.fillRect(i, j, N / 2, N / 2); x.beginPath(); x.moveTo(i + N / 2, j); x.lineTo(i + N, j); x.lineTo(i + N / 2, j + N / 2); x.closePath(); x.fill();
+                x.beginPath(); x.moveTo(i, j + N / 2); x.lineTo(i + N / 2, j + N / 2); x.lineTo(i, j + N); x.closePath(); x.fill(); }
+            const rr = mulberry32(5 + k); for (let n = 0; n < 900; n++) { x.fillStyle = rr() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.1)'; x.fillRect(rr() * 64, rr() * 64, 1, 1); }   // le grain du tweed
+            const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(11, 3); t.anisotropy = 8;
+            return (_PDP[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, metalness: 0 }));   // (une matière à elle : les matières MS sont partagées)
+        }
         function isMounted() { return isHorseHunt() && !state.onFoot; }
         function playerCfg() { return isMounted() ? CONFIG.horse : CONFIG.foot; }
 

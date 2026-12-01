@@ -1,14 +1,14 @@
 // Le corps humain de près : un piqueux en tenue et un suiveur, debout, vus de face, de profil et de trois quarts ; un cavalier en selle.
-// Sert à comparer deux corps (FILE=autre.html). Usage : node tests/corps.js ; captures : captures/corps_*.png (PREFIX=… pour les nommer)
+// Sert à comparer deux corps (FILE=autre.html). Usage : node tests/corps.js ; captures : captures/corps_*.png (PREFIX=… pour les nommer ; ANIMAL=LIEVRE ou LAPIN : la tenue de petite vénerie à pied)
 const { chromium } = require('playwright'); const fs = require('fs');
 const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/', CAPT = path.resolve(__dirname, '..', 'captures') + '/'; fs.mkdirSync(CAPT, { recursive: true });
-const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.env.PREFIX || 'corps';
+const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.env.PREFIX || 'corps', ANIMAL = process.env.ANIMAL || 'CHEVREUIL';
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1000, height: 640 } }); const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   p.on('console', m => { if (/humain|erreur|error/i.test(m.text())) errs.push('console: ' + m.text()); });
   await p.goto(JEU + FILE, { timeout: 240000 }); await p.waitForTimeout(200);
-  await p.evaluate(() => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: pickMapFor('CHEVREUIL'), seed: 5, animal: 'CHEVREUIL', level: 'DEBUTANT', hareMount: 'PIED', autostart: true })));
+  await p.evaluate((A) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: pickMapFor(A), seed: 5, animal: A, level: 'DEBUTANT', hareMount: 'PIED', autostart: true })), ANIMAL);
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 }); await p.evaluate(() => startGame()); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
   console.log(await p.evaluate(() => { state.isPaused = true; for (let i = 0; i < 30; i++) simStep(1 / 30);
     const c = camera.position; let best = null; for (let k = 0; k < 400 && !best; k++) { const x = c.x + (Math.random() - 0.5) * 200, z = c.z + (Math.random() - 0.5) * 200, t = getTerrainData(x, z); if (!t.water && obsFree(x, z, 8) && t.cover < 0.3) best = { x, z }; }
