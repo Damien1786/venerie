@@ -9651,8 +9651,8 @@
         // (allongés vers l'avant), empilés entre le bandeau et le dessus ; le dessus est un plan en pente (haut derrière, bas devant), arrondi au bord ;
         // la hauteur de l'arrière est calculée sur la tête du corps : aucun point du crâne ne passe au travers
         function humanCapForm(PZ, hb, hc, hr) {
-            const rz = (hb.max.z - hb.min.z) / 2 * 1.1, rx = rz * 1.12, cx = hc.x - hr * 0.12, rxF = rx * 1.55, PW = 2.3;   // le crâne, sans le nez ; l'avant dépasse le front
-            const xB = cx - rx, xF = cx + rxF, yF = hb.max.y - hr * 0.56, yB = hb.max.y - hr * 0.92, hF = yF + hr * 0.1;
+            const rz = (hb.max.z - hb.min.z) / 2 * 1.1, rx = rz * 1.12, cx = hc.x - hr * 0.12, rxF = rx * 1.55, PW = 3.2;   // le crâne, sans le nez ; l'avant dépasse le front
+            const xB = cx - rx, xF = cx + rxF, yF = hb.max.y - hr * 0.56, yB = hb.max.y - hr * 0.64, hF = yF + hr * 0.1;
             const key = 'cap' + hb.max.y.toFixed(4);
             let hB = PZ[key];
             if (hB == null) {   // le dessus doit passer au-dessus de chaque point du crâne : hB ≥ (y + marge − hF·s) / (1 − s), s = (la place du point entre l'arrière et l'avant) puissance PW
