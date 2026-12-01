@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v8.92** (1er décembre 2026).
+Version décrite : **v8.93** (1er décembre 2026).
 
 ---
 
@@ -132,7 +132,8 @@ Sections principales du grand script (titres à chercher) :
   `node tools/simplifier_modele.mjs HorseWM 0.35 0.002`
   ⚠️ **Ne pas « quantifier » les modèles repeints** (cheval, chiens) : la robe est peinte d'après les coordonnées des sommets, la quantification les change (les balzanes disparaissent).
 - Le cheval réaliste a été simplifié de 77 000 à 28 000 triangles (v8.78) : aspect identique.
-- **Le corps humain** (v8.92) : un personnage **MakeHuman** (CC0), squelette « Game engine », fabriqué sans écran par `tools/makehuman/fabrique.sh` (voir `tools/makehuman/LISEZMOI.md`) : pose en T, face à +x, gauche vers −z, 0,98 de haut — le repère de l'ancien corps Terra, sur lequel tout est réglé (`humanInit` : habillage par os et hauteurs ; `humanPoseBones` ; `lifeCal`). Une seule texture 1024 (peau + yeux + sourcils dans des coins libres). Le personnage se retouche dans `tools/makehuman/piqueux.mhm` (texte).
+- **Les corps humains** (v8.92–v8.93) : des personnages **MakeHuman** (CC0), squelette « Game engine », fabriqués sans écran par `tools/makehuman/tout.sh` (voir `tools/makehuman/LISEZMOI.md`). Quatre corps : `piqueux` (le principal, celui du joueur ; 1,78 m, 40 ans), `ancien` (1,73 m, 64 ans, plus fort, cheveux gris), `jeune` (1,83 m, 30 ans), `cavaliere` (1,67 m, 35 ans, chignon sous la bombe). Les variantes ne stockent que leurs positions, leurs os et leur peau (bloc `human-var`, ≈ 330 Ko chacune) : même maillage, mêmes UV, mêmes poids. `HUMANS[clé]`, `humanUse(clé)` (recopie un corps dans `HUMAN` avant de bâtir), `humanPick(opts)` (`opts.body`, `opts.femme`, sinon au hasard), `bodyOfName(nom)` (les dames d'après le nom, les anciens d'après le titre). Le corps principal : pose en T, face à +x, gauche vers −z, 0,98 de haut — le repère de l'ancien corps Terra, sur lequel tout est réglé (`humanInit` : habillage par os et hauteurs ; `humanPoseBones` ; `lifeCal`). Une seule texture 1024 (peau + yeux + sourcils dans des coins libres). Le personnage se retouche dans `tools/makehuman/piqueux.mhm` (texte).
+  - `humanDrapTendu` (dans `humanBake`) : sur le devant du buste, la redingote passe tendue d'un pectoral à l'autre et tombe droit dessous (enveloppe convexe du profil, en travers puis de haut en bas ; au plus 6 cm) — sans quoi la poitrine des hommes se lisait comme celle d'une femme.
   - `HUMAN_SEG_K` (dans `humanInit`) : l'amincissement par segment d'os, à 1 (le corps MakeHuman est déjà mince ; l'ancien, musclé, était ramené à 0,74–0,9).
 
 ---
@@ -148,7 +149,7 @@ Sans carte graphique, le rendu est très lent : on fait avancer le jeu « à la 
 | `tests/autoride.js` | le pilote automatique (I) : temps dans les fourrés, distance à la meute, élan gardé aux sauts |
 | `tests/prisetest.js` | la prise jouée de bout en bout (coiffé, mis bas, fouet, relevé, meute, hallali) |
 | `tests/prisebois.js` | la prise au plus serré d'une futaie : chiens ou animal « dans » un tronc (doit rester à 0 ou presque) |
-| `tests/corps.js` | le corps de près, en studio : de face, de profil, la tête, la marche, le sonneur à pied (profil, dos) et à cheval ; repères de la tête et du cou ; captures `corps_*.png` (`PREFIX=` pour comparer deux fichiers) |
+| `tests/corps.js` | le corps de près, en studio : de face, de profil, la tête, le buste, la marche, le sonneur à pied (profil, dos) et à cheval ; les quatre corps en tenue et en civil, leurs visages ; captures `corps_*.png` (`PREFIX=` pour comparer deux fichiers) |
 | `tests/vie.js` | la vie des gens : le rendez-vous, un suiveur qui salue puis montre l'animal, un cavalier qui regarde passer la chasse ; captures `vie_*.png` |
 | `tests/curee.js` | les honneurs du pied et la curée jouée par un robot (`MODE=bon`, `passif`, `echap` ; `ANIMAL=CERF` ; `DEBUG_BOMBE=1` : la bombe et le pied de près) : choix, verdict, bilan, rapport, captures `cu_*.png` (dont `cu_choix_ecran.png`, `cu_tete.png`, `cu_bombe.png`) |
 | `tests/meneebois.js` | la menée au cœur d'une futaie : temps dans un tronc, meute sur la voie, plan vu de dessus (`captures/mb_plan.png`) |
@@ -188,6 +189,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v8.93** : trois corps de plus — un homme âgé, un jeune homme, une cavalière (les dames et les anciens d'après leur nom ou leur rôle, les autres au hasard) ; la poitrine des hommes aplatie (pectoraux réduits dans MakeHuman, drap de la redingote tendu sur le buste).
 - **v8.92** : un corps humain réaliste — personnage MakeHuman (CC0, 178 cm, 40 ans, cavalier mince), créé et exporté ici sans écran ; même squelette que l'ancien, gestes et poses conservés ; la bombe remontée au-dessus des sourcils, les cheveux et le col de velours recalés.
 - **v8.91** : deux territoires (la Sologne : étangs, bruyères, chênes, bouleaux et pins — cerf, chevreuil, sanglier ; les Landes de Gascogne : la pinède, la lande, les pare-feux, les maïs — chevreuil, sanglier) ; une ruse, le troupeau (sur ses fins, le lièvre, le chevreuil ou le renard traverse les vaches ou les moutons d'une pâture : sa voie y perd 90 % de sa force, le bétail s'égaille ; `startTroupeauRuse`) ; cinq imprévus de carrière (la messe de Saint-Hubert au village, des dégâts de sangliers, un concours de meutes, un concours de trompe, un bois voisin à vendre).
 - **v8.90** : sonner de la trompe — la trompe d'Orléans (3 tours et demi, d'après l'inventaire du patrimoine et le catalogue Périnet) ; le geste (`lifeTick` 'SONNE', `trompeSonne`) : l'embouchure aux lèvres, tenue d'une main (étalonnée), l'autre le long du corps ou aux rênes, le pavillon horizontal en arrière au-dessus de l'épaule, à hauteur des omoplates ; à cheval, debout sur les étriers, le buste penché ; un sonneur sur huit est gaucher ; sonnent : valets postés et suiveurs en tenue à la vue, sonneurs de l'hallali, de la curée et du rendez-vous, et le piqueux (vue C). La démarche plus naturelle (bassin qui tourne et s'abaisse, épaules à contre, bras en retard, pied qui se déroule, poids d'un pied sur l'autre) ; les basques de la redingote en deux pans qui suivent les cuisses ; la silhouette du piqueux à pied refaite si elle avait été fabriquée avant le corps animé (le piqueux qui glissait sans bouger les jambes).
@@ -209,7 +211,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 3. **Sons réels** du propriétaire à la place des fanfares et des récris de synthèse (les mélodies de synthèse sont des approximations ; « La Curée » et « La Retraite prise » ont maintenant leur place dans la bibliothèque de sons).
 4. **Finitions** : les gestes à la trompe (porter la trompe à la bouche quand on sonne) — en attente : la posture exacte du sonneur (où passent la couronne et le pavillon) est à confirmer par le propriétaire avant de l'animer ; le cheval du pilote automatique et le camion pourraient aussi utiliser `obsMove`.
 5. **Découper le fichier** (code / modèles / sons) si le propriétaire accepte un dossier au lieu d'un fichier unique.
-6. **Le corps humain** : des variantes (deux ou trois visages et carrures, une cavalière) — chacun un `.mhm` de plus et environ 700 Ko ; les mains et les doigts (les poings sur les rênes ont été réglés sur l'ancien corps).
+6. **Le corps humain** : d'autres variantes si besoin (≈ 330 Ko chacune : un `.mhm` de plus dans `tools/makehuman/` et une ligne dans `tout.sh`) ; un enfant (aujourd'hui le corps « jeune » réduit) ; les mains et les doigts (les poings sur les rênes ont été réglés sur l'ancien corps).
 7. **Contenus** : d'autres territoires (bocage normand, forêt de montagne vosgienne…), d'autres ruses (le forlonger, le hourvari mené par le piqueux), d'autres imprévus.
 
 Limites connues :

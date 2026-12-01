@@ -30,6 +30,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.en
   await shot(PRE + '_face.png', 0, 4.2, 1.1, 0.95);
   await shot(PRE + '_profil.png', Math.PI / 2, 4.2, 1.1, 0.95);
   await shot(PRE + '_tete.png', 0.45, 1.1, 0, -1, 24);
+  await shot(PRE + '_buste.png', 0.35, 2.0, 1.35, 1.25, 30);   // la poitrine sous la redingote, en lumière rasante
   // la marche : quelques pas
   await p.evaluate(() => { for (let i = 0; i < 20; i++) { for (const g of _G) humanAnim(g, 1.4, 1 / 30); } });
   await shot(PRE + '_marche.png', Math.PI / 2, 4.2, 1.1, 0.95);
@@ -50,5 +51,17 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.en
   await p.evaluate(() => { const G = _H.horse.userData.gltf, r = _H.rider; lifeGesture(r, 'SONNE', null, 30); for (let i = 0; i < 60; i++) { if (G) gltfGait(G, 0, 1 / 30); lifeTick(r, 1 / 30, { arms: true }); } });
   await shotH(PRE + '_cheval_sonne.png', Math.PI / 2 + 0.25, 5.5, 2.0, 1.7);
   await shotH(PRE + '_cheval_sonne_dos.png', Math.PI + 0.9, 5.0, 2.6, 1.9);
+
+  // les corps : le piqueux, l'ancien, le jeune, la cavalière — en tenue devant, en civil derrière ; puis les visages
+  console.log(await p.evaluate(() => { const P = _G[0].position, y = P.y, F = window._F = [], keys = Object.keys(HUMANS);
+    keys.forEach((k, i) => { const a = buildPerson('TENUE', false, { body: k, trompe: false }); a.position.set(P.x - 2.4 + i * 1.0, y, P.z + 6); scene.add(a); F.push(a);
+      const c = buildPerson([0x3a4a3a, 0x4a4a32, 0x3a3f4a, 0x5a4a32][i], false, { body: k }); c.position.set(P.x - 2.0 + i * 1.0, y, P.z + 4.8); scene.add(c); F.push(c); });
+    return 'corps : ' + keys.map(k => `${k} (${HUMANS[k].femme ? 'femme, ' : ''}${(0.98 * HUMANS[k].S).toFixed(2)} m)`).join(', ') + ' ; tailles réelles : ' + F.filter((f, i) => i % 2 === 0).map(f => new THREE.Box3().setFromObject(f).getSize(new THREE.Vector3()).y.toFixed(2)).join(' / '); }));
+  const shotF = async (name, cx, cz, cy, tx, tz, ty, fov, W, H) => { const d = await p.evaluate(([cx, cz, cy, tx, tz, ty, fov, W, H]) => { const R = window._R, P = _G[0].position; R.setSize(W, H);
+      for (const g of _F) _ST.add(g); const cam = new THREE.PerspectiveCamera(fov, W / H, 0.05, 300); cam.position.set(P.x + cx, P.y + cy, P.z + cz); cam.lookAt(P.x + tx, P.y + ty, P.z + tz);
+      R.render(_ST, cam); const url = R.domElement.toDataURL('image/png'); for (const g of _F) scene.add(g); R.setSize(700, 800); return url; }, [cx, cz, cy, tx, tz, ty, fov, W, H]);
+    fs.writeFileSync(CAPT + name, Buffer.from(d.split(',')[1], 'base64')); };
+  await shotF(PRE + '_famille.png', -0.4, 12.5, 1.3, -0.4, 5.3, 0.95, 30, 1100, 700);
+  for (let i = 0; i < 4; i++) await shotF(PRE + '_visage' + i + '.png', -2.4 + i * 1.0 + 0.25, 7.05, 1.62, -2.4 + i * 1.0, 6, 1.6, 26, 400, 460);
   console.log('erreurs', errs.slice(0, 6)); await b.close();
 })();

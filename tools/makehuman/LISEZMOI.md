@@ -4,7 +4,26 @@ Le corps des veneurs, des suiveurs et des invités est un personnage **MakeHuman
 
 MakeHuman tourne **sans écran** (Xvfb) ; un petit plugin charge le personnage, règle la taille, exporte en Collada et quitte. Le reste est fait par nos scripts.
 
-## Ce que fait `fabrique.sh`
+## Les corps
+
+| Fichier | Qui | Taille | Particularités |
+|---|---|---|---|
+| `piqueux.mhm` | le corps principal (le joueur, les veneurs) | 178 cm | 40 ans, mince, cavalier |
+| `ancien.mhm` | les anciens (« le vieux Marcel », le colonel, le baron…) | 173 cm | 64 ans, plus fort, cheveux gris en jeu |
+| `jeune.mhm` | un jeune homme (et l'enfant des honneurs, réduit) | 183 cm | 30 ans, grand, sportif |
+| `cavaliere.mhm` | les dames (Mme, Mlle, « la comtesse »…) et, au hasard, une cavalière sur six | 167 cm | 35 ans, chignon sous la bombe en jeu |
+
+Chez les hommes, les pectoraux et les mamelons sont réduits au minimum (`torso-muscle-pectoral`, `nipple-point`, `nipple-size` à −1) ; le jeu tend en plus le drap de la redingote sur le buste (`humanDrapTendu`).
+
+Le corps principal est un glb complet (`Human` dans `glb-data`). Les trois autres n'en sont que des **variantes** (bloc `human-var`) : tous les corps MakeHuman ont le même maillage, les mêmes UV et les mêmes poids ; on ne garde que la place des sommets (entiers 16 bits), celle des os et la peau (JPEG) — environ 330 Ko chacun au lieu de 1 Mo (`variantes.mjs`, qui vérifie que la structure est bien la même). Le jeu les reconstruit à partir d'une copie du corps principal (`humanVariantes`).
+
+## Tout refaire
+
+```bash
+tools/makehuman/tout.sh        # les quatre corps, les variantes, l'installation dans le jeu (installe.py)
+```
+
+## Ce que fait `fabrique.sh` (un corps)
 
 1. **MakeHuman** charge `piqueux.mhm`, cherche la valeur du curseur *Height* qui donne la taille voulue (178 cm), exporte `piqueux.dae` et ses textures (`9_zz_venerie.py`).
 2. **`dae2json.py`** lit le Collada : os (hiérarchie, matrices), maillages (corps, yeux, sourcils), UV, poids.
@@ -15,7 +34,7 @@ MakeHuman tourne **sans écran** (Xvfb) ; un petit plugin charge le personnage, 
    - tourné face à +x, la gauche vers −z, ramené à 0,98 de haut : le repère du corps précédent, sur lequel le jeu est réglé (habillage par zones d'os, poses, gestes) ;
    - les normales calculées sur la peau soudée (pas de couture).
 4. **`quant.mjs`** (glTF-Transform) : normales, UV et poids en entiers ; les positions restent en flottants (le jeu repeint la tenue d'après elles). 1 133 → 724 Ko.
-5. Le glb est mis, en base64, à la place de `Human` dans le bloc `glb-data` du jeu.
+5. `installe.py` met le corps principal (base64, à la place de `Human` dans `glb-data`) et les variantes (bloc `human-var`) dans le jeu.
 
 ## Mettre en place (une fois par machine)
 
@@ -45,11 +64,11 @@ mkdir -p $MH_DIR/conv && cd $MH_DIR/conv && npm init -y && npm i three@0.128.0 @
 
 Playwright (Chromium) sert aussi, comme pour les tests du jeu.
 
-## Refaire le corps
+## Refaire les corps
 
 ```bash
-tools/makehuman/fabrique.sh                      # le piqueux, 178 cm, installé dans le jeu
-NO_INSTALL=1 tools/makehuman/fabrique.sh essai mon_perso.mhm 172   # un autre, sans l'installer
+tools/makehuman/tout.sh                                   # tous les corps, installés dans le jeu
+tools/makehuman/fabrique.sh essai mon_perso.mhm 172       # un essai seul ($MH_DIR/out/essai_q.glb), sans l'installer
 ```
 
 Puis `node tests/corps.js` (captures `captures/corps_*.png` : de face, de profil, la tête, la marche, le sonneur à pied et à cheval).
@@ -68,3 +87,5 @@ Puis `node tests/corps.js` (captures `captures/corps_*.png` : de face, de profil
 | `macrodetails-height/Height` | (cherchée par le plugin) | la taille demandée en cm |
 
 `skinMaterial` choisit la peau (`skins/…/….mhmat`) ; il faut alors en télécharger la texture comme ci-dessus.
+
+⚠️ Pour qu'un nouveau corps puisse être une variante, il doit garder **les mêmes yeux (Low-Poly) et les mêmes sourcils (eyebrow001)**, et pas de vêtements, de cheveux ni de dents : sinon le nombre de sommets change (`variantes.mjs` le refuse).
