@@ -6051,22 +6051,30 @@
                 }
             }
         })();
-        // au lapin : des ronciers épars, pas un fourré continu — de petites taches de ronces (4 à 11 m) semées dans les prés et les friches, à 18-40 m les unes des autres,
-        // reliées par du dégagé ; le lapin passe de l'un à l'autre à découvert, les chiens le voient et le perdent
+        // au lapin : des ronciers semés dans les prés, champ par champ — chaque pré (ou friche, lande, pâture) a son caractère : une ronceraie (des dizaines ou
+        // des centaines de ronciers de quelques mètres, à 5-14 m les uns des autres, souvent soudés en massifs), des ronciers épars (à 15-30 m), ou rien ;
+        // les grands fourrés deviennent des friches piquées de ronces. Le lapin se chasse sur un ou deux de ces champs.
         (function paintRonciers() {
             if (!(BOOT && BOOT.animal === 'LAPIN')) return;
-            // les grandes enceintes de fourré deviennent des landes et des friches piquées de ronces
-            for (let k = 0; k < landMap.length; k++) if (landMap[k] === T_.FOURRE.id) { const x = k % MAPN, z = (k / MAPN) | 0; if (hsh(x, z, 91) < 0.8) landMap[k] = (hsh(x, z, 92) < 0.6 ? T_.JACHERE : T_.LANDE || T_.JACHERE).id; }
-            const pts = [], N = Math.round(260 * WS * WS);
-            for (let t = 0; t < N * 8 && pts.length < N; t++) {
-                const x = (Math.random() - 0.5) * 2 * (HALF - 25), z = (Math.random() - 0.5) * 2 * (HALF - 25), k = cellIdx(x, z), L = LT[landMap[k]];
-                if (!L || L.water || L === T_.CHEMIN || L === T_.GOUDRON || (L.wood && L !== T_.FOURRE)) continue;
-                if (pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 15)) continue;
-                pts.push([x, z]); const R = 5 + Math.random() * 8, ph = Math.random() * 6;
-                for (let dz = -R * 1.3; dz <= R * 1.3; dz++) for (let dx = -R * 1.3; dx <= R * 1.3; dx++) {
-                    const a = Math.atan2(dz, dx), rr = R * (0.75 + 0.25 * Math.sin(3 * a + ph)); if (dx * dx + dz * dz > rr * rr) continue;
-                    const q = cellIdx(x + dx, z + dz), Q = LT[landMap[q]]; if (Q && !Q.water && Q !== T_.CHEMIN && Q !== T_.GOUDRON) landMap[q] = T_.FOURRE.id; }
+            for (let k = 0; k < landMap.length; k++) if (landMap[k] === T_.FOURRE.id) { const x = k % MAPN, z = (k / MAPN) | 0; if (hsh(x, z, 91) < 0.85) landMap[k] = T_.JACHERE.id; }
+            const okField = id => id === T_.PRAIRIE.id || id === T_.JACHERE.id || id === T_.PATURE.id || id === T_.LANDE.id;
+            const blob = (x, z, R) => { const ph = Math.random() * 6; for (let dz = -Math.ceil(R * 1.3); dz <= R * 1.3; dz++) for (let dx = -Math.ceil(R * 1.3); dx <= R * 1.3; dx++) {
+                const a = Math.atan2(dz, dx), rr = R * (0.72 + 0.28 * Math.sin(3 * a + ph)); if (dx * dx + dz * dz > rr * rr) continue;
+                const q = cellIdx(x + dx, z + dz); if (okField(landMap[q]) || landMap[q] === T_.FOURRE.id) landMap[q] = T_.FOURRE.id; } };
+            let nR = 0, nF = 0;
+            for (const b of blocks) {
+                if (b.n < 400 || !(okField(b.type.id) || b.type === T_.FOURRE)) continue;
+                const r = Math.random(), sp = r < 0.5 ? 5 + Math.random() * 9 : r < 0.8 ? 15 + Math.random() * 15 : 0; if (!sp) continue;   // ronceraie, épars, ou rien
+                nF++; const pts = [], N = Math.round(b.n / (sp * sp) * 1.1);
+                for (let t = 0; t < N * 6 && pts.length < N; t++) {
+                    const x = b.x0 + Math.random() * (b.x1 - b.x0), z = b.z0 + Math.random() * (b.z1 - b.z0), k = cellIdx(x, z);
+                    if (parcelMap[k] !== b.id || !okField(landMap[k])) continue;
+                    if (pts.some(p => Math.hypot(p[0] - x, p[1] - z) < sp * (0.7 + 0.6 * Math.random()))) continue;
+                    pts.push([x, z]); blob(x, z, 1.5 + Math.random() * 3.5); nR++;
+                    if (Math.random() < (sp < 15 ? 0.35 : 0.15)) { let cx = x, cz = z; for (let c = 0, nc = 1 + Math.floor(Math.random() * 3); c < nc; c++) { const an = Math.random() * 6.283, d = 2.5 + Math.random() * 3; cx += Math.cos(an) * d; cz += Math.sin(an) * d; blob(cx, cz, 1.5 + Math.random() * 3); } }   // confluents : un massif
+                }
             }
+            window._ronciers = { champs: nF, ronciers: nR };
         })();
         function paintDisk(x, z, rad, id, onlyIf) {
             for (let dz = -Math.ceil(rad); dz <= Math.ceil(rad); dz++) for (let dx = -Math.ceil(rad); dx <= Math.ceil(rad); dx++) {
@@ -9981,7 +9989,7 @@
             if (last && Math.hypot(last.x - p.x, last.z - p.z) < 1) { last.t = state.elapsed; last.dist = dist; last.factor = factor; }
             else logTrail(log, p.x, p.z, dist, factor);
         }
-        function scentLife() { return CONFIG.scentLifetime * (state.weather ? state.weather.life : 1); }
+        function scentLife() { return CONFIG.scentLifetime * (state.weather ? Math.max(0.5, 1 + (state.weather.life - 1) * 1.35) : 1); }   // la tenue de la voie : le temps la fait durer ou s'éventer
         function trailQuality(pt) {
             if (pt.night) return pt.factor * Math.max(0, 1 - state.elapsed / 1500);   // voie de la nuit : vieille, elle ne vieillit plus beaucoup
             const ageD = pt.dist == null ? 0 : (state.hareDist - pt.dist) / CONFIG.scentMaxDist;
@@ -10024,8 +10032,9 @@
             { key: 'BROUILLARD', name: "Brouillard",     note: "la voie tient, on n'y voit goutte", scent: 1.15, life: 1.25, wind: 0.6, fog: 0.05, rise: 0.03, air: 1.35 },
             { key: 'BISE',    name: "Bise du nord-est",  note: "air sec et froid : la voie s'évente", scent: 0.76, life: 0.8, wind: 3.6, fog: 0.008, rise: 0.25, air: 0.6 }
         ];
-        // le lièvre est l'animal le plus sensible au temps : sa voie est légère, elle tient ou s'évente du tout au tout ; le grand animal y est moins sensible
-        const WX_SENS = { LIEVRE: 1.7, LAPIN: 1.25, RENARD: 0.9, CHEVREUIL: 1.0, SANGLIER: 0.7, CERF: 0.75, LOUP: 0.8 };
+        // le temps fait la voie de tous les animaux : il la fait tenir ou s'éventer ; le lièvre y est le plus sensible (voie légère), le grand animal un peu moins (voie lourde)
+        const WX_SENS = { LIEVRE: 1.8, LAPIN: 1.6, RENARD: 1.45, CHEVREUIL: 1.5, SANGLIER: 1.25, CERF: 1.3, LOUP: 1.25 };
+        const SOIL_SENS = { LIEVRE: 1.8, LAPIN: 1.6, RENARD: 1.5, CHEVREUIL: 1.5, SANGLIER: 1.3, CERF: 1.35, LOUP: 1.3 };   // le sol nu (labour sec ou gelé, terre mouillée) : son effet, selon l'animal
         function wxScent(sp) { const w = state.weather; if (!w) return 1; return Math.max(0.35, 1 + (w.scent - 1) * (WX_SENS[sp || selectedAnimal] || 1)); }
         // Brouillard odorant : le sentiment qui monte de la voie, dérive avec le vent et s'évapore
         const AIR_N = 6000;
@@ -10078,8 +10087,8 @@
             let m = 1;
             if (t.bare) m = k === 'SEC' || k === 'VENT' || k === 'BISE' ? 0.85 : k === 'GELEE' ? 0.82 : k === 'BROUILLARD' ? 1.05 : /rosée/.test(n) ? 0.93 : /mouillée/.test(n) ? 1.08 : 1;
             else m = /rosée/.test(n) || k === 'BROUILLARD' ? 1.06 : k === 'GELEE' ? 0.95 : 1;
-            // au lièvre : le labour sec ou gelé ne tient rien ; la terre fraîche, l'herbe mouillée tiennent bien
-            if ((sp || selectedAnimal) === 'LIEVRE') m = 1 + (m - 1) * 1.8;
+            // le labour sec ou gelé ne tient rien ; la terre fraîche, l'herbe mouillée tiennent bien (le lièvre y est le plus sensible)
+            m = 1 + (m - 1) * (SOIL_SENS[sp || selectedAnimal] || 1.4);
             return m;
         }
         function emitScentPair(position, distMetric, species, strength = 1) {
@@ -12798,6 +12807,7 @@
             if (inv && carCalOn(C) && C.invite.map && MAPS[C.invite.map]) chosenMap = C.invite.map;   // on chasse chez l'hôte
             if (carVoie(C)) U.level = C.level;
             CAREER.run = { animal: U.animal, level: U.level, roster, horseId: huntMount(U.animal) === 'CHEVAL' ? U.horseId : null, special: SP ? SP.k : null, invite: inv };
+            if (U.second) { CAREER.run.second = true; CAREER.run.special = null; CAREER.run.invite = null; U.second = false; }   // le second animal de la journée : pas de nouvelle quête, pas de nouvelle invitation
             selectedAnimal = U.animal; selectedLevel = U.level;
             document.getElementById('start-screen').classList.remove('career');
             startGame();
@@ -13016,7 +13026,7 @@
             if (state.horseRide && state.horseRide.stats.piqInjury) { P.injury = { why: 'entorse', days: Math.round(5 + Math.random() * 7) }; out.piqueux.push(`<span class="car-bad">🩹 Entorse en tombant : ${P.injury.days} jours, forme limitée à 50 %.</span>`); }
             C.caisse -= vet; C.pendingVet = (C.pendingVet || 0) + vet;
             const note = `${state.profile ? state.profile.name : ''}${H ? ' — ' + H.name : ''}${(state.horseRide && state.horseRide.stats.chutes) ? ' — chute' : ''}`;
-            C.history.push({ season: C.season, date: carDateObj(C).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), key: calKey(C.date), animal: R.animal, win, night: night ? state.wolfDay : 0, min: Math.round(mins), note });
+            C.history.push({ season: C.season, date: carDateObj(C).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), key: calKey(C.date), animal: R.animal, win, second: R.second || undefined, night: night ? state.wolfDay : 0, min: Math.round(mins), note });
             if (win && !night) try { carTrophee(C, R, out, mins, msg); } catch (e) { console.warn(e); }
             while (C.history.length > 160) C.history.shift();
             CAREER.run = null;
@@ -13033,9 +13043,17 @@
                 ${huntStoryHTML()}
                 <div class="car-cards col">${sec('🐕 La meute', out.meute)}${sec('🐎 Le cheval', out.cheval)}${sec('🎺 Le piqueux', out.piqueux)}${carProgHtml(C)}</div>
                 <div class="btn-row" style="margin-top:14px">${night ? `<button class="btn" onclick="carWolfNextDay()">REPRENDRE LA VOIE À L'AUBE (JOUR ${state.wolfDay + 1})</button><button class="btn" onclick="carWolfAbandon()">ABANDONNER LE LOUP</button>`
-                    : '<button class="btn" onclick="carNext()">JOURNÉE SUIVANTE</button>'}</div>`);
+                    : (carSecondOk(R, win, mins) ? `<button class="btn" onclick="carSecond('${R.animal}')">DÉCOUPLER SUR UN SECOND ${type.name.toUpperCase()} (MÊME JOURNÉE)</button>` : '') + '<button class="btn" onclick="carNext()">JOURNÉE SUIVANTE</button>'}</div>`);
             setTimeout(drawHuntStory, 30);
         }
+        // LE SECOND ANIMAL DE LA JOURNÉE : une chasse courte et prise laisse le temps de découpler sur un second animal (au lapin, au lièvre, au renard, au chevreuil ;
+        // jamais au loup, au cerf ni au sanglier). Les chiens sont ceux qui restent frais ; l'après-midi seulement (60 % du temps) ; pas plus de deux animaux par jour.
+        const SECOND_MAX_MIN = { LAPIN: 25, LIEVRE: 45, RENARD: 50, CHEVREUIL: 60 };
+        function carSecondOk(R, win, mins) { return win && R && !R.second && SECOND_MAX_MIN[R.animal] && mins <= SECOND_MAX_MIN[R.animal]; }
+        function carSecond(an) { const C = CAREER.data, U = CAREER.ui, type = GAME_TYPES[an]; U.animal = an; U.second = true;
+            const roster = carRoster(C, type.pack);
+            if (roster.length < Math.min(6, type.pack)) { U.second = false; alert('Pas assez de chiens frais pour découpler une seconde fois aujourd’hui.'); return; }
+            carStart(); }
         // La chasse au loup continue : une seule nuit de repos pour tout le monde
         function carWolfNextDay() {
             const C = CAREER.data;
@@ -14030,7 +14048,7 @@
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
             for (const k of ['taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
-                'bolts', 'foxNext', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
+                'bolts', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
             resetKeys();
             for (const p of scentBuffer) p.active = false;
             sCol.fill(0); sGeo.attributes.color.needsUpdate = true;
@@ -14085,7 +14103,7 @@
             const carry = selectedAnimal === 'LOUP' ? (CAREER.on && CAREER.data ? CAREER.data.wolf : FREE_WOLF) : null;
             const boot = Object.assign({ map: carry && carry.map ? carry.map : pickMapFor(selectedAnimal), seed: carry && carry.seed ? carry.seed : (Math.random() * 1e9) | 0, season: huntSeason(carry),
                 animal: selectedAnimal, level: selectedLevel, hareMount, horse: chosenHorse, chosenMap, freeBreed: inCareer() ? null : freeBreed(), autostart: true, freeWolf: CAREER.on ? null : FREE_WOLF,
-                career: CAREER.on && CAREER.run ? { ui: CAREER.ui, run: { animal: CAREER.run.animal, level: CAREER.run.level, horseId: CAREER.run.horseId, special: CAREER.run.special, invite: CAREER.run.invite, roster: CAREER.run.roster.map(d => d.id) } } : null }, extra || {});
+                career: CAREER.on && CAREER.run ? { ui: CAREER.ui, run: { animal: CAREER.run.animal, level: CAREER.run.level, horseId: CAREER.run.horseId, special: CAREER.run.special, invite: CAREER.run.invite, second: CAREER.run.second || false, roster: CAREER.run.roster.map(d => d.id) } } : null }, extra || {});
             try { sessionStorage.setItem('venerie-boot', JSON.stringify(boot)); } catch (e) {}
             document.getElementById('start-screen').innerHTML = '<h1 style="color:#ffaa00">Le territoire se prépare…</h1><p style="color:#ccc">Un pays de ' + (['CERF', 'SANGLIER', 'LOUP'].includes(selectedAnimal) ? '6 km sur 6 : une quinzaine de secondes' : '3 km sur 3 : quelques secondes') + '.</p>';
             location.reload();
@@ -14174,7 +14192,7 @@
             animalGroup.position.set(hx, groundHeight(hx,hz), hz);
             state.lastEmitPos.copy(animalGroup.position);
             generatePath(hx, hz, new THREE.Vector3(hx - px, 0, hz - pz));
-            state.timeRemaining = type.timeLimit + Math.round((state.nightLen || 0) * 0.5);   // le temps du rapprocher
+            state.timeRemaining = Math.round((type.timeLimit + Math.round((state.nightLen || 0) * 0.5)) * (CAREER.on && CAREER.run && CAREER.run.second ? 0.6 : 1));   // le temps du rapprocher ; le second animal de la journée : l'après-midi seulement
             state.dayTotal = state.timeRemaining; state.duskSaid = 0; state.mapLooks = L.mapLooks || 0; closePackMap(); DUSK.last = -1; setDusk(0);
             initPack();
             if (state.useTruck) placeTruck(px, pz); else { truck.active = false; truck.mesh.visible = false; }
@@ -15505,7 +15523,7 @@
             if (f < 0.12 && !['SEC', 'VENT', 'BISE'].includes(B.key) && state.elapsed < 1500) { e.scent = B.scent * 1.12; note = 'rosée du matin : la voie tient bien'; }
             if (B.key === 'BROUILLARD' && f > 0.4) { e.key = 'COUVERT'; e.name = 'Brouillard levé'; e.fog = 0.02; note = 'le brouillard se lève : bon sentiment'; say('brume', 'Le brouillard se lève : la voie reste bonne et on y voit enfin.', 5); }
             if (B.key === 'BISE' && f > 0.5) { e.scent = B.scent * 0.92; note = "la bise sèche tout : la voie ne tient plus"; say('bise', 'La bise forcit : la voie s\'évente, les chiens chassent par à-coups.', 5); }
-            if (B.key === 'SEC' && f > 0.35 && f < 0.65) { e.scent = B.scent * (selectedAnimal === 'LIEVRE' ? 0.82 : 0.9); e.life = B.life * 0.88; note = 'la chaleur de midi sèche la voie'; say('midi', selectedAnimal === 'LIEVRE' ? 'Le soleil chauffe les labours : la voie du lièvre ne tient plus, les chiens vont tomber en défaut à chaque terre nue.' : 'Le soleil chauffe : la voie sèche vite, les chiens vont peiner.'); }
+            if (B.key === 'SEC' && f > 0.35 && f < 0.65) { e.scent = B.scent * (selectedAnimal === 'LIEVRE' ? 0.82 : ['CERF', 'SANGLIER', 'LOUP'].includes(selectedAnimal) ? 0.9 : 0.86); e.life = B.life * 0.88; note = 'la chaleur de midi sèche la voie'; say('midi', selectedAnimal === 'LIEVRE' ? 'Le soleil chauffe les labours : la voie du lièvre ne tient plus, les chiens vont tomber en défaut à chaque terre nue.' : 'Le soleil chauffe : la voie sèche vite, les chiens vont peiner.'); }
             if (W.melt && f > W.melt) { e.key = 'COUVERT'; e.name = 'Gelée fondue'; e.scent = 1.02; e.life = 1.1; note = 'le sentiment revient'; say('melt', 'Le soleil fait fondre la gelée : le sentiment revient, les chiens chassent mieux.'); }
             const S = W.shower;
             if (S && f > S.at && !S.t0) { S.t0 = state.elapsed;   // l'averse : la voie déjà passée est lavée
@@ -15882,14 +15900,16 @@
         function behavTick(dt) {
             const B = BEHAV[selectedAnimal], a = animalGroup.position;
             roncierTick(dt);
-            // le lapin : de roncier en roncier — toutes les 30 à 80 s, il gagne un roncier voisin (25 à 90 m) en traversant le dégagé, et y tourne
+            // le lapin : de roncier en roncier — toutes les 30 à 80 s, il gagne un roncier voisin (12 à 60 m) en traversant le dégagé, et y tourne ; il tient un ou deux champs
             if (selectedAnimal === 'LAPIN' && state.ronde && state.hasLaunched) { const R = state.ronde;
                 if (!R.hopAt) R.hopAt = state.elapsed + rnd(30, 80);
                 else if (state.elapsed > R.hopAt) { R.hopAt = state.elapsed + rnd(30, 80); let best = null, bs = -1;
-                    for (let k = 0; k < 40; k++) { const an = Math.random() * 6.283, d = 25 + Math.random() * 65, x = R.c.x + Math.cos(an) * d, z = R.c.z + Math.sin(an) * d;
+                    const F = state.lapFields || (state.lapFields = [parcelAt(R.c.x, R.c.z).id]);   // il tient ses un ou deux champs
+                    for (let k = 0; k < 60; k++) { const an = Math.random() * 6.283, d = 12 + Math.random() * 50, x = R.c.x + Math.cos(an) * d, z = R.c.z + Math.sin(an) * d;
                         if (Math.abs(x) > CONFIG.pathLimit || Math.abs(z) > CONFIG.pathLimit) continue; const t = getTerrainData(x, z); if (t.cover < 0.8 || t.water) continue;
+                        const pid = parcelAt(x, z).id; if (!F.includes(pid) && (F.length >= 2 || Math.random() < 0.7)) continue;
                         const sc = Math.random() + (R.prev ? Math.min(1, Math.hypot(x - R.prev.x, z - R.prev.z) / 60) : 0); if (sc > bs) { bs = sc; best = { x, z }; } }
-                    if (best) { R.prev = R.c; R.c = best; R.r = rnd(9, 16); bstat('roncier-voisin'); } } }
+                    if (best) { R.prev = R.c; R.c = best; R.r = rnd(6, 12); bstat('roncier-voisin'); const pid = parcelAt(best.x, best.z).id; if (!F.includes(pid)) { F.push(pid); bstat('lapin-2e-champ'); } } } }
             if (state.ronde && (state.elapsed > state.ronde.until || (state.enduAnim < 25 && selectedAnimal !== 'LAPIN'))) {
                 const R0 = state.ronde; state.ronde = null;
                 if (selectedAnimal === 'RENARD') { state.foxPrevRonde = R0.c; state.roncierCd = 20;   // de fourré en fourré ; parfois il prend son parti, droit devant
@@ -20332,7 +20352,7 @@
             if (BOOT.career) {
                 CAREER.on = true; CAREER.data = loadCareer(); CAREER.ui = BOOT.career.ui || { tab: 'jour' };
                 const R = BOOT.career.run;
-                if (CAREER.data && R) CAREER.run = { animal: R.animal, level: R.level, horseId: R.horseId, special: R.special || null, invite: R.invite || null, roster: R.roster.map(id => CAREER.data.kennel.find(d => d.id === id)).filter(Boolean) };
+                if (CAREER.data && R) CAREER.run = { animal: R.animal, level: R.level, horseId: R.horseId, special: R.special || null, invite: R.invite || null, second: !!R.second, roster: R.roster.map(id => CAREER.data.kennel.find(d => d.id === id)).filter(Boolean) };
             }
             mapFresh = true;
             showReadyScreen();

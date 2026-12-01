@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v9.01** (1er décembre 2026).
+Version décrite : **v9.02** (1er décembre 2026).
 
 ---
 
@@ -104,11 +104,12 @@ Sections principales du grand script (titres à chercher) :
 ## 4. Réglages d'équilibrage utiles
 
 - **Le peuplement** (`FAUNE_MAP` par territoire, × 0,6 à 1,4 selon le jour ; `BOOT.faune` pour le forcer) : `state.faune = { f, cat: PAUVRE (< 0,72) | MOYEN | RICHE (> 1,25), change: f^1,4, riot: f, loin, nuit }`. Congénères × `change` (× 1,6 au lièvre et au lapin), autres animaux × `riot`, compagnie à la remise × 1,25 (vif) ou × 0,55 (pauvre), hardes ± 1 ; au pays pauvre la remise est plus loin (`loin`, jusqu'à × 1,6) et la voie de la nuit plus maigre (× 0,75). Affiché avec le temps (`fauneTxt`) et annoncé au début.
-- **La météo** : `WEATHERS` (7 temps, dont `BROUILLARD` et `BISE`) ; l'écart à 1 de `scent` est multiplié par `WX_SENS` (lièvre 1,7, lapin 1,25, sanglier 0,7…) ; au lièvre, l'effet du sol (`soilWx` : labour sec ou gelé) est × 1,8 ; midi par temps sec × 0,82 au lièvre.
+- **La météo** (tous les animaux) : `WEATHERS` (7 temps, dont `BROUILLARD` et `BISE`) ; l'écart à 1 de `scent` est multiplié par `WX_SENS` (lièvre 1,8, lapin 1,6, chevreuil 1,5, renard 1,45, cerf 1,3, sanglier et loup 1,25) ; l'effet du sol nu (`soilWx` : labour sec ou gelé, terre mouillée) par `SOIL_SENS` (1,3 à 1,8) ; la tenue de la voie (`scentLife`) : écart × 1,35 ; midi par temps sec × 0,82 (lièvre), 0,86 (petits), 0,9 (grands).
 - **Le second souffle du cheval** (`rejoinBoost`) : à plus de 350 m de la tête (ou des chiens au change à plus de 300 m), au galop : +18 % (+12 % en sprint) et le souffle se refait ; 4 min, puis 3 min de repos.
 - **Arrêter au change** (Maj+U) : 1 suiveur (2 si plus de 4 chiens au change), le plus proche (à cheval compte 2,5 fois moins loin), à 1,1 km au plus (500 m à pied) ; il coupe sur la fuite du change là où il arrivera avant les chiens, au grand galop (× 2,2) ; à 40 m, le fouet arrête les chiens au change à moins de 60 m (raté si `stopFail` : 35 % seulement) ; il les tient jusqu'à ce que vous veniez à 30 m (ou 3 min).
 - **Le renard au roncier** (`foxLaps`) : 2 à 3,3 tours (rayon 22-45 m), ou exceptionnellement 5 à 9 (8 % × ruse) ; puis 70 % vers un autre fourré à 80-350 m (`foxNextFourre`), où il retourne (90 %), sinon son parti.
-- Le lapin se chasse sur une carte de **1 km** (`SMALL_COUNTRY`) ; les grands fourrés y deviennent des friches et des landes, piquées de ronciers épars de 5 à 13 m à 15 m les uns des autres (`paintRonciers`, ≈ 6 % du pays).
+- Le lapin se chasse sur une carte de **1 km** (`SMALL_COUNTRY`). Les ronciers (`paintRonciers`) se sèment **champ par champ** (prés, friches, landes, pâtures ; les grands fourrés deviennent des friches) : la moitié des champs en ronceraie (ronciers de 1,5 à 5 m de rayon, à 5-14 m les uns des autres, 35 % soudés en massifs de 2 à 4), 30 % en ronciers épars (à 15-30 m), le reste nu — de l'ordre de 60 champs et 3 500 ronciers, ≈ 10 % du pays. Le lapin y passe de roncier en roncier (12 à 60 m, toutes les 30 à 80 s) et ne tient qu'**un ou deux champs** (`state.lapFields`).
+- **Le second animal de la journée** (carrière) : après une prise en moins de 25 min (lapin), 45 (lièvre), 50 (renard), 60 (chevreuil) — jamais au loup, au cerf, au sanglier — le bilan propose « Découpler sur un second… » (`carSecondOk`, `carSecond`) : mêmes chiens frais (`carRoster`), pas de nouvelle quête ni d'invitation, 60 % du temps de la journée ; deux animaux au plus.
 - **Le terrier habité** : en entrant au terrier, 40 % (lapin) ou 22 % (renard) × peuplement, un animal frais gicle 2 à 12 s plus tard (`freshBolt`) ; 1,8 s après, chaque chien à moins de 45 m part dessus à 45 % (75 % s'il est jeune).
 
 - `LEVELS` : nez des chiens, portée d'identification, tolérance à la voie perdue (`lostMul`), ce que montrent les cartes (`mapModes`).
@@ -198,6 +199,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v9.02** : la météo marquée pour tous les animaux ; au lapin, des ronceraies champ par champ et un lapin qui tient un ou deux champs ; en carrière, un second animal le même jour après une chasse courte (sauf loup, cerf, sanglier).
 - **v9.01** : la veste huilée type Beaufort pour les gens à pied (petite vénerie) ; le peuplement des territoires (`FAUNE_MAP`, `drawFaune` : pays vif — le change —, ou pauvre — rapprocher et lancer —, variable selon le jour) ; les hardes dans le pays de l'animal (250-900 m de sa remise) ; la météo plus marquée au lièvre (`WX_SENS`, `wxScent`, brouillard, bise) ; le second souffle du cheval loin de la chasse (`rejoinBoost`) ; envoyer des suiveurs arrêter les chiens au change (Maj+U : `sendStopper`, `stopperTick`, chiens `ARRETE`) ; l'animal frais qui gicle du terrier (`freshBolt`) ; le renard de roncier en roncier (deux ou trois tours, `foxLaps`, `foxNextFourre`) ; le lapin sur une carte de 1 km (`SMALL_COUNTRY`), ses ronciers épars (`paintRonciers`), de roncier en roncier (`R.hopAt`).
 - **v9.00** : la casquette de campagne d'après la photo House of Bruar (elle épouse le crâne : arrière court et arrondi, ligne droite vers l'avant, visière presque cachée) ; les cheveux courts peints sur la peau (tempes, pattes, nuque), pour tous les personnages.
 - **v8.99** : la casquette plus basse à l'arrière (le bandeau remonté au-dessus de la nuque, le dessus à plat sur le crâne, qui ne plonge qu'en avant du front).
