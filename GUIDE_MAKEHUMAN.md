@@ -1,5 +1,7 @@
 # Créer le corps humain du jeu avec MakeHuman
 
+> **Depuis la v8.92, ce n'est plus nécessaire** : MakeHuman tourne sans écran dans la session de développement, et le corps du jeu est fabriqué automatiquement (`tools/makehuman/fabrique.sh`, voir `tools/makehuman/LISEZMOI.md`). Ce guide reste utile pour créer un personnage à la main sur votre ordinateur (une variante, une cavalière) : enregistrez le `.mhm` (étape 6) et déposez-le dans `tools/makehuman/`, cela suffit.
+
 But : un homme adulte réaliste, nu (le jeu l'habille en tenue), avec le squelette « Game engine », exporté en FBX, que j'intègre ensuite dans `simulateur_venerie_pro.html` à la place du corps actuel.
 
 Les noms d'écrans sont ceux de l'interface **en anglais** (réglage par défaut). Si votre MakeHuman est en français, repassez-le en anglais dans *Settings > General > Language* pour suivre ce guide plus facilement.

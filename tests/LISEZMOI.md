@@ -27,6 +27,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `prisetest.js` | la prise jouée de bout en bout | 5 min |
 | `prisebois.js` | la prise au bois : personne dans un tronc (`ANIMAL=CHEVREUIL`, `SEED=…`) | 2 min |
 | `vie.js` | la vie des gens : rendez-vous, suiveur qui salue et montre l'animal, cavalier (`ANIMAL=…`) | 3 min |
+| `corps.js` | le corps humain en studio : face, profil, tête, marche, sonneur à pied et à cheval (`PREFIX=…` pour comparer deux fichiers) | 3 min |
 | `curee.js` | les honneurs du pied et la curée jouée (`MODE=bon`, `passif`, `echap` ; `ANIMAL=CERF`) | 3 min |
 | `meneebois.js` | la menée au bois : temps dans un tronc, meute sur la voie, plan vu de dessus (`DUREE=60`) | 2 min |
 | `tuto.js`, `tutoch.js` | chasses guidées à pied et à cheval | 10 min |
