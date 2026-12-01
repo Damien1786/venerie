@@ -9647,6 +9647,34 @@
             if (Math.hypot(c.x - x, c.z - z) < 20) return { x: c.x, y: c.y, z: c.z, k: 'P' };
             return null;
         }
+        // la forme de la casquette anglaise, pour un corps donné (dans le repère du modèle : x vers l'avant, y en haut) : des anneaux à la forme du tour de tête
+        // (allongés vers l'avant), empilés entre le bandeau et le dessus ; le dessus est un plan en pente (haut derrière, bas devant), arrondi au bord ;
+        // la hauteur de l'arrière est calculée sur la tête du corps : aucun point du crâne ne passe au travers
+        function humanCapForm(PZ, hb, hc, hr) {
+            const rz = (hb.max.z - hb.min.z) / 2 * 1.1, rx = rz * 1.12, cx = hc.x - hr * 0.12, rxF = rx * 1.55, PW = 2.3;   // le crâne, sans le nez ; l'avant dépasse le front
+            const xB = cx - rx, xF = cx + rxF, yF = hb.max.y - hr * 0.56, yB = hb.max.y - hr * 0.92, hF = yF + hr * 0.1;
+            const key = 'cap' + hb.max.y.toFixed(4);
+            let hB = PZ[key];
+            if (hB == null) {   // le dessus doit passer au-dessus de chaque point du crâne : hB ≥ (y + marge − hF·s) / (1 − s), s = (la place du point entre l'arrière et l'avant) puissance PW
+                hB = hb.max.y + hr * 0.1; const P = PZ.geo.attributes.position, m = hr * 0.07;
+                for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < yF || Math.abs(z - hc.z) > rz || x < xB || x > xF) continue;
+                    const sp = Math.pow((x - xB) / (xF - xB), PW); if (sp < 0.97) hB = Math.max(hB, (y + m - hF * sp) / (1 - sp)); }
+                PZ[key] = hB; }
+            const yb = x => yB + (yF - yB) * Math.max(0, Math.min(1, (x - xB) / (cx + rx - xB))), top = x => hB + (hF - hB) * Math.pow(Math.max(0, (x - xB) / (xF - xB)), PW);   // la pente : à peine bombée, elle plonge vers l'avant
+            const NA = 40, NT = 9, pos = [], uv = [], idx = [];
+            const ring = (th, w) => { const c = Math.cos(th), s = Math.sin(th); return [cx + (c >= 0 ? rxF * (0.8 + 0.2 * c) : rx) * c * w, hc.z + rz * s * w * (1 + 0.05 * c)]; };   // (l'avant pointu, comme une visière cousue)
+            for (let t = 0; t <= NT; t++) { const u = t / NT, w = u < 0.72 ? 1 + 0.05 * Math.sin(u / 0.72 * Math.PI / 2) : 1.05 * Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.72) / 0.28, 2) * 0.32));   // les flancs gonflent un peu, le bord du dessus s'arrondit
+                for (let a = 0; a <= NA; a++) { const th = a / NA * Math.PI * 2, [x, z] = ring(th, w), y = yb(x) + (top(x) - yb(x)) * (u < 0.72 ? u / 0.72 * 0.9 : 0.9 + 0.1 * Math.sin((u - 0.72) / 0.28 * Math.PI / 2));
+                    pos.push(x, y, z); if (u > 0.72) uv.push((x - cx) / rx * 1.6, (z - hc.z) / rz * 1.4); else uv.push(a / NA * 3, u * 0.6); } }   // (le pan du dessus, cousu sur les flancs : le tissu y est à plat)
+            for (let t = 0; t < NT; t++) for (let a = 0; a < NA; a++) { const p = t * (NA + 1) + a, q = p + NA + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+            // le dessus : un éventail depuis son milieu, sur ses propres sommets (le tissu y est posé à plat, pas en rond)
+            const last = NT * (NA + 1), c0 = pos.length / 3, ctrX = cx + (rxF - rx) / 2, pl = (x, z) => [(x - cx) / rx * 1.6, (z - hc.z) / rz * 1.4];
+            pos.push(ctrX, top(ctrX), hc.z); uv.push(...pl(ctrX, hc.z));
+            for (let a = 0; a <= NA; a++) { const k = (last + a) * 3; pos.push(pos[k], pos[k + 1], pos[k + 2]); uv.push(...pl(pos[k], pos[k + 2])); }
+            for (let a = 0; a < NA; a++) idx.push(c0, c0 + a + 2, c0 + a + 1);
+            const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+            return { geo, rz, rx: rxF, cx, yF };
+        }
         function buildHumanPerson(coat, mounted, opts) {
             const bodyKey = humanUse(humanPick(opts || {}));
             const T = coat === 'TENUE' ? tenue() : null, S = HUMAN.S, PZ = HUMAN.poses[mounted ? 'SEAT' : 'STAND'], I = PZ.info;
@@ -9676,20 +9704,13 @@
             const hb = I.head, hc = hb.getCenter(new THREE.Vector3()), hr = Math.max(hb.max.z - hb.min.z, hb.max.x - hb.min.x) / 2;
             // la bombe de velours noir (ou la casquette du suiveur), sa visière ; marquée (userData.hat), pour qu'on puisse l'ôter (les honneurs du pied se présentent tête nue)
             const hatM = m => { if (m) m.userData.hat = true; return m; };
-            if (PV) {   // la casquette anglaise de tweed (flat cap) : un coin — le bandeau bas sur la nuque, juste au-dessus des sourcils devant ; le dessus, un seul pan plat,
-                        // plus haut derrière, avance par-dessus le front et se rabat sur une petite visière courte, cousue dessous
-                const tw = piedDePoule(T ? 0 : Math.floor(Math.random() * 3));
-                const rz = (hb.max.z - hb.min.z) / 2 * 1.08, rx = rz * 1.12, cx = hc.x - hr * 0.12;   // le crâne, sans le nez
-                const yF = hb.max.y - hr * 0.7, yB = hb.max.y - hr * 0.98, hB = hb.max.y + hr * 0.08, hF = yF + hr * 0.02;   // le bandeau devant et derrière ; le dessus derrière et devant
-                const cr = new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), P = cr.attributes.position;
-                for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), z = P.getZ(k);
-                    const yb = yB + (yF - yB) * (x + 1) / 2, sF = Math.max(0, Math.min(1, (x - 0.55) / 0.45)), sB = Math.max(0, Math.min(1, (-x - 0.25) / 0.75)), top = hB + (hF - hB) * sF * sF * (3 - 2 * sF) - hr * 0.3 * sB * sB;   // le dessus : arrondi vers la nuque, plat, puis il plonge vers l'avant
-                    const f = 1 - Math.pow(1 - y, 2.6);   // des côtés vite montés, un dessus plat et rond au bord
-                    const ov = Math.pow(y, 0.6) * (x > 0 ? 0.42 * x * x : 0.05) * rx;   // le dessus avance nettement par-dessus le front et couvre la visière (à peine derrière)
-                    P.setXYZ(k, cx + x * rx * (1 + 0.05 * f) + Math.sign(x) * ov, yb + (top - yb) * f, hc.z + z * rz * (1 + 0.13 * f * (1 - 0.6 * f))); }   // (les flancs gonflent un peu, comme un drap souple)
-                cr.computeVertexNormals(); hatM(tagB(add(cr, tw, new THREE.Vector3()), 'head'));
+            if (PV) {   // la casquette anglaise de tweed (flat cap) : de profil, un triangle rectangle — l'arrière droit, du bandeau sur la nuque au point le plus haut ;
+                        // le dessus en pente droite jusqu'à l'avant, qui dépasse le front et se pose sur une petite visière courte
+                const tw = piedDePoule(T ? 0 : Math.floor(Math.random() * 3)), cap = humanCapForm(PZ, hb, hc, hr);
+                hatM(tagB(add(cap.geo, tw, new THREE.Vector3()), 'head'));
+                const rz = cap.rz, rx = cap.rx, cx = cap.cx, yF = cap.yF;
                 // la petite visière : un demi-disque mince, sous l'avant du dessus, rabattu vers le bas
-                hatM(tagB(add(new THREE.CylinderGeometry(1, 1, 1, 16, 1, false, 0, Math.PI), tw, new THREE.Vector3(cx + rx * 1.12, yF - hr * 0.05, hc.z), [0, 0, -0.45], [hr * 0.26, hr * 0.03, rz * 0.74]), 'head'));
+                hatM(tagB(add(new THREE.CylinderGeometry(1, 1, 1, 16, 1, false, 0, Math.PI), tw, new THREE.Vector3(cx + rx * 0.74, yF - hr * 0.03, hc.z), [0, 0, -0.4], [hr * 0.3, hr * 0.03, rz * 0.76]), 'head'));
             } else if (T) {   // la bombe de velours : une calotte étroite et haute, bien enfoncée, le petit bouton au sommet, le ruban noué derrière
                 hatM(tagB(add(new THREE.SphereGeometry(hr, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y - hr * 0.84, hc.z), null, [1.04, 1.24, 0.94]), 'head'));
                 hatM(tagB(add(new THREE.SphereGeometry(hr * 0.12, 8, 6), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y + hr * 0.39, hc.z), null, [1, 0.5, 1]), 'head'));
@@ -9703,7 +9724,7 @@
             { const HCOL = bodyKey === 'ancien' ? [0x7a7068, 0x9a9590, 0xbdb8b0, 0xd6d2ca] : [0x2a1d14, 0x3b2a1c, 0x5a4330, 0x6b4a2a, 0x7a7068, 0x8a6a3a], hm = MS(opts.hair != null ? opts.hair : HCOL[Math.floor(Math.random() * HCOL.length)], { roughness: 0.95 });
               const hy = hb.max.y - hr * 0.86;
               tagB(add(new THREE.SphereGeometry(hr * (PV ? 0.95 : 1.02), 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), hm, new THREE.Vector3(hc.x - hr * 0.16, hy, hc.z), null, PV ? [0.95, 0.82, 0.8] : [1, 1, 0.9]), 'head');   // (sous la casquette anglaise : plaqués, serrés)   // la calotte, la raie du front en arrière
-              tagB(add(PV ? new THREE.SphereGeometry(hr * 0.99, 16, 10, -Math.PI / 2 + 0.45, Math.PI - 0.9, Math.PI * 0.3, Math.PI * 0.36) : new THREE.SphereGeometry(hr * 1.03, 16, 10, -Math.PI / 2, Math.PI, 0, Math.PI * 0.66), hm, new THREE.Vector3(hc.x - hr * 0.06, hy, hc.z), null, PV ? [0.97, 1, 0.84] : [1, 1, 0.9]), 'head');   // l'arrière et la nuque
+              tagB(add(PV ? new THREE.SphereGeometry(hr * 0.99, 16, 10, -Math.PI / 2 + 0.25, Math.PI - 0.5, Math.PI * 0.18, Math.PI * 0.48) : new THREE.SphereGeometry(hr * 1.03, 16, 10, -Math.PI / 2, Math.PI, 0, Math.PI * 0.66), hm, new THREE.Vector3(hc.x - hr * 0.06, hy, hc.z), null, PV ? [0.97, 1, 0.84] : [1, 1, 0.9]), 'head');   // l'arrière et la nuque
               if (HUMAN.femme) tagB(add(new THREE.SphereGeometry(hr * 0.44, 12, 9), hm, new THREE.Vector3(hc.x - hr * 1.02, hy - hr * 0.42, hc.z), null, [0.85, 0.8, 1.05]), 'head'); }   // le chignon, dans son filet, sur la nuque
             // les basques de la redingote
             const pb = I.pelvis, pc = pb.getCenter(new THREE.Vector3()), hipR = Math.max(pb.max.z - pb.min.z, pb.max.x - pb.min.x) / 2 * 1.12;
