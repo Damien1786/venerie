@@ -4516,7 +4516,7 @@
 
         <div class="animal-selector">
             <div class="animal-opt" onclick="selectAnimal('LAPIN', this)"><div class="animal-icon">🐰</div><div>Lapin</div><div class="animal-sub">à pied · 10 chiens<br>beagles ou bassets · 8 min</div></div>
-            <div class="animal-opt selected" onclick="selectAnimal('LIEVRE', this)"><div class="animal-icon">🐇</div><div>Lièvre</div><div class="animal-sub">à pied ou à cheval<br>12 chiens · 12 min</div></div>
+            <div class="animal-opt selected" onclick="selectAnimal('LIEVRE', this)"><div class="animal-icon">🐇</div><div>Lièvre</div><div class="animal-sub">à pied ou à cheval<br>15 à 20 chiens · 12 min</div></div>
             <div class="animal-opt" onclick="selectAnimal('RENARD', this)"><div class="animal-icon">🦊</div><div>Renard</div><div class="animal-sub">à cheval · 20 chiens<br>18 min</div></div>
             <div class="animal-opt" onclick="selectAnimal('CHEVREUIL', this)"><div class="animal-icon">🦌</div><div>Chevreuil</div><div class="animal-sub">à cheval · 25 chiens<br>22 min</div></div>
             <div class="animal-opt" onclick="selectAnimal('SANGLIER', this)"><div class="animal-icon">🐗</div><div>Sanglier</div><div class="animal-sub">à cheval · 30 chiens<br>27 min</div></div>
@@ -5631,7 +5631,7 @@
                            timeLimit: 900, timeK: 1, lostLimit: 120, pack: 10, followers: [1, 4], doubleRate: 1.3, doubleLen: [5, 25], remiseChance: 0.85, blasts: 2, prise: 'TERRE' },
             'LIEVRE':    { name: "Lièvre", article: "un lièvre", le: "le lièvre", scentStr: 1.3, mount: 'PIED', ruse: "CHANGE",
                            sprintMps: 19.4, cruiseMps: 9.5, trotMps: 5.5, tiredMps: 6.5, sprintDur: 12, fondDur: 340,
-                           timeLimit: 1500, timeK: 1, lostLimit: 150, pack: 12, followers: [2, 5], doubleRate: 0.9, doubleLen: [10, 60], remiseChance: 0.7, blasts: 2, prise: 'TERRE' },
+                           timeLimit: 1500, timeK: 1, lostLimit: 150, pack: 18, packRange: [15, 20], followers: [2, 5], doubleRate: 0.9, doubleLen: [10, 60], remiseChance: 0.7, blasts: 2, prise: 'TERRE' },
             'RENARD':    { name: "Renard", article: "un renard", le: "le renard", scentStr: 1.8, mount: 'CHEVAL', ruse: "TERRIER",
                            sprintMps: 13.5, cruiseMps: 8.5, trotMps: 5, tiredMps: 6.3, sprintDur: 15, fondDur: 520,
                            timeLimit: 1200, timeK: 1, lostLimit: 150, pack: 20, followers: [4, 8], doubleRate: 0.4, doubleLen: [10, 40], remiseChance: 0.6, blasts: 3, prise: 'TERRE' },
@@ -9680,16 +9680,16 @@
                         // plus haut derrière, avance par-dessus le front et se rabat sur une petite visière courte, cousue dessous
                 const tw = piedDePoule(T ? 0 : Math.floor(Math.random() * 3));
                 const rz = (hb.max.z - hb.min.z) / 2 * 1.08, rx = rz * 1.12, cx = hc.x - hr * 0.12;   // le crâne, sans le nez
-                const yF = hb.max.y - hr * 0.7, yB = hb.max.y - hr * 1.12, hB = hb.max.y + hr * 0.08, hF = yF + hr * 0.12;   // le bandeau devant et derrière ; le dessus derrière et devant
+                const yF = hb.max.y - hr * 0.7, yB = hb.max.y - hr * 0.98, hB = hb.max.y + hr * 0.08, hF = yF + hr * 0.02;   // le bandeau devant et derrière ; le dessus derrière et devant
                 const cr = new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), P = cr.attributes.position;
                 for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), z = P.getZ(k);
-                    const yb = yB + (yF - yB) * (x + 1) / 2, sF = Math.max(0, Math.min(1, (x - 0.38) / 0.62)), top = hB + (hF - hB) * sF * sF * (3 - 2 * sF);   // le dessus : plat, puis il plonge vers l'avant
-                    const f = 1 - Math.pow(1 - y, 2.4);   // des côtés vite montés, un dessus plat et rond au bord
-                    const ov = Math.pow(y, 0.6) * (x > 0 ? 0.22 * x : 0.03) * rx;   // le dessus avance par-dessus le front (et à peine derrière)
-                    P.setXYZ(k, cx + x * rx + Math.sign(x) * ov, yb + (top - yb) * f, hc.z + z * rz * (1 + 0.07 * f)); }
+                    const yb = yB + (yF - yB) * (x + 1) / 2, sF = Math.max(0, Math.min(1, (x - 0.55) / 0.45)), sB = Math.max(0, Math.min(1, (-x - 0.25) / 0.75)), top = hB + (hF - hB) * sF * sF * (3 - 2 * sF) - hr * 0.3 * sB * sB;   // le dessus : arrondi vers la nuque, plat, puis il plonge vers l'avant
+                    const f = 1 - Math.pow(1 - y, 2.6);   // des côtés vite montés, un dessus plat et rond au bord
+                    const ov = Math.pow(y, 0.6) * (x > 0 ? 0.42 * x * x : 0.05) * rx;   // le dessus avance nettement par-dessus le front et couvre la visière (à peine derrière)
+                    P.setXYZ(k, cx + x * rx * (1 + 0.05 * f) + Math.sign(x) * ov, yb + (top - yb) * f, hc.z + z * rz * (1 + 0.13 * f * (1 - 0.6 * f))); }   // (les flancs gonflent un peu, comme un drap souple)
                 cr.computeVertexNormals(); hatM(tagB(add(cr, tw, new THREE.Vector3()), 'head'));
                 // la petite visière : un demi-disque mince, sous l'avant du dessus, rabattu vers le bas
-                hatM(tagB(add(new THREE.CylinderGeometry(1, 1, 1, 16, 1, false, 0, Math.PI), tw, new THREE.Vector3(cx + rx * 1.0, yF - hr * 0.03, hc.z), [0, 0, -0.36], [hr * 0.3, hr * 0.03, rz * 0.74]), 'head'));
+                hatM(tagB(add(new THREE.CylinderGeometry(1, 1, 1, 16, 1, false, 0, Math.PI), tw, new THREE.Vector3(cx + rx * 1.12, yF - hr * 0.05, hc.z), [0, 0, -0.45], [hr * 0.26, hr * 0.03, rz * 0.74]), 'head'));
             } else if (T) {   // la bombe de velours : une calotte étroite et haute, bien enfoncée, le petit bouton au sommet, le ruban noué derrière
                 hatM(tagB(add(new THREE.SphereGeometry(hr, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y - hr * 0.84, hc.z), null, [1.04, 1.24, 0.94]), 'head'));
                 hatM(tagB(add(new THREE.SphereGeometry(hr * 0.12, 8, 6), capM, new THREE.Vector3(hc.x - hr * 0.05, hb.max.y + hr * 0.39, hc.z), null, [1, 0.5, 1]), 'head'));
@@ -10479,15 +10479,15 @@
         function petiteVenerie() { try { return ['LAPIN', 'LIEVRE'].includes(selectedAnimal) && !isHorseHunt(); } catch (e) { return false; } }
         // le tweed en pied-de-poule de la casquette : la dent de chien, ton sur ton (olive, brun, vert de campagne)
         const _PDP = {};
-        function piedDePoule(k) {
+        function piedDePoule(k) {   // (k = 0 : l'équipage, roux et beige comme la Belfast de Stetson)
             if (_PDP[k]) return _PDP[k];
-            const [c1, c2] = [['#5a5434', '#857c52'], ['#4a4238', '#7a6c58'], ['#46503a', '#6e7456']][k % 3], N = 8, cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+            const [c1, c2] = [['#7a4630', '#c4ab86'], ['#4a4238', '#7a6c58'], ['#46503a', '#6e7456']][k % 3], N = 8, cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
             x.fillStyle = c2; x.fillRect(0, 0, 64, 64); x.fillStyle = c1;
             for (let i = 0; i < 64; i += N) for (let j = 0; j < 64; j += N) {   // un motif de dent de chien par case : le carré plein, la pointe en biais, l'ergot
                 x.fillRect(i, j, N / 2, N / 2); x.beginPath(); x.moveTo(i + N / 2, j); x.lineTo(i + N, j); x.lineTo(i + N / 2, j + N / 2); x.closePath(); x.fill();
                 x.beginPath(); x.moveTo(i, j + N / 2); x.lineTo(i + N / 2, j + N / 2); x.lineTo(i, j + N); x.closePath(); x.fill(); }
             const rr = mulberry32(5 + k); for (let n = 0; n < 900; n++) { x.fillStyle = rr() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.1)'; x.fillRect(rr() * 64, rr() * 64, 1, 1); }   // le grain du tweed
-            const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 5); t.anisotropy = 8;
+            const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 5); t.anisotropy = 8;
             return (_PDP[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }));   // (une matière à elle : les matières MS sont partagées)
         }
         function isMounted() { return isHorseHunt() && !state.onFoot; }
@@ -11571,7 +11571,7 @@
         // les races qui conviennent à chaque voie (la première est celle qu'on conseille)
         const CAR_BREEDS_FOR = { LAPIN: ['BEAGLE', 'BASSET_FAUVE'], LIEVRE: ['AFPV', 'BEAGLE', 'BEAGLE_HARRIER', 'ARIEGEOIS', 'BASSET_FAUVE'], RENARD: ['AFPV', 'BEAGLE_HARRIER', 'ARIEGEOIS', 'GRIFFON_NIVERNAIS', 'BEAGLE'],
             CHEVREUIL: ['POITEVIN', 'BILLY', 'ARIEGEOIS', 'BEAGLE_HARRIER'], SANGLIER: ['GRIFFON_NIVERNAIS', 'ANGLO_TRI', 'BILLY', 'GRAND_BLEU'], CERF: ['ANGLO_TRI', 'FR_BLANC_NOIR', 'POITEVIN', 'GRAND_BLEU'], LOUP: ['POITEVIN', 'ANGLO_TRI', 'GRAND_BLEU', 'FR_BLANC_NOIR'] };
-        const CAR_KENNEL = { LAPIN: 20, LIEVRE: 28, RENARD: 34, CHEVREUIL: 40, SANGLIER: 48, CERF: 56, LOUP: 60 };
+        const CAR_KENNEL = { LAPIN: 20, LIEVRE: 34, RENARD: 34, CHEVREUIL: 40, SANGLIER: 48, CERF: 56, LOUP: 60 };
         const CAR_PROMO_REP = { LAPIN: 25, LIEVRE: 35, RENARD: 45, CHEVREUIL: 55, SANGLIER: 65, CERF: 75 };   // la renommée qu'il faut pour passer à l'animal suivant
         const OBJ_ANIM = { LAPIN: 1, LIEVRE: 1, RENARD: 0.9, CHEVREUIL: 0.9, SANGLIER: 0.85, CERF: 0.75, LOUP: 0.3 };
         const carVoie = C => C.mode && C.mode !== 'LIBRE' ? C.voie : null;
@@ -17622,7 +17622,7 @@
         let houndFatigueRate = 0.15;
 
         function initPack() {
-            const type = GAME_TYPES[selectedAnimal], roster = CAREER.run ? CAREER.run.roster : null, n = roster ? roster.length : type.pack;
+            const type = GAME_TYPES[selectedAnimal], roster = CAREER.run ? CAREER.run.roster : null, n = roster ? roster.length : type.packRange ? type.packRange[0] + Math.floor(Math.random() * (type.packRange[1] - type.packRange[0] + 1)) : type.pack;   // (au lièvre : 15 à 20 chiens)
             houndFatigueRate = 100 / (Math.max(type.timeLimit, 1800) * 2.2);  // une meute de chiens courants tient plus d'une heure à pleine menée : bien plus que son animal
             const grid = document.getElementById('pack-grid'); grid.innerHTML = '';
             const nYoung = Math.max(1, Math.round(n * CONFIG.youngShare));
