@@ -46,7 +46,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `piedtest2.js` | lecture du pied (F) au change, en Expert | 10 min |
 | `slots.js` | emplacements de carrière | 5 min |
 | `perfcount.js` | triangles et appels de dessin par image | 10 min |
-| `sim14.js` | une chasse entière jouée par un robot (`MESBOIS=1` : temps dans un tronc) | 10-30 min |
+| `sim14.js` | une chasse entière jouée par un robot (`MESBOIS=1` : temps dans un tronc ; `HCLOG=1` : toutes les 3 s, l'approche avant le lancer puis l'animal forcé et le chien de tête) | 10-30 min |
 | `seasons.js` | des saisons de carrière simulées | variable |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.

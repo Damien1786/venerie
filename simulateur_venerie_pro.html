@@ -5629,9 +5629,10 @@
         // =====================================================================
         const GAME_TYPES = {
             // LA VÉNERIE DU LAPIN : à pied, une petite meute de beagles ou de bassets fauves ; il court court, crochète, se tapit aux ronciers
+            // (v9.11) un départ fulgurant de 2-3 s, puis de petits bonds, peu devant les chiens, qui mènent lentement (HOUND_PACE) ; peu de fond : une chasse courte, toute proche
             // et gagne les terriers de sa garenne (on passe alors le furet). Le premier échelon d'une carrière.
             'LAPIN':     { name: "Lapin", article: "un lapin", le: "le lapin", scentStr: 1.15, mount: 'PIED', ruse: "TERRIER",
-                           sprintMps: 15, cruiseMps: 7.6, trotMps: 4.2, tiredMps: 5.2, sprintDur: 9, fondDur: 300,
+                           sprintMps: 11, cruiseMps: 4.1, trotMps: 2.4, tiredMps: 3.0, sprintDur: 3, fondDur: 110,
                            timeLimit: 900, timeK: 1, lostLimit: 120, pack: 10, followers: [1, 4], doubleRate: 1.3, doubleLen: [5, 25], remiseChance: 0.85, blasts: 2, prise: 'TERRE' },
             'LIEVRE':    { name: "Lièvre", article: "un lièvre", le: "le lièvre", scentStr: 1.3, mount: 'PIED', ruse: "CHANGE",
                            sprintMps: 19.4, cruiseMps: 9.5, trotMps: 5.5, tiredMps: 6.5, sprintDur: 12, fondDur: 340,
@@ -5657,6 +5658,12 @@
                            timeLimit: 2700, timeK: 1, lostLimit: 240, pack: 40, followers: [10, 16], doubleRate: 0.25, doubleLen: [15, 50], remiseChance: 0.15, blasts: 6,
                            hasAbois: true, abois: 'DAGUE', turnRate: 2.6, chargeSpeed: 13, bite: 0.0008, biteLabel: 'mordu par le loup', maxDays: 3, bayOnlyForced: true }
         };
+        // le train de la meute selon l'animal : au lapin, beagles et bassets mènent lentement, nez à terre, de roncier en roncier (et ne le voient qu'au dégagé)
+        const HOUND_PACE = { LAPIN: 0.45 };
+        const houndK = () => (state.hasLaunched && HOUND_PACE[selectedAnimal]) || 1,   // au rapproché (avant le lancer), le train ordinaire
+              houndV = () => CONFIG.houndSpeed * houndK(), houndSV = () => CONFIG.houndSightSpeed * houndK();
+        // jusqu'où l'animal entend la meute et court devant elle (au-delà, il ralentit) : le lapin ne s'inquiète que de chiens tout proches
+        const pressR = () => selectedAnimal === 'LAPIN' ? 140 : CONFIG.pressRange;
         const STATE_LABELS = { HARDE: "Mêlé à la harde (le change)", BAT_EAU: "Se met à l'eau", HIDE: "Au gîte", FLUSH: "En fuite", TIRED: "Forcé, il ralentit", BAYED: "Tenu aux abois par la meute", REMISE: "Cherche une remise", TERRE: "Terré au terrier", DOUBLE: "Fait un double" };
         let selectedAnimal = 'LIEVRE';
 
@@ -14351,7 +14358,7 @@
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
             for (const k of ['taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
-                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'ecouteT', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
+                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'ecouteT', 'rodeT', 'rodeLim', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
             resetKeys();
             for (const p of scentBuffer) p.active = false;
             sCol.fill(0); sGeo.attributes.color.needsUpdate = true;
@@ -15726,7 +15733,7 @@
         // scare : coups de reins quand il voit quelqu'un ; rabat : se taper près de sa voie, laisser passer la meute et reprendre sa voie chassée.
         // =====================================================================
         const BEHAV = {
-            LAPIN: { varA: 0.4,  varT: 6,  stop: 3.0,  stopMin: 50, stopDur: [4, 15], easyLead: 110,  scare: 1.0, rabat: 0.03,  rabatLen: 650, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [40, 70] }, LIEVRE:    { varA: 0.4,  varT: 6,  stop: 3.0,  stopMin: 50, stopDur: [4, 15], easyLead: 110,  scare: 1.0, rabat: 0.03,  rabatLen: 650, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [40, 70] },
+            LAPIN: { varA: 0.45, varT: 3,  stop: 4.5,  stopMin: 18, stopDur: [2, 7],  easyLead: 30,  scare: 1.0, rabat: 0.02,  rabatLen: 120, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [10, 25] }, LIEVRE:    { varA: 0.45, varT: 3,  stop: 4.5,  stopMin: 18, stopDur: [2, 7],  easyLead: 30,  scare: 1.0, rabat: 0.03,  rabatLen: 650, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [40, 70] },
             RENARD:    { varA: 0.28, varT: 9,  stop: 1.4,  stopMin: 90, stopDur: [3, 10], easyLead: 170,  scare: 0.8, rabat: 0.02,  rabatLen: 300, ronde: [100, 300], rondeP: [0.9, 0.35], rondeR: [60, 120], partiP: 0.85, partiMul: 1.1 },
             CHEVREUIL: { varA: 0.35, varT: 11, stop: 2.0,  stopMin: 80, stopDur: [4, 14], easyLead: 150, scare: 1.0, rabat: 0.012, rabatLen: 350 },
             SANGLIER:  { varA: 0.06, varT: 25, stop: 0.12, stopMin: 250, stopDur: [3, 6],  scare: 0.4, rabat: 0, partiStart: [300, 700], partiMul: 1.0 },
@@ -16388,8 +16395,9 @@
             const lead = houndLead(), maxL = { LAPIN: 40, LIEVRE: 220, CHEVREUIL: 160, RENARD: 120, CERF: 160, SANGLIER: 60, LOUP: 80 }[selectedAnimal] || 80;
             const r0 = Math.random() * (0.8 + 0.3 * pf.ruse);
             let D = r0 < 0.4 ? rnd(8, 30) : r0 < 0.75 ? lead * rnd(0.15, 0.3) : lead * rnd(0.3, 0.6);
-            if (lead - 25 < 8) return;   // les chiens sont trop près : il ne revient pas dans leurs gueules
-            D = Math.max(8, Math.min(D, maxL, lead - 25));
+            const keep = selectedAnimal === 'LAPIN' ? 8 : 25;   // le lapin double tout près des chiens
+            if (lead - keep < 6) return;   // les chiens sont trop près : il ne revient pas dans leurs gueules
+            D = Math.max(6, Math.min(D, maxL, lead - keep));
             const pts = []; let acc = 0, prev = { x: a.x, z: a.z };
             for (let i = mainLog.length - 1; i >= 0 && acc < D; i--) {
                 const p = mainLog[i]; acc += Math.hypot(p.x - prev.x, p.z - prev.z);
@@ -16759,7 +16767,7 @@
                 if (nh && nh.mesh.position.distanceTo(a) < (st0 === 'TIRED' || state.enduAnim > 40 ? 3.5 : 4.5)) { crochet(nh.mesh.position); return; }
             }
 
-            const rate = 100 / (type.fondDur * state.profile.robust) * (selectedAnimal === 'LAPIN' && getTerrainData(a.x, a.z).cover >= 0.5 ? 0.5 : 1);   // vidange du fond, en %/s, quand il est serré ; le lapin se faufile sous les ronces sans s'user
+            const rate = 100 / (type.fondDur * state.profile.robust) * (selectedAnimal === 'LAPIN' && getTerrainData(a.x, a.z).cover >= 0.5 ? 0.8 : 1);   // vidange du fond, en %/s, quand il est serré ; le lapin se faufile sous les ronces sans s'user
             let speed = 0, pose = 'RUN', moved = false;
             const drain = k => { const x = rate * k * dt; state.enduAnim -= x; state.enduAnimMax = Math.max(30, state.enduAnimMax - x * 0.3); };
 
@@ -16796,7 +16804,10 @@
                 const HOLD = { LAPIN: 8, LIEVRE: 11, RENARD: 16, CHEVREUIL: 30, SANGLIER: 13, CERF: 35, LOUP: 22 }[selectedAnimal];
                 const tp = state.tapiPres;
                 // trop longtemps dérangé par les chiens qui rôdent : il part de lui-même
-                if (!state.hasLaunched && state.elapsed > 240 && pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 220)) { launchAnimal(true); showBanner("Dérangé par les chiens qui rôdent, il est parti de lui-même.", 4); return; }
+                // le lapin, lui, ne supporte pas longtemps la meute qui bat le roncier autour de lui : il déboule
+                if (!state.hasLaunched && selectedAnimal === 'LAPIN') { state.rodeT = pack.some(h => (h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE') && h.mesh.position.distanceTo(a) < 55) ? (state.rodeT || 0) + dt : Math.max(0, (state.rodeT || 0) - dt * 0.5);
+                    if (state.rodeT > (state.rodeLim || (state.rodeLim = 20 + Math.random() * 25))) { launchAnimal(true); bstat('lapin-deboule'); if (LVL().hudModes) showBanner("La meute bat le roncier tout autour : il déboule !", 4); return; } }
+                if (!state.hasLaunched && state.elapsed > (selectedAnimal === 'LAPIN' ? 150 : 240) && pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 220)) { launchAnimal(true); showBanner("Dérangé par les chiens qui rôdent, il est parti de lui-même.", 4); return; }
                 if (tp) {   // tapi à côté du lièvre frais
                     state.tapiT += dt;
                     if (!state.tapiFreshGone) {
@@ -16882,13 +16893,13 @@
                 else if (P.stop <= 0) endStop();
             } else if (st0 === 'FLUSH') {
                 const terrain = getTerrainData(a.x, a.z), tf = terrain.cover >= 0.5 && COVER_RUN[selectedAnimal] ? Math.max(terrain.anim, COVER_RUN[selectedAnimal]) : terrain.anim;   // au fourré : le lapin file sous les ronces, le sanglier les fend, les chiens s'y empêtrent
-                const sprinting = pd < 50 && state.sprintAnim > 3;
+                const sprinting = pd < (selectedAnimal === 'LAPIN' ? 20 : 50) && state.sprintAnim > 3;   // le lapin ne jaillit que sous le nez des chiens
                 const B = BEHAV[selectedAnimal], P = state.pace;
                 if (P) behavScare(dt, pd);
                 if (state.hasLaunched) breakSight(dt);
                 if (state.crochetBurst > 0) { state.crochetBurst -= dt; speed = type.sprintMps * 0.9; drain(0.5); state.calmTime = 0; }
                 else if (sprinting) { speed = type.sprintMps; state.sprintAnim -= dt * 100 / type.sprintDur; drain(1.5); state.calmTime = 0; }
-                else if (pd < CONFIG.pressRange) { speed = type.cruiseMps; drain(pd < 100 ? 1.2 : pd < 250 ? 1 : 0.7); state.calmTime = 0; }
+                else if (pd < pressR()) { speed = type.cruiseMps; drain(pd < 100 ? 1.2 : pd < 250 ? 1 : 0.7); state.calmTime = 0; }
                 else { speed = type.trotMps; drain(0.15); state.calmTime += dt; }   // plus serré : il reprend son souffle au trot
                 if (!sprinting) state.sprintAnim = Math.min(100, state.sprintAnim + dt * 100 / (type.sprintDur * 6));
                 // encore frais, serré de près, il distance les chiens qui le voient ; entamé, il ne le peut plus
@@ -16908,11 +16919,11 @@
                         if (Math.random() < B.rabat * k * (state.profile.ruse || 1) * carK('rabat') * dt) startRabat();
                     }
                 }
-                if (pd < 40 && state.enduAnim > 40 && !(state.crochetBurst > 0)) { speed = Math.max(speed, Math.min(type.sprintMps, CONFIG.houndSightSpeed + 0.8)); drain(0.6); }
+                if (pd < 40 && state.enduAnim > 40 && !(state.crochetBurst > 0)) { speed = Math.max(speed, Math.min(type.sprintMps, houndSV() + 0.8)); drain(0.6); }
                 speed *= tf;
                 if (state.enduAnim < 20) state.animalState = 'TIRED';
                 // les doubles se font quand il est serré sans être sous la dent
-                if (state.doubleCooldown <= 0 && !state.parti && !state.changeTarget && !state.pairTarget && !state.hardeTarget && Math.random() < type.doubleRate * state.profile.ruse * carK('double') * dt / 60) { const lead = houndLead(); if (lead > 40 && lead < CONFIG.pressRange) startDouble(); }
+                if (state.doubleCooldown <= 0 && !state.parti && !state.changeTarget && !state.pairTarget && !state.hardeTarget && Math.random() < type.doubleRate * state.profile.ruse * carK('double') * dt / 60) { const lead = houndLead(); if (lead > (selectedAnimal === 'LAPIN' ? 14 : 40) && lead < pressR()) startDouble(); }
                 // hors d'atteinte depuis un moment : il cherche une remise
                 if (state.calmTime > 20 && !state.changeTarget && !state.terrierTarget && !state.hardeTarget && !state.pairTarget && !inHardeRun()) {
                     state.remiseCheck -= dt;
@@ -16924,7 +16935,7 @@
                 const lh = type.abois !== 'DAGUE' && state.hasLaunched ? nearestHound(a, onTrueVoie) : null, lhd = lh ? lh.mesh.position.distanceTo(a) : 1e9;
                 if (lh && !state.hc && lhd < 60 && (lh.atVue || lhd < 25) && !(state.hcBurst > 0)) {
                     const pf = state.profile || {}, R0 = { LAPIN: [2, 4], LIEVRE: [4, 7], RENARD: [3, 5], CHEVREUIL: [3, 5], LOUP: [1, 3] }[selectedAnimal] || [2, 4];
-                    state.hc = { t: 0, cro: 0, max: Math.max(1, Math.round(rnd(R0[0], R0[1]) * (pf.age === 'JEUNE' ? 0.7 : pf.age === 'VIEUX' ? 1.2 : 1))), vH: Math.max(7, lh.speedNow || 9) };
+                    state.hc = { t: 0, cro: 0, max: Math.max(1, Math.round(rnd(R0[0], R0[1]) * (pf.age === 'JEUNE' ? 0.7 : pf.age === 'VIEUX' ? 1.2 : 1))), vH: Math.max(selectedAnimal === 'LAPIN' ? 0.5 * houndV() : 7, lh.speedNow || 9 * houndK()) };
                     bstat('hallali-courant'); if (LVL().hudModes) showAlert("HALLALI COURANT : LA MEUTE L'A À VUE !");
                 } else if (state.hc && lhd > 130) { state.hc = null; bstat('se-sort-des-chiens'); }   // il s'est sorti des chiens : la menée reprend
                 if (type.abois !== 'DAGUE') {   // lièvre, chevreuil, renard sur leurs fins
@@ -16950,11 +16961,11 @@
                     const ld2 = houndLead();
                     // l'hallali courant : serré par la meute, il tient encore devant elle ; les chiens ne gagnent que peu à peu, et chaque crochet leur fait perdre du terrain
                     if (state.hc) {   // il va presque aussi vite que le chien de tête, puis de moins en moins : l'avance fond
-                        const H = state.hc; H.t += dt; H.vH += (Math.max(7, (lh && lh.speedNow) || H.vH) - H.vH) * Math.min(1, dt * 2);
-                        const f = Math.max(0.68, 0.985 - 0.0045 * H.t - 0.015 * Math.max(0, 6 - state.enduAnim));
-                        speed = Math.max(speed, H.vH * f); drain(0.15);
+                        const lap = selectedAnimal === 'LAPIN', H = state.hc; H.t += dt; H.vH += (Math.max(lap ? 0.5 * houndV() : 7, (lh && lh.speedNow) || H.vH) - H.vH) * Math.min(1, dt * 2);
+                        const f = Math.max(lap ? 0.6 : 0.68, 0.985 - (lap ? 0.012 : 0.0045) * H.t - 0.015 * Math.max(0, 6 - state.enduAnim));   // le lapin, lui, n'a plus de jambes : l'hallali courant est bref
+                        speed = lap ? Math.min(speed, H.vH * f) : Math.max(speed, H.vH * f); drain(0.15);   // au roncier, le lapin à bout ne tient même plus le train des chiens nez à terre
                     }
-                    else if (ld2 < 70) { speed = Math.max(speed, CONFIG.houndSpeed * (0.8 + 0.1 * Math.min(1, state.enduAnim / 20)) * getTerrainData(a.x, a.z).anim); drain(0.25); }
+                    else if (ld2 < 70) { speed = Math.max(speed, houndV() * (0.8 + 0.1 * Math.min(1, state.enduAnim / 20)) * getTerrainData(a.x, a.z).anim); drain(0.25); }
                     // en plaine, un animal rusé cherche à gagner le couvert le plus proche pour y ruser (se taper, doubler)
                     const ouvert = woodDensity(a.x, a.z) < 0.25 && getTerrainData(a.x, a.z).cover < 0.4;
                     if (!state.seekCover && !(state.finBurst > 0) && ouvert && ld2 < 120 && state.elapsed > (state.seekCd || 0) && Math.random() < dt * 0.07 * (state.profile.ruse || 1)) {
@@ -16968,8 +16979,8 @@
                         else if (state.elapsed - S.t0 > 60) state.seekCover = null;
                         else if (S.re <= 0) { S.re = 3; rebuildPathFrom(a.x, a.z, new THREE.Vector3(S.x - a.x, 0, S.z - a.z)); } }
                 }
-                if (state.finBurst > 0) speed = Math.max(type.sprintMps * 0.92, CONFIG.houndSightSpeed * 1.2) * Math.min(1, 0.55 + state.finBurst / 8) * getTerrainData(a.x, a.z).anim;
-                if (state.hcBurst > 0) { state.hcBurst -= dt; speed = Math.max(speed, Math.max(type.sprintMps * 0.75, CONFIG.houndSpeed * 1.45) * getTerrainData(a.x, a.z).anim); }   // relancé sous le nez des chiens, il jaillit et reprend un peu d'avance
+                if (state.finBurst > 0) speed = Math.max(type.sprintMps * 0.92, houndSV() * 1.2) * Math.min(1, 0.55 + state.finBurst / 8) * getTerrainData(a.x, a.z).anim;
+                if (state.hcBurst > 0) { state.hcBurst -= dt; speed = Math.max(speed, Math.max(type.sprintMps * 0.75, houndV() * 1.45) * getTerrainData(a.x, a.z).anim); }   // relancé sous le nez des chiens, il jaillit et reprend un peu d'avance
                 if (type.abois !== 'DAGUE' && state.hasLaunched) breakSight(dt);
                 if (state.crochetBurst > 0) { state.crochetBurst -= dt; speed = Math.max(speed, type.sprintMps * (0.5 + 0.3 * Math.min(1, state.enduAnim / 20))); drain(0.5); }
                 if (pd > 300) { state.enduAnim += rate * 0.5 * dt; if (state.enduAnim > 35) state.animalState = 'FLUSH'; }
@@ -18491,6 +18502,8 @@
         }
         // on voit plus loin en plaine qu'au couvert
         // un chien voit loin en plaine rase, peu dans un blé ou un maïs, presque pas au fourré ou sous bois
+        // au lapin : entre le chien et lui, pas de ronce ni de fourré (le chien, lui, a le nez à hauteur des ronces) ; à deux pas, il le sent et le voit
+        function lapClear(p, q, d) { if (d < 2.5) return true; for (const f of [0, 0.25, 0.5, 0.75, 1]) { const x = p.x + (q.x - p.x) * f, z = p.z + (q.z - p.z) * f; if (getTerrainData(x, z).cover >= 0.5 || woodDensity(x, z) > 0.55) return false; } return true; }
         function sightRangeAt(p) { const t = getTerrainData(p.x, p.z), w = woodDensity(p.x, p.z); return 8 + 55 * Math.pow(1 - t.cover, 1.6) * (1 - 0.65 * w); }
         // le relief coupe la vue : une croupe, un talus entre le chien et l'animal
         function lineOfSight(p, q) {
@@ -18867,10 +18880,10 @@
             if (off) { const pb = log[Math.max(0, h.idx - 3)], ux = pt.x - pb.x, uz = pt.z - pb.z, ul = Math.hypot(ux, uz); if (ul > 0.5) { tx += -uz / ul * off; tz += ux / ul * off; } }
             if (offH) { tx += state.wind.x / wsp * offH; tz += state.wind.z / wsp * offH; }
             let speed;
-            if (h.haut) speed = CONFIG.houndSpeed * h.vigor * (1.0 + 0.12 * Math.min(1, airQ));   // tête haute : vite
+            if (h.haut) speed = houndV() * h.vigor * (1.0 + 0.12 * Math.min(1, airQ));   // tête haute : vite
             else {   // nez à terre : d'autant plus lent que la voie est pauvre ; très forlongés, ils rapprochent au trot, parfois au pas
                 const sq = Math.max(0, Math.min(1, (h.q - 0.03) / 0.5));
-                speed = CONFIG.houndSpeed * h.vigor * (0.4 + 0.58 * sq * sq * (3 - 2 * sq)) * (lag > 150 ? Math.max(0.45, 1 - (lag - 150) / 650) : 1);
+                speed = houndV() * h.vigor * (0.4 + 0.58 * sq * sq * (3 - 2 * sq)) * (lag > 150 ? Math.max(0.45, 1 - (lag - 150) / 650) : 1);
             }
             speed *= h.encT > state.elapsed ? 1.07 : 1;   // au bien-aller, la meute redouble
             if (h.fine) speed *= 0.45;   // nez à terre
@@ -18882,13 +18895,13 @@
                 if (state.animalState === 'TERRE' && state.terrierTarget &&
                     Math.hypot(hp.x - state.terrierTarget.hx, hp.z - state.terrierTarget.hz) < 8) { setHoundAbois(h); return; }
                 h.atVue = false;
-                if (nearHead && animalGroup.visible && da < sightRangeAt(a) && state.animalState !== 'DOUBLE' && !(state.animalState === 'HIDE' && state.forme && formeVis(hp.x, hp.y + 0.55, hp.z) < FORME_SEEN * 1.3) && lineOfSight(hp, a)) {
+                if (nearHead && animalGroup.visible && da < sightRangeAt(a) && state.animalState !== 'DOUBLE' && (selectedAnimal !== 'LAPIN' || lapClear(hp, a, da)) && !(state.animalState === 'HIDE' && state.forme && formeVis(hp.x, hp.y + 0.55, hp.z) < FORME_SEEN * 1.3) && lineOfSight(hp, a)) {
                     tx = a.x; tz = a.z; h.atVue = state.animalState !== 'HIDE';
                     // à vue, il donne un coup de collier… qu'il ne tient que quelques secondes
                     h.vueT = (h.vueT || 0) + dt;
-                    const vk = h.vueT < 6 ? 1 : Math.max(0, 1 - (h.vueT - 6) / 3), base = CONFIG.houndSpeed * 1.05;
-                    speed = (state.animalState === 'HIDE' ? CONFIG.houndSpeed : base + (CONFIG.houndSightSpeed - base) * vk) * h.vigor;
-                    if (state.hc || state.hcBurst > 0) speed = Math.min(speed, CONFIG.houndSpeed * 1.08 * h.vigor);   // à l'hallali courant, les chiens sont à bout eux aussi : ils gagnent peu à peu
+                    const vk = h.vueT < 6 ? 1 : Math.max(0, 1 - (h.vueT - 6) / 3), base = houndV() * 1.05;
+                    speed = (state.animalState === 'HIDE' ? houndV() : base + (houndSV() - base) * vk) * h.vigor;
+                    if (state.hc || state.hcBurst > 0) speed = Math.min(speed, houndV() * 1.08 * h.vigor);   // à l'hallali courant, les chiens sont à bout eux aussi : ils gagnent peu à peu
                     // en chassant à vue, il coupe au plus court : sa place sur la voie avance avec lui (il ne reviendra pas en arrière)
                     const j = findTrailNear(log, hp.x, hp.z, 10, h.idx + 1, 0.02); if (j > h.idx) h.idx = j;
                 }
@@ -19056,6 +19069,11 @@
                         if (idx >= 0) startVoie(h, idx, null, false);
                         else { h.mode = 'QUETE'; h.retargetTimer = 0; }
                     }
+                } else if ((h.mode === 'DEFAUT' || h.mode === 'QUETE') && !h.prey && state.hasLaunched && mainLog.length && (state.animalState === 'TIRED' || (selectedAnimal === 'LAPIN' && (state.animalState === 'FLUSH' || state.animalState === 'DOUBLE')))
+                           && !(h.bourreT > state.elapsed) && hp.distanceTo(animalGroup.position) < (getTerrainData(hp.x, hp.z).cover >= 0.5 ? 3 : 5)) {
+                    h.bourreT = state.elapsed + 4;
+                    // à quelques pas, le sentiment de l'animal lui-même : le chien le bourre, et reprend la voie au plus frais (le lapin arrêté dans le roncier n'y échappe pas)
+                    startVoie(h, mainLog.length - 1, null, false); bstat('chien-le-bourre');
                 } else if (h.mode === 'VOIE') {
                     updateHoundVoie(h, dt);
                     if (search && h.mode === 'VOIE') tryTemptation(h);

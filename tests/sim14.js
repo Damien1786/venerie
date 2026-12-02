@@ -25,6 +25,15 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
       window._mb = () => { M.n++; const a = animalGroup.position;
         if (['FLUSH', 'TIRED', 'DOUBLE', 'RABAT', 'REMISE'].includes(state.animalState) && state.animSpeed > 0.5) { M.an++; const e = pen(a.x, a.z, 0.2); if (e > 0.15) M.anIn++; M.aMax = Math.max(M.aMax, e); }
         for (const h of pack) if (h.mesh.visible && !['CAMION', 'REPOS', 'TENU', 'PRISE'].includes(h.mode) && (h.speedNow || 0) > 1) { M.dn++; const e = pen(h.mesh.position.x, h.mesh.position.z, 0.2); if (e > 0.15) M.dIn++; M.dMax = Math.max(M.dMax, e); } }; });
+    // HCLOG=1 : toutes les 3 s, l'animal forcé (état, vitesse, fond, couvert) et le chien de tête sur la voie (distance, vitesse, mode)
+    if (process.env.HCLOG) await page.evaluate(() => { let n = 0; window._hcl = []; window._hcp = () => { if (++n % 90) return; const st = state.animalState;
+      if (!state.hasLaunched) { const a = animalGroup.position, act = pack.filter(h => !['CAMION', 'REPOS', 'TENU'].includes(h.mode)), h = act.sort((u, v) => u.mesh.position.distanceTo(a) - v.mesh.position.distanceTo(a))[0];
+        const md = {}; for (const q of act) md[q.mode] = (md[q.mode] || 0) + 1;
+        window._hcl.push(`${Math.round(state.elapsed)}s avant lancer ${getTerrainData(a.x, a.z).key} | chien le + près ${h ? h.mesh.position.distanceTo(a).toFixed(1) + 'm ' + h.mode + ' idx ' + h.idx + '/' + mainLog.length + ' v=' + (h.speedNow || 0).toFixed(1) : '-'} ${JSON.stringify(md)} piqueux ${camera.position.distanceTo(a).toFixed(0)}m`); return; }
+      if (!['FLUSH', 'TIRED', 'DOUBLE'].includes(st)) return;
+      const a = animalGroup.position, h = nearestHound(a, onTrueVoie), t = getTerrainData(a.x, a.z);
+      if (state.hc && !h) { const md = {}; for (const q of pack) md[q.mode] = (md[q.mode] || 0) + 1; const n = pack.reduce((b, q) => !b || q.mesh.position.distanceTo(a) < b.mesh.position.distanceTo(a) ? q : b, null); window._hcl.push(`   meute ${JSON.stringify(md)} plus près ${n ? n.mesh.position.distanceTo(a).toFixed(1) + "m " + n.mode + " idx " + n.idx + "/" + mainLog.length : "-"} ${state.hc.t > 40 ? "" : ""}`); }
+      window._hcl.push(`${Math.round(state.elapsed)}s ${st}${state.hc ? ' hc' + state.hc.cro + '/' + state.hc.max + ' f' + (state.hc.t | 0) : ''} v=${(state.animSpeed || 0).toFixed(1)} fond=${state.enduAnim.toFixed(0)} ${t.key} | chien ${h ? h.mesh.position.distanceTo(a).toFixed(1) + 'm v=' + (h.speedNow || 0).toFixed(1) + ' ' + h.mode + (h.atVue ? ' VUE' : '') : '-'}`); }; });
     await page.waitForTimeout(100);
     const out = await page.evaluate(({maxT, verbose, process_env_NAIVE}) => {
       state.isPaused = true; document.getElementById('pause-screen').style.display = 'none';
@@ -120,7 +129,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
         { const v = pack.filter(h => h.mode === 'VOIE' && !h.prey); if (v.length) { window._hH = (window._hH || 0) + v.filter(h => h.haut).length; window._hN = (window._hN || 0) + v.length; } if (state.retain) window._ret = (window._ret || 0) + 1/30; }
         if (state.hc) { if (!window._hcT0) window._hcT0 = t; window._hcLast = t; window._hcCro = state.hc.cro; window._hcMax = state.hc.max; if (steps % 60 === 0) (window._hcLd = window._hcLd || []).push(Math.round(houndLead())); }
         if (state.hcBurst > 0 && !window._hb) { window._hb = 1; (window._hcLd = window._hcLd || []).push('R'); } if (!(state.hcBurst > 0)) window._hb = 0;
-        const t0 = performance.now(); simStep(1/30); if (window._mb) window._mb(); { const dd = performance.now() - t0; ms += dd; window._mx = Math.max(window._mx || 0, dd); if (dd > 12) window._slow = (window._slow || 0) + 1; if (dd > 60) (window._spk = window._spk || []).push(`${Math.round(dd)}ms@${Math.round(t)}s ${state.animalState}${state.hc ? ' hc' : ''}${state.seekCover ? ' couvert' : ''} log=${mainLog.length} pts=${mainCurve.points.length} chron=${(state.chron || []).length}`); }; steps++; t += 1/30;
+        const t0 = performance.now(); simStep(1/30); if (window._mb) window._mb(); if (window._hcp) window._hcp(); { const dd = performance.now() - t0; ms += dd; window._mx = Math.max(window._mx || 0, dd); if (dd > 12) window._slow = (window._slow || 0) + 1; if (dd > 60) (window._spk = window._spk || []).push(`${Math.round(dd)}ms@${Math.round(t)}s ${state.animalState}${state.hc ? ' hc' : ''}${state.seekCover ? ' couvert' : ''} log=${mainLog.length} pts=${mainCurve.points.length} chron=${(state.chron || []).length}`); }; steps++; t += 1/30;
         if (state.hasLaunched && !window._launchT) { window._launchT = t; add('lancé@' + Math.round(t) + 's'); }
         if (state.animalState === 'TIRED' && !window._tiredT) window._tiredT = t;
         const st = state.animalState; if (st !== prevSt) { if (st === 'TERRE') terreT = t; if (prevSt === 'TERRE') boltT = t; add(st); prevSt = st; }
@@ -144,6 +153,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
     }, {maxT, verbose, process_env_NAIVE: !!process.env.NAIVE});
     if (verbose) out.log.forEach(l => console.log('   ' + l));
     if (process.env.MESBOIS) console.log('BOIS-MESURE', await page.evaluate(() => { const M = _mbS; return `animal en course dans un tronc : ${(100 * M.anIn / Math.max(1, M.an)).toFixed(2)} % des pas (pire ${M.aMax.toFixed(2)} m) ; chiens en mouvement dans un tronc : ${(100 * M.dIn / Math.max(1, M.dn)).toFixed(2)} % (pire ${M.dMax.toFixed(2)} m)`; }));
+    if (process.env.HCLOG) console.log((await page.evaluate(() => window._hcl)).join('\n'));
     console.log('HARDE', out.hd); console.log('SUIVEURS', out.suiv); console.log('RAIL', out.rail); console.log(`RES ${animal} ${level} ${/VICTOIRE|PRIS|hallali/i.test(out.fin) ? 'PRIS' : 'RATÉ'} ${Math.round(out.t/60)}min voie=${JSON.parse(out.ev).voie} déf=[${JSON.parse(out.ev).defauts}] carte=${JSON.parse(out.ev).carte}/${JSON.parse(out.ev).taille} | ${out.fin.slice(0,110)}`); console.log('   TERRIER: ' + out.terrier); console.log('   ' + out.prof); console.log(`[${animal} ${level} #${r+1}] ${Math.floor(out.t/60)}min${out.t%60}s | ${out.fin} | ${out.ms} ms/pas\n   ${out.ev}\n   fanfares: ${out.fan}${errors.length ? '\n   ERREURS: ' + errors.slice(0,3).join(' ; ') : ''}`);
     await page.close();
   }
