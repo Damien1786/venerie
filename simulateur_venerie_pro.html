@@ -9271,7 +9271,7 @@
             const nk = a => !a.normalized ? 1 : a.array instanceof Uint16Array ? 65535 : a.array instanceof Int16Array ? 32767 : a.array instanceof Uint8Array ? 255 : a.array instanceof Int8Array ? 127 : 1, pk = nk(P), nkk = nk(N);
             const M = bones.map((b, k) => new THREE.Matrix4().copy(sm.matrixWorld).multiply(sm.bindMatrixInverse).multiply(b.matrixWorld).multiply(sm.skeleton.boneInverses[k]).multiply(sm.bindMatrix));
             const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), v = new THREE.Vector3(), nv = new THREE.Vector3(), acc = new THREE.Vector3(), an = new THREE.Vector3(), m3 = new THREE.Matrix3();
-            const TH = [0, 0.011, 0.013, 0.005, 0.007, 0.003, 0.006, 0.008];   // l'épaisseur des vêtements
+            const TH = [0, 0.011, 0.013, 0.005, 0.007, 0.003, 0.012, 0.011];   // l'épaisseur des vêtements (la culotte et le pantalon un peu amples, les bottes)
             for (let i = 0; i < n; i++) {
                 acc.set(0, 0, 0); an.set(0, 0, 0); let ws = 0;
                 for (let k = 0; k < 4; k++) { const w = [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)][k]; if (w <= 0) continue; const bi = [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)][k];
@@ -9283,7 +9283,7 @@
             const nw = HUMAN.nw, wid = HUMAN.wid, NB = HUMAN.nb, WC = HUMAN.wcls, wp = new Float32Array(nw * 3), tmp = new Float32Array(nw * 3);
             for (let i = 0; i < n; i++) wp.set([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], wid[i] * 3);
             const IT = [0, 34, 26, 34, 10, 4, 22, 34];
-            for (let it = 0; it < 34; it++) for (const f of [0.62]) {
+            for (let it = 0; it < 34; it++) for (const f of [0.62, -0.66]) {   // (lissage de Taubin : un pas qui adoucit, un pas qui regonfle — les cuisses, les mollets, les bras gardent leur volume)
                 tmp.set(wp);
                 for (let w = 0; w < nw; w++) { if (IT[WC[w]] <= it) continue; const L = NB[w]; if (!L.length) continue; let sx = 0, sy = 0, sz = 0; for (const q of L) { sx += tmp[q * 3]; sy += tmp[q * 3 + 1]; sz += tmp[q * 3 + 2]; }
                     const k = 1 / L.length; wp[w * 3] += f * (sx * k - tmp[w * 3]); wp[w * 3 + 1] += f * (sy * k - tmp[w * 3 + 1]); wp[w * 3 + 2] += f * (sz * k - tmp[w * 3 + 2]); }
@@ -9484,37 +9484,55 @@
             return A;
         }
         const _haq = new THREE.Quaternion(), _haq2 = new THREE.Quaternion();
+        // les angles clés de la foulée (p de 0 à 1, attaque du talon à 0), interpolés en douceur ; marche (W) et course (R), en radians
+        const HG = {
+            hipW:  [[0, 0.38], [0.12, 0.32], [0.5, -0.18], [0.62, -0.08], [0.75, 0.26], [0.88, 0.42]],
+            kneeW: [[0, 0.08], [0.12, 0.3], [0.38, 0.1], [0.58, 0.62], [0.72, 1.05], [0.88, 0.32], [0.97, 0.06]],
+            ankW:  [[0, 0], [0.08, -0.1], [0.45, 0.17], [0.6, -0.3], [0.72, 0.05], [0.9, 0.04]],
+            hipR:  [[0, 0.55], [0.18, 0.18], [0.38, -0.34], [0.55, 0.02], [0.8, 0.85], [0.92, 0.7]],
+            kneeR: [[0, 0.38], [0.15, 0.75], [0.38, 0.3], [0.6, 1.75], [0.78, 1.45], [0.93, 0.5]],
+            ankR:  [[0, 0.12], [0.15, 0.32], [0.38, -0.5], [0.6, -0.05], [0.9, 0.12]]
+        };
+        function hkf(p, K) { const n = K.length; let i = n - 1; while (i > 0 && K[i][0] > p) i--;
+            const a = K[i], b = K[(i + 1) % n], t1 = b[0] <= a[0] ? b[0] + 1 : b[0], u = (p - a[0]) / (t1 - a[0]), s = (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, u)))) / 2;
+            return a[1] + (b[1] - a[1]) * s; }
         function hset(A, n, rz, ry, rx) { const o = A.b[n]; if (!o) return; o.b.quaternion.copy(o.q0); if (rz) o.b.quaternion.premultiply(_haq.setFromAxisAngle(o.z, rz)); if (ry) o.b.quaternion.premultiply(_haq.setFromAxisAngle(o.y, ry)); if (rx) o.b.quaternion.premultiply(_haq.setFromAxisAngle(o.x, rx)); }
         // l'allure suit la vitesse : le pas (jusqu'à 2 m/s), la petite foulée (2,5 à 4,5 m/s), le sprint (au-delà) ; les jambes, les genoux, les pieds, les bras opposés, le buste, le rebond
         function humanAnim(g, v, dt) {
             const A = g && g.userData && g.userData.anim; if (!A || dt <= 0) return;
             A.v += (v - A.v) * Math.min(1, dt * 6); const V = A.v, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
             A.amp += ((V > 0.15 ? 1 : 0) - A.amp) * Math.min(1, dt * 5); const a = A.amp * sm(0.05, 0.9, V);
-            const kj = sm(1.9, 2.9, V), ks = sm(4.3, 6.2, V), lerp3 = (w, j, s) => w + (j - w) * kj + (s - (w + (j - w) * kj)) * ks;
-            const L = lerp3(1.45, 2.25, 3.7);   // la longueur d'un cycle (deux pas)
-            A.ph = (A.ph + dt * Math.max(V, 0.3) / L) % 1; const f = A.ph * Math.PI * 2;
-            const H = lerp3(0.36, 0.5, 0.8), Kst = lerp3(0.06, 0.22, 0.3), Ksw = lerp3(0.72, 1.35, 1.95), AR = lerp3(0.3, 0.42, 0.85), EL = lerp3(0.1, 0.95, 1.15), LEAN = lerp3(0.03, 0.09, 0.22), BOB = lerp3(0.012, 0.035, 0.05);
-            for (const [s, o, sd] of [['l', 0, 1], ['r', Math.PI, -1]]) {
-                const p = f + o, hip = a * (H * Math.sin(p) + 0.08 * kj), swing = Math.max(0, Math.cos(p - 0.35));
-                hset(A, 'thigh_' + s, hip);
-                // le genou : un peu fléchi à l'attaque (il amortit), presque tendu en appui, très plié au passage de la jambe
-                hset(A, 'calf_' + s, -a * (Kst * (0.5 + 0.9 * Math.max(0, Math.sin(p + 0.6))) * (1 - swing) + Ksw * Math.pow(swing, 1.6)));
-                // le pied se déroule : il attaque du talon, se pose à plat, pousse sur la pointe
-                hset(A, 'foot_' + s, a * (0.22 * Math.sin(p + 0.9) + 0.12 * Math.max(0, Math.sin(p + 2.6)) + 0.1 * kj));
-                // les bras balancent à l'opposé des jambes, avec un léger retard, un peu écartés du corps ; en courant, le coude plié, les mains à la taille
-                const pa = p - 0.25;
-                hset(A, 'upperarm_' + s, -a * AR * Math.sin(pa) - 0.04 * a * kj, 0, sd * a * 0.03 * (1 + kj));
-                hset(A, 'lowerarm_' + s, -0.32 * (1 - kj) + a * (EL + (0.18 + 0.15 * kj) * Math.max(0, -Math.sin(pa - 0.3))));
+            // la marche (jusqu'à 2 m/s), la course (de 2,4 à 3 m/s on passe de l'une à l'autre), le sprint (de 4,5 à 7 m/s) : les angles des articulations au fil de la foulée,
+            // d'après les courbes de la biomécanique (attaque du talon à p = 0, l'autre jambe à p = 0,5) — rad ; hanche > 0 : la cuisse en avant ; genou > 0 : plié ; cheville > 0 : la pointe relevée
+            const kr = sm(2.3, 3.0, V), ks = sm(4.5, 7.0, V);
+            const L = (1.3 + 0.12 * V) * (1 - kr) + (1.9 + 0.2 * Math.min(V, 8)) * kr;   // la longueur d'une foulée (deux pas) : la cadence monte, le pas s'allonge
+            A.ph = (A.ph + dt * Math.max(V, 0.3) / L) % 1;
+            const ampW = Math.min(1.15, 0.6 + V * 0.3), ampR = 0.8 + 0.25 * ks;   // le pas s'allonge avec la vitesse
+            const mix = (w, r) => w * (1 - kr) + r * kr;
+            for (const [s, o, sd] of [['l', 0, 1], ['r', 0.5, -1]]) {
+                const p = (A.ph + o) % 1;
+                const hip = mix(ampW * hkf(p, HG.hipW), ampR * hkf(p, HG.hipR)), knee = mix(hkf(p, HG.kneeW) * (0.6 + 0.4 * ampW), hkf(p, HG.kneeR) * (1 + 0.25 * ks)), ank = mix(hkf(p, HG.ankW), hkf(p, HG.ankR));
+                hset(A, 'thigh_' + s, a * hip, 0, sd * a * 0.03 * kr);   // (en courant, les genoux un peu en dedans)
+                hset(A, 'calf_' + s, -a * knee);
+                hset(A, 'foot_' + s, a * ank);
+                // les bras : ils balancent à l'opposé de la jambe du même côté ; en marchant, le coude à peine plié ; en courant, plié à angle droit, les mains près du corps
+                const arm = -(hip - mix(0.1, 0.15)), fwd = Math.max(0, arm);
+                hset(A, 'upperarm_' + s, a * mix(0.55 * arm, 0.6 * arm - 0.32), 0, sd * a * mix(0.04, 0.12));
+                hset(A, 'lowerarm_' + s, a * mix(0.12 + 0.4 * fwd, 1.45 + 0.3 * fwd + 0.1 * ks) + (1 - a) * 0.05);
             }
-            // le bassin tourne avec la jambe qui avance et s'abaisse du côté de la jambe en l'air ; les épaules tournent à l'inverse ; la tête garde le cap
-            hset(A, 'pelvis', 0, a * 0.09 * Math.sin(f), a * 0.05 * Math.cos(f));
-            hset(A, 'spine_01', -a * LEAN * 0.5, -a * 0.04 * Math.sin(f), -a * 0.025 * Math.cos(f)); hset(A, 'spine_02', -a * LEAN * 0.3, -a * 0.04 * Math.sin(f));
-            hset(A, 'spine_03', -a * LEAN * 0.2, -a * 0.06 * Math.sin(f), -a * 0.02 * Math.cos(f));
-            hset(A, 'neck_01', a * LEAN * 0.6, a * 0.05 * Math.sin(f));
+            const f = A.ph * Math.PI * 2, P = A.ph;
+            // le bassin tourne avec la jambe qui avance, et s'abaisse du côté de la jambe en l'air ; les épaules tournent à l'inverse ; le buste se penche en courant ; la tête garde le cap
+            const yaw = mix(0.07, 0.11) * Math.cos(f), list = mix(0.05, 0.035) * Math.sin(f), LEAN = mix(0.03 + 0.02 * V, 0.12 + 0.12 * ks);
+            hset(A, 'pelvis', list * a, -yaw * a, 0);
+            hset(A, 'spine_01', -a * LEAN * 0.45, yaw * a * 0.5, -list * a * 0.5); hset(A, 'spine_02', -a * LEAN * 0.3, yaw * a * 0.6);
+            hset(A, 'spine_03', -a * LEAN * 0.25, yaw * a * 0.9, -list * a * 0.3);
+            hset(A, 'neck_01', a * LEAN * 0.55, -yaw * a * 0.6); hset(A, 'head', a * LEAN * 0.25, -yaw * a * 0.4);
+            const BOB = mix(0.022 + 0.008 * V, 0.045 + 0.02 * ks) * a, yb = mix(Math.cos(4 * Math.PI * (P - 0.25)), Math.cos(4 * Math.PI * (P - 0.44))) * BOB - mix(0, 0.035 * a);   // en marchant, haut à mi-appui ; en courant, haut en l'air (et un peu plus bas : les genoux restent fléchis)
+            const kj = kr;
             if (A.skirt) for (const S of A.skirt) { const th = A.b['thigh_' + S.side]; if (!th) continue;   // la basque suit la cuisse, à moitié
                 _haq2.copy(th.q0).invert(); _haq.copy(th.b.quaternion).multiply(_haq2); _haq2.identity().slerp(_haq, 0.5); S.m.quaternion.copy(_haq2).multiply(S.q0); }
-            if (A.body) { A.body.position.y = A.y0 + a * BOB * (Math.abs(Math.cos(f)) - 0.6) * 2;
-                if (A.x0 == null) A.x0 = A.body.position.x; A.body.position.x = A.x0 + a * 0.022 * (1 - 0.6 * kj) * Math.sin(f); }   // le poids passe d'un pied sur l'autre
+            if (A.body) { A.body.position.y = A.y0 + yb;
+                if (A.x0 == null) A.x0 = A.body.position.x; A.body.position.x = A.x0 + a * 0.02 * (1 - 0.6 * kj) * Math.sin(f); }   // le poids passe d'un pied sur l'autre
             A.jw = (A.jw || 0) + ((A.jumpK != null ? 1 : 0) - (A.jw || 0)) * Math.min(1, dt * 14); const jw = A.jw;
             if (jw > 0.02) { const k = A.jumpK != null ? A.jumpK : 1;
                 if (A.jumpKind === 'barriere') {   // la barrière : on lève haut la première jambe, on bascule par-dessus, puis la seconde suit
@@ -9767,6 +9785,8 @@
             if (PV && C.cuffs == null) C.cuffs = C.collar;   // (le col et les poignets de velours côtelé brun)
             C.hair = hairCol;   // les cheveux courts, peints sur la peau : tempes, pattes, nuque
             const g = new THREE.Group(), body = new THREE.Group(); body.rotation.y = -Math.PI / 2; body.scale.setScalar(S); g.add(body);
+            // la carrure : les gens du pays ne sont pas tous des cavaliers minces — un suiveur est plus ou moins étoffé (le corps élargi en épaisseur et en largeur)
+            const girth = opts.girth || (T ? 1.03 : 1.05 + Math.random() * 0.13); body.scale.set(S * girth, S, S * girth);
             const dy = mounted ? 1.67 - (I.pelvis.min.y - 0.01) * S : -I.all.min.y * S; body.position.y = dy;
             let rig = null;
             if (HUMAN.skinGeo && opts.anim !== false) {   // un vrai squelette : à pied, animé au pas, au petit trot, au sprint ; en selle, au rythme du cheval
@@ -9808,13 +9828,15 @@
             // les basques de la redingote
             const pb = I.pelvis, pc = pb.getCenter(new THREE.Vector3()), hipR = Math.max(pb.max.z - pb.min.z, pb.max.x - pb.min.x) / 2 * 1.12;
             if (!mounted) {   // deux pans, chacun pendu à la hanche de son côté : ils suivent la cuisse à moitié (rig.skirt, dans humanAnim) — la redingote flotte au pas
-                const h = (pb.max.y - I.knee.y) * (PV ? 0.56 : 0.92), top = pb.max.y + 0.005, half = (Math.PI * 2 - 1.1) / 2, a0 = Math.PI / 2 + 0.55;
+                // les basques d'une redingote : ajustées aux hanches (un ovale, moins profond que large), largement ouvertes devant (la culotte se voit), à peine évasées
+                const G = PV ? 1.3 : 1.85, h = (pb.max.y - I.knee.y) * (PV ? 0.56 : 0.8), top = pb.max.y + 0.005, half = (Math.PI * 2 - G) / 2, a0 = Math.PI / 2 + G / 2;
+                const rZ = Math.max(0.05, (pb.max.z - pb.min.z) / 2 * 1.08), kX = Math.min(1.1, Math.max(0.7, (pb.max.x - pb.min.x) / 2 * 1.16 / rZ));
                 for (const [side, st] of [['r', a0], ['l', a0 + half]]) {
-                    const geo = new THREE.CylinderGeometry(hipR, hipR * 1.22, h, 12, 1, true, st, half + 0.04), piv = new THREE.Vector3(pc.x - 0.005, top, pc.z + (side === 'l' ? -1 : 1) * hipR * 0.35);
-                    geo.translate(pc.x - 0.005 - piv.x, top - h / 2 - piv.y, pc.z - piv.z);
+                    const geo = new THREE.CylinderGeometry(rZ, rZ * (PV ? 1.12 : 1.1), h, 14, 1, true, st, half + 0.04), piv = new THREE.Vector3(pc.x - 0.005, top, pc.z + (side === 'l' ? -1 : 1) * rZ * 0.35);
+                    geo.scale(kX, 1, 1); geo.translate(pc.x - 0.005 - piv.x, top - h / 2 - piv.y, pc.z - piv.z);
                     const m = tagB(add(geo, coatM, piv), 'pelvis'); m.userData.skirt = side;
                     if (PV) {   // la veste huilée (Beaufort) : la grande poche à rabat sur le devant de chaque pan, son bouton-pression ; les pressions le long du devant
-                        const th = Math.PI / 2 + (side === 'l' ? -1 : 1) * 0.98, yq = -h * 0.6, rq = hipR * (1 + 0.22 * 0.6) + 0.004, X0 = pc.x - 0.005 - piv.x, Z0 = pc.z - piv.z;
+                        const th = Math.PI / 2 + (side === 'l' ? -1 : 1) * 0.98, yq = -h * 0.6, rq = rZ * (1 + 0.12 * 0.6) + 0.004, X0 = pc.x - 0.005 - piv.x, Z0 = pc.z - piv.z;
                         const poche = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.062, 0.006), coatM); poche.position.set(X0 + rq * Math.sin(th), yq, Z0 + rq * Math.cos(th)); poche.rotation.y = th; m.add(poche);
                         const rabat = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.024, 0.008), coatM); rabat.position.set(X0 + (rq + 0.004) * Math.sin(th), yq + 0.03, Z0 + (rq + 0.004) * Math.cos(th)); rabat.rotation.set(-0.08, th, 0, 'YXZ'); m.add(rabat);
                         for (const [dy, dt] of [[0.03, 0], [-h * 0.12, (side === 'l' ? 1 : -1) * 0.5], [-h * 0.45, (side === 'l' ? 1 : -1) * 0.5]]) { const t2 = dt ? Math.PI / 2 + dt : th, r2 = rq + (dt ? 0.002 : 0.009), b = new THREE.Mesh(SPH, brass); b.scale.setScalar(dt ? 0.0055 : 0.0045); b.position.set(X0 + r2 * Math.sin(t2), (dt ? dy : yq + dy), Z0 + r2 * Math.cos(t2)); m.add(b); }

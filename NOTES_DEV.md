@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v9.05** (2 décembre 2026).
+Version décrite : **v9.06** (2 décembre 2026).
 
 ---
 
@@ -125,6 +125,8 @@ Sections principales du grand script (titres à chercher) :
 - **Happer** (`houndSnapTick`) : un chien sur la voie à moins de 3,2 m de l'animal en course ouvre la gueule et la fait claquer, la tête tendue vers lui.
 - **L'inclinaison dans les courbes** (`bankTick(S, wrap, root, dt)`, `bankSign`, `bankReset`) : tan(angle) = v·ω/g (comme une moto), × 0,85, au plus 0,5 rad (29°), lissée ; sur `root.rotation.z` du modèle, dans le sens (mesuré une fois par modèle) qui abaisse l'intérieur du virage. Chiens (dans `updatePack`), animal de meute, faune à moins de 250 m ; remis d'aplomb à la prise et à l'hallali.
 - **Le galop** : chiens (`gallopOverlay`) — balancier de tout le corps par la hanche (nez en haut quand les postérieurs poussent, en bas quand les antérieurs reçoivent), le dos qui se plie d'autant plus que la vitesse monte, et le **chevauchement** (`sv`, de 6 à 15 m/s : la cuisse se porte loin en avant, le postérieur se pose devant l'antérieur ; la suspension s'allonge) ; gibier (`addLife`) — balancier de la hanche calé sur la foulée de l'animation du modèle (0,03 à 0,11 rad).
+- **La démarche des gens** (`humanAnim`) : marche et course décrites par les angles clés de la foulée (`HG` : hanche, genou, cheville ; marche W, course R ; `hkf` les interpole), mêlées selon la vitesse (`kr` de 2,3 à 3 m/s ; sprint `ks` de 4,5 à 7 m/s) ; les bras à l'opposé de la jambe du même côté (coude à peine plié en marchant, à angle droit en courant, mains près du corps) ; bassin qui tourne avec la jambe qui avance et s'abaisse du côté de la jambe en l'air ; épaules à l'inverse ; buste penché en courant ; rebond haut à mi-appui (marche) ou en l'air (course). Sens des rotations mesurés sur le squelette MakeHuman : `thigh` rz > 0 la cuisse en avant ; `calf` rz < 0 le genou plié ; `foot` rz > 0 la pointe relevée ; `upperarm` rz > 0 le bras en avant ; `lowerarm` rz > 0 le coude plié ; `pelvis` ry > 0 la hanche gauche en arrière, rz > 0 la hanche gauche relevée ; `spine` rz < 0 penché en avant.
+- **Le drap** (`humanBake`) : lissage de Taubin (un pas λ = 0,62, un pas μ = −0,66) — il adoucit sans faire fondre les volumes (l'ancien lissage amincissait cuisses et mollets) ; culotte et pantalon un peu amples (`TH`). **La carrure** : les suiveurs en civil élargis de 5 à 18 % (`girth`), l'équipage de 3 %. **Les basques** : un ovale ajusté aux hanches, ouvert devant (1,85 rad), à peine évasé, jusqu'à mi-cuisse.
 - **Les sauts** (chiens `houndJump`, animal `animalJump`) : trois temps (`jumpArc`) — montée nez en l'air (38 %), suspension à plat (24 %), descente nez en bas ; `root.rotation.x` > 0 = nez en bas (l'ancienne formule était inversée).
 - Prise : `PRISE_V` (vitesse de l'animal coiffé), recrutement des chiens à 25 m puis 60 m, le valet relève l'animal si le piqueux n'est pas venu en 150 s.
 - Camion : 25 m/s sur le goudron, 16 sur les chemins ; recalé sur la chasse toutes les 5 s ; relais possible à `RELAIS_RANGE = 650` m de la tête.
@@ -205,6 +207,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v9.06** : une démarche naturelle (marche et course d'après les angles réels de la foulée) ; des jambes qui ont du volume (lissage qui ne fait plus fondre les cuisses et les mollets) ; des suiveurs plus étoffés ; les basques de la redingote ajustées et ouvertes devant.
 - **v9.05** : correction du blocage aux abois (P remettait en selle sans qu'on le voie : le piqueux, « à cheval » sans cheval, ne pouvait plus entrer dans le fourré) ; aux abois on se déplace avec le rayon du piqueux à pied et l'on glisse le long des troncs ; le cheval est laissé à 6 m en arrière.
 - **v9.04** : chiens et animaux penchés dans les courbes selon la vitesse et le rayon ; le galop avec balancier du corps et chevauchement des postérieurs qui grandit avec la vitesse.
 - **v9.03** : la prise au contact (la gueule du chien de tête se referme sur le dos de l'animal, puis chaque chien à tour de rôle sur l'animal à terre) ; l'animal porté par les quatre pattes, tête en bas ; les chiens qui happent à vue ; les sauts en trois temps, l'inclinaison remise dans le bon sens.
