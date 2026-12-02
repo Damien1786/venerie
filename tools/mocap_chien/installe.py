@@ -1,6 +1,6 @@
 # Les allures du chien d'après la capture MANN, mises dans les modèles « Dog » (chiens, loup) et « FoxT » (renard) du jeu (bloc <script id="glb-data">).
 # Usage : python3 tools/mocap_chien/installe.py [dossier des BVH MANN] [Dog FoxT …]   (par défaut, tous les modèles de MODELES)   (voir LISEZMOI.md)
-# Remplace les clips Walk et Run du modèle par Walk, Trot et Gallop tirés de la capture, et ajoute Sniff (la quête nez à terre), Lie, LieSide et LieRest (couché), Sit (assis) ; garde Idle, Eat et Death.
+# Remplace les clips Walk et Run du modèle par Walk, Trot et Gallop tirés de la capture, et ajoute Sniff (la quête nez à terre), Lie, LieSide et LieRest (couché), Sit (assis), Wind (le nez au vent) ; garde Idle, Eat et Death.
 import sys, os, json, base64, struct, re, numpy as np
 ici = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ici)
 import transpose as T, cycles, calib, glb
@@ -18,6 +18,7 @@ ALLURES = [
     ('LieSide', 'D1_061z_KAN01_003', 81.0, 86.7, 3.0, 5.0, 'capture', {'loop': True, 'fps': 10}),   # couché sur le flanc, la tête levée
     ('LieRest', 'D1_071_KAN02_002', 15.0, 26.9, 3.0, 6.0, 'capture', {'loop': True, 'fps': 10}),   # endormi, à plat sur le flanc (le chien fourbu)
     ('Sit', 'D1_003_KAN01_001', 0.5, 15.5, 3.0, 6.0, 'capture', {'loop': True, 'fps': 10}),   # assis
+    ('Wind', 'D1_ex03_KAN02_013', 25.7, 29.6, 1.5, 3.7, 'median', {'loop': True, 'fps': 15}),   # arrêté, le nez haut : il prend le vent (la tête balaie un peu)
 ]
 # les modèles du jeu qui reçoivent la capture : échelle dans le jeu, clips (None : tous). Le renard est un canidé : la capture du chien lui va ;
 # le loup est le modèle Dog repeint. Pas le lièvre, le sanglier ni les cervidés (autres allures, autre anatomie).
@@ -47,7 +48,7 @@ def put_clips(J, bin_, rig, clips):
         acc = {'bufferView': len(J['bufferViews']) - 1, 'componentType': 5126, 'count': int(arr.shape[0]), 'type': typ}
         if typ == 'SCALAR': acc['min'] = [float(arr.min())]; acc['max'] = [float(arr.max())]
         J['accessors'].append(acc); return len(J['accessors']) - 1
-    J['animations'] = [a for a in J['animations'] if a['name'] not in ('Walk', 'Run') and a['name'] not in clips]   # on garde Idle, Eat, Death
+    J['animations'] = [a for a in J['animations'] if a['name'] not in clips and not (a['name'] == 'Run' and 'Gallop' in clips)]   # le Run d'origine cède la place au Gallop ; on garde Idle, Eat, Death
     node = {J['nodes'][i]['name']: i for i in range(len(J['nodes']))}
     for name, c in clips.items():
         N = c['N']; t = add(np.arange(N + 1) * c['dur'] / N, 'SCALAR'); ch, sm = [], []
@@ -66,7 +67,7 @@ if __name__ == '__main__':
         raw = base64.b64decode(data[M]); tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), M + '_orig.glb'); open(tmp, 'wb').write(raw)
         rig = T.Rig(tmp); J, bin_ = rig.J, rig.bin
         if any(a['name'] == 'Gallop' for a in J['animations']): print(M, ': déjà installé, on repart du modèle tel quel (les clips sont remplacés)')
-        clips = build(rig, keep, k); J['animations'] = [a for a in J['animations'] if a['name'] not in ('Walk', 'Run') and a['name'] not in clips]; bin_ = glb.compact(J, bin_)
+        clips = build(rig, keep, k); J['animations'] = [a for a in J['animations'] if a['name'] not in clips and not (a['name'] == 'Run' and 'Gallop' in clips)]; bin_ = glb.compact(J, bin_)
         put_clips(J, bin_, rig, clips); glb.write(tmp, J, bin_)
         data[M] = base64.b64encode(open(tmp, 'rb').read()).decode()
         print('modèle', M, ':', len(raw), '→', len(base64.b64decode(data[M])), 'octets ; clips', [a['name'] for a in J['animations']])
