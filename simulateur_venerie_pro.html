@@ -18338,7 +18338,7 @@
             if (h.airCd > 0 || !mainLog.length) return false;
             h.airCd = 0.6;
             const hp = h.mesh.position, minQ = 0.12 * (h.nezK || 1) * (CONFIG.houndMinQuality / CONFIG.houndMinQ0);
-            const p = airScentAt(hp.x, hp.z, 6, minQ); if (!p) return false;
+            const p = airScentAt(hp.x, hp.z, h.windT > 0 ? 10 : 6, minQ); if (!p) return false;   // arrêté le nez au vent, il le prend de plus loin
             const idx = idxByDist(mainLog, p.dist);
             if (idx < Math.max(0, minIdx) || idx >= mainLog.length) return false;
             h.water = null; h.percer = null;
@@ -18360,7 +18360,7 @@
         function toDefaut(h) {
             const lg = houndLog(h), pt = lg[h.idx];
             h.mode = 'DEFAUT'; h.defautTimer = 0; h.lastIdx = h.idx; h.loseTimer = 0; h.dir = 1; h.percer = null; h.field = null; h.fine = false;
-            if (Math.random() < (h.young ? 0.25 : 0.5)) h.windT = 1 + Math.random() * 1.5;   // au défaut, il s'arrête, lève le nez et prend le vent avant de requêter
+            if (!(h.windCd > state.elapsed) && Math.random() < (h.young ? 0.15 : 0.35)) { h.windT = 1 + Math.random() * 1.5; h.windCd = state.elapsed + 25; }   // au défaut, il s'arrête, lève le nez et prend le vent avant de requêter (pas à chaque fois)
             h.castX = pt ? pt.x : h.mesh.position.x; h.castZ = pt ? pt.z : h.mesh.position.z;
             h.castAngle = Math.random() * Math.PI * 2;
             // la voie s'arrête au bord de l'eau ?
