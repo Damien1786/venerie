@@ -4501,9 +4501,10 @@
             <div id="abois-message">LES ABOIS — SERVEZ À LA DAGUE</div>
             <div style="color:#eee; font-size: 1.05rem; max-width: 760px; text-align:center; text-shadow: 1px 1px 2px black;">
                 Les chiens le tiennent au ferme. Tournez autour en arc de cercle (<b>Q / D</b>), approchez ou reculez (<b>Z / S</b>).<br>
-                Quand il fait tête aux chiens, glissez-vous <b>au flanc</b>, visez le défaut de l'épaule avec la dague et frappez (<b>ESPACE</b> ou clic). Jamais de face !</div>
+                Quand il fait tête aux chiens, glissez-vous <b>au flanc</b>, visez le défaut de l'épaule avec la dague et frappez (<b>ESPACE</b> ou clic). Jamais de face !<br>
+                S'il charge : écartez-vous, ou <b>mettez un arbre entre vous</b>. Trois fois renversé, il faut renoncer. Sanglier, cerf ou loup qui découd les chiens : <b>F</b>, le fusil de vénerie, à quelques mètres, ligne libre de chiens.</div>
             <div id="abois-prompt"></div>
-            <div id="dodge-prompt">⚠️ IL CHARGE ! ÉCARTEZ-VOUS (Q ou D) ⚠️</div>
+            <div id="dodge-prompt">⚠️ IL CHARGE ! ÉCARTEZ-VOUS (Q ou D) OU METTEZ UN ARBRE ENTRE VOUS ⚠️</div>
         </div>
     </div>
 
@@ -10435,7 +10436,7 @@
                 keys.shift = B(7) || (keys.shift && !P[7] ? keys.shift : B(7));
                 if (B(6) !== !!P[6]) { keys.space = B(6); state.isSniffing = B(6); }
                 if (state.phase === 'HALLALI') { if (down(12)) halKey('ArrowUp'); if (down(13)) halKey('ArrowDown'); if (down(0)) halKey('Space'); if (down(2) || down(3)) halKey('Enter'); if (down(1)) halKey('Escape'); }
-                else if (state.inAbois) { if (down(0)) tryServe(); const sx = ax < -0.6 ? -1 : ax > 0.6 ? 1 : 0; if (sx && sx !== GP.dodge) handleDodge(sx); GP.dodge = sx; }
+                else if (state.inAbois) { if (down(0)) (state.fusilUp ? fireFusil() : tryServe()); if (down(3)) toggleFusil(); const sx = ax < -0.6 ? -1 : ax > 0.6 ? 1 : 0; if (sx && sx !== GP.dodge) handleDodge(sx); GP.dodge = sx; }
                 else if (!state.phase) {
                     { if (down(12)) adjustEffort(5); if (down(13)) adjustEffort(-5); if (down(14)) rompreChiens(); if (down(15)) truckKey(false); }
                     if (down(0)) jumpKey(); if (down(1)) toggleMount(); if (down(2)) voicePack(); if (down(3)) callPack(); if (down(4)) toggleTrompe(); if (down(5)) packMapKey(); if (down(8)) huntLoupe();
@@ -10466,8 +10467,9 @@
             if(e.code==='KeyA'||e.code==='ArrowLeft') { keys.a=true; if(state.inAbois && !e.repeat) handleDodge(-1); }
             if(e.code==='KeyD'||e.code==='ArrowRight') { keys.d=true; if(state.inAbois && !e.repeat) handleDodge(1); }
             if(e.code==='ShiftLeft'||e.code==='ShiftRight') keys.shift=true;
-            if(e.code==='Space') { keys.space=true; if (state.prise && state.gameStarted && !state.isPaused) { if (!e.repeat) prisePress(); } else if (state.inAbois) { if (!e.repeat) tryServe(); } else state.isSniffing=true; }
+            if(e.code==='Space') { keys.space=true; if (state.prise && state.gameStarted && !state.isPaused) { if (!e.repeat) prisePress(); } else if (state.inAbois) { if (!e.repeat) (state.fusilUp ? fireFusil() : tryServe()); } else state.isSniffing=true; }
             if (e.code === 'KeyF' && !e.repeat && state.animalState === 'TERRE' && state.gameStarted && !state.isPaused) terreAction();
+            else if (e.code === 'KeyF' && !e.repeat && state.gameStarted && !state.isPaused && state.inAbois) toggleFusil();   // aux abois, F : le fusil de vénerie
             else if (e.code === 'KeyF' && !e.repeat && state.gameStarted && !state.isPaused && !state.phase && !state.inAbois && !state.prise) huntLoupe();   // F, comme L : lire le pied là où passent les chiens
             if (e.key === '+' || e.code === 'NumpadAdd' || e.code === 'PageUp') adjustEffort(5);
             if (e.key === '-' || e.code === 'NumpadSubtract' || e.code === 'PageDown') adjustEffort(-5);
@@ -10510,7 +10512,7 @@
         // molette : régler l'allure (consigne en % de FC max)
         window.addEventListener('wheel', e => { if (state.gameStarted && !state.isPaused) { e.preventDefault(); adjustEffort(e.deltaY < 0 ? 5 : -5); } }, { passive: false });
         document.addEventListener('mousedown', e => {
-            if (e.button === 0 && state.inAbois && !state.isPaused && document.pointerLockElement === document.body) tryServe();
+            if (e.button === 0 && state.inAbois && !state.isPaused && document.pointerLockElement === document.body) (state.fusilUp ? fireFusil() : tryServe());
         });
         document.body.addEventListener('mousemove', e => {
             if(state.gameStarted && !state.isPaused) {
@@ -11665,14 +11667,71 @@
             epieu.userData.blade = blade;
         })();
         epieu.visible = false; camera.add(epieu);
+        // LE FUSIL DE VÉNERIE : un fusil court à deux coups, pour servir un animal dangereux (sanglier, cerf, loup) quand la dague ou l'épieu ne sont plus raisonnables ;
+        // à bout portant seulement, et jamais avec un chien dans la ligne (ni derrière l'animal)
+        const fusil = new THREE.Group();
+        (function buildFusil() {
+            const steel = new THREE.MeshStandardMaterial({ color: 0x2a2c30, metalness: 0.85, roughness: 0.35 }), wood = M(0x5a3418), glove = M(0xd8c8a8);
+            for (const x of [-0.018, 0.018]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.017, 0.62, 10), steel); b.rotation.x = Math.PI / 2; b.position.set(x, 0, -0.42); fusil.add(b); }
+            const rib = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.6), steel); rib.position.set(0, 0.018, -0.42); fusil.add(rib);
+            const act = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.12), steel); act.position.set(0, -0.012, -0.08); fusil.add(act);
+            const fore = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, 0.2), wood); fore.position.set(0, -0.03, -0.28); fusil.add(fore);
+            const stock = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.1, 0.34), wood); stock.position.set(0, -0.05, 0.12); stock.rotation.x = -0.12; fusil.add(stock);
+            for (const [z, y] of [[-0.28, -0.06], [0.02, -0.06]]) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.1), glove); h.position.set(0, y, z); fusil.add(h); }
+        })();
+        fusil.visible = false; camera.add(fusil);
+        function fusilOk() {   // le fusil n'est permis que devant un animal dangereux
+            if (!['SANGLIER', 'CERF', 'LOUP'].includes(selectedAnimal)) return { ok: false, why: "LE FUSIL NE SERT QU'AU GRAND ANIMAL DANGEREUX" };
+            if ((state.aboisHurt || 0) < 1 && (state.aboisHits || 0) < 1 && (state.aboisCharges || 0) < 2 && state.aboisElapsed < 240) return { ok: false, why: "PAS ENCORE : IL N'A BLESSÉ PERSONNE — SERVEZ À L'ARME BLANCHE" };
+            return { ok: true };
+        }
+        function toggleFusil() {
+            if (!state.inAbois || ['OREILLE', 'CHEVAUCHE'].includes(state.aboisPhase) || state.aboisDown) return;
+            if (state.fusilUp) { state.fusilUp = false; showAlert('VOUS ABAISSEZ LE FUSIL'); return; }
+            const F = fusilOk(); if (!F.ok) { showAlert(F.why); return; }
+            if ((state.fusilShots ?? 2) <= 0) { showAlert('PLUS DE CARTOUCHES'); return; }
+            state.fusilUp = true; showAlert("FUSIL ÉPAULÉ — À QUELQUES MÈTRES, LIGNE LIBRE DE CHIENS : ESPACE POUR TIRER (F : ABAISSER)");
+        }
+        // la ligne de tir : un chien à moins d'un mètre du trajet du plomb, du canon jusqu'à 25 m derrière l'animal, ou collé à lui
+        function lineDog() {
+            const c = camera.position, a = animalGroup.position, dx = a.x - c.x, dz = a.z - c.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+            for (const h of pack) { if (!h.mesh.visible || ['REPOS', 'CAMION', 'TENU'].includes(h.mode)) continue; const hx = h.mesh.position.x - c.x, hz = h.mesh.position.z - c.z, t = hx * ux + hz * uz;
+                if (t < 0.5 || t > L + 25) continue; const off = Math.abs(hx * uz - hz * ux); if (off < (t > L - 1.5 && t < L + 1.5 ? 1.4 : 1.0)) return h; }
+            return null;
+        }
+        function playShot() { try { if (audioCtx.state === 'suspended') audioCtx.resume(); const n = audioCtx.sampleRate * 0.5, buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = buf.getChannelData(0);
+            for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.06)) * (i < 200 ? i / 200 : 1);
+            const src = audioCtx.createBufferSource(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400; g.gain.value = 1.2;
+            src.buffer = buf; src.connect(f); f.connect(g); g.connect(AUDIO_OUT); src.start(); } catch (e) {} }
+        function fireFusil() {
+            if ((state.fusilShots ?? 2) <= 0) { showAlert('PLUS DE CARTOUCHES'); state.fusilUp = false; return; }
+            if (state.serveCooldown > 0) return;
+            const a = animalGroup.position, c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z), s = serveStatus(), le = GAME_TYPES[selectedAnimal].le;
+            state.serveCooldown = 1.2; state.fusilShots = (state.fusilShots ?? 2) - 1; state.fusilKick = 0.25; playShot(); state.shotsFired = (state.shotsFired || 0) + 1;
+            for (const h of pack) if (h.mesh.position.distanceTo(c) < 60) h.dartTimer = 0.2;
+            const dog = lineDog();
+            if (dog) {   // le pire : un chien dans la ligne
+                injureHound(dog, 'touché par le coup de fusil', 30 + Math.random() * 25); state.gunDog = (state.gunDog || 0) + 1;
+                showAlert(`MALHEUR ! ${dog.name.toUpperCase()} ÉTAIT DANS LA LIGNE : IL EST TOUCHÉ`); chron('fusil', `Coup de fusil : ${dog.name} était dans la ligne, il est touché`, a.x, a.z); return; }
+            if (d > 9) { showAlert(`TIRÉ DE TROP LOIN (${Math.round(d)} M) : MANQUÉ — À QUELQUES MÈTRES SEULEMENT`); chron('fusil', 'Coup de fusil de trop loin : manqué', a.x, a.z); return; }
+            const aimed = (() => { const ud = animObj.mesh.userData, T = new THREE.Vector3(a.x, a.y + (ud.baseY || 0.6) * 0.9, a.z), dir = T.sub(c).normalize(), fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); return fwd.dot(dir) > Math.cos(9 * Math.PI / 180); })();
+            const p = (aimed ? 0.95 : 0.25) * ({ DEBUTANT: 1, INTERMEDIAIRE: 0.95, EXPERT: 0.88 }[selectedLevel] || 0.95) * (d < 6 ? 1 : 0.85);
+            if (Math.random() < p) { state.servedGun = true; state.fusilUp = false; endGame(true, `Servi au fusil de vénerie, à ${Math.max(2, Math.round(d))} m, la ligne libre de chiens : ${le} était trop dangereux pour l'arme blanche. HALLALI !`); return; }
+            showAlert(aimed ? 'MANQUÉ DE PEU — IL VA CHARGER !' : "MANQUÉ — VISEZ L'ÉPAULE"); chron('fusil', 'Coup de fusil manqué', a.x, a.z);
+            if (state.aboisPhase === 'HOLD' && Math.random() < 0.6) startCharge();
+        }
         // l'arme du service selon l'animal : l'épieu pour les grands animaux (quartanier, solitaire, cerf, loup), la dague pour les autres ;
         // les petits sangliers (bête rousse, ragot, laie) se prennent aussi à l'oreille, en arrivant par le flanc arrière, puis on les chevauche
         function aboisWeapon() { const sp = selectedAnimal, cls = state.profile && state.profile.cls;
             return sp === 'CERF' || sp === 'LOUP' || (sp === 'SANGLIER' && (cls === 'QUART' || cls === 'SOLI')) ? 'EPIEU' : 'DAGUE'; }
         function canEar() { const cls = state.profile && state.profile.cls; return selectedAnimal === 'SANGLIER' && (cls === 'ROUSSE' || cls === 'RAGOT' || cls === 'LAIE'); }
         function updateDagger(dt, canServe, danger) {
-            const ep = state.inAbois && aboisWeapon() === 'EPIEU';
-            dagger.visible = state.inAbois && !ep && state.aboisPhase !== 'OREILLE'; epieu.visible = ep;
+            const ep = state.inAbois && aboisWeapon() === 'EPIEU' && !state.fusilUp;
+            dagger.visible = state.inAbois && !ep && !state.fusilUp && state.aboisPhase !== 'OREILLE'; epieu.visible = ep;
+            fusil.visible = state.inAbois && !!state.fusilUp;
+            if (state.aboisDown) { dagger.visible = epieu.visible = fusil.visible = false; return; }   // renversé : l'arme a volé de côté
+            if (fusil.visible) { state.fusilKick = Math.max(0, (state.fusilKick || 0) - dt); const k = state.fusilKick / 0.25;   // épaulé : la crosse à l'épaule, les canons dans l'axe du regard ; le recul au coup
+                fusil.position.set(0.07, -0.13 + 0.02 * k, -0.05 + 0.09 * k); fusil.rotation.set(0.02 + 0.25 * k, 0, 0); return; }
             if (ep) {   // l'épieu, tenu des deux mains, pointe basse ; le coup est une poussée longue
                 state.swayX *= Math.exp(-6 * dt); state.swayY *= Math.exp(-6 * dt); state.strikeT = Math.max(0, state.strikeT - dt);
                 const thrust = state.strikeT > 0 ? Math.sin(Math.PI * (1 - state.strikeT / 0.28)) * 0.9 : 0, brace = state.aboisPhase === 'CHARGE' ? 0.12 : 0;
@@ -13063,6 +13122,12 @@
             if (state.fausseVue) out.piqueux.push(`<span class="car-bad">${state.fausseVue} fausse${state.fausseVue > 1 ? 's' : ''} vue${state.fausseVue > 1 ? 's' : ''} sonnée${state.fausseVue > 1 ? 's' : ''} : l'équipage ne l'oublie pas (moins de réputation).</span>`);
             if (state.rejoins) out.piqueux.push(`<span class="car-bad">Vous avez perdu la chasse et dû la rejoindre ${state.rejoins} fois en vous faisant renseigner : l'équipage le remarque${win ? ' (moins de réputation)' : ''}.</span>`);
             if (state.horseRide && state.horseRide.stats.piqInjury) { P.injury = { why: 'entorse', days: Math.round(5 + Math.random() * 7) }; out.piqueux.push(`<span class="car-bad">🩹 Entorse en tombant : ${P.injury.days} jours, forme limitée à 50 %.</span>`); }
+            const nh = state.aboisHits || 0, ab = GAME_TYPES[R.animal].le;   // aux abois : renversé par l'animal
+            if (nh >= 2 && !(P.injury && P.injury.days > 10)) { P.injury = nh >= 3 ? { why: `blessé par ${ab} aux abois`, days: Math.round(12 + Math.random() * 10) } : { why: `contusions (renversé par ${ab})`, days: Math.round(3 + Math.random() * 4) };
+                out.piqueux.push(`<span class="car-bad">🩹 Renversé ${nh} fois aux abois : ${P.injury.why}, ${P.injury.days} jours, forme limitée à 50 %.</span>`); }
+            else if (nh === 1) out.piqueux.push(`Renversé une fois aux abois : quelques bleus, rien de grave.`);
+            if (state.servedGun) out.piqueux.push(`Servi au fusil de vénerie${state.aboisHurt ? `, après qu'il eut blessé ${state.aboisHurt > 1 ? state.aboisHurt + ' chiens' : 'un chien'}` : ''} : c'était sage.`);
+            if (state.gunDog) out.piqueux.push(`<span class="car-bad">Un coup de fusil a touché ${state.gunDog > 1 ? state.gunDog + ' chiens' : 'un chien'} dans la ligne : l'équipage ne l'oublie pas.</span>`);
             C.caisse -= vet; C.pendingVet = (C.pendingVet || 0) + vet;
             const note = `${state.profile ? state.profile.name : ''}${H ? ' — ' + H.name : ''}${(state.horseRide && state.horseRide.stats.chutes) ? ' — chute' : ''}`;
             C.history.push({ season: C.season, date: carDateObj(C).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), key: calKey(C.date), animal: R.animal, win, second: R.second || undefined, night: night ? state.wolfDay : 0, min: Math.round(mins), note });
@@ -14087,7 +14152,7 @@
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
             for (const k of ['taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
-                'bolts', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
+                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
             resetKeys();
             for (const p of scentBuffer) p.active = false;
             sCol.fill(0); sGeo.attributes.color.needsUpdate = true;
@@ -16414,7 +16479,8 @@
                     L.hit = true;
                     if (d < 3.2) {
                         hp.x += dx / d * 2.5; hp.z += dz / d * 2.5; L.h.dartTimer = 0;   // le chien est culbuté
-                        if (Math.random() < (LUNGE[selectedAnimal] || 0.08)) injureHound(L.h, GAME_TYPES[selectedAnimal].biteLabel || 'blessé');
+                        if (Math.random() < (LUNGE[selectedAnimal] || 0.08)) { injureHound(L.h, GAME_TYPES[selectedAnimal].biteLabel || 'blessé'); if (state.inAbois) { state.aboisHurt = (state.aboisHurt || 0) + 1;
+                            if (state.aboisHurt === 1 && ['SANGLIER', 'CERF', 'LOUP'].includes(selectedAnimal)) setTimeout(() => { if (state.inAbois) showBanner(`${L.h.name} est blessé. S'il continue à découdre vos chiens, vous pouvez le servir au fusil de vénerie (F) : à quelques mètres, la ligne libre de chiens.`, 7); }, 1500); } }
                     }
                 }
                 if (L.t <= 0) state.lunge = null;
@@ -19067,7 +19133,7 @@
             c.y = playerEyeY(c.x, c.z);
             state.aboisYaw = Math.atan2(c.x - a.x, c.z - a.z);
             animalGroup.rotation.set(0, state.aboisYaw, 0);
-            state.aboisPhase = 'HOLD'; state.aboisTimer = 0; state.aboisFrontTime = 0; state.aboisElapsed = 0;
+            state.aboisPhase = 'HOLD'; state.aboisTimer = 0; state.aboisFrontTime = 0; state.aboisElapsed = 0; state.aboisElapsed0 = state.elapsed; state.fusilUp = false; state.aboisDown = null; state.aboisHurt = 0; state.aboisCharges = 0; state.bayD = null;
             setHud('abois-message', 'text', aboisWeapon() === 'EPIEU' ? "LES ABOIS — SERVEZ À L'ÉPIEU" : canEar() ? "LES ABOIS — À LA DAGUE, OU À L'OREILLE" : 'LES ABOIS — SERVEZ À LA DAGUE');
             state.aboisFocus = null; state.aboisFocusTimer = 2; state.dartTimer = 1;
             for (const h of pack) if (onTrueVoie(h) || h.mode === 'ABOIS' || h.mode === 'QUETE' || h.mode === 'RALLIE') setHoundAbois(h);
@@ -19080,9 +19146,45 @@
             document.getElementById('crosshair').classList.remove('abois-active');
             decideBreak(true);   // vous restez à pied : votre cheval est là où vous l'avez laissé
         }
+        // LA CHARGE QUI ATTEINT : vous êtes renversé — trois chances ; à la troisième, la blessure est sérieuse et il faut renoncer
+        function aboisHit(type) {
+            const n = state.aboisHits = (state.aboisHits || 0) + 1, Le = type.le[0].toUpperCase() + type.le.slice(1), c = camera.position;
+            playThud(1); document.getElementById('dodge-prompt').style.display = 'none';
+            if (n >= 3) { endGame(false, `${Le} vous a chargé une troisième fois : vous êtes sérieusement blessé, il faut renoncer.`); return true; }
+            const bx = c.x + state.chargeDir.x * 2.2, bz = c.z + state.chargeDir.z * 2.2;   // projeté dans le sens de la charge, et de côté
+            const sg = Math.random() < 0.5 ? 1 : -1, tx = bx - state.chargeDir.z * sg * 1.5, tz = bz + state.chargeDir.x * sg * 1.5;
+            if (!footBlocked(tx, tz)) { c.x = tx; c.z = tz; } else if (!footBlocked(bx, bz)) { c.x = bx; c.z = bz; }
+            state.body.foot.fond = Math.max(0, state.body.foot.fond - 22 * n); state.body.foot.anaer = Math.max(0, (state.body.foot.anaer || 0) - 30);
+            state.aboisDown = { t: 0, dur: 1.6 + 0.7 * n, roll: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.4), y0: c.y };
+            state.aboisPhase = 'RECOVER'; state.aboisTimer = -2.2;   // il passe, se retourne : quelques secondes pour se relever
+            state.fusilUp = false;
+            showAlert(n === 1 ? `IL VOUS A RENVERSÉ ! (1/3) — RELEVEZ-VOUS ET ÉCARTEZ-VOUS, OU METTEZ UN ARBRE ENTRE VOUS` : `RENVERSÉ UNE SECONDE FOIS ! (2/3) — VOUS ÊTES TOUCHÉ : LA PROCHAINE SERA LA DERNIÈRE`);
+            chron('charge', `${Le} vous charge et vous renverse (${n}/3)`, c.x, c.z);
+            return false;
+        }
+        // l'animal au ferme n'est pas une statue : il recule d'un ou deux mètres, avance sur les chiens, fait un pas de côté, se replace contre un abri ;
+        // il reste à moins de 4,5 m du lieu de son ferme
+        function bayDance(dt, a) {
+            const B = state.bayD && state.bayD.on === state.aboisElapsed0 ? state.bayD : (state.bayD = { on: state.aboisElapsed0, c: { x: a.x, z: a.z }, t: 0.5, tgt: null });
+            B.t -= dt;
+            if (B.t <= 0 && !B.tgt) { B.t = 0.8 + Math.random() * 2.4; const fx = Math.sin(state.aboisYaw), fz = Math.cos(state.aboisYaw), k = Math.random();
+                let dx, dz, d, v = 1.4 + Math.random() * 1.8, why;
+                if (k < 0.3) { dx = -fx; dz = -fz; d = 0.7 + Math.random() * 1.5; why = 'recule'; v *= 0.8; }
+                else if (k < 0.55) { dx = fx; dz = fz; d = 0.5 + Math.random() * 1.2; why = 'avance'; v *= 1.3; }
+                else if (k < 0.85) { const sd = Math.random() < 0.5 ? 1 : -1; dx = fz * sd; dz = -fx * sd; d = 0.5 + Math.random() * 1.1; why = 'côté'; }
+                else { const an = Math.random() * 6.283; dx = Math.cos(an); dz = Math.sin(an); d = 1.5 + Math.random() * 2.5; why = 'replace'; }
+                let tx = a.x + dx * d, tz = a.z + dz * d; const ox = tx - B.c.x, oz = tz - B.c.z, ol = Math.hypot(ox, oz); if (ol > 4.5) { tx = B.c.x + ox / ol * 4.5; tz = B.c.z + oz / ol * 4.5; }
+                if (!isBlocked(tx, tz, 0.4, false, false) && obsSegFree(a.x, a.z, tx, tz, 0.3) && Math.hypot(tx - camera.position.x, tz - camera.position.z) > 2) B.tgt = { x: tx, z: tz, v, why }; }
+            if (!B.tgt) return 0;
+            const dx = B.tgt.x - a.x, dz = B.tgt.z - a.z, d = Math.hypot(dx, dz);
+            if (d < 0.08) { B.tgt = null; return 0; }
+            const st = Math.min(d, B.tgt.v * dt); a.x += dx / d * st; a.z += dz / d * st;
+            if (B.tgt.why === 'replace' && d > 1) state.aboisYaw = wrapAngle(state.aboisYaw + wrapAngle(Math.atan2(dx, dz) - state.aboisYaw) * Math.min(1, dt * 4));   // il se replace : il se tourne vers où il va
+            return B.tgt.v;
+        }
         function startCharge() {
             const a = animalGroup.position, c = camera.position;
-            state.aboisPhase = 'CHARGE'; state.aboisTimer = -0.35; state.aboisFrontTime = 0;
+            state.aboisPhase = 'CHARGE'; state.aboisTimer = -0.35; state.aboisFrontTime = 0; state.aboisCharges = (state.aboisCharges || 0) + 1;
             state.chargeDir.set(c.x - a.x, 0, c.z - a.z).normalize();
             state.aboisYaw = Math.atan2(state.chargeDir.x, state.chargeDir.z);
             document.getElementById('dodge-prompt').style.display = 'block';
@@ -19183,6 +19285,12 @@
                 setHud('abois-prompt', 'color', '#44ff44'); document.getElementById('crosshair').classList.toggle('abois-active', true);
                 return;
             }
+            if (state.aboisDown) {   // renversé : on roule au sol, puis on se relève
+                const D = state.aboisDown; D.t += dt; const k = Math.min(1, D.t / D.dur), g = groundHeight(c.x, c.z), low = g + 0.4, eye = playerEyeY(c.x, c.z);
+                c.y = k < 0.2 ? D.y0 + (low - D.y0) * (k / 0.2) : k < 0.65 ? low : low + (eye - low) * ((k - 0.65) / 0.35);
+                camera.rotation.z = D.roll * (k < 0.2 ? k / 0.2 : k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35);
+                if (k >= 1) { state.aboisDown = null; camera.rotation.z = 0; }
+            }
             // piqueux : arc de cercle autour de l'animal
             let rx = c.x - a.x, rz = c.z - a.z, r = Math.hypot(rx, rz) || 0.01;
             const bd = state.body.foot, mvAny = keys.w || keys.s || keys.a || keys.d;
@@ -19190,16 +19298,17 @@
             physioTick(bd, dt, mvAny ? Math.max(bd.effort, 60) : 45, fast); if (isHorseHunt()) physioTick(state.body.horse, dt, 0, false);
             const sp = (state.inBoat ? (fast ? 3.4 : 2.4) : (fast ? 7.5 : 5.0) * Math.max(0.4, Math.min(1, getTerrainData(c.x, c.z).speed || 0.4))) * (bd.bout ? 0.45 : 1);
             updatePhysioHud(bd, mvAny ? sp : 0, fast);
-            const mvR = (keys.s ? 1 : 0) - (keys.w ? 1 : 0), mvT = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+            const down = !!state.aboisDown, mvR = down ? 0 : (keys.s ? 1 : 0) - (keys.w ? 1 : 0), mvT = down ? 0 : (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
             const ang = Math.atan2(rz, rx) - mvT * sp * dt / Math.max(r, 1.5);
             const r2 = Math.max(1.2, Math.min(40, r + mvR * sp * dt));
             // le pas : d'abord tout droit ; s'il bute (un tronc, un rocher), il glisse — seulement vers l'animal (ou en reculant), seulement en tournant, puis en contournant
             const nx = a.x + Math.cos(ang) * r2, nz = a.z + Math.sin(ang) * r2, a0 = Math.atan2(rz, rx);
-            const tries = [[nx, nz], [a.x + Math.cos(a0) * r2, a.z + Math.sin(a0) * r2], [a.x + Math.cos(ang) * r, a.z + Math.sin(ang) * r]];
-            if (mvR || mvT) { const sx = nx - c.x, sz = nz - c.z, sl = Math.hypot(sx, sz) || 1; for (const da of [0.6, -0.6, 1.1, -1.1]) { const cs = Math.cos(da), sn = Math.sin(da); tries.push([c.x + (sx * cs - sz * sn), c.z + (sx * sn + sz * cs)]); } }
+            const tries = [[nx, nz]]; if (mvR || mvT) tries.push(slideMove(c.x, c.z, nx, nz, PLAYER_R2));   // il glisse le long du tronc
+            tries.push([a.x + Math.cos(a0) * r2, a.z + Math.sin(a0) * r2], [a.x + Math.cos(ang) * r, a.z + Math.sin(ang) * r]);
+            if (mvR || mvT) { const sx = nx - c.x, sz = nz - c.z, sl = Math.hypot(sx, sz) || 1; for (const da of [0.6, -0.6, 1.1, -1.1, 1.55, -1.55]) { const cs = Math.cos(da), sn = Math.sin(da); tries.push([c.x + (sx * cs - sz * sn), c.z + (sx * sn + sz * cs)]); } }
             if (footBlocked(c.x, c.z)) { c.x = nx; c.z = nz; }   // déjà dans un obstacle : on en sort
             else for (const [tx, tz] of tries) if ((Math.abs(tx - c.x) + Math.abs(tz - c.z)) > 1e-5 && !footBlocked(tx, tz)) { c.x = tx; c.z = tz; break; }
-            c.y = playerEyeY(c.x, c.z);
+            if (!state.aboisDown) c.y = playerEyeY(c.x, c.z);
             if (state.inBoat) { state.inBoat.x = c.x; state.inBoat.z = c.z; state.inBoat.mesh.position.set(c.x, waterLevel(c.x, c.z), c.z); }
             r = Math.hypot(c.x - a.x, c.z - a.z);
             const wantYaw = Math.atan2(-(a.x - c.x), -(a.z - c.z));
@@ -19228,19 +19337,23 @@
                 const diff = wrapAngle(want - state.aboisYaw);
                 state.aboisYaw = wrapAngle(state.aboisYaw + Math.max(-rate * dt, Math.min(rate * dt, diff)));
                 animV = Math.abs(diff) > 0.1 ? 1.2 : 0;
+                if (state.aboisPhase === 'HOLD') { const v = bayDance(dt, a); if (v) animV = Math.max(animV, v); }
                 if (state.aboisPhase === 'RECOVER') { state.aboisTimer += dt; if (state.aboisTimer > 1.5) state.aboisPhase = 'HOLD'; }
                 else {
                     if (!state.aboisFocus && r < 10 && Math.abs(angP) < 0.5) state.aboisFrontTime += dt;
                     else state.aboisFrontTime = Math.max(0, state.aboisFrontTime - dt);
-                    if (state.aboisFrontTime > CONFIG.chargeDelay) startCharge();
+                    if (state.aboisFrontTime > CONFIG.chargeDelay && !state.aboisDown) startCharge();
                 }
             } else if (state.aboisPhase === 'CHARGE') {
                 state.aboisTimer += dt;
                 if (state.aboisTimer > 0) {
-                    a.x += state.chargeDir.x * (type.chargeSpeed || 12) * dt; a.z += state.chargeDir.z * (type.chargeSpeed || 12) * dt;
-                    animV = type.chargeSpeed || 12;
+                    const st = (type.chargeSpeed || 12) * dt, nx = a.x + state.chargeDir.x * st, nz = a.z + state.chargeDir.z * st;
+                    if (!obsSegFree(a.x, a.z, nx + state.chargeDir.x * 0.5, nz + state.chargeDir.z * 0.5, 0.35)) {   // un tronc (ou un rocher) sur sa route : il bute dessus, la charge est rompue
+                        state.aboisPhase = 'RECOVER'; state.aboisTimer = -0.8; document.getElementById('dodge-prompt').style.display = 'none'; playThud(0.7);
+                        const behind = !obsSegFree(a.x, a.z, c.x, c.z, 0.3); showAlert(behind ? "IL BUTE CONTRE LE TRONC — VOUS ÉTIEZ À L'ABRI !" : 'IL BUTE CONTRE UN TRONC !'); if (behind) chron('abri', "À l'abri derrière un arbre, la charge s'y brise", c.x, c.z);
+                    } else { a.x = nx; a.z = nz; animV = type.chargeSpeed || 12; }
                 }
-                if (Math.hypot(c.x - a.x, c.z - a.z) < 1.3) { endGame(false, `${type.le[0].toUpperCase() + type.le.slice(1)} vous a chargé et blessé !`); return; }
+                if (state.aboisPhase === 'CHARGE' && Math.hypot(c.x - a.x, c.z - a.z) < 1.3 && aboisHit(type)) return;
                 if (state.aboisTimer > CONFIG.chargeDuration) { state.aboisPhase = 'RECOVER'; state.aboisTimer = 0; document.getElementById('dodge-prompt').style.display = 'none'; }
             }
             if (state.lunge) state.aboisYaw = Math.atan2(state.lunge.h.mesh.position.x - a.x, state.lunge.h.mesh.position.z - a.z);
@@ -19260,6 +19373,12 @@
             else if (s.flank) { txt = !s.inRange ? "Au flanc — approchez encore (Z)" : s.aimed ? `AU FLANC — ESPACE : SERVIR ${aboisWeapon() === 'EPIEU' ? "À L'ÉPIEU" : 'À LA DAGUE'} !` : "Au flanc — visez le défaut de l'épaule"; col = '#44ff44'; }
             else if (canEar() && s.r < 2.1 && s.ang > 135 && s.ang < 170) { txt = "PAR DERRIÈRE — ESPACE : ATTRAPEZ-LE PAR L'OREILLE !"; col = '#44ff44'; }
             else { txt = canEar() ? "Trop en arrière — approchez tout près pour l'oreille, ou revenez vers l'épaule" : "Trop en arrière — revenez vers l'épaule"; col = '#ffdd44'; }
+            if (state.aboisDown) { txt = 'À TERRE — RELEVEZ-VOUS…'; col = '#ff8844'; }
+            else if (state.fusilUp && state.aboisPhase !== 'CHARGE') { const dg = lineDog(), d = Math.hypot(a.x - c.x, a.z - c.z);
+                if (dg) { txt = `NE TIREZ PAS — ${dg.name} EST DANS LA LIGNE`; col = '#ff4444'; } else if (d > 9) { txt = `FUSIL ÉPAULÉ — TROP LOIN (${Math.round(d)} M) : APPROCHEZ À QUELQUES MÈTRES`; col = '#ffdd44'; }
+                else { txt = `LIGNE LIBRE, ${Math.round(d)} M — ESPACE : TIREZ (${state.fusilShots ?? 2} CARTOUCHE${(state.fusilShots ?? 2) > 1 ? 'S' : ''})`; col = '#44ff44'; } }
+            else if (state.aboisPhase !== 'CHARGE' && !state.fusilUp && ['SANGLIER', 'CERF', 'LOUP'].includes(selectedAnimal) && fusilOk().ok && (state.fusilShots ?? 2) > 0) txt += '  ·  F : fusil de vénerie';
+            if (state.aboisHits) txt += `  ·  renversé ${state.aboisHits}/3`;
             setHud('abois-prompt', 'text', txt); setHud('abois-prompt', 'color', col);
             document.getElementById('crosshair').classList.toggle('abois-active', canServe);
             if (state.aboisPhase === 'HOLD' && s.flank && s.r < 4.5 && state.serveCooldown <= 0 &&

@@ -36,6 +36,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `sauts.js` | un chien et le lièvre sautent une haie : hauteur et inclinaison en trois temps, photos de profil | 3 min |
 | `galop.js` | chien et lièvre en cercle : inclinaison vers l'intérieur selon le rayon et la vitesse ; le galop de profil, au galop de chasse et à pleine vitesse | 3 min |
 | `abois.js`, `abois_stats.js` | aux abois (sanglier) : peut-on avancer vers l'animal, en 1re et 3e personne (`BOIS=1`, `AVANT=1`) ; 40 abois au hasard au bois, combien de blocages (`APPUI_P=1` : P pressé aux abois) | 3 min |
+| `charges.js` | aux abois (sanglier) : trois charges sans s'écarter (renversé 1/3, 2/3, puis la chasse s'arrête), un tronc entre l'animal et le piqueux brise la charge, l'animal qui bouge au ferme (30 s), le fusil de vénerie (refusé trop tôt, servi à 5 m, chien touché dans la ligne) ; captures `charges_renverse.png`, `charges_fusil.png` | 4 min |
 | `marche.js` | la démarche de profil : 8 images par foulée, à la marche (1,4 m/s) et à la course (4 m/s), un suiveur et le piqueux | 2 min |
 | `corps.js` | le corps humain en studio : face, profil, tête, marche, sonneur à pied et à cheval (`PREFIX=…` pour comparer deux fichiers) | 3 min |
 | `curee.js` | les honneurs du pied et la curée jouée (`MODE=bon`, `passif`, `echap` ; `ANIMAL=CERF`) | 3 min |
