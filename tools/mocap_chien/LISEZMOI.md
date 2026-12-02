@@ -1,6 +1,6 @@
 # Les allures du chien, d'après une vraie capture de mouvement
 
-Les chiens de la meute (et le loup, qui est le même modèle repeint) vont **au pas, au trot et au galop** avec des cycles tirés de la capture de mouvement d'un vrai chien, enregistrée pour l'article :
+Les chiens de la meute (et le loup, qui est le même modèle repeint ; et le renard, voir plus bas) vont **au pas, au trot et au galop** avec des cycles tirés de la capture de mouvement d'un vrai chien, enregistrée pour l'article :
 
 > H. Zhang, S. Starke, T. Komura, J. Saito, « Mode-Adaptive Neural Networks for Quadruped Motion Control », SIGGRAPH 2018 (projet AI4Animation, github.com/sebastianstarke/AI4Animation).
 
@@ -33,7 +33,7 @@ curl -sSLO https://starke-consult.de/AI4Animation/SIGGRAPH_2018/MotionCapture.zi
 cd - && python3 tools/mocap_chien/installe.py /tmp/claude-0/mann/mocap
 ```
 
-`installe.py` repart du modèle `Dog` tel qu'il est dans le jeu, recalcule les clips et les y remet (s'ils y sont déjà, ils sont remplacés). Il faut `numpy`.
+`installe.py` repart des modèles `Dog` et `FoxT` tels qu'ils sont dans le jeu, recalcule les clips et les y remet (s'ils y sont déjà, ils sont remplacés). Il faut `numpy`.
 
 ## Comment c'est fait
 
@@ -50,6 +50,10 @@ cd - && python3 tools/mocap_chien/installe.py /tmp/claude-0/mann/mocap
 
 51 fichiers, environ 43 minutes : arrêt (≈ 13 min), pas (≈ 11 min), à terre (≈ 10 min : **beaucoup d'assis** — hanches à 6-10 cm, avant-main levée, D1_003 à D1_010, D1_057, D1_086 vers 70 s, D1_ex03_KAN02_013 —, et du couché : D1_ex02, D1_061, D1_061z_003, D1_071 sur le flanc), arrêt le nez au vent ou au sol (≈ 5 min), marche le nez à terre (≈ 2 min en petits bouts : D1_047z_KAN01_005, D1_055 vers 206-212 s, D1_ex06_KAN02_001), trot (≈ 1 min), galop (≈ 13 s, D1_010_*). Attention : un premier classement automatique prenait les assis pour des couchés ; regarder le dos (`Spine1`) et le nez, pas seulement les hanches.
 
-## Et le gibier ?
+## Le renard
 
-Les modèles Terra du gibier ont le même squelette que le chien (`Hips`, `Spine`, `Chest`, `Neck`, `Thigh.L`…), donc la transposition marche techniquement sur tous. Elle n'a de sens que pour le **renard**, un canidé : essai fait (pas, trot, galop, assis, couché), le résultat est juste et meilleur que ses clips d'origine. Le sanglier, les cervidés et le lièvre ne se meuvent pas comme un chien (le lièvre et le chevreuil bondissent, le cerf se couche les membres repliés sous lui, le sanglier a le dos raide) : il leur faudrait leur propre capture, et il n'en existe pas de libre à notre connaissance.
+Le renard est un canidé : la capture du chien lui va. Il reçoit `Walk`, `Trot`, `Gallop`, `Lie`, `LieSide` et `Sit` (modèle `FoxT`, échelle 0,86 ; vitesses propres 0,67, 2,19 et 3,69 m/s). Dans le jeu, il est couché au fourré, et il s'assied quand il s'arrête plus de 2,5 s pour écouter la meute. `installe.py` traite les deux modèles (table `MODELES`) ; `python3 tools/mocap_chien/installe.py <BVH> FoxT` n'en refait qu'un.
+
+## Et le reste du gibier ?
+
+Les modèles Terra du gibier ont le même squelette que le chien (`Hips`, `Spine`, `Chest`, `Neck`, `Thigh.L`…), donc la transposition marche techniquement sur tous. Mais le sanglier, les cervidés et le lièvre ne se meuvent pas comme un chien (le lièvre et le chevreuil bondissent, le cerf se couche les membres repliés sous lui, le sanglier a le dos raide) : il leur faudrait leur propre capture, et il n'en existe pas de libre à notre connaissance.

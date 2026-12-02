@@ -1,5 +1,5 @@
-# Les allures du chien d'après la capture MANN, mises dans le modèle « Dog » du jeu (bloc <script id="glb-data">).
-# Usage : python3 tools/mocap_chien/installe.py [dossier des BVH MANN]   (voir LISEZMOI.md)
+# Les allures du chien d'après la capture MANN, mises dans les modèles « Dog » (chiens, loup) et « FoxT » (renard) du jeu (bloc <script id="glb-data">).
+# Usage : python3 tools/mocap_chien/installe.py [dossier des BVH MANN] [Dog FoxT …]   (par défaut, tous les modèles de MODELES)   (voir LISEZMOI.md)
 # Remplace les clips Walk et Run du modèle par Walk, Trot et Gallop tirés de la capture, et ajoute Sniff (la quête nez à terre), Lie, LieSide et LieRest (couché), Sit (assis) ; garde Idle, Eat et Death.
 import sys, os, json, base64, struct, re, numpy as np
 ici = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ici)
@@ -19,18 +19,22 @@ ALLURES = [
     ('LieRest', 'D1_071_KAN02_002', 15.0, 26.9, 3.0, 6.0, 'capture', {'loop': True, 'fps': 10}),   # endormi, à plat sur le flanc (le chien fourbu)
     ('Sit', 'D1_003_KAN01_001', 0.5, 15.5, 3.0, 6.0, 'capture', {'loop': True, 'fps': 10}),   # assis
 ]
+# les modèles du jeu qui reçoivent la capture : échelle dans le jeu, clips (None : tous). Le renard est un canidé : la capture du chien lui va ;
+# le loup est le modèle Dog repeint. Pas le lièvre, le sanglier ni les cervidés (autres allures, autre anatomie).
+MODELES = {'Dog': (1.32, None), 'FoxT': (0.86, ['Walk', 'Trot', 'Gallop', 'Lie', 'LieSide', 'Sit'])}
 CALIB = ['D1_001_KAN01_001', 'D1_ex05_KAN02_001', 'D1_061_KAN01_001']
 
-def build(rig):
+def build(rig, keep=None, k=1.32):
     smp = []
     for nm in CALIB: smp += calib.standing(T.Capture(os.path.join(DIR, nm + '.bvh')))
     rig.calibrate(smp); out = {}
     for name, fn, t0, t1, pmin, pmax, ground, opt in ALLURES:
+        if keep and name not in keep: continue
         opt = dict(opt); loop = opt.pop('loop', False); fps = opt.pop('fps', FPS)
         C = T.Capture(os.path.join(DIR, fn + '.bvh')); e, a, b = (cycles.find_loop if loop else cycles.find_cycle)(C, t0, t1, pmin, pmax)
         N = max(8, round((b - a) * C.dt * fps))
         c = cycles.make_clip(rig, C, a, b, N, ground=ground, **opt); c.update(src=f'MANN {fn} {a * C.dt:.2f}–{b * C.dt:.2f} s'); out[name] = c
-        print(f"{name} : {c['src']}, cycle {c['dur']:.3f} s ({N} images), {c['speed_model']:.2f} unités/s (×1,32 = {c['speed_model'] * 1.32:.2f} m/s pour le chien du jeu), "
+        print(f"{name} : {c['src']}, cycle {c['dur']:.3f} s ({N} images), {c['speed_model']:.2f} unités/s (×{k} = {c['speed_model'] * k:.2f} m/s dans le jeu), "
               f"bassin {min(h[1] for h in c['hips']):.3f}…{max(h[1] for h in c['hips']):.3f}, pied le plus bas {min(c['low']):.3f}…{max(c['low']):.3f}")
     return out
 
@@ -57,11 +61,14 @@ def put_clips(J, bin_, rig, clips):
 if __name__ == '__main__':
     S = open(JEU, encoding='utf8').read(); tag = '<script id="glb-data" type="application/json">'
     i = S.index(tag) + len(tag); j = S.index('</script>', i); data = json.loads(S[i:j])
-    raw = base64.b64decode(data['Dog']); tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'dog_orig.glb'); open(tmp, 'wb').write(raw)
-    rig = T.Rig(tmp); J, bin_ = rig.J, rig.bin
-    if any(a['name'] == 'Gallop' for a in J['animations']): print('déjà installé : on repart du modèle tel quel (les clips sont remplacés)')
-    clips = build(rig); J['animations'] = [a for a in J['animations'] if a['name'] not in clips]; bin_ = glb.compact(J, bin_)
-    put_clips(J, bin_, rig, clips); glb.write(tmp, J, bin_)
-    data['Dog'] = base64.b64encode(open(tmp, 'rb').read()).decode()
+    for M, (k, keep) in MODELES.items():
+        if len(sys.argv) > 2 and M not in sys.argv[2:]: continue
+        raw = base64.b64decode(data[M]); tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), M + '_orig.glb'); open(tmp, 'wb').write(raw)
+        rig = T.Rig(tmp); J, bin_ = rig.J, rig.bin
+        if any(a['name'] == 'Gallop' for a in J['animations']): print(M, ': déjà installé, on repart du modèle tel quel (les clips sont remplacés)')
+        clips = build(rig, keep, k); J['animations'] = [a for a in J['animations'] if a['name'] not in ('Walk', 'Run') and a['name'] not in clips]; bin_ = glb.compact(J, bin_)
+        put_clips(J, bin_, rig, clips); glb.write(tmp, J, bin_)
+        data[M] = base64.b64encode(open(tmp, 'rb').read()).decode()
+        print('modèle', M, ':', len(raw), '→', len(base64.b64decode(data[M])), 'octets ; clips', [a['name'] for a in J['animations']])
     S = S[:i] + json.dumps(data, separators=(',', ':')) + S[j:]
-    open(os.environ.get('OUT', JEU), 'w', encoding='utf8').write(S); print('modèle Dog :', len(raw), '→', len(base64.b64decode(data['Dog'])), 'octets ; clips', [a['name'] for a in J['animations']])
+    open(os.environ.get('OUT', JEU), 'w', encoding='utf8').write(S)

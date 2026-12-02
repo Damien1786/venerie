@@ -36,7 +36,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
         if (R.watch && !R.cur) { const w = R.watch; if (vue && w.vuA == null) { w.vuA = +(t - w.t0 - w.dur).toFixed(1); w.vuD = Math.round(ld()); } if (t - w.t0 - w.dur > 20) R.watch = null; } }; });
     // HCLOG=1 : toutes les 3 s, l'animal forcé (état, vitesse, fond, couvert) et le chien de tête sur la voie (distance, vitesse, mode)
     if (process.env.ALLURELOG) await page.evaluate(() => { const A = window._al = {}; const f0 = animateGait;   // le temps passé par chaque chien dans chaque clip, par mode
-        animateGait = function (obj, v, dt, pose) { const r = f0(obj, v, dt, pose); const G = obj.mesh && obj.mesh.userData.gltf; if (G && obj.voice) { const k = obj.mode + ':' + G.cur; A[k] = (A[k] || 0) + dt; } return r; }; });
+        animateGait = function (obj, v, dt, pose) { const r = f0(obj, v, dt, pose); const G = obj.mesh && obj.mesh.userData.gltf; if (G && obj.voice) { const k = obj.mode + ':' + G.cur; A[k] = (A[k] || 0) + dt; } else if (G && obj === animObj) { const k = 'ANIMAL:' + G.cur; A[k] = (A[k] || 0) + dt; } return r; }; });   // et le gibier (ANIMAL)
     if (process.env.HCLOG) await page.evaluate(() => { let n = 0; window._hcl = []; window._hcp = () => { if (++n % 90) return; const st = state.animalState;
       if (!state.hasLaunched) { const a = animalGroup.position, act = pack.filter(h => !['CAMION', 'REPOS', 'TENU'].includes(h.mode)), h = act.sort((u, v) => u.mesh.position.distanceTo(a) - v.mesh.position.distanceTo(a))[0];
         const md = {}; for (const q of act) md[q.mode] = (md[q.mode] || 0) + 1;
