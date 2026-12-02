@@ -14358,7 +14358,7 @@
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
             for (const k of ['taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
-                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'ecouteT', 'rodeT', 'rodeLim', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
+                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'ecouteT', 'rodeT', 'rodeLim', 'leadK', 'leadKT', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
             resetKeys();
             for (const p of scentBuffer) p.active = false;
             sCol.fill(0); sGeo.attributes.color.needsUpdate = true;
@@ -15733,7 +15733,7 @@
         // scare : coups de reins quand il voit quelqu'un ; rabat : se taper près de sa voie, laisser passer la meute et reprendre sa voie chassée.
         // =====================================================================
         const BEHAV = {
-            LAPIN: { varA: 0.45, varT: 3,  stop: 4.5,  stopMin: 18, stopDur: [2, 7],  easyLead: 30,  scare: 1.0, rabat: 0.02,  rabatLen: 120, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [10, 25] }, LIEVRE:    { varA: 0.45, varT: 3,  stop: 4.5,  stopMin: 18, stopDur: [2, 7],  easyLead: 30,  scare: 1.0, rabat: 0.03,  rabatLen: 650, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [40, 70] },
+            LAPIN: { varA: 0.45, varT: 3,  stop: 4.5,  stopMin: 18, stopDur: [2, 7],  easyLead: 30,  scare: 1.0, rabat: 0.02,  rabatLen: 120, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [10, 25] }, LIEVRE:    { varA: 0.4,  varT: 6,  stop: 3.0,  stopMin: 50, stopDur: [4, 15], easyLead: 110, leadVar: 0.35, scare: 1.0, rabat: 0.03,  rabatLen: 650, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [40, 70] },
             RENARD:    { varA: 0.28, varT: 9,  stop: 1.4,  stopMin: 90, stopDur: [3, 10], easyLead: 170,  scare: 0.8, rabat: 0.02,  rabatLen: 300, ronde: [100, 300], rondeP: [0.9, 0.35], rondeR: [60, 120], partiP: 0.85, partiMul: 1.1 },
             CHEVREUIL: { varA: 0.35, varT: 11, stop: 2.0,  stopMin: 80, stopDur: [4, 14], easyLead: 150, scare: 1.0, rabat: 0.012, rabatLen: 350 },
             SANGLIER:  { varA: 0.06, varT: 25, stop: 0.12, stopMin: 250, stopDur: [3, 6],  scare: 0.4, rabat: 0, partiStart: [300, 700], partiMul: 1.0 },
@@ -16275,9 +16275,14 @@
         function startRabat() {
             const B = BEHAV[selectedAnimal], a = animalGroup.position, lg = mainLog, n = lg.length;
             if (!B.rabat || n < 20 || state.rabat) return false;
-            const hs = pack.filter(h => onTrueVoie(h)); if (!hs.length) return false;
-            const dmin = Math.min(...hs.map(h => h.mesh.position.distanceTo(a))); if (dmin < 60 || dmin > 280) return false;
-            const back = rnd(20, 40); let acc = 0, k = n - 1;
+            const hs = pack.filter(h => onTrueVoie(h)); if (!hs.length || pack.some(h => h.atVue)) return false;
+            const dmin = Math.min(...hs.map(h => h.mesh.position.distanceTo(a))); if (dmin > 280) return false;
+            // pour se rabattre, il revient quelques dizaines de mètres en arrière, vers les chiens qui viennent : il faut qu'une fois tapi,
+            // il soit encore hors de leur vue (sinon ils le voient se rabattre et lui tombent dessus)
+            const back = rnd(15, 35), lh = nearestHound(a, onTrueVoie), vH = Math.max(houndV() * 0.6, (lh && lh.speedNow) || houndV());
+            const vA = Math.max(2, (state.enduAnim < 20 ? GAME_TYPES[selectedAnimal].tiredMps * 0.8 : GAME_TYPES[selectedAnimal].cruiseMps * 0.7) * getTerrainData(a.x, a.z).anim);
+            if (dmin < (back + 11) * (1 + vH / vA) + Math.max(30, sightRangeAt(a) + 10)) return false;
+            let acc = 0, k = n - 1;
             while (k > 0 && acc < back) { acc += Math.hypot(lg[k].x - lg[k - 1].x, lg[k].z - lg[k - 1].z); k--; }
             if (acc < back * 0.8 || lg[k].night) return false;
             let dx = lg[n - 1].x - lg[k].x, dz = lg[n - 1].z - lg[k].z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
@@ -16367,6 +16372,7 @@
             if (LVL().hudModes || Math.hypot(a.x - camera.position.x, a.z - camera.position.z) < 200) showBanner(`Il file à travers ${T.kind === 'MOUTON' ? 'le troupeau de moutons' : 'les vaches'} : sa voie va se perdre dans la pâture…`, 4);
         }
         function startTapiFin() {
+            if (pack.some(h => h.atVue)) return;   // à vue, il ne peut se taper : les chiens le voient faire
             const a = animalGroup.position, L = state.paceLast;
             let dx = L ? a.x - L.x : 1, dz = L ? a.z - L.z : 0; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
             const side = Math.random() < 0.5 ? 1 : -1, jump = rnd(6, 12);
@@ -16395,9 +16401,19 @@
             const lead = houndLead(), maxL = { LAPIN: 40, LIEVRE: 220, CHEVREUIL: 160, RENARD: 120, CERF: 160, SANGLIER: 60, LOUP: 80 }[selectedAnimal] || 80;
             const r0 = Math.random() * (0.8 + 0.3 * pf.ruse);
             let D = r0 < 0.4 ? rnd(8, 30) : r0 < 0.75 ? lead * rnd(0.15, 0.3) : lead * rnd(0.3, 0.6);
-            const keep = selectedAnimal === 'LAPIN' ? 8 : 25;   // le lapin double tout près des chiens
-            if (lead - keep < 6) return;   // les chiens sont trop près : il ne revient pas dans leurs gueules
-            D = Math.max(6, Math.min(D, maxL, lead - keep));
+            if (selectedAnimal === 'LAPIN') {   // le lapin double tout près des chiens
+                if (lead - 8 < 6) return; D = Math.max(6, Math.min(D, maxL, lead - 8));
+            } else {
+                // vu des chiens, il ne double pas : il file d'abord rompre la vue (breakSight)
+                if (pack.some(h => h.atVue)) return;
+                // il revient vers la meute pendant qu'elle vient à lui : au bout du double, il doit lui rester assez d'avance pour sauter de côté
+                // et filer hors de sa vue (au moins la portée de vue des chiens ici) — sinon il retombe dans les chiens
+                const lh = nearestHound(a, onTrueVoie), vH = Math.max(houndV() * 0.6, (lh && lh.speedNow) || houndV());
+                const vA = Math.max(2, (state.enduAnim < 20 ? type.tiredMps * (0.68 + 0.32 * state.enduAnim / 20) : type.cruiseMps * 0.85) * getTerrainData(a.x, a.z).anim);
+                const keep = Math.max(45, sightRangeAt(a) + 5), Dmax = (lead - keep) / (1 + vH / vA);
+                if (Dmax < 8) return;
+                D = Math.max(8, Math.min(D, maxL, Dmax));
+            }
             const pts = []; let acc = 0, prev = { x: a.x, z: a.z };
             for (let i = mainLog.length - 1; i >= 0 && acc < D; i--) {
                 const p = mainLog[i]; acc += Math.hypot(p.x - prev.x, p.z - prev.z);
@@ -16423,12 +16439,27 @@
         }
         function updateDouble(dt, type) {
             const d = state.dbl, a = animalGroup.position;
+            if (d.jumpT < 0 && selectedAnimal !== 'LAPIN' && !d.tapiFin && !d.water && d.i > 0 && d.i < d.pts.length) {
+                // des chiens viennent à sa rencontre sur son double (traînards, chiens rappelés, chiens qui prennent le contre-pied) :
+                // il ne va pas se jeter dans leurs gueules, il saute de côté tout de suite, du côté opposé
+                const t = d.pts[d.i], ux = t.x - a.x, uz = t.z - a.z, ul = Math.hypot(ux, uz) || 1, R0 = Math.max(40, sightRangeAt(a) + 10);
+                let hz = null, hd = 1e9;
+                for (const h of pack) { if (h.mode === 'REPOS' || h.mode === 'TENU' || h.mode === 'CAMION') continue; const p = h.mesh.position, ddx = p.x - a.x, ddz = p.z - a.z, dd = Math.hypot(ddx, ddz);
+                    if (dd < hd && (dd < 14 || (dd < R0 && (ddx * ux + ddz * uz) / (dd * ul) > 0.2))) { hd = dd; hz = p; } }
+                if (hz) {
+                    const px = -uz / ul, pz = ux / ul, side = (hz.x - a.x) * px + (hz.z - a.z) * pz > 0 ? -1 : 1, jump = rnd(8, 15);
+                    let lx = a.x + px * side * jump, lz = a.z + pz * side * jump;
+                    if (Math.abs(lx) < CONFIG.pathLimit && Math.abs(lz) < CONFIG.pathLimit && LT[getLandId(lx, lz)].water < 2) {
+                        d.land = { x: lx, z: lz, px: px * side, pz: pz * side, jump }; d.jumpT = 0; d.from = { x: a.x, z: a.z }; obsJump(d.from, d.land); bstat('double-coupé:chiens-en-face');
+                    }
+                }
+            }
             if (d.jumpT < 0) {
                 const t = d.pts[d.i], dx = t.x - a.x, dz = t.z - a.z, dist = Math.hypot(dx, dz);
                 const speed = (state.enduAnim < 20 ? type.tiredMps * (0.68 + 0.32 * state.enduAnim / 20) : type.cruiseMps * 0.85) * getTerrainData(a.x, a.z).anim, step = Math.min(dist, speed * dt);
                 if (dist > 0.01) { animStep(dx / dist, dz / dist, dist, step); lookFlat(animalGroup, t.x, t.z); }
                 state.hareDist += step;
-                emitAnimalScent();
+                emitAnimalScent(); { const lp = mainLog[mainLog.length - 1]; if (lp && !d.tapiFin) lp.dbl = true; }   // voie doublée : l'aller et le retour se mêlent
                 if (dist < 0.7) { d.i++; if (d.i >= d.pts.length) { d.jumpT = 0; d.from = { x: a.x, z: a.z }; if (!d.water) obsJump(d.from, d.land); } }
                 return speed;
             }
@@ -16781,8 +16812,17 @@
                 if (state.rabat) {   // rabattu près de sa voie : il attend que la meute l'ait dépassé
                     const R = state.rabat; R.t += dt;
                     const hs = pack.filter(h => h.mode !== 'REPOS' && h.mode !== 'TENU' && h.mode !== 'CAMION');
-                    const passed = hs.some(h => Math.hypot(h.mesh.position.x - R.P.x, h.mesh.position.z - R.P.z) < 30) && !hs.some(h => h.mesh.position.distanceTo(a) < 20);
-                    if ((passed && R.t > 5) || R.t > 90) { startContrePied(); }
+                    // la meute l'a dépassé : les chiens qui mènent sont au-delà de sa hauteur, et aucun traînard ne vient encore derrière sur sa voie
+                    // (les chiens de tête au bout de sa voie, là où il l'a quittée ; et aucun autre derrière, sur sa voie ou à le chercher près de lui)
+                    const atP = h => Math.hypot(h.mesh.position.x - R.P.x, h.mesh.position.z - R.P.z) < 30, lead = hs.some(atP);
+                    const behind = hs.some(h => !atP(h) && ((onTrueVoie(h) && h.idx <= R.oldIdx + 2) || h.mesh.position.distanceTo(a) < 35));
+                    const dmin = hs.reduce((m, h) => Math.min(m, h.mesh.position.distanceTo(a)), 1e9);
+                    if (R.t > 5 && lead && !behind && dmin > 24) startContrePied();
+                    else if (R.t > 100 && dmin > 50) startContrePied();
+                    else if (R.t > 160 && dmin > 25) {   // la meute bat les environs sans le trouver : il s'en va de son côté, loin d'elle
+                        const pc = packCentroid() || camera.position; state.rabat = null; state.animalState = 'FLUSH'; bstat('rabat-s-en-va');
+                        rebuildPathFrom(a.x, a.z, new THREE.Vector3(a.x - pc.x, 0, a.z - pc.z)); return;
+                    }
                 }
                 if (state.tapiFin) {   // tapi sur ses fins : il ne repart que si un chien lui met le nez dessus, ou il se laisse glisser quand la meute s'éloigne
                     const T = state.tapiFin; T.t += dt;
@@ -16846,8 +16886,8 @@
                 // tient-il jusqu'au dernier moment (le nez du chien dessus), ou part-il plus tôt ?
                 const tight = state.tapiFin || (!state.hasLaunched && state.derobe && !state.derobe.will);
                 const playerFlush = tp ? 5 : state.tapiFin ? 4 : state.waterHide ? 7 : HOLD * (1 - 0.4 * state.inCover);
-                let houndFlush = packNearAnimal(tp ? 2 : retH ? 0.9 : tight ? 3 : state.waterHide ? 4 : state.inCover > 0.5 ? CONFIG.bushHoundFlush : 9)
-                    || (!tp && !state.tapiFin && pack.some(h => onTrueVoie(h) && h.idx >= mainLog.length - 3 && h.mesh.position.distanceTo(a) < (tight ? 5 : 15)));   // arrivés au bout de la voie, ils le bourrent
+                let houndFlush = packNearAnimal(tp ? 2 : retH ? 0.9 : tight ? 3 : state.rabat ? 3.5 : state.waterHide ? 4 : state.inCover > 0.5 ? CONFIG.bushHoundFlush : 9)
+                    || (!tp && !state.tapiFin && !state.rabat && pack.some(h => onTrueVoie(h) && h.idx >= mainLog.length - 3 && h.mesh.position.distanceTo(a) < (tight ? 5 : 15)));   // arrivés au bout de la voie, ils le bourrent
                 if (retH && houndFlush && Math.random() > dt * 0.8) houndFlush = false;   // il retient son odeur et ne bouge pas : un chien peut lui passer dessus sans le sentir
                 // se dérober avant l'arrivée de la meute : selon l'espèce et la finesse de l'individu
                 if (!state.hasLaunched && state.derobe && state.derobe.will && state.elapsed > 40 && pack.some(h => h.mode === 'VOIE' && !h.prey && h.mesh.position.distanceTo(a) < state.derobe.dist)) {
@@ -16906,7 +16946,9 @@
                 if (P && !sprinting && !(state.crochetBurst > 0)) {
                     speed *= paceMul() * (state.parti ? B.partiMul || 1 : 1);
                     // la meute loin derrière : il prend son temps, au trot, l'oreille tendue
-                    if (B.easyLead && !state.parti && P.burst <= 0) { const ld = houndLead(); if (ld > B.easyLead) speed = Math.min(speed, type.trotMps * (1.1 + 0.3 * Math.sin(P.t * 0.9 + P.ph2))); }
+                    // l'avance qu'il se contente de garder varie : d'ordinaire assez courte, mais par moments il s'en va (le lièvre surtout)
+                    if (B.leadVar && state.elapsed > (state.leadKT || 0)) { state.leadKT = state.elapsed + rnd(50, 140); state.leadK = Math.random() < B.leadVar ? rnd(1.4, 2.2) : 1; }
+                    if (B.easyLead && !state.parti && P.burst <= 0) { const ld = houndLead(); if (ld > B.easyLead * (state.leadK || 1)) speed = Math.min(speed, type.trotMps * (1.1 + 0.3 * Math.sin(P.t * 0.9 + P.ph2))); }
                     if (state.parti) drain(0.1);
                     if (P.burst > 0) { P.burst -= dt; speed = Math.max(speed, Math.min(type.sprintMps, type.cruiseMps * (1.05 + 0.3 * Math.min(1, state.enduAnim / 50)))); drain(0.8); }
                     // il s'arrête de temps en temps quand la meute est loin : plus souvent s'il est rusé ou fatigué
@@ -18887,6 +18929,7 @@
             }
             speed *= h.encT > state.elapsed ? 1.07 : 1;   // au bien-aller, la meute redouble
             if (h.fine) speed *= 0.45;   // nez à terre
+            if (p0 && p0.dbl && h.dir > 0) speed *= 0.6;   // sur un double, l'aller et le retour se mêlent : ils démêlent la voie, nez à terre, en hésitant
             if (!h.prey && h.dir > 0 && state.packLead > h.idx + 25 && !pt.night) speed *= 1.18;   // les chiens de queue appuient pour rejoindre la tête : la meute se resserre
             if (pt.night) speed = (1.0 + 3 * Math.min(1, h.q)) * h.vigor;   // au rapprocher, sur une voie vieille, on avance au pas ou au petit trot
             const nearHead = h.dir > 0 && h.idx >= log.length - 60;
@@ -19019,6 +19062,7 @@
                 h.barkTimer -= dt / (state.timeK || 1); h.searchTimer -= dt;   // la voix des chiens reste au rythme réel
                 h.temptCooldown -= dt; h.airCd = (h.airCd || 0) - dt; h.graceT = (h.graceT || 0) - dt; h.stunT = (h.stunT || 0) - dt;
                 if (h.mode === 'VOIE') { if (h.prey) h.tChange = (h.tChange || 0) + dt; else h.tVoie = (h.tVoie || 0) + dt; }
+                else h.atVue = false;   // seul un chien qui mène peut l'avoir à vue (sinon le drapeau resterait levé depuis la dernière vue)
                 if (h.water && h.water.plan === 'NAGE') h.swam = true;
                 const search = h.searchTimer <= 0;
                 if (search) h.searchTimer = 0.3 + Math.random() * 0.1;
