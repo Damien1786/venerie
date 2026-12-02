@@ -1,6 +1,6 @@
 # Les allures du chien d'après la capture MANN, mises dans le modèle « Dog » du jeu (bloc <script id="glb-data">).
 # Usage : python3 tools/mocap_chien/installe.py [dossier des BVH MANN]   (voir LISEZMOI.md)
-# Remplace les clips Walk et Run du modèle par Walk, Trot et Gallop tirés de la capture, et ajoute Sniff (la quête nez à terre), Lie, LieSide et LieRest (couché) ; garde Idle, Eat et Death.
+# Remplace les clips Walk et Run du modèle par Walk, Trot et Gallop tirés de la capture, et ajoute Sniff (la quête nez à terre), Lie, LieSide et LieRest (couché), Sit (assis) ; garde Idle, Eat et Death.
 import sys, os, json, base64, struct, re, numpy as np
 ici = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ici)
 import transpose as T, cycles, calib, glb
@@ -17,6 +17,7 @@ ALLURES = [
     ('Lie', 'D1_ex02_KAN02_001', 1.0, 44.0, 4.0, 8.0, 'capture', {'loop': True, 'fps': 10}),   # couché en sphinx, la tête levée
     ('LieSide', 'D1_061z_KAN01_003', 81.0, 86.7, 3.0, 5.0, 'capture', {'loop': True, 'fps': 10}),   # couché sur le flanc, la tête levée
     ('LieRest', 'D1_071_KAN02_002', 15.0, 26.9, 3.0, 6.0, 'capture', {'loop': True, 'fps': 10}),   # endormi, à plat sur le flanc (le chien fourbu)
+    ('Sit', 'D1_003_KAN01_001', 0.5, 15.5, 3.0, 6.0, 'capture', {'loop': True, 'fps': 10}),   # assis
 ]
 CALIB = ['D1_001_KAN01_001', 'D1_ex05_KAN02_001', 'D1_061_KAN01_001']
 
