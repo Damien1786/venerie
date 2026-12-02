@@ -13,8 +13,15 @@ Licence des données : **CC BY-NC 4.0**, c'est-à-dire usage **non commercial**,
 | `Walk` (pas) | D1_ex03_KAN02_012, 48,32–49,05 s | 0,73 s | 1,16 m/s |
 | `Trot` | D1_010_KAN01_004, 3,77–4,23 s | 0,47 s | 3,81 m/s |
 | `Gallop` (galop rotatoire, double suspension) | D1_010_KAN01_004, 0,45–0,85 s | 0,40 s | 6,43 m/s |
+| `Sniff` (au pas, le nez à terre) | D1_055_KAN01_001, 209,63–210,57 s | 0,93 s | 0,71 m/s |
+| `Lie` (couché, tête levée) | D1_061_KAN01_001, 168,1–175,3 s | boucle de 7,3 s | — |
+| `LieRest` (couché, tête basse, en sphinx) | D1_ex02_KAN02_001, 39,7–43,7 s | boucle de 4,0 s | — |
 
-Le jeu garde les clips `Idle`, `Eat` et `Death` du modèle Terra ; `Walk` et `Run` d'origine sont remplacés. Au-delà de la vitesse propre d'un clip, la cadence monte moins vite que la vitesse (puissance 0,75 au pas, 0,5 au trot, 0,6 au galop) : la foulée s'allonge, comme chez le vrai chien. Le galop « procédural » d'avant (gallopOverlay) ne s'applique plus à ces clips.
+Le jeu garde les clips `Idle`, `Eat` et `Death` du modèle Terra ; `Walk` et `Run` d'origine sont remplacés.
+
+Dans `Sniff`, le rein voûté du chien capturé est adouci de 60 % (bassin et `Spine` ramenés d'autant vers la pose de liaison : option `damp`), sinon le chien du jeu fait le gros dos. Les boucles couchées sont à 10 images/s et gardent la hauteur capturée (c'est le corps qui porte, pas les pattes).
+
+Dans le jeu : le chien en quête ou en défaut qui tombe sur un bout de voie (`h.sniffT`) le travaille au pas (`CONFIG.sniffSpeed`), avec `Sniff` ; sur une voie fine ou de nuit au pas, aussi. Couché (`Lie` ou `LieRest`, tiré au sort par chien) : les fourbus, les chiens à la botte ou tenus qui attendent sans bouger plus de 12 à 52 s, une partie de la meute au rendez-vous, et le loup au repos. Pour se coucher et se relever, le fondu dure 0,9 s. Au-delà de la vitesse propre d'un clip, la cadence monte moins vite que la vitesse (puissance 0,75 au pas, 0,5 au trot, 0,6 au galop) : la foulée s'allonge, comme chez le vrai chien. Le galop « procédural » d'avant (gallopOverlay) ne s'applique plus à ces clips.
 
 ## Refaire
 
@@ -39,4 +46,4 @@ cd - && python3 tools/mocap_chien/installe.py /tmp/claude-0/mann/mocap
 
 ## Ce que contient encore la capture (pour plus tard)
 
-51 fichiers, environ 43 minutes : arrêt (≈ 13 min), pas (≈ 11 min), couché (≈ 10 min), arrêt le nez au vent ou au sol (≈ 5 min), marche le nez à terre (≈ 2 min, D1_047z_KAN01_005, D1_ex06_KAN02_001, D1_ex05_KAN02_001), trot (≈ 1 min), galop (≈ 13 s, D1_010_*), quelques assis (D1_031, D1_058). De quoi faire un jour la quête le nez à terre, le chien qui se couche au rendez-vous ou qui s'assied.
+51 fichiers, environ 43 minutes : arrêt (≈ 13 min), pas (≈ 11 min), à terre (≈ 10 min : **beaucoup d'assis** — hanches à 6-10 cm, avant-main levée, D1_003 à D1_010, D1_057, D1_086 vers 70 s, D1_ex03_KAN02_013 —, et du couché : D1_ex02, D1_061, D1_061z_003, D1_071 sur le flanc), arrêt le nez au vent ou au sol (≈ 5 min), marche le nez à terre (≈ 2 min en petits bouts : D1_047z_KAN01_005, D1_055 vers 206-212 s, D1_ex06_KAN02_001), trot (≈ 1 min), galop (≈ 13 s, D1_010_*). Attention : un premier classement automatique prenait les assis pour des couchés ; regarder le dos (`Spine1`) et le nez, pas seulement les hanches.

@@ -32,7 +32,7 @@ def qslerp_id(q, t):   # de l'identité à q, fraction t
     if s < 1e-9: return np.array([0, 0, 0, 1.0])
     ax = q[:3] / s; return np.concatenate([ax * np.sin(ang * t / 2), [np.cos(ang * t / 2)]])
 
-def make_clip(rig, C, a, b, N, ground='median', scale=None, keep_y=1.0, surge=1.0, sway=1.0):
+def make_clip(rig, C, a, b, N, ground='median', scale=None, keep_y=1.0, surge=1.0, sway=1.0, damp=None):
     """le cycle de a à b (images), en N intervalles ; la boucle est refermée (écart réparti sur le cycle)"""
     s = scale or rig.K['Hips']['T'][1] / 0.45   # unités du modèle par mètre de capture (hanche du jeu 0,42 ; du chien capturé ≈ 0,45 au-dessus du sol)
     pa, pb = C.pt('Hips', a), C.pt('Hips', b); disp = pb - pa
@@ -43,7 +43,7 @@ def make_clip(rig, C, a, b, N, ground='median', scale=None, keep_y=1.0, surge=1.
     Q = {n: [] for n in T.ORDER}; R = []; info = []
     for i in range(N + 1):
         x = a + (b - a) * i / N; yaw = yaw_c + (i / N - 0.5) * dyaw
-        L, W = rig.pose(C, x, yaw)
+        L, W = rig.pose(C, x, yaw, damp)
         for n in T.ORDER: Q[n].append(glb.m2q(L[n]))
         h = T.roty(-yaw_c) @ (C.pt('Hips', x) - pa); lin = T.roty(-yaw_c) @ disp * i / N
         R.append([sway * (h[0] - lin[0]) * s, (C.pt('Hips', x)[1] - 0.02) * s, surge * (h[2] - lin[2]) * s])
@@ -64,8 +64,19 @@ def make_clip(rig, C, a, b, N, ground='median', scale=None, keep_y=1.0, surge=1.
         L = {n: glb.q2m(Q[n][i]) for n in T.ORDER}; hip = rig.K['Hips']['T'].copy(); hip[0] += R[i, 0]; hip[1] = R[i, 1]; hip[2] += R[i, 2]
         _, _, tips = T.fk_rig(rig, L, hip); low.append(min(t[1] for t in tips.values()))
     low = np.array(low)
-    c = -np.median(low) if ground == 'median' else -np.percentile(low, ground)
+    c = -np.median(low) if ground == 'median' else 0.0 if ground == 'capture' else -np.percentile(low, ground)
     ym = R[:N, 1].mean(); R[:, 1] = ym + keep_y * (R[:, 1] - ym) + c
     if ground == 'fit': R[:N, 1] -= low + c; R[N, 1] = R[0, 1]
+    # couché (ground == 'capture') : la hauteur capturée telle quelle — c'est le corps qui porte, pas les pattes
     dur = (b - a) * C.dt; dist = np.linalg.norm(disp[[0, 2]]) * s
     return dict(dur=dur, N=N, q={n: np.array(Q[n]).tolist() for n in T.ORDER}, hips=R.tolist(), speed_model=dist / dur, low=(low + c).tolist())
+
+def find_loop(C, t0, t1, L0, L1, step=3, still=0.02):
+    """une boucle immobile (chien couché, assis…) : deux instants a < b, de L0 à L1 secondes d'écart, aux poses au plus près ; still pénalise le mouvement"""
+    fr = list(range(max(2, int(t0 / C.dt)), min(C.n - 3, int(t1 / C.dt)), step)); F = np.array([features(C, f) for f in fr])
+    mv = np.array([np.abs(F[min(len(F) - 1, i + 10)] - F[i]).sum() for i in range(len(F))]); best = None
+    for i in range(len(F)):
+        for j in range(i + int(L0 / (C.dt * step)), min(len(F), i + int(L1 / (C.dt * step)) + 1)):
+            e = np.sum((F[i] - F[j]) ** 2) + still * mv[i:j].mean()
+            if best is None or e < best[0]: best = (e, fr[i], fr[j])
+    return best

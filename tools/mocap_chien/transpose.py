@@ -30,6 +30,13 @@ def swing(u, v):   # la rotation la plus courte qui porte u sur v (vecteurs unit
 def rot_axis(k, a):
     K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
 
+def mslerp(A, B, t):   # de la rotation A vers B, fraction t
+    qa, qb = glb.m2q(A), glb.m2q(B)
+    if np.dot(qa, qb) < 0: qb = -qb
+    d = np.clip(np.dot(qa, qb), -1, 1); th = np.arccos(d)
+    q = qa if th < 1e-6 else (np.sin((1 - t) * th) * qa + np.sin(t * th) * qb) / np.sin(th)
+    return glb.q2m(q / np.linalg.norm(q))
+
 def roty(a): c, s = np.cos(a), np.sin(a); return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
 
 class Capture:
@@ -79,18 +86,22 @@ class Rig:
                 if n[-2:] in ('.L', '.R'): m = unit(m + mean[MIRROR(n)] * np.array([-1, 1, 1]))
                 self.off[n] = swing(m, self.Lb[n][:, 1])
         return {n: np.degrees(np.arccos(np.clip(np.trace(R) * 0.5 - 0.5, -1, 1))) for n, R in self.off.items()}
-    def _chain(self, Fm, D, stop=99):
-        W = {'Hips': Fm @ self.F0.T @ self.Wh}; L = {'Hips': W['Hips']}; depth = {'Hips': 0}
+    def _chain(self, Fm, D, stop=99, damp=None):
+        damp = damp or {}
+        W = {'Hips': Fm @ self.F0.T @ self.Wh}
+        if 'Hips' in damp: W['Hips'] = mslerp(W['Hips'], self.Wh, damp['Hips'])
+        L = {'Hips': W['Hips']}; depth = {'Hips': 0}
         for n in ORDER[1:]:
             pn = self.parent[n]; depth[n] = depth[pn] + 1
             if depth[n] >= stop: continue
             pw = W[pn]; Lc = self.Lb[n]
             if n in SEG and n in self.off: Lc = swing(Lc[:, 1], self.off[n] @ (pw.T @ D[n])) @ Lc
+            if n in damp: Lc = mslerp(Lc, self.Lb[n], damp[n])   # adouci : ramené d'autant vers la pose de liaison
             W[n] = pw @ Lc; L[n] = Lc
         self._L = L; return W
-    def pose(self, C, f, yaw):
-        """rotations locales (os → matrice) et monde pour l'image f de la capture, le cap yaw retiré"""
-        Fm, D = self.raw(C, f, yaw); W = self._chain(Fm, D); return self._L, W
+    def pose(self, C, f, yaw, damp=None):
+        """rotations locales (os → matrice) et monde pour l'image f de la capture, le cap yaw retiré ; damp : {os: part ramenée vers la pose de liaison}"""
+        Fm, D = self.raw(C, f, yaw); W = self._chain(Fm, D, damp=damp); return self._L, W
 
 def fk_rig(rig, L, hipT):
     """positions monde des articulations et des bouts de pattes pour des rotations locales L et la translation du bassin"""

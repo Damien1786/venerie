@@ -43,3 +43,41 @@ def skeleton(J):
         return dict(i=i, parent=par.get(i), T=T, R=R, W=W, P=P, name=n.get('name'))
     for i, n in enumerate(N): out[n.get('name')] = world(i)
     return out
+
+def compact(J, bin_):
+    """retire du tampon les vues que plus rien n'utilise (après avoir remplacé des clips) ; renvoie le nouveau tampon"""
+    used_acc = set()
+    for m in J.get('meshes', []):
+        for p in m['primitives']:
+            used_acc.update(p['attributes'].values())
+            if 'indices' in p: used_acc.add(p['indices'])
+            for t in p.get('targets', []): used_acc.update(t.values())
+    for s in J.get('skins', []):
+        if 'inverseBindMatrices' in s: used_acc.add(s['inverseBindMatrices'])
+    for a in J.get('animations', []):
+        for s in a['samplers']: used_acc.update([s['input'], s['output']])
+    acc_map = {}; accs = []
+    for i, a in enumerate(J['accessors']):
+        if i in used_acc: acc_map[i] = len(accs); accs.append(a)
+    used_bv = {a['bufferView'] for a in accs if 'bufferView' in a} | {im['bufferView'] for im in J.get('images', []) if 'bufferView' in im}
+    bv_map = {}; bvs = []; out = bytearray()
+    for i, v in enumerate(J['bufferViews']):
+        if i not in used_bv: continue
+        while len(out) % 4: out.append(0)
+        o = v.get('byteOffset', 0); nv = dict(v); nv['byteOffset'] = len(out); out.extend(bin_[o:o + v['byteLength']])
+        bv_map[i] = len(bvs); bvs.append(nv)
+    for a in accs:
+        if 'bufferView' in a: a['bufferView'] = bv_map[a['bufferView']]
+    for im in J.get('images', []):
+        if 'bufferView' in im: im['bufferView'] = bv_map[im['bufferView']]
+    J['accessors'] = accs; J['bufferViews'] = bvs
+    for m in J.get('meshes', []):
+        for p in m['primitives']:
+            p['attributes'] = {k: acc_map[v] for k, v in p['attributes'].items()}
+            if 'indices' in p: p['indices'] = acc_map[p['indices']]
+            if 'targets' in p: p['targets'] = [{k: acc_map[v] for k, v in t.items()} for t in p['targets']]
+    for s in J.get('skins', []):
+        if 'inverseBindMatrices' in s: s['inverseBindMatrices'] = acc_map[s['inverseBindMatrices']]
+    for a in J.get('animations', []):
+        for s in a['samplers']: s['input'] = acc_map[s['input']]; s['output'] = acc_map[s['output']]
+    return out

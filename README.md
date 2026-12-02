@@ -30,4 +30,4 @@ Chaque version est un commit dont le message commence par son numéro (« v8.81 
 
 ## Crédits
 
-Three.js (MIT) · modèles animés du projet **Terra** (MIT, © 2026 The Terra Authors) · cheval « Realistic Animated Horse » de **WildMesh 3D** (Sketchfab, CC BY 4.0) · allures des gens à pied : **CMU Graphics Lab Motion Capture Database** (mocap.cs.cmu.edu, financement NSF EIA-0196217) · allures des chiens : capture de mouvement **MANN** (H. Zhang, S. Starke, T. Komura, J. Saito, SIGGRAPH 2018, CC BY-NC 4.0 — usage non commercial : le jeu est et reste gratuit) · sons de meute : enregistrements du propriétaire du projet.
+Three.js (MIT) · modèles animés du projet **Terra** (MIT, © 2026 The Terra Authors) · cheval « Realistic Animated Horse » de **WildMesh 3D** (Sketchfab, CC BY 4.0) · allures des gens à pied : **CMU Graphics Lab Motion Capture Database** (mocap.cs.cmu.edu, financement NSF EIA-0196217) · allures et attitudes des chiens : capture de mouvement **MANN** (H. Zhang, S. Starke, T. Komura, J. Saito, SIGGRAPH 2018, CC BY-NC 4.0 — usage non commercial : le jeu est et reste gratuit) · sons de meute : enregistrements du propriétaire du projet.
