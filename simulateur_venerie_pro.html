@@ -7713,7 +7713,7 @@
         // ce qu'on voit de l'animal tapi depuis (ox, oy, oz) : sa hauteur visible au-dessus des billons ou des mottes, rapportée à la distance (en radians)
         function formeVis(ox, oy, oz) {
             const F = state.forme, a = animalGroup.position, dx = a.x - ox, dz = a.z - oz, d = Math.max(0.3, Math.hypot(dx, dz));
-            const E = oy - groundHeight(a.x, a.z), At = (LIE_H[selectedAnimal] || 0.8) + (state.formeDresse ? 0.1 : 0) - F.sink;
+            const E = oy - groundHeight(a.x, a.z), At = (LIE_H[selectedAnimal] || 0.8) + (state.formeDresse ? 0.08 : 0) - F.sink;   // les oreilles dressées pour écouter dépassent
             let hid = -F.sink;
             const occ = (Oc, sp) => { if (sp < d * 0.9) hid = Math.max(hid, (Oc - E * sp / d) / (1 - sp / d)); };
             if (F.rows) { const vn = Math.abs(-dx * Math.sin(F.rows.ang) + dz * Math.cos(F.rows.ang)) / d; occ(F.rows.h, F.rows.P / 2 / Math.max(vn, 0.04)); }   // le long du sillon, rien ne le cache
@@ -8488,7 +8488,7 @@
             mo.userData.jaw.rotation.x = ang; mo.userData.jawCav.rotation.x = ang * 0.5; mo.userData.jawCavM.scale.y = 0.004 + 0.03 * Math.min(1, o) * (mo.userData.jaw.children[0].scale.x / 0.027);
         }
         // la vie au repos : la tête qui se tourne, le nez au vent, les oreilles qui bougent ; vers la menace quand il est inquiet
-        const EAR_TAPI = -2.4, TAPI_CH = 0.2, TAPI_DY = 0.075;
+        const EAR_ECOUTE = -1.15, EAR_TAPI = -2.4, TAPI_CH = 0.2, TAPI_DY = 0.075;
         function addLife(wrap, root, opt) {
             const G = wrap.userData.gltf; if (!G) return;
             const bn = re => boneOf(root, re), neck = bn(/^Neck2?$/) || bn(/^Neck1$/), head = bn(/^Head$/), hips = bn(/^Hips$/) || bn(/^Pelvis$/i);
@@ -8507,7 +8507,7 @@
                 const k = still ? 1 : 0.25;
                 if (neck) rotAbsMulti(G, 'lnk', wrap, neck, [[AX_Y, L.yaw * 0.5 * k]]);
                 if (head) rotAbsMulti(G, 'lhd', wrap, head, [[AX_Y, L.yaw * 0.5 * k], [AX_X, L.pitch * k]]);
-                L.et -= dt; if (tapi) L.te = L.te.map(() => EAR_TAPI); else if (L.et <= 0) { L.et = 0.3 + Math.random() * 2.2; L.te = L.te.map(() => (Math.random() - 0.5) * 0.9); }
+                L.et -= dt; if (tapi) L.te = L.te.map((_, i) => G.ecoute ? EAR_ECOUTE + (i ? 0.12 : -0.08) : EAR_TAPI); else if (L.et <= 0) { L.et = 0.3 + Math.random() * 2.2; L.te = L.te.map(() => (Math.random() - 0.5) * 0.9); }
                 ears.forEach((b, i) => { L.e[i] += (L.te[i] - L.e[i]) * Math.min(1, dt * 8); rotAbsMulti(G, 'le' + i, wrap, b, [[AX_X, L.e[i]]]); });
                 // le lièvre inquiet se dresse
                 if (opt.dresse && G.dresse) { L.sw += (1 - L.sw) * Math.min(1, dt * 3); } else L.sw += (0 - L.sw) * Math.min(1, dt * 3);
@@ -14351,7 +14351,7 @@
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
             for (const k of ['taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
-                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
+                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'ecouteT', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
             resetKeys();
             for (const p of scentBuffer) p.active = false;
             sCol.fill(0); sGeo.attributes.color.needsUpdate = true;
@@ -17137,7 +17137,13 @@
                 { const ud = animObj.mesh.userData, G = ud.gltf;
                   if (ud.mouth) ud.mouth.userData.tongue.visible = ['TIRED', 'BAYED'].includes(state.animalState) || state.enduAnim < 25;
                   if (tw.water) state.animWet = 1; else if (state.animWet) state.animWet = Math.max(0, state.animWet - dt / 180); wetLook(animObj.mesh, state.animWet || 0);
-                  if (G) { const th = state.hasLaunched || ['HIDE'].includes(state.animalState) ? threatInfo() : null; G.lookAt = th && th.d < 120 && (state.animalState === 'HIDE' || state.animalState === 'BAYED') ? th.src : null; G.dresse = state.formeDresse = selectedAnimal === 'LIEVRE' && state.animalState === 'HIDE' && th && th.d > 45 && th.d < 110; G.tapi = state.animalState === 'HIDE' && !!state.forme; } }
+                  if (G) { const th = state.hasLaunched || ['HIDE'].includes(state.animalState) ? threatInfo() : null; G.lookAt = th && th.d < 120 && (state.animalState === 'HIDE' || state.animalState === 'BAYED') ? th.src : null; G.tapi = state.animalState === 'HIDE' && !!state.forme; G.dresse = false;
+                    // au gîte, les oreilles couchées sur le dos ; tant que rien n'approche, il les redresse parfois quelques secondes pour écouter ;
+                    // dès qu'un danger approche (moins de 160 m : chiens, cheval, homme), il se fait le plus discret possible et ne bouge plus une oreille
+                    const calme = !th || th.d > 160;
+                    if (G.tapi && calme && /LIEVRE|LAPIN/.test(selectedAnimal)) { if ((state.ecouteT || 0) > 0) state.ecouteT -= dt; else if (Math.random() < dt / 30) state.ecouteT = 2 + Math.random() * 4; }
+                    else state.ecouteT = 0;
+                    G.ecoute = state.formeDresse = state.ecouteT > 0; } }
                 const lift = animateGait(animObj, state.animSpeed, dt, pose === 'LIE' ? 'LIE' : null);
                 if (pose !== 'LIE') { a.y = groundHeight(a.x, a.z) + lift + (state.jumpLift || 0) + animalJump(a, dt); if (animObj.mesh) bankTick(animObj, animalGroup, animObj.mesh.children[0], dt); }   // penché dans les crochets
                 else a.y = groundHeight(a.x, a.z) + lift * 0.4 - (state.animalState === 'HIDE' ? state.formeSink || 0 : 0);   // plaqué dans sa forme
