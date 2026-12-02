@@ -6984,7 +6984,7 @@
             const t0 = performance.now();   // un peu à chaque image, sans saccade ; tout d'un coup quand on arrive quelque part
             for (let k = 0; k < needV.length && (force || performance.now() - t0 < 5); k++) buildVegTile(needV[k][1], needV[k][0] < needV[k][1].lodD);
             for (let k = 0; k < needG.length && (force || (k < 1 && STREAM.g <= 0)); k++) { groundTileHi(needG[k][1]); STREAM.g = 0.25; }
-            grassTick(force);
+            grassTick(force); reliefTick(force);
         }
         // La végétation est découpée en tuiles de 125 m : seules les tuiles devant la caméra sont dessinées
         // (le monde fait 3 ou 6 km : on ne construit que les tuiles proches du piqueux, et on lâche les lointaines)
@@ -7275,6 +7275,113 @@
             for (let i = 0; i < need.length && (force || i < 3); i++) GRASS.chunks.set(need[i][3], grassChunk(need[i][1], need[i][2]));
             for (const [k, ms] of GRASS.chunks) { const ci = Math.floor(k / 10000), cj = k % 10000;
                 if (Math.hypot((ci + 0.5) * C - HALF - c.x, (cj + 0.5) * C - HALF - c.z) > R + C * 2) { for (const m of ms) { scene.remove(m); m.geometry.dispose(); m.dispose(); } GRASS.chunks.delete(k); } }
+        }
+        // --- LE RELIEF DES CHAMPS, autour du piqueux : les billons du labour (des vagues de terre retournée), les rangs buttés du maïs et du tournesol,
+        //     les ornières des betteraves arrachées, les mottes du déchaumage. Posés sur le sol peint, dans l'axe des sillons de la parcelle.
+        //     Un lièvre tapi au fond d'un sillon y disparaît presque : on ne le voit que de près, ou en regardant le long du sillon.
+        const RELIEF_T = new Map([[T_.LABOUR, 0.2], [T_.BETT_ARR, 0.11], [T_.CHAUME_MAIS, 0.09], [T_.MAIS, 0.08], [T_.TOURNESOL, 0.07], [T_.SEMIS, 0.05]]);
+        const CLOD_T = new Map([[T_.DECHAUMAGE, [0.55, 1]], [T_.LABOUR, [0.3, 1.25]], [T_.BETT_ARR, [0.25, 1]], [T_.SEMIS, [0.12, 0.6]]]);   // mottes au m², taille
+        const RELIEF = { R: GFX.grass >= 1 ? 70 : GFX.grass > 0 ? 55 : 38, C: 16, Ls: 2.2, chunks: new Map(), dm: new THREE.Object3D(), col: new THREE.Color(), px: new Uint8ClampedArray(4) };
+        RELIEF.dm.rotation.order = 'YXZ';
+        const soilTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), img = x.createImageData(64, 64), rng = mulberry32(91);
+            for (let i = 0; i < 64 * 64; i++) { const v = 205 + rng() * 50; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+            x.putImageData(img, 0, 0); for (let k = 0; k < 90; k++) { x.fillStyle = `rgba(${rng() < 0.5 ? '0,0,0' : '255,255,255'},${0.08 + rng() * 0.12})`; x.beginPath(); x.ellipse(rng() * 64, rng() * 64, 1 + rng() * 4, 1 + rng() * 2.5, rng() * 3, 0, 6.283); x.fill(); }
+            const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+        // un billon de 1 de long (x), 1 de large (z, d'un fond de sillon à l'autre), 1 de haut au faîte : la bande de terre que la charrue a retournée,
+        // en pente douce d'un côté, plus raide de l'autre ; le fond du sillon plus sombre (l'ombre, la terre humide)
+        const RIDGE_C = 0.14, ridgeF = z => z < RIDGE_C ? 0.5 - 0.5 * Math.cos(Math.PI * (z + 0.5) / (RIDGE_C + 0.5)) : 0.5 + 0.5 * Math.cos(Math.PI * (z - RIDGE_C) / (0.5 - RIDGE_C));
+        const ridgeDF = z => z < RIDGE_C ? 0.5 * Math.PI / (RIDGE_C + 0.5) * Math.sin(Math.PI * (z + 0.5) / (RIDGE_C + 0.5)) : -0.5 * Math.PI / (0.5 - RIDGE_C) * Math.sin(Math.PI * (z - RIDGE_C) / (0.5 - RIDGE_C));
+        const ridgeGeo = (() => { const P = [], N = [], U = [], C = [], n = 8, f = ridgeF, df = ridgeDF;
+            for (let i = 0; i < n; i++) { const z0 = -0.5 + i / n, z1 = z0 + 1 / n, q = [[0, z0], [1, z0], [1, z1], [0, z1]];
+                for (const k of [0, 2, 1, 0, 3, 2]) { const [x, z] = q[k], nl = Math.hypot(1, df(z)), c = 0.7 + 0.36 * Math.sqrt(f(z)); P.push(x, f(z), z); N.push(0, 1 / nl, -df(z) / nl); U.push(x * 1.6, (z + 0.5) * 1.3); C.push(c, c, c); } }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; })();
+        // le bout d'un billon, au bord du champ (des deux faces)
+        const ridgeCapGeo = (() => { const P = [], N = [], U = [], C = [], n = 8, f = ridgeF;
+            for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const z0 = -0.5 + i / n, z1 = z0 + 1 / n;
+                const tri = s < 0 ? [[z0, 0], [z0, f(z0)], [z1, f(z1)], [z0, 0], [z1, f(z1)], [z1, 0]] : [[z0, 0], [z1, f(z1)], [z0, f(z0)], [z0, 0], [z1, 0], [z1, f(z1)]];
+                for (const [z, y] of tri) { P.push(0, y, z); N.push(s, 0.25, 0); U.push(y, z + 0.5); C.push(0.8, 0.8, 0.8); } }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; })();
+        const RIDGE_MAT = new THREE.MeshStandardMaterial({ color: 0xffffff, map: soilTex, roughness: 1, vertexColors: true });
+        // une motte de terre : une boule cabossée, aplatie (lisse : les sommets partagés gardent la même bosse)
+        const clodGeo = (() => { const g = new THREE.SphereGeometry(0.5, 7, 4), p = g.attributes.position, C = [];
+            for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.78 + 0.44 * hsh(Math.round(x * 50), Math.round(z * 50) + Math.round(y * 50) * 7, 5);
+                p.setXYZ(i, x * k, Math.max(-0.08, y) * k, z * k); const c = 0.72 + 0.3 * (y + 0.5); C.push(c, c, c); }
+            g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g; })();
+        function reliefRows(x, z) {   // le billon sous (x, z) : sa hauteur, le pas, l'angle, la place dans le sillon (0 = au fond)
+            const ci = cellIdx(x, z), t = LT[landMap[ci]], h = RELIEF_T.get(t); if (!h || !t.rows || bridgeMap[ci]) return null;
+            const b = blocks[parcelMap[ci]]; if (!b) return null;
+            const P = t.rows[0], fr = t.rows[1], along = -x * Math.sin(b.ang) + z * Math.cos(b.ang), c0 = P * fr / 2;   // le milieu de la bande sombre : le fond du sillon
+            let off = ((along - c0) % P + P) % P; if (off > P / 2) off -= P;
+            return { h, P, ang: b.ang, off, b, t };
+        }
+        function reliefChunk(ci, cj) {
+            const C = RELIEF.C, x0 = ci * C - HALF, z0 = cj * C - HALF, dm = RELIEF.dm, col = RELIEF.col, px = RELIEF.px, Ls = RELIEF.Ls;
+            const R = [], K = [], Cp = [], seen = new Set(), rng = mulberry32((ci * 7919 + cj * 104729 + 7) | 0);
+            const inChunk = (x, z) => x >= x0 && x < x0 + C && z >= z0 && z < z0 + C;
+            for (let sz = 1; sz < C; sz += 2) for (let sx = 1; sx < C; sx += 2) { const x = x0 + sx, z = z0 + sz; if (Math.abs(x) > HALF - 2 || Math.abs(z) > HALF - 2) continue;
+                const ci2 = cellIdx(x, z), t = LT[landMap[ci2]]; if (!RELIEF_T.has(t) || !t.rows) continue; const bid = parcelMap[ci2]; if (seen.has(bid + ':' + t.id)) continue; seen.add(bid + ':' + t.id);
+                const b = blocks[bid], h = RELIEF_T.get(t), P = t.rows[0], fr = t.rows[1], ca = Math.cos(b.ang), sa = Math.sin(b.ang), c0 = P * fr / 2 + P / 2;   // le faîte, entre deux fonds
+                const ok = (x, z) => { if (Math.abs(x) > HALF - 1 || Math.abs(z) > HALF - 1) return false; const k = cellIdx(x, z); return parcelMap[k] === bid && landMap[k] === t.id && !bridgeMap[k]; };
+                let aMin = Infinity, aMax = -Infinity, sMin = Infinity, sMax = -Infinity;
+                for (const [cx, cz] of [[x0, z0], [x0 + C, z0], [x0, z0 + C], [x0 + C, z0 + C]]) { const a = -cx * sa + cz * ca, s = cx * ca + cz * sa; aMin = Math.min(aMin, a); aMax = Math.max(aMax, a); sMin = Math.min(sMin, s); sMax = Math.max(sMax, s); }
+                for (let k = Math.ceil((aMin - c0) / P); k <= Math.floor((aMax - c0) / P); k++) { const a = c0 + k * P;
+                    for (let s = Math.floor(sMin / Ls) * Ls + Ls / 2; s < sMax; s += Ls) { const mx = -a * sa + s * ca, mz = a * ca + s * sa; if (!inChunk(mx, mz) || !ok(mx, mz)) continue;
+                        let s0 = s - Ls / 2, s1 = s + Ls / 2; const e0 = ok(-a * sa + s0 * ca, a * ca + s0 * sa), e1 = ok(-a * sa + s1 * ca, a * ca + s1 * sa);
+                        if (!e0) s0 = s - Ls * 0.1; if (!e1) s1 = s + Ls * 0.1;   // au bout du champ, la charrue a relevé : le billon s'arrête net
+                        const hh = h * (0.9 + 0.2 * hsh(a, b.id, 9));   // d'un billon à l'autre, la hauteur varie un peu
+                        R.push([a, s0, s1, sa, ca, hh, P, t]); if (!e0) Cp.push([a, s0, sa, ca, hh, P]); if (!e1) Cp.push([a, s1, sa, ca, hh, P]); } }
+            }
+            for (let k = 0, N = Math.round(C * C * 0.6); k < N; k++) { const x = x0 + rng() * C, z = z0 + rng() * C; if (Math.abs(x) > HALF - 2 || Math.abs(z) > HALF - 2) continue;
+                const ck = cellIdx(x, z), t = LT[landMap[ck]], c = CLOD_T.get(t); if (!c || bridgeMap[ck] || rng() > c[0] / 0.6) continue;
+                K.push([x, z, (0.09 + rng() * 0.13) * c[1], rng()]); }
+            const out = [];
+            if (R.length) { const m = new THREE.InstancedMesh(ridgeGeo, RIDGE_MAT, R.length);
+                R.forEach(([a, s0, s1, sa, ca, h, P, t], i) => { const x0_ = -a * sa + s0 * ca, z0_ = a * ca + s0 * sa, x1 = -a * sa + s1 * ca, z1 = a * ca + s1 * sa, L = s1 - s0;
+                    const y0 = groundHeight(x0_, z0_), y1 = groundHeight(x1, z1), mx = (x0_ + x1) / 2, mz = (z0_ + z1) / 2;
+                    const yl = groundHeight(mx + sa * P / 2, mz - ca * P / 2), yr = groundHeight(mx - sa * P / 2, mz + ca * P / 2);
+                    dm.position.set(x0_, y0 - 0.04, z0_); dm.rotation.set(-Math.atan2(yr - yl, P), -Math.atan2(sa, ca), Math.atan2(y1 - y0, L)); dm.scale.set(Math.hypot(L, y1 - y0), h + 0.04, P); dm.updateMatrix(); m.setMatrixAt(i, dm.matrix);
+                    groundShade(mx, mz, 0.5 + 0.5 * hsh(mx, mz, 3), px, 0); const k = 1.0 + 0.1 * hsh(mx, mz, 4); m.setColorAt(i, col.setRGB(px[0] / 255 * k, px[1] / 255 * k, px[2] / 255 * k)); });
+                m.instanceColor.needsUpdate = true; out.push(m); }
+            if (Cp.length) { const m = new THREE.InstancedMesh(ridgeCapGeo, RIDGE_MAT, Cp.length);
+                Cp.forEach(([a, s0, sa, ca, h, P], i) => { const x = -a * sa + s0 * ca, z = a * ca + s0 * sa, yl = groundHeight(x + sa * P / 2, z - ca * P / 2), yr = groundHeight(x - sa * P / 2, z + ca * P / 2);
+                    dm.position.set(x, groundHeight(x, z) - 0.04, z); dm.rotation.set(-Math.atan2(yr - yl, P), -Math.atan2(sa, ca), 0); dm.scale.set(1, h + 0.04, P); dm.updateMatrix(); m.setMatrixAt(i, dm.matrix);
+                    groundShade(x, z, 0.5, px, 0); m.setColorAt(i, col.setRGB(px[0] / 255 * 1.04, px[1] / 255 * 1.04, px[2] / 255 * 1.04)); });
+                m.instanceColor.needsUpdate = true; out.push(m); }
+            if (K.length) { const m = new THREE.InstancedMesh(clodGeo, RIDGE_MAT, K.length);
+                K.forEach(([x, z, s, r], i) => { const rr = reliefRows(x, z), lift = rr ? rr.h * ridgeF(Math.abs(rr.off / rr.P) < 0.5 ? (rr.off / rr.P >= 0 ? rr.off / rr.P - 0.5 : rr.off / rr.P + 0.5) : 0) : 0;   // sur le billon, la motte est en haut
+                    dm.position.set(x, groundHeight(x, z) + lift - s * 0.15, z); dm.rotation.set(0, r * 6.283, 0); dm.scale.set(s * (1 + r * 0.5), s * 0.6, s); dm.updateMatrix(); m.setMatrixAt(i, dm.matrix);
+                    groundShade(x, z, r, px, 0); const k = 1.0 + 0.15 * r; m.setColorAt(i, col.setRGB(px[0] / 255 * k, px[1] / 255 * k, px[2] / 255 * k)); });
+                m.instanceColor.needsUpdate = true; out.push(m); }
+            for (const m of out) { m.receiveShadow = GFX.shadows >= 1; m.castShadow = GFX.shadows >= 2; m.frustumCulled = true;
+                m.geometry = m.geometry.clone(); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(x0 + C / 2, groundHeight(x0 + C / 2, z0 + C / 2), z0 + C / 2), C); scene.add(m); }
+            return out;
+        }
+        function reliefTick(force) {
+            const c = camera.position, C = RELIEF.C, R = RELIEF.R, ci0 = Math.floor((c.x + HALF) / C), cj0 = Math.floor((c.z + HALF) / C), r = Math.ceil(R / C);
+            const need = [];
+            for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const ci = ci0 + di, cj = cj0 + dj, k = ci * 10000 + cj;
+                const d = Math.hypot((ci + 0.5) * C - HALF - c.x, (cj + 0.5) * C - HALF - c.z); if (d > R + C * 0.75 || RELIEF.chunks.has(k)) continue; need.push([d, ci, cj, k]); }
+            need.sort((a, b) => a[0] - b[0]);
+            for (let i = 0; i < need.length && (force || i < 2); i++) RELIEF.chunks.set(need[i][3], reliefChunk(need[i][1], need[i][2]));
+            for (const [k, ms] of RELIEF.chunks) { const ci = Math.floor(k / 10000), cj = k % 10000;
+                if (Math.hypot((ci + 0.5) * C - HALF - c.x, (cj + 0.5) * C - HALF - c.z) > R + C * 2) { for (const m of ms) { scene.remove(m); m.geometry.dispose(); m.dispose(); } RELIEF.chunks.delete(k); } }
+        }
+        // LA FORME : là où il n'y a pas de sillon pour le cacher (prairie, blé levé, chaumes, luzerne…), le lièvre gratte une petite cuvette
+        // contre une motte ou une touffe, le dos au vent. Il s'y plaque : quelques mottes ou quelques touffes autour de lui.
+        const FORME = { group: new THREE.Group() }; scene.add(FORME.group);
+        function formeClear() { for (const m of FORME.group.children.slice()) { FORME.group.remove(m); m.dispose && m.dispose(); } }
+        const FORME_GRASSY = t => t.veg || t === T_.PRAIRIE || t === T_.JACHERE || t === T_.PATURE || t === T_.LUZERNE || t === T_.CHAUME_BLE || t === T_.MARAIS || t === T_.LANDE;
+        function formeBuild(x, z, hd, t) {
+            formeClear(); const rng = mulberry32((Math.floor(x * 7) * 131 + Math.floor(z * 7)) | 0), grassy = FORME_GRASSY(t), L = [], px = RELIEF.px, col = RELIEF.col, dm = RELIEF.dm;
+            const n = grassy ? 9 : 7;
+            for (let i = 0; i < n; i++) { const a = Math.atan2(hd.z, hd.x) + Math.PI * (0.35 + 1.3 * i / (n - 1)) + (rng() - 0.5) * 0.4, r = 0.3 + rng() * 0.18;   // surtout derrière et sur les côtés : il voit devant lui
+                L.push([x + Math.cos(a) * r, z + Math.sin(a) * r, rng()]); }
+            if (grassy) L.push([x + hd.x * 0.42 - hd.z * 0.18, z + hd.z * 0.42 + hd.x * 0.18, rng()], [x + hd.x * 0.4 + hd.z * 0.2, z + hd.z * 0.4 - hd.x * 0.2, rng()]);
+            const m = new THREE.InstancedMesh(grassy ? grassGeoD : clodGeo, grassy ? GRASS_MAT : RIDGE_MAT, L.length);
+            L.forEach(([cx, cz, r], i) => { const s = grassy ? 0.42 + r * 0.22 : 0.16 + r * 0.1;
+                dm.position.set(cx, groundHeight(cx, cz) - (grassy ? 0.03 : s * 0.12), cz); dm.rotation.set(0, r * 6.283, 0); dm.scale.set(grassy ? 0.38 + r * 0.18 : s * 1.3, grassy ? s : s * 0.7, grassy ? 0.38 + r * 0.18 : s); dm.updateMatrix(); m.setMatrixAt(i, dm.matrix);
+                groundShade(cx, cz, r, px, 0); const k = grassy ? 1.15 + r * 0.2 : 1.02 + r * 0.12; m.setColorAt(i, col.setRGB(px[0] / 255 * k, px[1] / 255 * (grassy ? k * 1.05 : k), px[2] / 255 * k)); });
+            m.instanceColor.needsUpdate = true; m.receiveShadow = GFX.shadows >= 1; m.castShadow = GFX.shadows >= 2; FORME.group.add(m);
         }
         { const L = TREES, trunkL = (h, r0, r1, lean) => tubeGeo([[0, -0.4, 0], [(lean || 0) * 1.5, h, 0]], r0, r1, 5, 1);
           const OAK = [[2.6, 0, 6.4, 0, 0.85, 1], [1.9, 1.9, 6.0, 0.6, 0.85, 2], [2.0, -1.8, 6.1, -0.5, 0.85, 3], [1.7, 0.4, 7.6, -1.4, 0.85, 4], [1.8, -0.6, 7.3, 1.5, 0.85, 5], [1.6, 0.9, 5.3, -1.7, 0.8, 6]];
@@ -7583,6 +7690,37 @@
         }
 
         function lookFlat(group, x, z) { group.lookAt(x, group.position.y, z); }
+        // AU GÎTE EN PLAINE : le lièvre (le lapin, le renard, le chevreuil) se couche au fond d'un sillon, dans son axe, et s'y plaque ;
+        // sans sillon, dans sa forme, contre quelques mottes ou touffes. Le sanglier et le cerf sont trop gros : arrêtés en plein champ, ils se voient.
+        const LIE_H = { LIEVRE: 0.22, LAPIN: 0.19, RENARD: 0.3, CHEVREUIL: 0.55, SANGLIER: 0.75, CERF: 0.95, LOUP: 0.5 };
+        const SMALL_HIDE = { LIEVRE: 1, LAPIN: 1, RENARD: 1, CHEVREUIL: 1 };
+        function formeSettle() {
+            const a = animalGroup.position; state.forme = null; state.formeSink = 0; formeClear();
+            if (state.waterHide || state.inCover >= 0.45 || woodDensity(a.x, a.z) >= 0.35) return;   // au couvert : c'est le fourré qui le cache
+            const t = getTerrainData(a.x, a.z); if (t.water || t.wood) return;
+            const F = { rows: null, ring: 0, sink: 0 };
+            if (SMALL_HIDE[selectedAnimal]) {
+                const rr = reliefRows(a.x, a.z);
+                if (rr) { const nx = -Math.sin(rr.ang), nz = Math.cos(rr.ang), ux = Math.cos(rr.ang), uz = Math.sin(rr.ang);
+                    a.x -= nx * rr.off; a.z -= nz * rr.off;   // au fond du sillon
+                    const hd = headingOf(animalGroup), sg = hd.x * ux + hd.z * uz >= 0 ? 1 : -1; lookFlat(animalGroup, a.x + ux * sg, a.z + uz * sg);
+                    F.rows = { P: rr.P, ang: rr.ang, h: rr.h }; }
+                F.sink = selectedAnimal === 'CHEVREUIL' ? 0.03 : rr && rr.h >= 0.15 ? 0.08 : 0.06;   // la forme grattée (plus creuse dans la terre meuble du labour)
+                if (!rr || rr.h < 0.1) { formeBuild(a.x, a.z, headingOf(animalGroup), t); F.ring = FORME_GRASSY(t) ? 0.2 : 0.12; }
+            }
+            state.forme = F; state.formeSink = F.sink;
+        }
+        // ce qu'on voit de l'animal tapi depuis (ox, oy, oz) : sa hauteur visible au-dessus des billons ou des mottes, rapportée à la distance (en radians)
+        function formeVis(ox, oy, oz) {
+            const F = state.forme, a = animalGroup.position, dx = a.x - ox, dz = a.z - oz, d = Math.max(0.3, Math.hypot(dx, dz));
+            const E = oy - groundHeight(a.x, a.z), At = (LIE_H[selectedAnimal] || 0.8) + (state.formeDresse ? 0.1 : 0) - F.sink;
+            let hid = -F.sink;
+            const occ = (Oc, sp) => { if (sp < d * 0.9) hid = Math.max(hid, (Oc - E * sp / d) / (1 - sp / d)); };
+            if (F.rows) { const vn = Math.abs(-dx * Math.sin(F.rows.ang) + dz * Math.cos(F.rows.ang)) / d; occ(F.rows.h, F.rows.P / 2 / Math.max(vn, 0.04)); }   // le long du sillon, rien ne le cache
+            if (F.ring) occ(F.ring, 0.4);
+            return Math.max(0, At - hid) / d;
+        }
+        const FORME_SEEN = 0.005;   // un liseré de 5 cm à 10 m : l'œil exercé le repère
         // le cap (x, z) d'un objet orienté par lookFlat (son axe +Z) : rotation.y seul ne suffit pas (décomposition XYZ, ±90° au plus)
         const _HD = new THREE.Vector3();
         function headingOf(o) { o.getWorldDirection(_HD); const l = Math.hypot(_HD.x, _HD.z) || 1; return { x: _HD.x / l, z: _HD.z / l }; }
@@ -8277,7 +8415,7 @@
             // la vitesse est lissée, et il faut la dépasser franchement pour changer d'allure (sinon l'animation repart sans cesse de zéro)
             G.vs = G.vs == null ? v : G.vs + (v - G.vs) * Math.min(1, dt * 4); const vs = G.vs, up = x => (G.cur === 'gallop' || G.cur === 'trot' ? x * 0.8 : x);
             let want = 'idle', ts = 1;
-            if (pose === 'LIE') want = G.acts.low ? 'low' : 'idle';
+            if (pose === 'LIE') { want = G.acts.low ? 'low' : 'idle'; if (G.tapi) ts = 0.12; }   // au gîte : il ne broute pas, il ne bouge presque plus
             else if (vs > (G.cur === 'idle' ? 0.45 : 0.25) && G.ladder) {
                 const L = G.ladder, ci = L.findIndex(x => x[0] === G.cur); let i = 0;
                 for (let k = 1; k < L.length; k++) if (G.acts[L[k][0]] && vs >= L[k][1] * (k <= ci ? 0.85 : 1)) i = k;
@@ -8350,26 +8488,31 @@
             mo.userData.jaw.rotation.x = ang; mo.userData.jawCav.rotation.x = ang * 0.5; mo.userData.jawCavM.scale.y = 0.004 + 0.03 * Math.min(1, o) * (mo.userData.jaw.children[0].scale.x / 0.027);
         }
         // la vie au repos : la tête qui se tourne, le nez au vent, les oreilles qui bougent ; vers la menace quand il est inquiet
+        const EAR_TAPI = -2.4, TAPI_CH = 0.2, TAPI_DY = 0.075;
         function addLife(wrap, root, opt) {
             const G = wrap.userData.gltf; if (!G) return;
             const bn = re => boneOf(root, re), neck = bn(/^Neck2?$/) || bn(/^Neck1$/), head = bn(/^Head$/), hips = bn(/^Hips$/) || bn(/^Pelvis$/i);
             const ears = []; root.traverse(o => { if (o.isBone && /^Ear(1)?[LR]$|^Ear[LR]$/.test(o.name)) ears.push(o); });
-            const L = { t: Math.random() * 2, yaw: 0, pitch: 0, ty: 0, tp: 0, et: 0, e: ears.map(() => 0), te: ears.map(() => 0), sw: 0 };
+            const ry0 = root.position.y, L = { t: Math.random() * 2, yaw: 0, pitch: 0, ty: 0, tp: 0, et: 0, e: ears.map(() => 0), te: ears.map(() => 0), sw: 0 };
             G.life = dt => {
                 const still = (G.vs || 0) < 0.5;
                 L.t -= dt;
-                if (G.lookAt) { const w = new THREE.Vector3(); wrap.getWorldPosition(w); const q = new THREE.Quaternion(); wrap.getWorldQuaternion(q); const d = new THREE.Vector3(G.lookAt.x - w.x, 0, G.lookAt.z - w.z).applyQuaternion(q.invert());
+                const tapi = opt.dresse && G.tapi && !G.dresse;   // au gîte, plaqué : la tête basse, immobile, les oreilles couchées sur le dos
+                L.tap = (L.tap || 0) + ((tapi ? 1 : 0) - (L.tap || 0)) * Math.min(1, dt * 2.5); if (L.tap > 0.002 || root.scale.y !== root.scale.x) { root.scale.y = root.scale.x * (1 - 0.25 * L.tap); root.position.y = ry0 - TAPI_DY * L.tap; }   // le ventre au sol, le dos à fleur de terre
+                if (tapi) { L.ty = 0; L.tp = 0.18; L.t = 1; }
+                else if (G.lookAt) { const w = new THREE.Vector3(); wrap.getWorldPosition(w); const q = new THREE.Quaternion(); wrap.getWorldQuaternion(q); const d = new THREE.Vector3(G.lookAt.x - w.x, 0, G.lookAt.z - w.z).applyQuaternion(q.invert());
                     L.ty = Math.max(-1.1, Math.min(1.1, Math.atan2(d.x, d.z))); L.tp = -0.12; }
                 else if (L.t <= 0) { L.t = 1.5 + Math.random() * 3.5; L.ty = still ? (Math.random() - 0.5) * 1.1 : 0; L.tp = still ? (opt.noseUp && Math.random() < 0.3 ? -0.4 : (Math.random() - 0.5) * 0.35) : 0; }
                 L.yaw += (L.ty - L.yaw) * Math.min(1, dt * 2.5); L.pitch += (L.tp - L.pitch) * Math.min(1, dt * 2);
                 const k = still ? 1 : 0.25;
                 if (neck) rotAbsMulti(G, 'lnk', wrap, neck, [[AX_Y, L.yaw * 0.5 * k]]);
                 if (head) rotAbsMulti(G, 'lhd', wrap, head, [[AX_Y, L.yaw * 0.5 * k], [AX_X, L.pitch * k]]);
-                L.et -= dt; if (L.et <= 0) { L.et = 0.3 + Math.random() * 2.2; L.te = L.te.map(() => (Math.random() - 0.5) * 0.9); }
+                L.et -= dt; if (tapi) L.te = L.te.map(() => EAR_TAPI); else if (L.et <= 0) { L.et = 0.3 + Math.random() * 2.2; L.te = L.te.map(() => (Math.random() - 0.5) * 0.9); }
                 ears.forEach((b, i) => { L.e[i] += (L.te[i] - L.e[i]) * Math.min(1, dt * 8); rotAbsMulti(G, 'le' + i, wrap, b, [[AX_X, L.e[i]]]); });
                 // le lièvre inquiet se dresse
                 if (opt.dresse && G.dresse) { L.sw += (1 - L.sw) * Math.min(1, dt * 3); } else L.sw += (0 - L.sw) * Math.min(1, dt * 3);
                 if (opt.dresse && L.sw > 0.02) { const sp = bn(/^Spine$/), ch = bn(/^Chest$/); rotAbsMulti(G, 'lsp', wrap, sp, [[AX_X, -0.35 * L.sw]]); rotAbsMulti(G, 'lch', wrap, ch, [[AX_X, -0.3 * L.sw]]); }
+                else if (L.tap > 0.02) { const ch = bn(/^Chest$/); if (ch) rotAbsMulti(G, 'tch', wrap, ch, [[AX_X, TAPI_CH * L.tap]]); }   // plaqué : l'avant-main au ras du sol
                 // le balancier du galop (comme le cheval) : tout le corps bascule au rythme de la foulée, d'autant plus qu'il va vite
                 const act = G.acts && G.acts[G.cur], fast = act && (G.vs || 0) > 3 && /gallop|sprint|canter|run/i.test(G.cur || '');
                 if (hips && (fast || L.rk)) { const f = fast ? act.time / Math.max(0.05, act.getClip().duration) : 0; L.rk = fast ? Math.min(0.11, 0.03 + (G.vs || 0) * 0.005) : 0;
@@ -9533,13 +9676,23 @@
                 if (A.x0 == null) A.x0 = A.body.position.x;
                 A.body.position.y = A.y0 + a * dy * S; A.body.position.x = A.x0 + a * lat * S; }   // le bassin monte et descend, le poids passe d'un pied sur l'autre
         }
+        // Au repos de MakeHuman, les pieds sont écartés de 40 cm, et la capture, posée dessus, garde les jambes ouvertes et rentre un peu les pointes.
+        // On ramène les jambes sous le corps (les pieds à une dizaine de centimètres l'un de l'autre au pas, presque sur une ligne à la course)
+        // et on tourne la jambe vers l'extérieur de quelques degrés : les pointes un peu ouvertes, de 7 à 8° au pas, moins à la course. Le pied reste à plat.
+        function humanLegSet(A, V) {
+            const sm = (u, v, x) => { const t = Math.max(0, Math.min(1, (x - u) / (v - u))); return t * t * (3 - 2 * t); };
+            const ad = 0.095 + 0.055 * sm(0.2, 1.3, V), yw = 0.2 - 0.07 * sm(2, 4, V);
+            for (const [s, k] of [['l', 1], ['r', -1]]) { const t = A.b['thigh_' + s], f = A.b['foot_' + s]; if (!t) continue;
+                t.b.quaternion.premultiply(_haq.setFromAxisAngle(t.y, k * yw)).premultiply(_haq.setFromAxisAngle(t.x, -k * ad));
+                if (f) f.b.quaternion.premultiply(_haq.setFromAxisAngle(f.x, k * ad)); }
+        }
         // l'allure suit la vitesse : le pas (jusqu'à 2 m/s), la petite foulée (2,5 à 4,5 m/s), le sprint (au-delà) ; les jambes, les genoux, les pieds, les bras opposés, le buste, le rebond
         function humanAnim(g, v, dt) {
             const A = g && g.userData && g.userData.anim; if (!A || dt <= 0) return;
             A.v += (v - A.v) * Math.min(1, dt * 6); const V = A.v, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
             A.amp += ((V > 0.15 ? 1 : 0) - A.amp) * Math.min(1, dt * 5); const a = A.amp * sm(0.05, 0.9, V);
             const GD = !A.mounted && gaitData();
-            if (GD) gaitPose(A, V, dt, a, GD);   // les allures capturées (CMU)
+            if (GD) { gaitPose(A, V, dt, a, GD); humanLegSet(A, V); }   // les allures capturées (CMU), les jambes sous le corps, les pointes ouvertes
             else {
                 // la marche (jusqu'à 2 m/s), la course (de 2,4 à 3 m/s on passe de l'une à l'autre), le sprint (de 4,5 à 7 m/s) : les angles des articulations au fil de la foulée,
                 // d'après les courbes de la biomécanique (attaque du talon à p = 0, l'autre jambe à p = 0,5) — rad ; hanche > 0 : la cuisse en avant ; genou > 0 : plié ; cheville > 0 : la pointe relevée
@@ -14198,7 +14351,7 @@
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
             for (const k of ['taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
-                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
+                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
             resetKeys();
             for (const p of scentBuffer) p.active = false;
             sCol.fill(0); sGeo.attributes.color.needsUpdate = true;
@@ -16598,7 +16751,7 @@
             if (moving && distToPlayer < 70 && animalGroup.visible) { if (!state.lastSeen || state.elapsed - state.lastSeen.t > 90) chron('vue', 'Vous le voyez passer', a.x, a.z); state.lastSeen = { x: a.x, z: a.z, t: state.elapsed }; }
             if (st0 === 'FLUSH' && state.hasLaunched) tryRuses(type);
             retainTick(dt);
-            if (st0 !== state._stPrev) { if (st0 === 'HIDE' && state.hasLaunched && !state.tapiFin) state.hideRetUntil = state.elapsed + scProf().dur; state._stPrev = st0; }   // remis : d'abord il retient son odeur
+            if (st0 !== state._stPrev) { if (st0 === 'HIDE' && state.hasLaunched && !state.tapiFin) state.hideRetUntil = state.elapsed + scProf().dur; if (st0 === 'HIDE') formeSettle(); state._stPrev = st0; }   // remis : d'abord il retient son odeur
             // tant qu'il n'est pas sur ses fins, il ne se laisse pas cueillir : il fait un crochet entre les chiens
             state.crochetCd = (state.crochetCd || 0) - dt;
             if (type.abois !== 'DAGUE' && state.crochetCd <= 0 && (st0 === 'FLUSH' || st0 === 'TIRED' || st0 === 'DOUBLE') && (state.enduAnim > 6 || (state.hc && state.hc.cro < state.hc.max && state.enduAnim > 0.3))) {
@@ -16974,17 +17127,20 @@
             state.paceLast = { x: a.x, z: a.z };
             // Tapi au gîte, l'animal ne se voit que de près (un lièvre en plaine : une petite boule brune)
             const stNow = state.animalState;
-            if (stNow === 'HIDE' || stNow === 'HARDE') animalGroup.visible = distToPlayer < (state.waterHide ? 8 : (selectedAnimal === 'LIEVRE' ? 20 : selectedAnimal === 'LAPIN' ? 15 : 26) * (1 - 0.75 * state.inCover) + 5);
+            // En plaine, il n'apparaît plus d'un coup : il est là, et ce sont les billons, les mottes, les touffes qui le cachent (l'œil le repère, ou non : state.formeSeen)
+            if (stNow === 'HIDE' && state.forme) { const F = state.forme, c = camera.position; state.formeSeen = formeVis(c.x, c.y, c.z) > FORME_SEEN;
+                animalGroup.visible = !SMALL_HIDE[selectedAnimal] || distToPlayer < (selectedAnimal === 'CHEVREUIL' ? 160 : F.rows && F.rows.h >= 0.1 ? Math.max(30, RELIEF.R - 4) : 60); }
+            else if (stNow === 'HIDE' || stNow === 'HARDE') { animalGroup.visible = distToPlayer < (state.waterHide ? 8 : (selectedAnimal === 'LIEVRE' ? 20 : selectedAnimal === 'LAPIN' ? 15 : 26) * (1 - 0.75 * state.inCover) + 5); state.formeSeen = animalGroup.visible; }
             else if (stNow !== 'TERRE') animalGroup.visible = selectedAnimal === 'LAPIN' ? (distToPlayer < 7 || (getTerrainData(a.x, a.z).cover < 0.45 && woodDensity(a.x, a.z) < 0.45)) : selectedAnimal === 'RENARD' ? (distToPlayer < 12 || getTerrainData(a.x, a.z).cover < 0.8) : true;
             const tw = getTerrainData(a.x, a.z); state.inWater = tw.water > 0;
             if (animObj.mesh) {
                 { const ud = animObj.mesh.userData, G = ud.gltf;
                   if (ud.mouth) ud.mouth.userData.tongue.visible = ['TIRED', 'BAYED'].includes(state.animalState) || state.enduAnim < 25;
                   if (tw.water) state.animWet = 1; else if (state.animWet) state.animWet = Math.max(0, state.animWet - dt / 180); wetLook(animObj.mesh, state.animWet || 0);
-                  if (G) { const th = state.hasLaunched || ['HIDE'].includes(state.animalState) ? threatInfo() : null; G.lookAt = th && th.d < 120 && (state.animalState === 'HIDE' || state.animalState === 'BAYED') ? th.src : null; G.dresse = selectedAnimal === 'LIEVRE' && state.animalState === 'HIDE' && th && th.d < 90; } }
+                  if (G) { const th = state.hasLaunched || ['HIDE'].includes(state.animalState) ? threatInfo() : null; G.lookAt = th && th.d < 120 && (state.animalState === 'HIDE' || state.animalState === 'BAYED') ? th.src : null; G.dresse = state.formeDresse = selectedAnimal === 'LIEVRE' && state.animalState === 'HIDE' && th && th.d > 45 && th.d < 110; G.tapi = state.animalState === 'HIDE' && !!state.forme; } }
                 const lift = animateGait(animObj, state.animSpeed, dt, pose === 'LIE' ? 'LIE' : null);
                 if (pose !== 'LIE') { a.y = groundHeight(a.x, a.z) + lift + (state.jumpLift || 0) + animalJump(a, dt); if (animObj.mesh) bankTick(animObj, animalGroup, animObj.mesh.children[0], dt); }   // penché dans les crochets
-                else a.y = groundHeight(a.x, a.z) + lift * 0.4;
+                else a.y = groundHeight(a.x, a.z) + lift * 0.4 - (state.animalState === 'HIDE' ? state.formeSink || 0 : 0);   // plaqué dans sa forme
                 if (tw.water) a.y = Math.max(groundHeight(a.x, a.z), waterLevel(a.x, a.z) - animObj.mesh.userData.baseY * 0.85); // il nage
             }
             // arrivé à l'eau : il la traverse, ou il y tient les abois s'il est sur ses fins
@@ -18720,7 +18876,7 @@
                 if (state.animalState === 'TERRE' && state.terrierTarget &&
                     Math.hypot(hp.x - state.terrierTarget.hx, hp.z - state.terrierTarget.hz) < 8) { setHoundAbois(h); return; }
                 h.atVue = false;
-                if (nearHead && animalGroup.visible && da < sightRangeAt(a) && state.animalState !== 'DOUBLE' && lineOfSight(hp, a)) {
+                if (nearHead && animalGroup.visible && da < sightRangeAt(a) && state.animalState !== 'DOUBLE' && !(state.animalState === 'HIDE' && state.forme && formeVis(hp.x, hp.y + 0.55, hp.z) < FORME_SEEN * 1.3) && lineOfSight(hp, a)) {
                     tx = a.x; tz = a.z; h.atVue = state.animalState !== 'HIDE';
                     // à vue, il donne un coup de collier… qu'il ne tient que quelques secondes
                     h.vueT = (h.vueT || 0) + dt;
@@ -20367,7 +20523,7 @@
                 if (Math.hypot(p.x - c.x, p.z - c.z) < 60 && !(w.mode === 'REST' && w.inBush)) dot(p.x, p.z, 2.5, w.same ? '#d9a066' : '#9999bb', w.identified ? '#fff' : null);
             }
             const a = animalGroup.position, st = state.animalState;
-            const seen = st === 'BAYED' || st === 'TERRE' || (animalGroup.visible && a.distanceTo(c) < 70 && !(st === 'HIDE' && state.inBush));
+            const seen = st === 'BAYED' || st === 'TERRE' || (animalGroup.visible && a.distanceTo(c) < 70 && !(st === 'HIDE' && (state.inBush || (state.forme && !state.formeSeen))));
             if (seen) {
                 const [mx, my] = toMap(a.x, a.z);
                 ctx.save(); ctx.translate(mx, my); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ff8800'; ctx.fillRect(-4, -4, 8, 8); ctx.strokeStyle = '#000'; ctx.strokeRect(-4, -4, 8, 8); ctx.restore();
