@@ -25,9 +25,9 @@ Chaque version est un commit dont le message commence par son numéro (« v8.81 
 | `simulateur_venerie_pro.html` | le jeu (tout-en-un) |
 | `NOTES_DEV.md` | le carnet de développement |
 | `tests/` | les tests automatiques (Playwright) — voir `tests/LISEZMOI.md` |
-| `tools/` | outils (simplifier un modèle 3D) |
+| `tools/` | outils (simplifier un modèle 3D, transposer des captures de mouvement : `tools/mocap`, `tools/mocap_chien`) |
 | `apercus/` | quelques captures d'écran |
 
 ## Crédits
 
-Three.js (MIT) · modèles animés du projet **Terra** (MIT, © 2026 The Terra Authors) · cheval « Realistic Animated Horse » de **WildMesh 3D** (Sketchfab, CC BY 4.0) · sons de meute : enregistrements du propriétaire du projet.
+Three.js (MIT) · modèles animés du projet **Terra** (MIT, © 2026 The Terra Authors) · cheval « Realistic Animated Horse » de **WildMesh 3D** (Sketchfab, CC BY 4.0) · allures des gens à pied : **CMU Graphics Lab Motion Capture Database** (mocap.cs.cmu.edu, financement NSF EIA-0196217) · allures des chiens : capture de mouvement **MANN** (H. Zhang, S. Starke, T. Komura, J. Saito, SIGGRAPH 2018, CC BY-NC 4.0 — usage non commercial : le jeu est et reste gratuit) · sons de meute : enregistrements du propriétaire du projet.
