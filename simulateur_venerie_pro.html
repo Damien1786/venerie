@@ -10684,6 +10684,9 @@
         function remount() { if (!isHorseHunt() || !state.onFoot) return; state.onFoot = false; parkedHorse.visible = false; }
 
         // Peut-on passer là ? Arbres, clôtures des pâtures, eau profonde ; à cheval, ni fourrés ni ronciers.
+        const PLAYER_R2 = 0.45;   // le rayon (au carré) du piqueux à pied, comme en marche (CONFIG.foot.radius2)
+        function footBlocked(x, z) { return isBlocked(x, z, PLAYER_R2, false, state.inBoat ? true : undefined); }   // le piqueux à pied (ou dans sa barque)
+        function unstickPlayer(c) { for (let k = 1; k <= 24; k++) { const an = k * 2.4, d = 0.5 + k * 0.25, x = c.x + Math.cos(an) * d, z = c.z + Math.sin(an) * d; if (!footBlocked(x, z)) { c.x = x; c.z = z; return; } } }
         function isBlocked(x, z, r2 = 1.5, mounted, boat, noObs) {
             const L = CONFIG.mapLimit;
             if (x < -L || x > L || z < -L || z > L) return true;
@@ -10825,6 +10828,7 @@
         // Mettre pied à terre / remonter (il faut revenir à son cheval)
         function toggleMount() {
             if (!isHorseHunt()) { showAlert("VOUS CHASSEZ À PIED AUJOURD'HUI"); return; }
+            if (state.inAbois) { showAlert("AUX ABOIS, ON SERT À PIED : VOUS ÊTES DÉJÀ PIED À TERRE"); return; }   // (P remettait en selle sans qu'on le voie : on ne pouvait plus avancer dans le fourré)
             if (isMounted()) { dismount(); return; }
             if (parkedHorse.position.distanceTo(camera.position) < 7) { remount(); showAlert("EN SELLE"); }
             else showAlert("RETOURNEZ À VOTRE CHEVAL POUR REMONTER");
@@ -19029,10 +19033,15 @@
             state.animalState = 'BAYED';
             ['top-hud', 'bottom-hud', 'lost-warning', 'context-prompt'].forEach(id => document.getElementById(id).style.display = 'none');
             document.getElementById('abois-ui').style.display = 'flex';
-            dismount();
+            dismount(); if (isHorseHunt()) state.onFoot = true;   // on sert à pied, toujours
             const c = camera.position, a = animalGroup.position;
             let dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz) || 1;
-            if (d < 10) { const nx = a.x + dx / d * 10, nz = a.z + dz / d * 10; if (!isBlocked(nx, nz)) { c.x = nx; c.z = nz; } }
+            if (d < 10) { const nx = a.x + dx / d * 10, nz = a.z + dz / d * 10; if (!footBlocked(nx, nz)) { c.x = nx; c.z = nz; } }
+            if (footBlocked(c.x, c.z)) unstickPlayer(c);
+            // le cheval, laissé à quelques pas en arrière (loin de l'animal), pas sous le nez du piqueux
+            if (isHorseHunt() && parkedHorse.visible) { dx = c.x - a.x; dz = c.z - a.z; d = Math.hypot(dx, dz) || 1;
+                for (const [k, sd] of [[6, 2.5], [6, -2.5], [8, 0], [5, 4], [5, -4]]) { const hx = c.x + dx / d * k - dz / d * sd, hz = c.z + dz / d * k + dx / d * sd;
+                    if (!isBlocked(hx, hz, 1.5, true)) { parkedHorse.position.set(hx, groundHeight(hx, hz), hz); lookFlat(parkedHorse, hx - dz / d, hz + dx / d); break; } } }
             c.y = playerEyeY(c.x, c.z);
             state.aboisYaw = Math.atan2(c.x - a.x, c.z - a.z);
             animalGroup.rotation.set(0, state.aboisYaw, 0);
@@ -19162,8 +19171,12 @@
             const mvR = (keys.s ? 1 : 0) - (keys.w ? 1 : 0), mvT = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
             const ang = Math.atan2(rz, rx) - mvT * sp * dt / Math.max(r, 1.5);
             const r2 = Math.max(1.2, Math.min(40, r + mvR * sp * dt));
-            const nx = a.x + Math.cos(ang) * r2, nz = a.z + Math.sin(ang) * r2;
-            if (!isBlocked(nx, nz) || isBlocked(c.x, c.z)) { c.x = nx; c.z = nz; }
+            // le pas : d'abord tout droit ; s'il bute (un tronc, un rocher), il glisse — seulement vers l'animal (ou en reculant), seulement en tournant, puis en contournant
+            const nx = a.x + Math.cos(ang) * r2, nz = a.z + Math.sin(ang) * r2, a0 = Math.atan2(rz, rx);
+            const tries = [[nx, nz], [a.x + Math.cos(a0) * r2, a.z + Math.sin(a0) * r2], [a.x + Math.cos(ang) * r, a.z + Math.sin(ang) * r]];
+            if (mvR || mvT) { const sx = nx - c.x, sz = nz - c.z, sl = Math.hypot(sx, sz) || 1; for (const da of [0.6, -0.6, 1.1, -1.1]) { const cs = Math.cos(da), sn = Math.sin(da); tries.push([c.x + (sx * cs - sz * sn), c.z + (sx * sn + sz * cs)]); } }
+            if (footBlocked(c.x, c.z)) { c.x = nx; c.z = nz; }   // déjà dans un obstacle : on en sort
+            else for (const [tx, tz] of tries) if ((Math.abs(tx - c.x) + Math.abs(tz - c.z)) > 1e-5 && !footBlocked(tx, tz)) { c.x = tx; c.z = tz; break; }
             c.y = playerEyeY(c.x, c.z);
             if (state.inBoat) { state.inBoat.x = c.x; state.inBoat.z = c.z; state.inBoat.mesh.position.set(c.x, waterLevel(c.x, c.z), c.z); }
             r = Math.hypot(c.x - a.x, c.z - a.z);

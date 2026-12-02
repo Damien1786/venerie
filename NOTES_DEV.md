@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v9.04** (1er décembre 2026).
+Version décrite : **v9.05** (2 décembre 2026).
 
 ---
 
@@ -205,6 +205,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v9.05** : correction du blocage aux abois (P remettait en selle sans qu'on le voie : le piqueux, « à cheval » sans cheval, ne pouvait plus entrer dans le fourré) ; aux abois on se déplace avec le rayon du piqueux à pied et l'on glisse le long des troncs ; le cheval est laissé à 6 m en arrière.
 - **v9.04** : chiens et animaux penchés dans les courbes selon la vitesse et le rayon ; le galop avec balancier du corps et chevauchement des postérieurs qui grandit avec la vitesse.
 - **v9.03** : la prise au contact (la gueule du chien de tête se referme sur le dos de l'animal, puis chaque chien à tour de rôle sur l'animal à terre) ; l'animal porté par les quatre pattes, tête en bas ; les chiens qui happent à vue ; les sauts en trois temps, l'inclinaison remise dans le bon sens.
 - **v9.02** : la météo marquée pour tous les animaux ; au lapin, des ronceraies champ par champ et un lapin qui tient un ou deux champs ; en carrière, un second animal le même jour après une chasse courte (sauf loup, cerf, sanglier).
@@ -242,6 +243,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 7. **Contenus** : d'autres territoires (bocage normand, forêt de montagne vosgienne…), d'autres ruses (le forlonger, le hourvari mené par le piqueux), d'autres imprévus.
 
 Limites connues :
+- Aux abois : P est refusé (on sert à pied) ; le déplacement autour de l'animal (`updateAboisMechanic`) teste les obstacles avec `footBlocked` (rayon du piqueux à pied, ou la barque) et essaie, si le pas bute, le seul rapprochement, le seul tour, puis quatre écarts ; `unstickPlayer` dégage le piqueux s'il démarre dans un obstacle. `tests/abois_stats.js` (`APPUI_P=1`) : 40 abois au bois, 0 blocage.
 - Une fois (sur cinq passages de `tests/vie.js`), une erreur Three.js « Cannot read properties of null (reading 'isInterleavedBufferAttribute') » au rendu, non reproduite ensuite : à surveiller (une géométrie avec un attribut nul ?).
 - Les cercles de collision des troncs (≈ 1 m) sont plus larges que les troncs dessinés : un chien peut rester un instant dans le creux entre deux cercles qui se touchent (invisible). Le garde-fou laisse, au pire, un chien coincé traverser un tronc pendant 1,5 s.
 - Un animal au gîte (ou tapi) peut se trouver contre un tronc : on ne déplace pas les gîtes.
