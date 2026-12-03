@@ -142,6 +142,8 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
         if (state.hcBurst > 0 && !window._hb) { window._hb = 1; (window._hcLd = window._hcLd || []).push('R'); } if (!(state.hcBurst > 0)) window._hb = 0;
         const t0 = performance.now(); simStep(1/30); if (window._mb) window._mb(); if (window._hcp) window._hcp(); if (window._rup) window._rup(); { const dd = performance.now() - t0; ms += dd; window._mx = Math.max(window._mx || 0, dd); if (dd > 12) window._slow = (window._slow || 0) + 1; if (dd > 60) (window._spk = window._spk || []).push(`${Math.round(dd)}ms@${Math.round(t)}s ${state.animalState}${state.hc ? ' hc' : ''}${state.seekCover ? ' couvert' : ''} log=${mainLog.length} pts=${mainCurve.points.length} chron=${(state.chron || []).length}`); }; steps++; t += 1/30;
         if (state.hasLaunched && !window._launchT) { window._launchT = t; add('lancé@' + Math.round(t) + 's'); }
+        if (state.hasLaunched && steps % 30 === 0) { const c = camera.position, v = pack.filter(h => h.mode === 'VOIE' || h.mode === 'DEFAUT');   // le suivi : le joueur et la tête de la meute
+          if (v.length) (window._sv = window._sv || []).push(Math.min(...v.map(h => Math.hypot(h.mesh.position.x - c.x, h.mesh.position.z - c.z)))); }
         if (state.animalState === 'TIRED' && !window._tiredT) window._tiredT = t;
         const st = state.animalState; if (st !== prevSt) { if (st === 'TERRE') terreT = t; if (prevSt === 'TERRE') boltT = t; add(st); prevSt = st; }
         if (pack.some(h => h.mode === 'VOIE' && h.prey && h.prey.same)) add('~change');
@@ -168,6 +170,8 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
     if (process.env.ALLURELOG) console.log('ALLURES', await page.evaluate(() => { const A = window._al, T = {}; for (const k in A) { const [m, c] = k.split(':'); T[m] = (T[m] || 0) + A[k]; }
         return Object.keys(A).sort().map(k => `${k} ${Math.round(A[k])}s (${Math.round(100 * A[k] / T[k.split(':')[0]])} %)`).join(' · '); }));
     if (process.env.HCLOG) console.log((await page.evaluate(() => window._hcl)).join('\n'));
+    console.log('SUIVI', await page.evaluate(() => { const S = (window._sv || []).slice().sort((a, b) => a - b), q = k => S.length ? Math.round(S[Math.floor(k * (S.length - 1))]) : '-';
+        return `joueur → chien le plus proche qui chasse : médiane ${q(0.5)} m, 3/4 ${q(0.75)} m, 9/10 ${q(0.9)} m ; à plus de 300 m (hors de voix) ${S.length ? Math.round(100 * S.filter(x => x > 300).length / S.length) : '-'} % du temps`; }));
     console.log('HARDE', out.hd); console.log('SUIVEURS', out.suiv); console.log('RAIL', out.rail); console.log(`RES ${animal} ${level} ${/VICTOIRE|PRIS|hallali/i.test(out.fin) ? 'PRIS' : 'RATÉ'} ${Math.round(out.t/60)}min voie=${JSON.parse(out.ev).voie} déf=[${JSON.parse(out.ev).defauts}] carte=${JSON.parse(out.ev).carte}/${JSON.parse(out.ev).taille} | ${out.fin.slice(0,110)}`); console.log('   TERRIER: ' + out.terrier); console.log('   ' + out.prof); console.log(`[${animal} ${level} #${r+1}] ${Math.floor(out.t/60)}min${out.t%60}s | ${out.fin} | ${out.ms} ms/pas\n   ${out.ev}\n   fanfares: ${out.fan}${errors.length ? '\n   ERREURS: ' + errors.slice(0,3).join(' ; ') : ''}`);
     await page.close();
   }

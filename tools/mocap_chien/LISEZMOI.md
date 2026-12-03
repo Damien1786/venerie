@@ -26,6 +26,23 @@ Dans `Sniff`, le rein voûté du chien capturé est adouci de 60 % (bassin et `S
 
 Dans le jeu : le chien en quête ou en défaut qui tombe sur un bout de voie (`h.sniffT`) le travaille au pas (`CONFIG.sniffSpeed`), avec `Sniff` ; sur une voie fine ou de nuit au pas, aussi. Les chiens à la botte ou tenus qui attendent sans bouger **s'asseyent** (`Sit`) au bout de 3 à 13 s, puis **se couchent** au bout de 25 à 85 s (`Lie` ou `LieSide`, tiré au sort par chien) ; les fourbus dorment à plat (`LieRest`) ; au rendez-vous, environ un tiers de la meute est assis, un tiers couché, le reste debout ; le loup au repos se couche. Pour s'asseoir, se coucher et se relever, le fondu dure 0,9 s. **Le nez au vent** (`Wind`) : au défaut, un chien fait sur trois (un jeune sur six), au plus une fois toutes les 25 s, s'arrête 1 à 2,5 s pour prendre le vent avant de requêter, et prend alors le sentiment dans l'air de plus loin ; à la botte ou tenu, immobile, il reste debout le nez au vent tant que le sentiment de l'animal lui arrive dans l'air (ou que l'animal est tout près, avant le lancer), au lieu de s'asseoir. Assis, l'arrière-main reste à la hauteur de la capture et c'est l'avant-main qui bascule un peu (l'encolure rend l'angle) pour que les pattes de devant touchent terre : le chien capturé et les nôtres n'ont pas les mêmes proportions. Au-delà de la vitesse propre d'un clip, la cadence monte moins vite que la vitesse (puissance 0,75 au pas, 0,5 au trot, 0,6 au galop) : la foulée s'allonge, comme chez le vrai chien. Le galop « procédural » d'avant (gallopOverlay) ne s'applique plus à ces clips.
 
+## Les autres animaux couchés : des poses faites à la main
+
+Il n'y a pas de capture de cerf, de lièvre ni de sanglier couchés. `pose_couche.py` fabrique donc une pose à la main et la met en clip `Lie` dans les modèles Terra du jeu :
+
+| Modèle | Animal | Pose |
+|---|---|---|
+| `RedDeerHind`, `RedDeerStag` | biche, chevreuil ; cerf | à la reposée : sur le sternum, membres repliés sous le corps, tête haute qui se tourne lentement (boucle de 16 s) |
+| `Hare` | lièvre, lapin | au gîte : ramassé, les longs pieds à plat vers l'avant, l'encolure rentrée, la tête basse (les oreilles, le jeu les couche) |
+| `WildBoar` | sanglier | à la bauge : roulé sur le flanc droit (74°), les membres fléchis |
+
+La pose est décrite par la direction de chaque os dans le repère du modèle (y en haut, z vers l'avant, x à gauche) ; le côté droit est le miroir du gauche, sauf indication. Le sanglier est décrit debout, puis le bassin roule sur le flanc et tous les os suivent. Le corps est ensuite descendu, par dichotomie, jusqu'à ce que le point le plus bas de la peau (skinning calculé avec numpy) touche le sol.
+
+```bash
+python3 tools/mocap_chien/pose_couche.py                 # tous
+python3 tools/mocap_chien/pose_couche.py Hare WildBoar   # quelques-uns
+```
+
 ## Refaire
 
 ```bash
