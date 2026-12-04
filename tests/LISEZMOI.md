@@ -50,5 +50,8 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `seasons.js` | des saisons de carrière simulées | variable |
 | `reel.js` | un territoire réel téléchargé à l'IGN (réseau nécessaire ; `LIEU=nieulle`, `chize`, `braconne`) : statistiques du monde, carte, vues au rendez-vous, au bois et au bourg | 2 min |
 | `reel_carriere.js` | la carrière « mon équipage » (calendrier réel de la Vallée de la Seudre) : création, deux journées sur la vraie carte, invitation et relation avec l'équipage ami | 5 min |
+| `meteo.js` | la lumière d'un matin d'automne : brume du matin qui se lève, soleil bas, gelée blanche qui fond (variables METEO, SAISON, MAP, ANIMAL) ; captures `meteo_<METEO>_<heure>_<soleil ou dos>.png` | 2 min |
+| `boue.js` | les pieds de l'animal dans la boue : nombre d'empreintes imprimées, vue du pré et à la loupe (ANIMAL, METEO, MAP, DUREE) | 2 min |
+| `grace.js` | l'animal réfugié près des maisons : la fenêtre (gracier, repartir, attendre, servir) et ses conséquences en carrière (CHOIX) | 4 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.

@@ -4545,7 +4545,7 @@
             <div class="animal-opt" onclick="selectAnimal('CERF', this)"><div class="animal-icon">🦌</div><div>Cerf</div><div class="animal-sub">à cheval · 40 chiens<br>35 min</div></div>
             <div class="animal-opt" onclick="selectAnimal('LOUP', this)"><div class="animal-icon">🐺</div><div>Loup</div><div class="animal-sub">le Graal · 40 chiens<br>plusieurs jours</div></div>
         </div>
-        <div class="mount-row">Territoire : <select id="map-choice" class="car-input" style="width:auto;font-size:0.9rem" onchange="setMapChoice(this.value);reelPanel()"></select></div>
+        <div class="mount-row">Territoire : <span id="map-kind"></span> <select id="map-choice" class="car-input" style="width:auto;font-size:0.9rem" onchange="setMapChoice(this.value);reelPanel()"></select></div>
         <div id="reel-pick" class="mount-row" style="display:none;margin-top:-8px"></div>
         <div id="pack-pick" class="mount-row">🐕 La meute : <select id="pack-breed" class="car-input" style="width:auto;font-size:0.9rem" onchange="setPackChoice(this.value)"></select><div id="pack-card" class="horse-card"></div></div>
         <div id="hare-mount" class="mount-row">Le lièvre : <button class="btn lvl hm-btn sel" data-m="PIED" onclick="setHareMount('PIED')">🥾 à pied</button><button class="btn lvl hm-btn" data-m="CHEVAL" onclick="setHareMount('CHEVAL')">🐎 à cheval</button></div>
@@ -6101,7 +6101,8 @@
         }
         function reelPanel() {
             const el = document.getElementById('reel-pick'); if (!el) return;
-            if (chosenMap !== 'REEL') { el.style.display = 'none'; return; }
+            if (chosenMap !== 'REEL') { const M = MAPS[chosenMap]; el.style.display = 'block';
+                el.innerHTML = `<div class="car-note" style="text-align:center;margin:4px 0">🎲 <b>Territoire inventé</b> : un pays tiré au hasard, nouveau à chaque chasse — ${M ? esc(M.desc) : "son type dépend de l'animal (" + (MAP_FOR[typeof selectedAnimal !== 'undefined' ? selectedAnimal : 'LIEVRE'] || ['BOCAGE']).map(k => MAPS[k].name.toLowerCase()).join(', ') + ')'}.</div>`; return; }
             const sel = reelSel(), kept = reelKept(), size = reelSizeFor(typeof selectedAnimal !== 'undefined' ? selectedAnimal : 'LIEVRE'), k = sel && kept.find(q => q.id === sel.id);
             const have = k && (k.sizes || []).includes(size);
             el.style.display = 'block';
@@ -6136,12 +6137,17 @@
         try { chosenMap = localStorage.getItem('venerie-map') || 'AUTO'; } catch (e) {}
         function mapsFor(animal) { return chosenMap !== 'AUTO' && MAPS[chosenMap] ? [chosenMap] : (MAP_FOR[animal] || ['BOCAGE']); }
         function pickMapFor(animal) { const l = mapsFor(animal); return l[Math.floor(Math.random() * l.length)]; }
-        function setMapChoice(v) { chosenMap = MAPS[v] ? v : 'AUTO'; try { localStorage.setItem('venerie-map', chosenMap); } catch (e) {} }
+        function setMapChoice(v) { chosenMap = MAPS[v] ? v : 'AUTO'; try { localStorage.setItem('venerie-map', chosenMap); if (chosenMap !== 'REEL') localStorage.setItem('venerie-map-inv', chosenMap); } catch (e) {} }
+        // deux façons de chasser : un pays inventé, tiré au hasard à chaque chasse (selon l'animal, ou d'un type choisi), ou un vrai lieu de France
         function mapOptionsHtml(sel) {
-            return `<option value="AUTO" ${sel === 'AUTO' ? 'selected' : ''}>Automatique (selon l'animal)</option>` +
-                Object.keys(MAPS).map(k => `<option value="${k}" ${sel === k ? 'selected' : ''}>${MAPS[k].name}</option>`).join('');
+            return `<optgroup label="🎲 Territoire inventé — un pays nouveau à chaque chasse"><option value="AUTO" ${sel === 'AUTO' ? 'selected' : ''}>🎲 Au hasard, selon l'animal</option>` +
+                Object.keys(MAPS).filter(k => k !== 'REEL').map(k => `<option value="${k}" ${sel === k ? 'selected' : ''}>${MAPS[k].name}</option>`).join('') + '</optgroup>' +
+                (MAPS.REEL ? `<optgroup label="📍 Territoire réel — la carte de l'IGN"><option value="REEL" ${sel === 'REEL' ? 'selected' : ''}>${MAPS.REEL.name}</option></optgroup>` : '');
         }
-        function refreshMapChoice() { const el = document.getElementById('map-choice'); if (el) el.innerHTML = mapOptionsHtml(chosenMap); reelPanel(); }
+        function mapKind(k) { if (k === 'REEL') { setMapChoice('REEL'); } else { let v = 'AUTO'; try { v = localStorage.getItem('venerie-map-inv') || 'AUTO'; } catch (e) {} setMapChoice(v === 'REEL' ? 'AUTO' : v); } refreshMapChoice(); }
+        function refreshMapChoice() { const el = document.getElementById('map-choice'); if (el) el.innerHTML = mapOptionsHtml(chosenMap);
+            const kd = document.getElementById('map-kind'); if (kd) kd.innerHTML = `<button class="btn lvl ${chosenMap !== 'REEL' ? 'sel' : ''}" onclick="mapKind('INV')">🎲 Inventé</button><button class="btn lvl ${chosenMap === 'REEL' ? 'sel' : ''}" onclick="mapKind('REEL')">📍 Réel</button>`;
+            reelPanel(); }
         const BOOT = (() => { try { return JSON.parse(sessionStorage.getItem('venerie-boot') || 'null'); } catch (e) { return null; } })();
         try { sessionStorage.removeItem('venerie-boot'); } catch (e) {}
         // le paquet du lieu réel, préparé (téléchargé ou repris de la mémoire du navigateur) juste avant le rechargement de la page
@@ -6938,15 +6944,47 @@
         function setDusk(f) {   // f : 0 = plein jour, 1 = la nuit
             const k = f < 0.55 ? 0 : Math.min(1, (f - 0.55) / 0.45); DUSK.e = k * k * (3 - 2 * k);
         }
+        // L'heure du jour (heure solaire) : le bois au petit jour, l'assemblée vers neuf heures, la chasse de la matinée jusqu'à la nuit.
+        // Le soleil d'automne et d'hiver reste bas : on le calcule (latitude, déclinaison du mois), il se lève au sud-est, passe au sud, se couche au sud-ouest.
+        const DAY = { lat: REEL && REEL.lat0 ? REEL.lat0 : 46.5, dec: { AUTOMNE_DEBUT: -5, AUTOMNE: -16, HIVER: -22, FIN_HIVER: -9 }[SEASON_KEY] ?? -12, h: 10, sinEl: 0.3, mist: 0, frost: 0, frostB: -2, sunCol: new THREE.Color(), warm: new THREE.Color(0xffa860) };
+        DAY.set = (() => { const p = DAY.lat * Math.PI / 180, d = DAY.dec * Math.PI / 180; DAY.sunset = 12 + Math.acos(Math.max(-1, Math.min(1, -Math.tan(p) * Math.tan(d)))) * 12 / Math.PI; return true; })();
+        // l'heure légale (approchée) : heure d'été jusqu'à la fin octobre
+        function dayLegal(h) { const t = h + (SEASON_KEY === 'AUTOMNE_DEBUT' ? 2 : 1); const H = Math.floor(t), M = Math.floor((t - H) * 60 / 5) * 5; return `${H} h ${String(M).padStart(2, '0')}`; }
+        function dayHour() {
+            if (typeof state === 'undefined' || !state) return 10;
+            if (state.phase === 'BOIS') return 7.7 + Math.min(1, (state.elapsed || 0) / 900) * 0.9;   // le valet au bois, au petit jour
+            if (state.phase === 'ASSEMBLEE') return 9.1;
+            const f = state.dayTotal ? 1 - state.timeRemaining / state.dayTotal : 0;
+            return 9.6 + Math.max(0, Math.min(1.05, f)) * (DAY.sunset + 0.45 - 9.6);
+        }
+        // la brume du matin : selon le temps, posée au ras du sol au petit jour, elle se lève quand le soleil monte
+        const MIST_OF = { BROUILLARD: [1.0, 11.2], GELEE: [0.75, 9.9], COUVERT: [0.5, 10.4], BRUINE: [0.3, 10.6], SEC: [0.45, 9.7], VENT: [0, 9], BISE: [0.08, 9.4] };
+        function dayTick() {
+            const h = DAY.h = dayHour(), p = DAY.lat * Math.PI / 180, d = DAY.dec * Math.PI / 180, H = (h - 12) * Math.PI / 12;
+            const up = Math.sin(p) * Math.sin(d) + Math.cos(p) * Math.cos(d) * Math.cos(H), east = -Math.cos(d) * Math.sin(H), north = Math.cos(p) * Math.sin(d) - Math.sin(p) * Math.cos(d) * Math.cos(H);
+            DAY.sinEl = up; SUN.set(east, Math.max(0.035, up), -north).normalize();
+            const W = state && (state.weatherBase || state.weather), k = W ? W.key : 'COUVERT', M = MIST_OF[k] || [0.3, 10];
+            const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+            DAY.mist = M[0] * (1 - sm(M[1], M[1] + 1.6, h)) * (state && state.wx && state.wx.shower && state.wx.shower.t0 ? 0.5 : 1);
+            // la gelée blanche : tout blanc au petit jour ; le soleil la fait fondre d'abord en plein champ, elle tient à l'ombre des arbres, des haies et des talus
+            const gel = k === 'GELEE' || (W && W.name === 'Gelée fondue');
+            const hm = state && state.wx && state.wx.melt ? 9.0 + state.wx.melt * (DAY.sunset + 0.45 - 9.6) : 10.8;
+            DAY.frostB = gel ? 1 - 2.1 * sm(hm - 1.3, hm + 0.6, h) : (SEASON_KEY === 'HIVER' && k === 'BISE' ? 0.1 - sm(9, 11.5, h) : -2);
+            FROSTU.uFrost.value = DAY.frostB;
+        }
         // chaque image : la lumière, le brouillard (plus sombre sous le couvert), le ciel ; le soleil suit le piqueux pour les ombres
         function applySky() {
+            dayTick();
             const e = DUSK.e, c = camera.position;
             ambientLight.intensity = SKY.amb * (1 - 0.5 * e); hemiLight.intensity = SKY.hemiI * (1 - 0.7 * e);
-            dirLight.color.setHex(SKY.sun).lerp(DUSK.sunN, Math.min(1, e * 1.5)); dirLight.intensity = SKY.sunI * (1 - 0.82 * e);
+            // le soleil bas : plus doré, plus faible ; le ciel éclaire un peu plus ce que le soleil rasant n'atteint pas
+            const low = 1 - Math.max(0, Math.min(1, (DAY.sinEl - 0.04) / 0.34));
+            dirLight.color.setHex(SKY.sun).lerp(DAY.warm, low * 0.75).lerp(DUSK.sunN, Math.min(1, e * 1.5)); dirLight.intensity = SKY.sunI * (1 - 0.82 * e) * (1 - 0.35 * low) * (1 + 0.12 * (1 - low));
+            hemiLight.intensity *= 1 + 0.18 * low * (1 - e); ambientLight.intensity *= 1 + 0.1 * low * (1 - e);
             DUSK.fogC.setHex(SKY.fog).lerp(DUSK.wood, DUSK.woodK).lerp(DUSK.night, e * 0.85);
             scene.fog.color.copy(DUSK.fogC); scene.background.copy(DUSK.fogC);
             SKYU.uBright.value = 1 - 0.8 * e; skyDome.position.copy(c);
-            const sy = SUN.y * (1 - 0.75 * e);
+            const sy = SUN.y;
             // le temps du jour : plus il est couvert, plus le soleil est voilé et la lumière diffuse
             const cT = state.weather ? (CLOUD_OF[state.weather.key] ?? 0.35) : 0.35; SKYU.uCloud.value += (cT - SKYU.uCloud.value) * 0.03; const cl = SKYU.uCloud.value;
             dirLight.intensity *= 1 - 0.38 * cl; hemiLight.intensity *= 1 + 0.18 * cl;
@@ -6957,7 +6995,7 @@
             dirLight.position.set(c.x + SUN.x * 150, c.y + sy * 150, c.z + SUN.z * 150); dirLight.target.position.copy(c); dirLight.target.updateMatrixWorld();
         }
         function duskLabel(f) {
-            return f < 0.35 ? '☀️ Plein jour' : f < 0.6 ? '🌤️ L\'après-midi avance' : f < 0.78 ? '🌇 Le soleil décline' : f < 0.92 ? '🌆 Le jour baisse' : '🌙 La nuit tombe';
+            return (state.dayTotal ? '🕰️ ' + dayLegal(DAY.h) + ' · ' : '') + (f < 0.1 && DAY.mist > 0.25 ? '🌫️ Brume du matin' : f < 0.12 && DAY.sinEl < 0.3 ? '🌅 Soleil bas du matin' : f < 0.35 ? '☀️ Plein jour' : f < 0.6 ? '🌤️ L\'après-midi avance' : f < 0.78 ? '🌇 Le soleil décline' : f < 0.92 ? '🌆 Le jour baisse' : '🌙 La nuit tombe');
         }
         // --- LE CIEL : dégradé, halo et disque du soleil, nuages qui passent (plus ou moins couverts selon le temps du jour) ---
         const SKYU = { uTop: { value: new THREE.Color(SKY.top) }, uHor: { value: new THREE.Color(SKY.hor) }, uFog: { value: new THREE.Color(SKY.fog) }, uSunDir: { value: SUN.clone() },
@@ -7034,10 +7072,10 @@
             POST.mComp = new THREE.ShaderMaterial({ vertexShader: VS, depthTest: false, depthWrite: false,
                 uniforms: { tC: { value: null }, tD: { value: null }, tB: { value: null }, tR: { value: null }, uPx: { value: new THREE.Vector2() }, uNear: { value: 0.05 }, uFar: { value: 450 },
                     uProjInv: { value: new THREE.Matrix4() }, uViewW: { value: new THREE.Matrix4() }, uCamY: { value: 0 }, uSunW: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() },
-                    uRays: { value: 0 }, uBloom: { value: 0.55 }, uAir: { value: new THREE.Color() }, uAirK: { value: 0.0016 }, uMist: { value: 0 }, uMistC: { value: new THREE.Color() },
+                    uRays: { value: 0 }, uBloom: { value: 0.55 }, uAir: { value: new THREE.Color() }, uAirK: { value: 0.0016 }, uMist: { value: 0 }, uMistC: { value: new THREE.Color() }, uMistP: { value: new THREE.Vector4(6, 0.12, 0.012, 0.6) }, uMistG: { value: 0 },
                     uTint: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1.1 }, uCon: { value: 0.18 }, uExp: { value: 1.0 }, uVig: { value: 0.32 }, uGrain: { value: 0 }, uTime: { value: 0 }, uFxaa: { value: 1 } },
                 fragmentShader: DEP + `#include <packing>
-                    uniform sampler2D tC, tD, tB, tR; uniform vec2 uPx; uniform float uNear, uFar, uCamY, uRays, uBloom, uAirK, uMist, uSat, uCon, uExp, uVig, uGrain, uTime, uFxaa;
+                    uniform sampler2D tC, tD, tB, tR; uniform vec2 uPx; uniform float uNear, uFar, uCamY, uRays, uBloom, uAirK, uMist, uMistG, uSat, uCon, uExp, uVig, uGrain, uTime, uFxaa; uniform vec4 uMistP;
                     uniform mat4 uProjInv, uViewW; uniform vec3 uSunW, uSunCol, uAir, uMistC, uTint; varying vec2 vUv;
                     vec3 fxaa(vec2 uv) {
                         vec3 nw = texture2D(tC, uv + vec2(-1.0, -1.0) * uPx).rgb, ne = texture2D(tC, uv + vec2(1.0, -1.0) * uPx).rgb, sw = texture2D(tC, uv + vec2(-1.0, 1.0) * uPx).rgb, se = texture2D(tC, uv + vec2(1.0, 1.0) * uPx).rgb, m = texture2D(tC, uv).rgb;
@@ -7062,8 +7100,9 @@
                             float mu = max(dot(ray, uSunW), 0.0), air = 1.0 - exp(-dist * uAirK);
                             col = mix(col, uAir + uSunCol * pow(mu, 6.0) * 0.35, air * 0.55);
                             // la brume qui traîne dans les fonds
-                            float mist = (1.0 - exp(-dist * 0.012)) * exp(-max(wp.y - (uCamY - 6.0), 0.0) * 0.12) * uMist;
-                            col = mix(col, uMistC, clamp(mist, 0.0, 0.6));
+                            // (le matin, elle monte jusqu'à hauteur d'homme, et le soleil bas l'éclaire d'or de son côté)
+                            float mist = (1.0 - exp(-dist * uMistP.z)) * exp(-max(wp.y - (uCamY - uMistP.x), 0.0) * uMistP.y) * uMist;
+                            col = mix(col, uMistC + uSunCol * pow(mu, 4.0) * 0.4 * uMistG, clamp(mist, 0.0, uMistP.w));
                         }
                         #endif
                         col += texture2D(tB, vUv).rgb * uBloom;
@@ -7113,8 +7152,11 @@
             C.uRays.value = rays * (POST.q >= 2 ? 0.55 : 0.4) * (0.35 + 0.65 * DUSK.woodK) * (1 - cl * 0.8);
             C.uAir.value.copy(scene.fog.color); C.uAirK.value = 0.0011 + (state.fogCur || 0.015) * 0.03;
             const W8 = state.weather && state.weather.key; C.uMist.value = (W8 === 'BRUINE' ? 0.38 : W8 === 'COUVERT' ? 0.2 : W8 === 'GELEE' ? 0.3 : 0.08) * (1 - DUSK.woodK * 0.7); C.uMistC.value.copy(scene.fog.color).lerp(DUSK.night, 0.05);
+            { const m = DAY.mist * (1 - DUSK.woodK * 0.45); C.uMist.value += m * 0.75; C.uMistP.value.set(6 - m * 7.5, 0.12 - m * 0.07, 0.012 + m * 0.014, 0.6 + m * 0.28); C.uMistG.value = m * (1 - cl);
+              C.uMistC.value.lerp(POST.white || (POST.white = new THREE.Color(0xe8ecee)), m * 0.35); }
             const T = SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER' ? [0.97, 1.0, 1.04] : SEASON_KEY === 'AUTOMNE' ? [1.04, 1.0, 0.94] : [1.02, 1.01, 0.96];
-            C.uTint.value.set(T[0] + e * 0.06, T[1] - e * 0.02, T[2] + e * 0.02);   // le soir : plus chaud, puis bleu de nuit (le ciel s'en charge)
+            const fk = Math.max(0, Math.min(1, DAY.frostB + 0.3)) * (1 - e);   // par gelée blanche, la lumière est plus froide
+            C.uTint.value.set((T[0] + e * 0.06) * (1 - 0.06 * fk), T[1] - e * 0.02, (T[2] + e * 0.02) * (1 + 0.08 * fk));   // le soir : plus chaud, puis bleu de nuit (le ciel s'en charge)
             C.uSat.value = 1.16 - cl * 0.12 - e * 0.25; C.uCon.value = 0.24 - cl * 0.06; C.uBloom.value = POST.q >= 2 ? 0.45 : 0.35; C.uVig.value = 0.34;
             C.uGrain.value = POST.q >= 2 ? 0.018 : 0; C.uTime.value = (POST.t = (POST.t + 0.37) % 100);
             C.uFxaa.value = POST.msaa ? 0 : 1;
@@ -7210,12 +7252,36 @@
             for (let i = 0; i < S * S; i++) { const px = i % S, py = i / S | 0; d[i * 4] = dg[i * 4]; d[i * 4 + 1] = ds[i * 4]; d[i * 4 + 2] = 128 + 110 * (Math.sin(px / S * 6.283 * 2 + Math.sin(py / S * 6.283 * 3) * 1.3) * Math.cos(py / S * 6.283 * 2 + Math.sin(px / S * 6.283) * 1.1)) * 0.6 | 0; d[i * 4 + 3] = 255; }
             x.putImageData(img, 0, 0);
             const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; })();
+        // le givre : un seuil (FROSTU.uFrost) qui descend quand le soleil monte ; il tient plus longtemps sous les bois (carte des bois),
+        // dans l'ombre portée des arbres et des haies (carte d'ombre, autour du piqueux) et sur les versants nord
+        const FROSTU = { uFrost: { value: -2 }, tWood: { value: (() => { const n = WOOD.n, d = new Uint8Array(n * n * 4);
+            for (let i = 0; i < n * n; i++) { const v = Math.max(0, Math.min(255, WOOD.grid[i] * 255)) | 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+            const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() }, uWoodS: { value: 1 / (WOOD.n * 10) }, uHalf: { value: HALF } };
+        // le givre sur les touffes d'herbe, les mottes et les billons des labours (après la couleur de chaque touffe)
+        function frostify(m, off, amt) { const prev = m.onBeforeCompile;
+            m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.uniforms.uFrost = FROSTU.uFrost;
+                sh.fragmentShader = 'uniform float uFrost;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+                    if (uFrost > -1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.82, 0.88) * (0.8 + 0.4 * dot(diffuseColor.rgb, vec3(0.6))), smoothstep(0.0, 0.7, uFrost + ${off.toFixed(2)}) * ${amt.toFixed(2)});`); };
+            m.customProgramCacheKey = () => 'frost' + off + '/' + amt; return m; }
         function groundMat(tex) {
             const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 1.0 });
             m.onBeforeCompile = sh => {
-                sh.uniforms.tDetail = { value: DETAIL_TEX };
+                sh.uniforms.tDetail = { value: DETAIL_TEX }; Object.assign(sh.uniforms, FROSTU);
                 sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-                sh.fragmentShader = 'uniform sampler2D tDetail;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                sh.fragmentShader = 'uniform sampler2D tDetail, tWood;\nuniform float uFrost, uWoodS, uHalf;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
+                    if (uFrost > -1.5) {   // la gelée blanche
+                      float sh0 = 1.0;
+                      #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+                      sh0 = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]);
+                      #endif
+                      vec3 fa = texture2D(tDetail, vWP.xz * 0.61 + 0.17).rgb;
+                      float wd = texture2D(tWood, (vWP.xz + uHalf) * uWoodS).r;
+                      float fr = uFrost + (1.0 - sh0) * 1.1 + wd * 0.55 + (fa.g - 0.5) * 0.5;
+                      fr = smoothstep(0.0, 0.6, fr);
+                      float lum = dot(diffuseColor.rgb, vec3(0.333));
+                      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.7, 0.74, 0.8) * (0.72 + 0.45 * fa.r) * (0.85 + 0.5 * lum), fr * (0.5 + 0.3 * fa.r) * (1.0 - smoothstep(0.55, 0.8, lum)));
+                    }
+                    #include <lights_physical_fragment>`).replace('#include <map_fragment>', `#include <map_fragment>
                     { float dist = length(vWP - cameraPosition);
                       vec3 a = texture2D(tDetail, vWP.xz * 0.42).rgb, b = texture2D(tDetail, vWP.xz * 0.093 + 0.31).rgb;
                       vec3 c = diffuseColor.rgb; float green = clamp((c.g - max(c.r, c.b)) * 7.0 + 0.25, 0.0, 1.0);
@@ -7697,14 +7763,15 @@
         function grassMat(tex, bend) {
             const m = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.3, alphaToCoverage: true, side: THREE.DoubleSide });
             m.onBeforeCompile = sh => {
-                sh.uniforms.uTime = WINDU.uTime; sh.uniforms.uWind = WINDU.uWind; sh.uniforms.uCam = WINDU.uCam;
+                sh.uniforms.uTime = WINDU.uTime; sh.uniforms.uWind = WINDU.uWind; sh.uniforms.uCam = WINDU.uCam; sh.uniforms.uFrost = FROSTU.uFrost;
                 sh.vertexShader = 'uniform float uTime, uWind;\nuniform vec3 uCam;\n#define uR ' + GRASS.R.toFixed(1) + '\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
                     vec2 ip = instanceMatrix[3].xz; float dd = length(ip - uCam.xz), fade = 1.0 - smoothstep(uR * 0.62, uR, dd);
                     transformed *= vec3(1.0, fade, 1.0);
                     float hk = max(transformed.y, 0.0) * ${bend.toFixed(3)} * uWind, ph = ip.x * 0.37 + ip.y * 0.23;
                     transformed.x += sin(uTime * 2.1 + ph) * hk; transformed.z += cos(uTime * 1.7 + ph) * hk * 0.6;`)
                     .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
-                sh.fragmentShader = sh.fragmentShader.replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'vIndirectFront').replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront');
+                sh.fragmentShader = 'uniform float uFrost;\n' + sh.fragmentShader.replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'vIndirectFront').replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront')
+                    .replace('#include <color_fragment>', '#include <color_fragment>\n if (uFrost > -1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.9) * (0.75 + 0.5 * vUv.y), smoothstep(0.0, 0.7, uFrost + 0.35) * (0.45 + 0.4 * vUv.y));');   // l'herbe givrée, blanche jusqu'à la pointe
             };
             return m;
         }
@@ -7766,7 +7833,7 @@
                 const tri = s < 0 ? [[z0, 0], [z0, f(z0)], [z1, f(z1)], [z0, 0], [z1, f(z1)], [z1, 0]] : [[z0, 0], [z1, f(z1)], [z0, f(z0)], [z0, 0], [z1, 0], [z1, f(z1)]];
                 for (const [z, y] of tri) { P.push(0, y, z); N.push(s, 0.25, 0); U.push(y, z + 0.5); C.push(0.8, 0.8, 0.8); } }
             const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; })();
-        const RIDGE_MAT = new THREE.MeshStandardMaterial({ color: 0xffffff, map: soilTex, roughness: 1, vertexColors: true });
+        const RIDGE_MAT = frostify(new THREE.MeshStandardMaterial({ color: 0xffffff, map: soilTex, roughness: 1, vertexColors: true }), 0.0, 0.42);
         // une motte de terre : une boule cabossée, aplatie (lisse : les sommets partagés gardent la même bosse)
         const clodGeo = (() => { const g = new THREE.SphereGeometry(0.5, 7, 4), p = g.attributes.position, C = [];
             for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.78 + 0.44 * hsh(Math.round(x * 50), Math.round(z * 50) + Math.round(y * 50) * 7, 5);
@@ -7912,7 +7979,7 @@
             const g = new THREE.BufferGeometry(), A = a.toNonIndexed(), B = b.toNonIndexed();
             const cat = n => { const x = A.attributes[n].array, y = B.attributes[n].array, r = new Float32Array(x.length + y.length); r.set(x); r.set(y, x.length); return new THREE.BufferAttribute(r, A.attributes[n].itemSize); };
             ['position', 'normal', 'uv'].forEach(n => g.setAttribute(n, cat(n))); return g; })();
-        instanced(V.grass, grassGeo, new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, color: 0xffffff }),
+        instanced(V.grass, grassGeo, frostify(new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, color: 0xffffff }), 0.3, 0.6),
             (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.03, z); d.scale.set(s, s * (0.8 + hsh(x, z, 23) * 0.5), s); d.rotation.set(0, hsh(x, z, 24) * 6.283, 0); },
             it => pickCol(SZN.grassTuft, it[0], it[1], 25, 0.1), { maxD: 130 });
         // blé : deux plans croisés portant une image d'épis transparente (léger à afficher, et réaliste)
@@ -11254,7 +11321,7 @@
         }
         function setPaused(paused) {
             state.isPaused = paused;
-            document.getElementById('pause-screen').style.display = (paused && state.gameStarted && !state.truckMapOpen && !state.loupe && !state.trompeMenu && !state.feedLog && !state.packMapOpen && !state.helpOpen) ? 'block' : 'none';
+            document.getElementById('pause-screen').style.display = (paused && state.gameStarted && !state.truckMapOpen && !state.loupe && !state.trompeMenu && !state.feedLog && !state.packMapOpen && !state.helpOpen && !state.refugeOpen) ? 'block' : 'none';
             document.getElementById('bois-pause').style.display = state.phase === 'BOIS' ? '' : 'none';
             document.getElementById('hunt-pause').style.display = state.phase === 'BOIS' ? 'none' : '';
             if (paused) resetKeys();
@@ -11268,7 +11335,7 @@
             selectedAnimal = key;
             document.querySelectorAll('.animal-opt').forEach(d=>d.classList.remove('selected'));
             el.classList.add('selected');
-            refreshHareMount(); renderHorsePick(); renderPackPick();
+            refreshHareMount(); renderHorsePick(); renderPackPick(); reelPanel();
         }
         function selectLevel(key, el) {
             tradition = key === 'TRADITION'; selectedLevel = tradition ? 'EXPERT' : key;
@@ -11576,7 +11643,7 @@
         function updateFog(dt) {
             const t = getTerrainData(camera.position.x, camera.position.z);
             const target = (state.weather ? state.weather.fog : 0.015) * MAP.fog + t.fog * (selectedAnimal === 'LAPIN' && !isMounted() && t.cover > 0.5 && !(woodDensity(camera.position.x, camera.position.z) > 0.5) ? 0.2 : 1);   // au-dessus des ronces basses, on y voit
-            state.fogCur += (target - state.fogCur) * Math.min(1, dt * 2);
+            state.fogCur += (target + DAY.mist * 0.014 * MAP.fog - state.fogCur) * Math.min(1, dt * 2);   // la brume du matin
             scene.fog.density = state.fogCur;
             const wk = t.wood || t === T_.MAIS || t === T_.HAIE ? Math.min(1, t.fog * 16 + (t.wood ? 0.3 : 0)) : 0;   // sous le couvert, la brume est sombre et verte
             DUSK.woodK += (wk - DUSK.woodK) * Math.min(1, dt * 1.5);
@@ -13759,7 +13826,7 @@
             const pied = R.animal === 'LIEVRE' && huntMount('LIEVRE') === 'PIED';   // le lièvre pris à pied : plus de mérite (on l'a suivi aux jambes)
             const spK = (R.special === 'STHUBERT' ? 1.5 : R.invite ? 1.4 : 1) * (pied ? 1.4 : 1);
             let dRep = night ? 0 : carCalOn(C) ? carHuntRep(C, R.animal, win, lm * (louvard ? 0.5 : 1) * ageK * spK, rj) : win ? Math.max(1, Math.round(CAR.repWin[R.animal] * lm * (louvard ? 0.5 : 1) * ageK * spK) - rj) : -1 - Math.min(1, rj);
-            const dCash = night ? 0 : win ? Math.round(CAR.gainWin[R.animal] * lm * (louvard ? 0.5 : 1) * (pied ? 1.2 : 1) * (carCalOn(C) ? ECO.gain : 1) / 10) * 10 : 0;
+            const dCash = night || (state.refuge && state.refuge.res === 'SERVI') ? 0 : win ? Math.round(CAR.gainWin[R.animal] * lm * (louvard ? 0.5 : 1) * (pied ? 1.2 : 1) * (carCalOn(C) ? ECO.gain : 1) / 10) * 10 : 0;
             if (!night) C.wolf = null;
             let vet = 0, injuredH = null;
             const rep0 = C.rep;
@@ -13767,6 +13834,7 @@
             if (!night) {
                 if (R.special === 'STHUBERT') { C.stHubert = C.season; C.caisse += 600; out.piqueux.push('⛪ Saint-Hubert : la quête rapporte 600 € à l’équipage' + (win ? ', et la prise fait l’honneur de la journée.' : '.')); }
                 if (R.special === 'FIL' || (state.profile && state.profile.legende)) dRep += carFilAfterHunt(C, R, win, out);
+                if (state.refuge && state.refuge.choice) { if (state.refuge.res === 'SERVI') dRep = Math.min(dRep, 0); dRep += refugeCareer(C, R, out); }   // pris contre la règle : la prise ne fait honneur à personne
                 if (R.special === 'OUVERTURE') { dRep += 1; out.piqueux.push("🎺 Journée d'ouverture : les boutons sont contents d'avoir chassé (+1 réputation)."); }
                 if (R.invite) { const lt = C.invite && C.invite.lid && (C.letters || []).find(x => x.id === C.invite.lid);
                     if (lt) { lt.st = 'fait'; lt.win = win; amiAdd(C, lt.by, win ? 8 : 3); out.piqueux.push(`🤝 ${hote(lt.by).m[0].toUpperCase() + hote(lt.by).m.slice(1)} ${win ? 'vous remercie chaleureusement' : 'vous remercie de votre visite'} : relation ${amiRel(C, lt.by)}/100.`); }
@@ -13811,9 +13879,10 @@
             }
             dRep = Math.round(dRep * 10) / 10;
             C.rep = Math.max(0, Math.min(100, C.rep + dRep)); C.caisse += dCash;
-            C.stats.hunts++; if (win) C.stats.prises++;
-            { const BA = C.stats.byAnimal || (C.stats.byAnimal = {}), b = BA[R.animal] || (BA[R.animal] = { h: 0, p: 0 }); if (!night) { b.h++; if (win) b.p++; }
-              const SS = C.seasonStats || (C.seasonStats = { hunts: 0, prises: 0 }); if (!night) { SS.hunts++; if (win) { SS.prises++; if (R.special === 'STHUBERT') SS.sth = true; if (state.profile && state.profile.age === 'VIEUX') SS.vieux = true; } } }
+            const servi = !!(state.refuge && state.refuge.res === 'SERVI');   // pris contre la règle : ne compte ni aux prises, ni aux trophées
+            C.stats.hunts++; if (win && !servi) C.stats.prises++;
+            { const BA = C.stats.byAnimal || (C.stats.byAnimal = {}), b = BA[R.animal] || (BA[R.animal] = { h: 0, p: 0 }); if (!night) { b.h++; if (win && !servi) b.p++; }
+              const SS = C.seasonStats || (C.seasonStats = { hunts: 0, prises: 0 }); if (!night) { SS.hunts++; if (win && !servi) { SS.prises++; if (R.special === 'STHUBERT') SS.sth = true; if (state.profile && state.profile.age === 'VIEUX') SS.vieux = true; } } }
             // la meute
             const prog = [], corrected = [], rompusTort = [], injured = [];
             let head = null, changeurs = [];
@@ -13906,13 +13975,13 @@
             C.caisse -= vet; C.pendingVet = (C.pendingVet || 0) + vet;
             const note = `${state.profile ? state.profile.name : ''}${H ? ' — ' + H.name : ''}${(state.horseRide && state.horseRide.stats.chutes) ? ' — chute' : ''}`;
             C.history.push({ season: C.season, date: carDateObj(C).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), key: calKey(C.date), animal: R.animal, win, second: R.second || undefined, night: night ? state.wolfDay : 0, min: Math.round(mins), note });
-            if (win && !night) try { carTrophee(C, R, out, mins, msg); } catch (e) { console.warn(e); }
+            if (win && !night && !servi) try { carTrophee(C, R, out, mins, msg); } catch (e) { console.warn(e); }
             while (C.history.length > 160) C.history.shift();
             CAREER.run = null;
             saveCareer();
             const sec = (t, a) => a.length ? `<div class="car-card"><h3>${t}</h3>${a.map(l => `<div class="car-line">${l}</div>`).join('')}</div>` : '';
             const wolfWin = win && R.animal === 'LOUP';
-            careerShell(`<h1 style="color:${night ? '#ffcc66' : win ? '#44ff44' : '#ff4444'};margin:0">${night ? '🌙 LA NUIT TOMBE' : wolfWin ? '🐺 LE LOUP EST PRIS !' : win ? 'VICTOIRE' : 'ÉCHEC'}</h1><p>${msg}${wolfWin ? (louvard ? ' Un louvard, pris dans la journée.' : ` Après ${state.wolfDay} jour${state.wolfDay > 1 ? 's' : ''} de chasse : le Graal de la vénerie !`) : ''}</p>
+            careerShell(`<h1 style="color:${night ? '#ffcc66' : servi ? '#ff9944' : win ? '#44ff44' : '#ff4444'};margin:0">${night ? '🌙 LA NUIT TOMBE' : wolfWin ? '🐺 LE LOUP EST PRIS !' : servi ? 'PRIS, CONTRE LA RÈGLE' : win ? 'VICTOIRE' : 'ÉCHEC'}</h1><p>${msg}${wolfWin ? (louvard ? ' Un louvard, pris dans la journée.' : ` Après ${state.wolfDay} jour${state.wolfDay > 1 ? 's' : ''} de chasse : le Graal de la vénerie !`) : ''}</p>
                 <div class="car-head"><span>${type.name} — ${LEVELS[R.level].name} — ${Math.floor(mins)} min</span>
                 <span>★ Réputation ${Math.round(rep0)} → <b>${Math.round(C.rep)}</b> (${dRep >= 0 ? '+' : ''}${dRep})</span>${dCash ? `<span>💰 +${dCash} € (honneurs et dons)</span>` : ''}${vet ? `<span class="car-bad">🩹 vétérinaire −${vet} €</span>` : ''}
                 ${Object.keys(CAR.unlock).filter(k => rep0 < CAR.unlock[k] && C.rep >= CAR.unlock[k]).map(k => `<span class="car-good">Nouveau : l'équipage peut chasser ${GAME_TYPES[k].le} !</span>`).join('')}</div>
@@ -15243,7 +15312,8 @@
             return true;
         }
         function startGame() {
-            state.curee = null; state.honneurs = null;
+            state.curee = null; state.honneurs = null; state.refuge = null; state.refugeTried = false; state.refugeServed = false; state.refugeGo = null; state.refugeOpen = false;
+            { const el = document.getElementById('refuge-ui'); if (el) el.remove(); }
             try { AR_CACHE.clear(); AR_HCACHE.clear(); AR.wp = null; } catch (e) {}
             const carryNow = wolfCarry(), okMaps = carryNow && carryNow.map ? [carryNow.map] : mapsFor(selectedAnimal);
             if (!mapFresh || !okMaps.includes(MAP_KEY)) { bootReload(); return; }
@@ -15469,6 +15539,60 @@
                     BOIS.reports.push({ who: v.name, cand: c, at: best, ...j, sure, sector: v.sector });
                 }
             }
+        }
+        // Les pieds dans la boue, pendant la chasse : là où le sol est mou (chemins de terre, bords de mare et de ruisseau, gués, marais, labours et betteraves
+        // arrachées, et partout après la pluie), l'animal de chasse et les autres animaux laissent leurs pieds, qui restent. On peut aller les revoir à pied (F pour les lire).
+        const MUD_SOIL = { CHEMIN: 1, MARAIS: 1, FOSSE: 0.9, BETT_ARR: 1, GUE: 0.85, LABOUR: 0.7, SEMIS: 0.65, DECHAUMAGE: 0.5, EPANDAGE: 0.7, PATURE: 0.3, PRAIRIE: 0.22, JACHERE: 0.2, FUTAIE: 0.3, SOUSBOIS: 0.22, VIGNE: 0.5 };
+        const MUD_WET = { BRUINE: 1, COUVERT: 0.85, BROUILLARD: 0.8, VENT: 0.55, GELEE: 0.6, SEC: 0.25, BISE: 0.3 };
+        const MUD = { sets: [], N: 900, t: 0, geo: null, hintT: -99 };
+        function mudAt(x, z) { const t = getTerrainData(x, z); let m = MUD_SOIL[t.key] ?? 0; if (m < 0.8 && !t.water && nearWater(x, z)) m = 0.9;   // la berge
+            const W = state.weather, w = W ? (W.rain ? 1 : /averse/i.test(W.name) ? 1.1 : MUD_WET[W.key] ?? 0.6) : 0.7;
+            return m * w * (DAY.frostB > 0.2 ? 0.3 : 1) * (state.lourds ? 1.2 : 1); }   // la terre gelée ne marque presque pas
+        // un pied dans la boue : la terre enfoncée et mouillée, plus sombre autour, et le pied net au fond
+        function mudTexture(P) {
+            const cv = document.createElement('canvas'); cv.width = 64; cv.height = 96; const ctx = cv.getContext('2d');
+            const k = 54 / Math.max(P.L * (P.sp === 'SANGLIER' ? 1.7 : P.sp === 'LOUP' || P.sp === 'RENARD' ? 1.2 : 1.15), P.W * 1.2) * 0.72;
+            const g = ctx.createRadialGradient(32, 42, 2, 32, 42, 30); g.addColorStop(0, 'rgba(38,26,14,0.55)'); g.addColorStop(0.6, 'rgba(46,32,18,0.3)'); g.addColorStop(1, 'rgba(50,36,20,0)');
+            ctx.save(); ctx.translate(32, 42); ctx.scale(0.7, 1.15); ctx.translate(-32, -42); ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 96); ctx.restore();
+            ctx.strokeStyle = 'rgba(150,120,90,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(32, 42, 18, 30, 0, 0, Math.PI * 2); ctx.stroke();   // le bourrelet de terre chassée
+            drawPrint(ctx, P, 32, 40, k, true);
+            return new THREE.CanvasTexture(cv); }
+        function mudReset() { for (const S of MUD.sets) { scene.remove(S.mesh); S.mesh.material.map.dispose(); S.mesh.material.dispose(); } MUD.sets.length = 0; }
+        function mudSet(log, spec, main, w) { let S = MUD.sets.find(q => q.log === log); if (S) return S;
+            if (MUD.sets.length >= 7) return null;
+            if (!MUD.geo) { MUD.geo = new THREE.PlaneGeometry(1, 1); MUD.geo.rotateX(-Math.PI / 2); }
+            const mat = new THREE.MeshBasicMaterial({ map: mudTexture(spec), transparent: true, alphaTest: 0.04, depthWrite: false, opacity: 0.95 });
+            const mesh = new THREE.InstancedMesh(MUD.geo, mat, MUD.N); mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 1; scene.add(mesh);
+            const k = 54 / Math.max(spec.L * (spec.sp === 'SANGLIER' ? 1.7 : spec.sp === 'LOUP' || spec.sp === 'RENARD' ? 1.2 : 1.15), spec.W * 1.2), SC = 2.4;
+            S = { log, spec, main, w, mesh, n: 0, i0: 0, acc: 0, side: 1, pw: 64 / k / 100 * SC, ph: 96 / k / 100 * SC, half: Math.max(0.25, spec.foulee / 2), lat: spec.W / 100 * SC * 0.7, pts: [] };
+            MUD.sets.push(S); return S; }
+        const MUD_M = new THREE.Matrix4(), MUD_Q = new THREE.Quaternion(), MUD_S = new THREE.Vector3(), MUD_P = new THREE.Vector3();
+        function mudTick(dt) {
+            MUD.t += dt; if (MUD.t < 0.3) return; MUD.t = 0;
+            if (MUD.sets.length && MUD.sets[0].main && mainLog.length < MUD.sets[0].i0) mudReset();   // une nouvelle chasse
+            const src = [];
+            if (mainLog.length > 2 && state.profile) src.push([mainLog, state.huntSpec || (state.huntSpec = piedSpec(selectedAnimal, state.profile)), true, null]);
+            for (const w of wildlife) if (w.log && w.log.length > 2 && w.key && src.length < 7) src.push([w.log, w.spec || (w.spec = piedSpec(w.key, w.profile)), false, w]);
+            for (const [log, spec, main, w] of src) {
+                const S = mudSet(log, spec, main, w); if (!S) continue;
+                const end = log.length - 1;   // le dernier point bouge encore
+                for (let j = Math.max(1, S.i0); j < end; j++) {
+                    const p = log[j], q = log[j - 1], dx = p.x - q.x, dz = p.z - q.z, dl = Math.hypot(dx, dz); if (dl < 0.01 || dl > 25) continue;
+                    let d = S.half - S.acc;
+                    while (d <= dl) { const x = q.x + dx / dl * d - dz / dl * S.side * S.lat, z = q.z + dz / dl * d + dx / dl * S.side * S.lat; S.side = -S.side;
+                        const m = mudAt(x, z);
+                        if (m > 0.3 && Math.random() < m) { const i = S.n % MUD.N, s = 0.75 + 0.25 * Math.min(1, m);
+                            MUD_P.set(x, groundHeight(x, z) + 0.035, z); MUD_Q.setFromAxisAngle(UP, Math.atan2(dx, dz) + Math.PI); MUD_S.set(S.pw * s, 1, S.ph * s);
+                            MUD_M.compose(MUD_P, MUD_Q, MUD_S); S.mesh.setMatrixAt(i, MUD_M); S.pts[i] = { x, z, t: p.night ? -1 : state.elapsed }; S.n++; S.mesh.count = Math.min(S.n, MUD.N); S.mesh.instanceMatrix.needsUpdate = true; }
+                        d += S.half; }
+                    S.acc = (S.acc + dl) % S.half;
+                }
+                S.i0 = Math.max(S.i0, end);
+            }
+            // à pied, tout près de pieds marqués dans la boue : on peut les revoir
+            if (!isMounted() && !state.phase && !tradition && state.elapsed - MUD.hintT > 45) { const c = camera.position;
+                for (const S of MUD.sets) { let hit = false; for (let i = 0; i < Math.min(S.n, MUD.N); i++) { const P = S.pts[i]; if (P && (P.x - c.x) ** 2 + (P.z - c.z) ** 2 < 36) { hit = true; break; } }
+                    if (hit) { MUD.hintT = state.elapsed; showBanner('👣 Des pieds marqués dans la boue, à vos pieds : F pour les revoir — est-ce bien votre animal ?', 4); break; } } }
         }
         // les pieds au sol
         let printMesh = null;
@@ -16661,8 +16785,11 @@
                 windShift: r() < 0.5 ? 0.3 + r() * 0.4 : null, melt: B.key === 'GELEE' ? 0.2 + r() * 0.15 : null, said: {} });
             const say = (k, txt, t) => { if (W.said[k]) return; W.said[k] = 1; showBanner(txt, t || 6); const c = camera.position; chron('meteo', txt, c.x, c.z); };
             const e = Object.assign({}, B); let note = B.note;
-            if (f < 0.12 && !['SEC', 'VENT', 'BISE'].includes(B.key) && state.elapsed < 1500) { e.scent = B.scent * 1.12; note = 'rosée du matin : la voie tient bien'; }
+            if (f < 0.12 && !['SEC', 'VENT', 'BISE', 'GELEE'].includes(B.key) && state.elapsed < 1500) { e.scent = B.scent * 1.12; note = 'rosée du matin : la voie tient bien'; }
+            if (B.key === 'GELEE' && DAY.frostB > 0.3) note = 'les prés sont blancs : la voie ne tient guère tant que la gelée n’a pas fondu';
+            if (B.key === 'BROUILLARD') { const k = Math.max(0, Math.min(1, (f - 0.22) / 0.2)); e.fog = B.fog + (0.02 - B.fog) * k * k * (3 - 2 * k); }   // il se lève peu à peu
             if (B.key === 'BROUILLARD' && f > 0.4) { e.key = 'COUVERT'; e.name = 'Brouillard levé'; e.fog = 0.02; note = 'le brouillard se lève : bon sentiment'; say('brume', 'Le brouillard se lève : la voie reste bonne et on y voit enfin.', 5); }
+            else if (B.key !== 'BROUILLARD' && (MIST_OF[B.key] || [0])[0] >= 0.4 && DAY.mist < 0.12 && f > 0.03) say('brumeMatin', B.key === 'GELEE' ? '☀️ Le soleil monte : la brume se lève sur les prés blancs de gelée.' : '☀️ Le soleil monte : la brume du matin se lève, on voit plus loin.', 5);
             if (B.key === 'BISE' && f > 0.5) { e.scent = B.scent * 0.92; note = "la bise sèche tout : la voie ne tient plus"; say('bise', 'La bise forcit : la voie s\'évente, les chiens chassent par à-coups.', 5); }
             if (B.key === 'SEC' && f > 0.35 && f < 0.65) { e.scent = B.scent * (selectedAnimal === 'LIEVRE' ? 0.82 : ['CERF', 'SANGLIER', 'LOUP'].includes(selectedAnimal) ? 0.9 : 0.86); e.life = B.life * 0.88; note = 'la chaleur de midi sèche la voie'; say('midi', selectedAnimal === 'LIEVRE' ? 'Le soleil chauffe les labours : la voie du lièvre ne tient plus, les chiens vont tomber en défaut à chaque terre nue.' : 'Le soleil chauffe : la voie sèche vite, les chiens vont peiner.'); }
             if (W.melt && f > W.melt) { e.key = 'COUVERT'; e.name = 'Gelée fondue'; e.scent = 1.02; e.life = 1.1; note = 'le sentiment revient'; say('melt', 'Le soleil fait fondre la gelée : le sentiment revient, les chiens chassent mieux.'); }
@@ -16727,7 +16854,7 @@
         }
         function fmtDur(s) { s = Math.round(s); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}`; }
         // le récit du soir : la carte de la chasse, ses grandes étapes, et le jugement du maître d'équipage
-        const CHRON_ICON = { debuche: '🌾', hallcour: '🎺', curee: '🍖', honneurs: '🦶', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
+        const CHRON_ICON = { refuge: '🏡', grace: '🕊️', debuche: '🌾', hallcour: '🎺', curee: '🍖', honneurs: '🦶', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
         function huntStoryHTML() {
             const C = (state.chron || []).filter(e => e.k !== 'voix' || true);
             if (!C.length || !state.hasLaunched) return '';
@@ -17803,7 +17930,7 @@
                 }
                 if (pd < 40 && state.enduAnim > 40 && !(state.crochetBurst > 0)) { speed = Math.max(speed, Math.min(type.sprintMps, houndSV() + 0.8)); drain(0.6); }
                 speed *= tf;
-                if (state.enduAnim < 20) state.animalState = 'TIRED';
+                if (state.enduAnim < 20) { state.animalState = 'TIRED'; if (!state.refugeTried) refugeSeek(); }
                 // les doubles se font quand il est serré sans être sous la dent
                 if (state.doubleCooldown <= 0 && !state.parti && !state.changeTarget && !state.pairTarget && !state.hardeTarget && Math.random() < type.doubleRate * state.profile.ruse * carK('double') * dt / 60) { const lead = houndLead(); if (lead > (selectedAnimal === 'LAPIN' ? 14 : 40) && lead < pressR()) startDouble(); }
                 // hors d'atteinte depuis un moment : il cherche une remise
@@ -20263,6 +20390,106 @@
         // --- ABOIS : SERVIR À LA DAGUE ---
         // =====================================================================
         function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+        // =====================================================================
+        // --- L'ANIMAL QUI SE RÉFUGIE PRÈS DES MAISONS : LA GRÂCE ---
+        // Sur ses fins, l'animal de chasse cherche parfois le secours des maisons : un jardin, une cour de ferme, le parc d'une propriété.
+        // La règle de la vénerie d'aujourd'hui (l'arrêté de 1982 sur la vénerie, modifié en 2019) : près des habitations, on ne sert pas.
+        // On arrête les chiens, on les reprend, on gracie l'animal — et l'on va voir les gens. C'est au maître d'équipage, et donc à vous, de décider.
+        // =====================================================================
+        function refugeNear(x, z, R) { let best = null, n = 0;
+            for (const b of buildings) { const d = Math.hypot(b.x - x, b.z - z) - b.r; if (d < 120 && b.kind === 'MAISON') n++; if (d < R && (!best || d < best.d)) best = { b, d }; }
+            return best ? Object.assign(best, { n }) : null; }
+        // sur ses fins, il tente parfois les maisons, s'il y en a à portée
+        function refugeSeek() { if (state.refugeTried || !buildings.length || TUTO.on) return; state.refugeTried = true;
+            const a = animalGroup.position, sp = selectedAnimal, k = { CERF: 0.3, CHEVREUIL: 0.28, SANGLIER: 0.22, RENARD: 0.15, LIEVRE: 0.14, LAPIN: 0, LOUP: 0.05 }[sp] ?? 0.15;
+            if (Math.random() > k * (window.FORCE_REFUGE ? 99 : 1)) return;
+            const N = refugeNear(a.x, a.z, window.FORCE_REFUGE ? 3000 : 420); if (!N) return;
+            const b = N.b, dx = a.x - b.x, dz = a.z - b.z, l = Math.hypot(dx, dz) || 1;
+            rebuildPathTowards(a.x, a.z, b.x + dx / l * (b.r + 6), b.z + dz / l * (b.r + 6)); state.refugeGo = { x: b.x, z: b.z }; }
+        function refugeTick(dt) {
+            if (state.refuge || !state.hasLaunched || state.prise || state.phase || !buildings.length || TUTO.on) return;
+            state.refugeT = (state.refugeT || 0) + dt; if (state.refugeT < 0.5) return; state.refugeT = 0;
+            const st = state.animalState; if (!(st === 'TIRED' || st === 'BAYED' || state.enduAnim < 40)) return;
+            const a = animalGroup.position, N = refugeNear(a.x, a.z, 32); if (!N) return;
+            const b = N.b, kind = N.n >= 3 ? 'VILLAGE' : b.kind !== 'MAISON' ? 'FERME' : 'PROPRIETE';
+            let lieu = null; if (REEL && REEL.ld) { let bd = 900; for (const L of REEL.ld) { const d = Math.hypot(L.x - a.x, L.z - a.z); if (d < bd && !/^(Lotissement|Zone|Commune)/i.test(L.n)) { bd = d; lieu = L.n; } } }
+            state.refuge = { kind, x: a.x, z: a.z, n: N.n, lieu, t: state.elapsed, st };
+            chron('refuge', `${cap1(GAME_TYPES[selectedAnimal].le)} se réfugie ${refugeWhere(state.refuge)}`, a.x, a.z);
+            refugeOpen(); }
+        function refugeWhere(R) { const L = R.lieu ? ` (${R.lieu})` : '';
+            return R.kind === 'VILLAGE' ? `dans un jardin, au milieu des maisons du hameau${L}` : R.kind === 'FERME' ? `dans la cour d'une ferme${L}` : `dans le parc d'une propriété${L}`; }
+        function refugeOpen() {
+            const R = state.refuge, T = GAME_TYPES[selectedAnimal], petit = ['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal);
+            state.refugeOpen = true; state.isPaused = true; resetKeys(); if (document.pointerLockElement) document.exitPointerLock();
+            document.getElementById('pause-screen').style.display = 'none';
+            const who = R.kind === 'VILLAGE' ? "Des gens sont sortis sur le pas de leur porte ; une femme filme avec son téléphone, des enfants regardent derrière la haie."
+                : R.kind === 'FERME' ? "L'agriculteur est sorti de la grange ; ses vaches s'agitent dans la stabulation, son chien aboie au bout de sa chaîne."
+                : "Le propriétaire est sur son perron, il ne dit rien ; on ne sait pas s'il est pour ou contre la chasse.";
+            const ani = R.st === 'BAYED' ? (petit ? 'serré contre le grillage' : 'aux abois contre le mur du jardin') : (petit ? 'tapi sous une haie de thuyas' : 'debout dans les massifs, les flancs battants');
+            const el = document.createElement('div'); el.id = 'refuge-ui';
+            el.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.55);z-index:60';
+            const opt = (k, ic, l, n) => `<button class="btn" style="display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;font-size:0.92rem" onclick="refugeChoose('${k}')">${ic} <b>${l}</b><br><span style="font-size:0.8rem;opacity:.8">${n}</span></button>`;
+            el.innerHTML = `<div class="car-card" style="max-width:640px;background:#1a1f24;border-color:#e0b040;padding:18px 20px">
+                <h3 style="margin-top:0">🏡 ${cap1(T.le)} s'est réfugié ${refugeWhere(R)}</h3>
+                <p style="margin:6px 0">Il est ${ani}. Les chiens le serrent. ${who}</p>
+                <p class="car-note" style="margin:6px 0">La règle, depuis 2019 : près des maisons et des jardins, on ne sert pas l'animal. On arrête les chiens, on les reprend, on le gracie — et l'on prévient s'il est blessé ou s'il gêne. C'est au maître d'équipage de le décider, tout de suite.${CAREER.on && CAREER.run && CAREER.run.special === 'STHUBERT' ? ' <b>C’est la Saint-Hubert</b>, tout l’équipage espérait une prise.' : ''}${state.profile && state.profile.legende ? ' <b>C’est la légende du pays</b>, que vous courez depuis des saisons.' : ''}</p>
+                ${opt('GRACE', '🕊️', 'Gracier : arrêter les chiens, les reprendre, et aller voir les gens', "On sonne, on crie « derrière ! », les valets prennent les chiens à la main ; puis vous allez vous excuser et expliquer.")}
+                ${opt('PARTIR', '🚐', 'Gracier, reprendre les chiens et repartir sans un mot', 'La règle est respectée, mais les gens restent avec leur colère, ou leurs questions.')}
+                ${opt('ATTENDRE', '⏳', 'Reprendre les chiens et attendre à l’écart qu’il ressorte, pour le relancer plus loin', "Une zone grise : s'il repart vers les bois, la chasse reprend ; mais les gens voient la meute qui attend devant chez eux.")}
+                ${opt('SERVIR', petit ? '🐕' : '🗡️', petit ? 'Laisser les chiens le prendre quand même, vite' : 'Le servir quand même, vite, avant que les gens n’arrivent', "Contraire à la règle et à l'éthique de la vénerie. Si cela se voit, ou se filme, l'équipage en paiera le prix.")}
+            </div>`;
+            document.body.appendChild(el);
+            if (window.REFUGE_AUTO) setTimeout(() => refugeChoose(window.REFUGE_AUTO), 50);
+        }
+        function refugeChoose(k) {
+            const R = state.refuge; if (!R || R.choice) return; R.choice = k;
+            const el = document.getElementById('refuge-ui'); if (el) el.remove(); state.refugeOpen = false;
+            const T = GAME_TYPES[selectedAnimal], le = T.le, a = animalGroup.position, rnd = Math.random;
+            const seenP = Math.min(0.95, (R.kind === 'VILLAGE' ? 0.75 : R.kind === 'FERME' ? 0.55 : 0.45) + 0.04 * R.n);
+            if (k === 'GRACE' || k === 'PARTIR') {
+                R.res = k; chron('grace', `${cap1(le)} est gracié${k === 'GRACE' ? ' ; vous allez voir les gens' : ''}`, a.x, a.z);
+                endGame(false, k === 'GRACE' ? `🕊️ Gracié : ${le} s'était réfugié ${refugeWhere(R)}. Vous avez arrêté et repris les chiens, puis vous êtes allé voir les gens : on vous a écouté, ${R.kind === 'FERME' ? "l'agriculteur vous a même offert un café" : 'certains ont même remercié l’équipage'}.`
+                    : `🕊️ Gracié : ${le} s'était réfugié ${refugeWhere(R)}. Vous avez repris les chiens et vous êtes reparti ; les gens sont restés sur le pas de leur porte.`);
+                return; }
+            if (k === 'ATTENDRE') {
+                R.seen = rnd() < seenP * 0.6;
+                if (rnd() < 0.45) {   // il ressort de lui-même et reprend les bois : la chasse reprend
+                    R.res = 'REPART'; state.enduAnim = Math.min(100, state.enduAnim + 22); if (state.inAbois) exitAbois(true); state.animalState = 'FLUSH';
+                    const dx = a.x - R.x || 1, dz = a.z - R.z; rebuildPathFrom(a.x, a.z, new THREE.Vector3(dx, 0, dz));
+                    state.timeRemaining = Math.max(60, state.timeRemaining - state.dayTotal * 0.08); state.isPaused = false; requestLock();
+                    chron('refuge', `Après une longue attente, ${le} ressort et reprend les bois : on remet les chiens sur sa voie`, a.x, a.z);
+                    showBanner(`⏳ Vous avez attendu à l'écart… ${cap1(le)} a fini par ressortir et reprendre les bois, un peu reposé : les chiens sont remis sur sa voie.${R.seen ? ' Des riverains vous ont vus attendre devant chez eux.' : ''}`, 8);
+                    return; }
+                R.res = 'RESTE'; endGame(false, `⏳ ${cap1(le)}, réfugié ${refugeWhere(R)}, n'en est pas ressorti : après une heure d'attente, vous avez sonné la retraite. Il est gracié, malgré vous.${R.seen ? ' Des riverains vous ont vus attendre devant chez eux, la meute à la main.' : ''}`);
+                return; }
+            if (k === 'SERVIR') {
+                const sv = ['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal) ? 'pris par les chiens' : 'servi';
+                R.seen = rnd() < seenP; R.res = 'SERVI'; chron('refuge', `${cap1(le)} est ${sv} ${refugeWhere(R)}${R.seen ? ', devant témoins' : ''}`, a.x, a.z);
+                state.refugeServed = true;
+                endGame(true, `${sv === 'servi' ? '🗡️' : '🐕'} ${cap1(le)} a été ${sv} ${refugeWhere(R)}, contre la règle.${R.seen ? ' Une riveraine a tout filmé : la vidéo circule déjà.' : ' Personne, semble-t-il, n’a rien vu… mais les boutons, eux, ont vu.'}`);
+            }
+        }
+        // en carrière : ce que la décision coûte ou rapporte (la réputation, le maire, les gens du pays, les boutons, la caisse)
+        function refugeCareer(C, R, out) {
+            const F = state.refuge; if (!F || !F.choice) return 0; let d = 0; const maire = gen1(C, 'maire'), agri = gensOf(C, 'agri');
+            const where = F.kind === 'VILLAGE' ? 'au hameau' : F.kind === 'FERME' ? 'à la ferme' : 'à la propriété';
+            C.graces = C.graces || { n: 0, servi: 0 };
+            if (F.res === 'GRACE') { d += 1; C.graces.n++; if (maire) gRel(C, maire, 6, `l'animal gracié ${where}, et l'équipage venu s'expliquer`); if (F.kind === 'FERME') for (const a of agri) gRel(C, a, 3); terAdd(C, 2);
+                out.piqueux.push(`🕊️ Vous avez gracié ${GAME_TYPES[R.animal].le} réfugié ${where}, et vous êtes allé voir les gens : on en parle en bien au pays (+1 réputation${maire ? ', le maire apprécie' : ''}).`);
+                if (rnd01() < 0.4) out.piqueux.push('✉️ Quelques jours plus tard, une lettre arrive : une habitante remercie l’équipage « pour sa conduite et sa courtoisie ».'); }
+            else if (F.res === 'PARTIR') { C.graces.n++; if (maire) gRel(C, maire, -2); out.piqueux.push(`🕊️ Gracié ${where}, mais vous êtes reparti sans un mot : la règle est respectée, les gens, eux, restent avec leurs questions.`); }
+            else if (F.res === 'REPART' || F.res === 'RESTE') { if (F.res === 'RESTE') C.graces.n++;
+                if (F.seen) { d -= 1; if (maire) gRel(C, maire, -8, 'la meute attendant devant les maisons'); out.piqueux.push(`<span class="car-bad">⏳ Des riverains se sont plaints en mairie : « la meute attendait devant chez nous que l'animal ressorte » (−1 réputation${maire ? ', le maire n’apprécie pas' : ''}).</span>`); }
+                else out.piqueux.push('⏳ Vous avez attendu à l’écart que l’animal ressorte : personne ne s’en est plaint, cette fois.'); }
+            else if (F.res === 'SERVI') { C.graces.servi++;
+                if (F.seen) { d -= 7; const am = 1500; C.caisse -= am; if (maire) gRel(C, maire, -30, "l'animal pris dans un jardin, filmé"); terAdd(C, -10);
+                    const quit = Math.min(C.boutonsN || 0, 2 + Math.floor(rnd01() * 3)); if (C.boutonsN != null) C.boutonsN -= quit;
+                    out.piqueux.push(`<span class="car-bad">🎥 La vidéo de l'animal ${['LIEVRE', 'LAPIN', 'RENARD'].includes(R.animal) ? 'pris par les chiens' : 'servi'} dans un jardin a fait le tour des réseaux et de la presse locale : procès-verbal de l'Office français de la biodiversité (amende et frais, −${am} €), le maire ne vous reçoit plus, les agriculteurs se méfient ; la prise ne compte pour rien et coûte cher (−7 réputation).${quit ? ` ${quit} boutons rendent leur bouton : « ce n'est pas notre vénerie ».` : ''}</span>`); }
+                else { d -= 2; out.piqueux.push(`<span class="car-bad">🗡️ Personne n'a filmé, mais les boutons ont vu : au rendez-vous suivant, on vous prend à part. « Près des maisons, on gracie. » La prise ne fait honneur à personne : elle ne vous vaut aucune réputation (−2).</span>`); }
+                if (state.profile && state.profile.legende && C.leg) legHist(C, 'servi dans un jardin, contre la règle — une fin sans gloire'); }
+            if ((F.res === 'GRACE' || F.res === 'PARTIR' || F.res === 'RESTE') && state.profile && state.profile.legende && C.leg) { legHist(C, `gracié ${where}`); C.leg.fame = (C.leg.fame || 0) + 1; }
+            return d; }
+        const rnd01 = () => Math.random();
         function startAbois() {
             if (state.inAbois) return;
             state.inAbois = true;
@@ -21697,7 +21924,7 @@
                 if (win) { msg = msg + ' — Votre première chasse guidée est réussie : bravo, piqueux !'; try { localStorage.setItem('venerie-tuto-fait', '1'); } catch (e) {} }
                 tutoEnd();
             }
-            if (win && !night && !HAL.done && !window.NO_HALLALI_SCENE) { startHallaliScene(win, msg, night); return; }
+            if (win && !night && !HAL.done && !window.NO_HALLALI_SCENE && !state.refugeServed) { startHallaliScene(win, msg, night); return; }
             if (!night) FILM.last = { win, msg };
             if (!night && !FILM.done && filmStart(win, msg, night)) return;   // le film de la chasse, puis le rapport
             { const a = animalGroup.position; chron(win ? 'pris' : 'fin', msg, a.x, a.z); }
@@ -21712,7 +21939,7 @@
             document.getElementById('ui-layer').style.display = 'none';
             if (CAREER.on && CAREER.run) {
                 careerAfterHunt(win, msg, night);
-                if (!win) playFanfare('RETRAITE'); else if (!HAL.done) playFanfare('HALLALI_TERRE');
+                if (!win || state.refugeServed) playFanfare('RETRAITE'); else if (!HAL.done) playFanfare('HALLALI_TERRE');
                 return;
             }
             const screen = document.getElementById('start-screen');
@@ -21732,7 +21959,7 @@
                 ${huntStoryHTML()}
                 <div class="btn-row"><button class="btn" onclick="restartGame(true)">REJOUER (${type.name})</button>
                 <button class="btn" onclick="restartGame(false)">CHANGER D'ANIMAL / DE NIVEAU</button></div>`;
-            if (!win) playFanfare('RETRAITE'); else if (!HAL.done) playFanfare('HALLALI_TERRE');
+            if (!win || state.refugeServed) playFanfare('RETRAITE'); else if (!HAL.done) playFanfare('HALLALI_TERRE');
             setTimeout(drawHuntStory, 30);
         }
 
@@ -21967,7 +22194,7 @@
             if (state.phase === 'ASSEMBLEE') { setDusk(0); assembleeStep(dt); return; }
             state.elapsed += dt;
             state.timeRemaining = Math.max(0, state.timeRemaining - dt);
-            earTick(dt);
+            earTick(dt); try { mudTick(dt); refugeTick(dt); } catch (e) { console.error(e); }
             { const f = 1 - state.timeRemaining / (state.dayTotal || 1); setDusk(f); setHud('timer-val', 'text', duskLabel(f) + (state.boost > 1 ? `  ⏩×${state.boost}` : ''));
               if (f > 0.78 && !state.duskSaid) { state.duskSaid = 1; showBanner('Le soleil décline : la chasse ne durera plus très longtemps.', 5); }
               if (f > 0.92 && state.duskSaid === 1) { state.duskSaid = 2; showBanner('Le jour baisse : bientôt il faudra sonner la retraite. Il faut prendre maintenant, ou jamais.', 6); } }
