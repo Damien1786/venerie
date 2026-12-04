@@ -10,7 +10,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
     await page.evaluate(([a, l, hm, M, S]) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: M || pickMapFor(a), season: S || undefined, seed: (Math.random() * 1e9) | 0, animal: a, level: l, hareMount: hm || 'PIED', autostart: true })), [animal, level, process.env.HM, process.env.MAP, process.env.SEASON]);
     await page.reload(); await page.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 180000 });
     if (process.env.FT) await page.evaluate(() => window.FORCE_TERRIER = true);
-    await page.evaluate(() => { window.BOT_EFFORT = true; });
+    await page.evaluate(() => { window.BOT_EFFORT = true; window.NO_FILM = true; });
     if (process.env.PASSIVE) await page.evaluate(() => { window.PASSIVE = true; });
     if (process.env.LAG) await page.evaluate(() => { window.LAG = true; });
     await page.evaluate(() => { const _sb = showBanner; window.showBanner = showBanner = (t, d) => { if (/dérobe/.test(t)) window._derobe = (window._derobe || 0) + 1; _sb(t, d); }; });

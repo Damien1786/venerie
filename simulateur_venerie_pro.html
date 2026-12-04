@@ -4432,6 +4432,7 @@
             <div><b>3</b> Le Hourvari — il a fait un retour sur ses pas : les chiens reviennent à la ruse</div>
             <div><b>4</b> Le Ralliement — les chiens perdus viennent à la tête (ou à vous)</div>
         </div>
+        <div id="ecoute" style="display:none; position:absolute; bottom:186px; left:50%; transform:translateX(-50%); white-space:nowrap; color:#e8dcc0; font-style:italic; text-shadow:0 0 6px #000; font-size:0.95rem; pointer-events:none"></div>
         <div id="menee" style="display:none; position:absolute; bottom:150px; left:50%; transform:translateX(-50%); white-space:nowrap; background:rgba(0,0,0,0.5); color:#ffe9b0; font-weight:bold; text-shadow:0 0 6px #000; font-size:1rem; padding:3px 12px; border-radius:6px; pointer-events:none; z-index:6"></div>
         <div id="jump-gauge" style="display:none; position:absolute; bottom:110px; left:50%; transform:translateX(-50%); width:320px; text-align:center; pointer-events:none; z-index:6">
             <div id="jump-label" style="color:#fff; font-weight:bold; text-shadow:0 0 6px #000; margin-bottom:4px"></div>
@@ -4552,6 +4553,7 @@
         <div class="level-selector">
             <div class="level-opt selected" onclick="selectLevel('DEBUTANT', this)"><b>Débutant</b>Voie au sol et sentiment dans l'air (le champ odorant) visibles (B), lecture détaillée, état de chaque chien, avis des suiveurs affiché.</div>
             <div class="level-opt" onclick="selectLevel('INTERMEDIAIRE', this)"><b>Intermédiaire</b>Voie au sol visible seulement autour de vous (B), pas le sentiment dans l'air ; le change n'est pas signalé : allez demander leur avis aux suiveurs (E).</div>
+            <div class="level-opt" onclick="selectLevel('TRADITION', this)" style="order:9"><b>Tradition</b>L'Expert, à l'ancienne : rien à l'écran pour trouver la chasse — ni carte de la meute, ni colonne jaune, ni flèche. Une carte papier, et vos oreilles : arrêtez-vous, tendez l'oreille (T). Au casque, de préférence.</div>
             <div class="level-opt" onclick="selectLevel('EXPERT', this)"><b>Expert</b>Aucune voie visible : défauts à l'aveugle, à l'oreille. Les voix des chiens et les suiveurs (pas toujours justes) vous renseignent.</div>
         </div>
 
@@ -4563,6 +4565,7 @@
             <label>🔊 Général <input class="vol-slider" data-k="master" type="range" min="0" max="100" oninput="setVolume('master', this.value)"></label>
             <label>🐕 Chiens <input class="vol-slider" data-k="hounds" type="range" min="0" max="100" oninput="setVolume('hounds', this.value)"></label>
             <label>🎺 Trompes <input class="vol-slider" data-k="horns" type="range" min="0" max="200" oninput="setVolume('horns', this.value)"></label>
+            <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
         </div>
         <div class="mount-row" onclick="event.stopPropagation()">🖥️ Graphismes : <button class="btn lvl gfx-btn" data-g="BAS" onclick="setGfx('BAS')">Bas</button><button class="btn lvl gfx-btn" data-g="MOYEN" onclick="setGfx('MOYEN')">Moyen</button><button class="btn lvl gfx-btn" data-g="ELEVE" onclick="setGfx('ELEVE')">Élevé</button> <span id="gfx-note" style="font-size:0.75rem;color:#aaa"></span></div>
         <div><button class="btn btn-small" onclick="openSoundLib()">🎵 Sons réels (fanfares, récris, pibole)…</button> <button class="btn btn-small" onclick="openModelsLib()">🦌 Modèles 3D…</button></div>
@@ -4665,6 +4668,7 @@
             <label>🔊 Général <input class="vol-slider" data-k="master" type="range" min="0" max="100" oninput="setVolume('master', this.value)"></label>
             <label>🐕 Chiens <input class="vol-slider" data-k="hounds" type="range" min="0" max="100" oninput="setVolume('hounds', this.value)"></label>
             <label>🎺 Trompes <input class="vol-slider" data-k="horns" type="range" min="0" max="200" oninput="setVolume('horns', this.value)"></label>
+            <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
         </div>
     </div>
 
@@ -4869,8 +4873,10 @@
             masterGain.gain.value = VOLUME.master; houndBus.gain.value = VOLUME.hounds; hornLevel.gain.value = VOLUME.horns;
             try { localStorage.setItem('venerie-volume', JSON.stringify(VOLUME)); } catch (e) {}
             document.querySelectorAll('.vol-slider').forEach(el => { el.value = Math.round(VOLUME[el.dataset.k] * 100); });
+            { let on = true; try { on = localStorage.getItem('venerie-son3d') !== '0'; } catch (e) {} document.querySelectorAll('.son3d-box').forEach(b => b.checked = on); }
         }
         function setVolume(k, v) { VOLUME[k] = v / 100; applyVolume(); }
+        function setSon3d(on) { HEAR.hrtf = !!on; try { localStorage.setItem('venerie-son3d', on ? '1' : '0'); } catch (e) {} document.querySelectorAll('.son3d-box').forEach(b => b.checked = HEAR.hrtf); }
 
         function playSound(type) {
             if(audioCtx.state === 'suspended') audioCtx.resume();
@@ -4903,6 +4909,59 @@
             for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1);
             return noiseBuffer;
         }
+        // =====================================================================
+        // --- CHASSER À L'OREILLE : ce qu'on entend dépend de ce qu'on fait. Au galop, le vent dans les oreilles, les sabots, le souffle
+        //     couvrent la menée lointaine (on entend à 58 % de la distance) ; arrêté, en tendant l'oreille (T, maintenir), on porte
+        //     l'écoute 45 % plus loin. Le son est placé en trois dimensions autour de la tête (HRTF : devant, derrière, de côté —
+        //     au casque surtout) ; un relief entre les chiens et vous les étouffe, comme les bois.
+        // =====================================================================
+        const HEAR = { k: 1, mask: 0, listen: 0, held: false, ph: 0, beat: -1, wind: null, bp: null, thumpBuf: null, hrtf: true, hud: null };
+        try { HEAR.hrtf = localStorage.getItem('venerie-son3d') !== '0'; } catch (e) {}
+        // le relief entre la source et l'oreille : 0 (à vue) à 1 (une colline entre les deux)
+        function reliefOcc(c, pos, d) {
+            if (d < 40 || typeof groundHeight !== 'function') return 0;
+            const y0 = (pos.y != null ? pos.y : groundHeight(pos.x, pos.z)) + 0.6, dx = pos.x - c.x, dz = pos.z - c.z; let m = 0;
+            for (let k = 1; k < 8; k++) { const f = k / 8; m = Math.max(m, groundHeight(c.x + dx * f, c.z + dz * f) - (c.y + (y0 - c.y) * f)); }
+            return Math.max(0, Math.min(1, m / 8));
+        }
+        function hearThump(gain, lpf) {
+            if (!HEAR.thumpBuf) { const n = Math.floor(audioCtx.sampleRate * 0.09), b = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = b.getChannelData(0);
+                for (let i = 0; i < n; i++) { const t = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 4) * (i < 60 ? i / 60 : 1); } HEAR.thumpBuf = b; }
+            const s = audioCtx.createBufferSource(), lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); s.buffer = HEAR.thumpBuf; s.playbackRate.value = 0.8 + Math.random() * 0.3;
+            lp.type = 'lowpass'; lp.frequency.value = lpf; g.gain.value = gain; s.connect(lp); lp.connect(g); g.connect(masterGain); s.start();
+        }
+        function hearTick(dt) {
+            const play = typeof state !== 'undefined' && state.gameStarted && !state.phase && !state.isPaused && !state.inBoat && !state.joining;
+            const v = play ? (state.playerSpeed || 0) : 0, m = play && isMounted();
+            const mask = play ? Math.max(0, Math.min(1, (v - (m ? 3 : 2.6)) / (m ? 11 : 3.6))) : 0;
+            HEAR.mask += (mask - HEAR.mask) * Math.min(1, dt * 3);
+            const want = play && HEAR.held && v < 1.5 ? 1 : 0;
+            HEAR.listen += (want - HEAR.listen) * Math.min(1, dt * (want ? 1.8 : 5));
+            HEAR.k = (1 - 0.42 * HEAR.mask) * (1 + 0.45 * HEAR.listen);
+            { const el = HEAR.hud || (HEAR.hud = document.getElementById('ecoute')); if (el) { const on = HEAR.listen > 0.05 || (play && HEAR.held);
+                if (on !== HEAR.hudOn) { HEAR.hudOn = on; el.style.display = on ? 'block' : 'none'; }
+                if (on) { el.style.opacity = (0.35 + 0.65 * HEAR.listen).toFixed(2); el.textContent = HEAR.held && v >= 1.5 ? '👂 Arrêtez-vous pour écouter' : '👂 Vous tendez l’oreille…'; } } }
+            if (audioCtx.state !== 'running') return;
+            // l'oreille de l'auditeur : à l'œil, dans le sens du regard (le son 3D)
+            { const L = audioCtx.listener, c = camera.position, f = camera.getWorldDirection(HEAR.fw || (HEAR.fw = new THREE.Vector3()));
+              if (L.positionX) { L.positionX.value = c.x; L.positionY.value = c.y; L.positionZ.value = c.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
+              else { L.setPosition(c.x, c.y, c.z); L.setOrientation(f.x, f.y, f.z, 0, 1, 0); } }
+            // le souffle de la course : le vent dans les oreilles (un bruit sourd qui monte avec la vitesse)
+            if (!HEAR.wind) { const n = audioCtx.sampleRate * 3, b = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = b.getChannelData(0); let last = 0;
+                for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+                const src = audioCtx.createBufferSource(); src.buffer = b; src.loop = true; const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.5; bp.frequency.value = 400;
+                const g = audioCtx.createGain(); g.gain.value = 0; src.connect(bp); bp.connect(g); g.connect(masterGain); src.start(); HEAR.wind = g; HEAR.bp = bp; }
+            const now = audioCtx.currentTime;
+            HEAR.wind.gain.setTargetAtTime(0.5 * HEAR.mask * HEAR.mask, now, 0.35); HEAR.bp.frequency.setTargetAtTime(350 + 900 * HEAR.mask, now, 0.4);
+            // les sabots (le pas, le trot à deux temps, le galop à trois) ; à pied, les pas
+            if (!play || v < 0.6 || state.fallAnim || (m && state.jumpT > 0)) { HEAR.beat = -1; return; }
+            const gal = m && v > 8, tro = m && !gal && v > 3.2, fr = m ? (gal ? 1.9 : tro ? 1.45 : 0.95) : 0.9 + v * 0.32;
+            const beats = m ? (gal ? [0, 0.13, 0.26] : tro ? [0, 0.5] : [0, 0.25, 0.5, 0.75]) : [0, 0.5];
+            const p0 = HEAR.ph; HEAR.ph = (HEAR.ph + dt * fr) % 1;
+            for (const b of beats) { const crossed = p0 <= HEAR.ph ? (b > p0 && b <= HEAR.ph) : (b > p0 || b <= HEAR.ph); if (!crossed) continue;
+                const t = getTerrainData(camera.position.x, camera.position.z), soft = t.water ? 0.5 : t === T_.GOUDRON || t === T_.CHEMIN ? 1.25 : 0.85;
+                if (m) hearThump((0.05 + 0.07 * Math.min(1, v / 14)) * soft, t === T_.GOUDRON ? 900 : 260); else hearThump((0.02 + 0.015 * Math.min(1, v / 6)) * soft, 420); }
+        }
         // Position d'un son dans l'espace : atténuation, filtrage et panoramique selon la caméra
         // la réverbération des bois : une réponse impulsionnelle tirée au hasard (bruit qui s'éteint en 1,8 s), une par bus de sortie
         const REVERBS = new Map();
@@ -4921,19 +4980,23 @@
                 const c = camera.position, dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz);
                 // le vent porte le son : sous le vent on entend de loin, contre le vent beaucoup moins
                 let wa = 0; const W = typeof state !== 'undefined' && state.wind; if (W && d > 15) { const wl = W.length(); if (wl > 0.05) wa = (-dx * W.x - dz * W.z) / (d * wl) * Math.min(1, wl / 3); }
-                range *= 1 + 0.4 * wa;
+                range *= (1 + 0.4 * wa) * HEAR.k;   // au galop on entend moins loin, en tendant l'oreille plus loin
                 fall = Math.max(0, 1 - d / range); fall *= fall;
-                const yaw = camera.rotation.y;
+                const yaw = camera.rotation.y, rel = reliefOcc(c, pos, d);
                 pan = d > 0.1 ? Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d)) * 0.85 : 0;
                 if (d > 25) { for (let k = 1; k <= 5; k++) occ += woodDensity(c.x + dx * k / 6, c.z + dz * k / 6); occ = Math.min(1, occ / 5 * Math.min(1, d / 150)); }   // les bois entre vous et les chiens
-                lp.frequency.value = (600 + 7000 * fall) * (1 - 0.55 * occ) * (1 + 0.2 * wa);
-                g.gain.value = fall * (1 - 0.3 * occ);
-                const wet = 0.08 + 0.3 * occ + 0.15 * Math.min(1, d / 400) + 0.12 * woodDensity(c.x, c.z);
+                lp.frequency.value = (600 + 7000 * fall) * (1 - 0.55 * occ) * (1 + 0.2 * wa) * (1 - 0.6 * rel);   // une colline entre les chiens et vous : on n'en entend que le grave
+                g.gain.value = fall * (1 - 0.3 * occ) * (1 - 0.45 * rel);
+                const wet = 0.08 + 0.3 * occ + 0.15 * Math.min(1, d / 400) + 0.12 * woodDensity(c.x, c.z) + 0.2 * rel;
                 if (wet > 0.1 && fall > 0.01) { const sg = audioCtx.createGain(); sg.gain.value = Math.min(0.55, wet) * Math.sqrt(fall); g.connect(sg); sg.connect(forestReverb(dest)); }
             } else lp.frequency.value = 12000;
             if (!pos) g.gain.value = fall;
             g.connect(lp);
-            if (audioCtx.createStereoPanner) { const pn = audioCtx.createStereoPanner(); pn.pan.value = pan; lp.connect(pn); pn.connect(dest); }
+            if (pos && HEAR.hrtf && audioCtx.createPanner) {   // le son 3D : placé dans l'espace, l'oreille (audioCtx.listener) suit le regard
+                const pn = audioCtx.createPanner(), py = pos.y != null ? pos.y + 0.5 : camera.position.y; pn.panningModel = 'HRTF'; pn.distanceModel = 'linear'; pn.rolloffFactor = 0; pn.refDistance = 1; pn.maxDistance = 1e6;
+                if (pn.positionX) { pn.positionX.value = pos.x; pn.positionY.value = py; pn.positionZ.value = pos.z; } else pn.setPosition(pos.x, py, pos.z);
+                lp.connect(pn); pn.connect(dest); }
+            else if (audioCtx.createStereoPanner) { const pn = audioCtx.createStereoPanner(); pn.pan.value = pan; lp.connect(pn); pn.connect(dest); }
             else lp.connect(dest);
             return { input: g, fall };
         }
@@ -5262,7 +5325,7 @@
             const where = !src || d < 40 ? 'près de vous' : `${bearingName(src.x - c.x, src.z - c.z)}, à ${Math.round(d / 10) * 10} m`;
             const prev = state.lastHeard;
             state.lastHeard = { key, t: state.elapsed, x: src ? src.x : c.x, z: src ? src.z : c.z, who, asked: false };
-            showBanner(lv === 'EXPERT' ? `🎺 Une trompe sonne ${where}…` : `🎺 Une fanfare sonne ${where}${who ? ' — ' + who.split(' (')[0] : ''} · Y : laquelle ?`, dur);
+            showBanner(isTrad() ? '🎺 Une trompe sonne…' : lv === 'EXPERT' ? `🎺 Une trompe sonne ${where}…` : `🎺 Une fanfare sonne ${where}${who ? ' — ' + who.split(' (')[0] : ''} · Y : laquelle ?`, dur);
             if (!prev || prev.key !== key || state.elapsed - prev.t > 20) chron('entendue', `On sonne ${f.name.toLowerCase()}${who ? ' (' + who.split(' (')[0] + ')' : ''}`, state.lastHeard.x, state.lastHeard.z);
         }
         // Y : « Quelle est cette fanfare ? » — à votre suiveur s'il est là, sinon on vous la nomme
@@ -5353,10 +5416,10 @@
         function spatialParams(pos, range) {
             const c = camera.position, dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz);
             let wa = 0; const W = state.wind; if (W && d > 15) { const wl = W.length(); if (wl > 0.05) wa = (-dx * W.x - dz * W.z) / (d * wl) * Math.min(1, wl / 3); }
-            range *= 1 + 0.4 * wa; let fall = Math.max(0, 1 - d / range); fall *= fall;
+            range *= (1 + 0.4 * wa) * HEAR.k; let fall = Math.max(0, 1 - d / range); fall *= fall; const rel = reliefOcc(c, pos, d);
             const yaw = camera.rotation.y, pan = d > 0.1 ? Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d)) * 0.8 : 0;
             let occ = 0; if (d > 25) { for (let k = 1; k <= 5; k++) occ += woodDensity(c.x + dx * k / 6, c.z + dz * k / 6); occ = Math.min(1, occ / 5 * Math.min(1, d / 150)); }
-            return { fall: fall * (1 - 0.3 * occ), pan, lpf: Math.max(500, (700 + 9000 * fall) * (1 - 0.55 * occ) * (1 + 0.2 * wa)) };
+            return { fall: fall * (1 - 0.3 * occ) * (1 - 0.45 * rel), pan, lpf: Math.max(400, (700 + 9000 * fall) * (1 - 0.55 * occ) * (1 + 0.2 * wa) * (1 - 0.6 * rel)) };
         }
         // une boucle sans raccord : la fin de l'enregistrement se fond dans son début (0,8 s)
         function loopable(B) {
@@ -5415,11 +5478,11 @@
             const now = audioCtx.currentTime;
             voiceSlots = voiceSlots.filter(t => t > now);
             const c = camera.position, d = Math.hypot(pos.x - c.x, pos.z - c.z);
-            if (d > CONFIG.houndHearRange) return false;
+            if (d > CONFIG.houndHearRange * HEAR.k) return false;
             const maxV = MAX_VOICES + (vue ? 3 : hot ? 2 : 0);   // à vue, toute la meute donne de la voix
             if (recri) { if (now - lastRecriAt < 0.15 || voiceSlots.length >= maxV + 1) return false; lastRecriAt = now; }
             else if (voiceSlots.length >= maxV) return false;
-            else if (voiceSlots.length >= 2 && d > 120 && Math.random() < 0.5) return false; // les chiens lointains se fondent dans la menée
+            else if (voiceSlots.length >= 2 && d > 120 && Math.random() < 0.5 - 0.3 * HEAR.listen) return false; // les chiens lointains se fondent dans la menée (qu'on démêle mieux en écoutant)
             const ch = spatialChain(pos, CONFIG.houndHearRange, houndBus);
             if (ch.fall < 0.004) return false;
             const out = audioCtx.createGain(); out.gain.value = (0.5 + 0.5 * Math.min(1, intensity)) * (muffled ? 0.45 : 1) * (vue ? 2.3 : hot ? 1.8 : howl ? 1.1 : froid ? 0.75 : bal ? 0.55 : chg ? 1.05 : 1);
@@ -5695,7 +5758,12 @@
                              identifyRange: 30, mapLooks: 1, lostMul: 1.4, nose: 1.0, changeMul: 1.25, followerFooled: 0.3, recriInfo: false }
         };
         let selectedLevel = 'DEBUTANT';
-        const LVL = () => LEVELS[selectedLevel];
+        // TRADITION : l'Expert, sans rien à l'écran pour trouver la chasse — ni carte de la meute, ni colonne jaune, ni flèche de la menée,
+        // ni « rejoindre » : une carte papier (le pays, où l'on est à peu près), et ce qu'on entend. Les règles de la chasse sont celles de l'Expert.
+        let tradition = false;
+        const LEVEL_TRAD = Object.assign({}, LEVELS.EXPERT, { name: 'Tradition', trad: true });
+        const isTrad = () => tradition && selectedLevel === 'EXPERT';
+        const LVL = () => isTrad() ? LEVEL_TRAD : LEVELS[selectedLevel];
 
         const CONFIG = {
             maxScentParticles: 24000,
@@ -10600,8 +10668,8 @@
             if (!state.gameStarted || !state.hasLaunched || state.inAbois || state.phase || state.loupe) return hide();
             const L = selectedLevel, c = camera.position, hunting = pack.some(h => h.mode === 'VOIE' || h.mode === 'ABOIS' || h.mode === 'DEFAUT');
             if (!hunting) return hide();
-            const f = huntFront(), dx = f.x - c.x, dz = f.z - c.z, d = Math.hypot(dx, dz), heard = d < CONFIG.houndHearRange;
-            if (L === 'EXPERT' && !heard) return hide();
+            const f = huntFront(), dx = f.x - c.x, dz = f.z - c.z, d = Math.hypot(dx, dz), heard = d < CONFIG.houndHearRange * HEAR.k;
+            if ((L === 'EXPERT' && !heard) || isTrad()) return hide();   // en Tradition, pas de flèche : l'oreille seule
             const yaw = camera.rotation.y; let rel = Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw));
             EAR.noiseT -= 0.25; if (EAR.noiseT <= 0) { EAR.noiseT = 4; EAR.noise = (Math.random() - 0.5) * (L === 'DEBUTANT' ? 0 : 0.5); }
             rel += heard ? EAR.noise : EAR.noise * 2;
@@ -10628,6 +10696,7 @@
         function joinHunt() {
             if (!state.gameStarted || state.phase || state.inAbois || state.joining) return;
             if (!state.hasLaunched) { showAlert("L'ANIMAL N'EST PAS ENCORE LANCÉ : RAPPROCHEZ AVEC LES CHIENS"); return; }
+            if (isTrad()) { showAlert("EN TRADITION, ON RETROUVE LA CHASSE À L'OREILLE : ARRÊTEZ-VOUS, TENDEZ L'OREILLE (T), ÉCOUTEZ LES TROMPES"); return; }
             if (state.inBoat) { showAlert("DÉBARQUEZ D'ABORD"); return; }
             const c = camera.position, f0 = huntFront(), d = Math.hypot(f0.x - c.x, f0.z - c.z);
             if (d < 350) { showAlert("LA CHASSE EST À PORTÉE : ÉCOUTEZ LES CHIENS ET COUPEZ PAR LES CHEMINS"); return; }
@@ -10656,11 +10725,11 @@
                 showAlert(`VOUS AVEZ REJOINT LA CHASSE`);
             }, 80);
         }
-        function resetKeys() { for (const k in keys) keys[k] = false; state.isSniffing = false; }
+        function resetKeys() { for (const k in keys) keys[k] = false; state.isSniffing = false; HEAR.held = false; }
         // --- LES TOUCHES RECONFIGURABLES : la touche choisie est traduite, avant tout, en la touche d'origine de l'action ---
         const KEY_ACTIONS = [['Avancer', 'KeyW'], ['Reculer', 'KeyS'], ['Aller à gauche', 'KeyA'], ['Aller à droite', 'KeyD'], ['Sprint', 'ShiftLeft'], ['Sauter l’obstacle', 'Slash'], ['Revoir la voie (maintenir)', 'Space'],
             ['Remettre à la voix', 'KeyV'], ['Ralliement', 'KeyR'], ['Vue 1re / 3e personne (Maj : rompre au fouet)', 'KeyC'], ['Suivre la meute (à cheval)', 'KeyI'], ['Trompe', 'KeyG'], ['Crier « Taïaut ! »', 'KeyO'], ['Quelle fanfare ? (demander)', 'KeyY'], ['Carte de la meute', 'KeyM'], ['Lire le pied (F aussi)', 'KeyL'], ['Pied à terre / remonter', 'KeyP'],
-            ['Camion / relais (Maj : carte, valets)', 'KeyK'], ['Rejoindre la chasse', 'KeyJ'], ['Temps accéléré', 'KeyX'], ['Parler au suiveur', 'KeyE'], ['Appeler un suiveur (Maj : l’envoyer arrêter les chiens au change)', 'KeyU'], ['Siffler le cheval', 'KeyH'], ['Voie au sol', 'KeyB'], ['Barque', 'KeyN'], ['Creuser (terrier)', 'KeyF'], ['Journal des messages', 'Backquote'], ['Plein écran', 'F2']];
+            ['Camion / relais (Maj : carte, valets)', 'KeyK'], ['Rejoindre la chasse', 'KeyJ'], ['Temps accéléré', 'KeyX'], ['Parler au suiveur', 'KeyE'], ['Appeler un suiveur (Maj : l’envoyer arrêter les chiens au change)', 'KeyU'], ['Siffler le cheval', 'KeyH'], ['Tendre l’oreille (maintenir, à l’arrêt)', 'KeyT'], ['Voie au sol', 'KeyB'], ['Barque', 'KeyN'], ['Creuser (terrier)', 'KeyF'], ['Journal des messages', 'Backquote'], ['Plein écran', 'F2']];
         const KEY_CHAR = { KeyM: 'm', Slash: '!' };
         let KEYMAP = (() => { try { return JSON.parse(localStorage.getItem('venerie-touches') || '{}'); } catch (e) { return {}; } })();   // action (touche d'origine) → touche choisie
         let REMAP = {}, SWALLOW = new Set();
@@ -10706,6 +10775,7 @@
                 if (Math.abs(ry) > 0.15) camera.rotation.x = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, camera.rotation.x - ry * dt * 1.6));
                 keys.shift = B(7) || (keys.shift && !P[7] ? keys.shift : B(7));
                 if (B(6) !== !!P[6]) { keys.space = B(6); state.isSniffing = B(6); }
+                if (B(10) !== !!P[10]) HEAR.held = B(10);   // le stick gauche enfoncé : tendre l'oreille
                 if (state.phase === 'HALLALI') { if (down(12)) halKey('ArrowUp'); if (down(13)) halKey('ArrowDown'); if (down(0)) halKey('Space'); if (down(2) || down(3)) halKey('Enter'); if (down(1)) halKey('Escape'); }
                 else if (state.inAbois) { if (down(0)) (state.fusilUp ? fireFusil() : tryServe()); if (down(3)) toggleFusil(); const sx = ax < -0.6 ? -1 : ax > 0.6 ? 1 : 0; if (sx && sx !== GP.dodge) handleDodge(sx); GP.dodge = sx; }
                 else if (!state.phase) {
@@ -10734,6 +10804,7 @@
             if (state.phase === 'BOIS' && !e.repeat && !state.isPaused) { if (e.code === 'KeyF') { boisMark(); return; } if (e.code === 'KeyT') { endBois(); return; } if (e.code === 'KeyE') { boisEnceinte(); return; } }
             if (state.phase === 'ASSEMBLEE' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); showBriseeMap(); return; }
             if (state.phase === 'HALLALI') { if (['Space', 'Enter', 'NumpadEnter', 'Escape', 'ArrowUp', 'ArrowDown'].includes(e.code) || /^(Digit|Numpad)[1-6]$/.test(e.code)) { e.preventDefault(); if (!e.repeat) halKey(e.code); } return; }
+            if (e.code === 'KeyT' && state.animalState !== 'TERRE') HEAR.held = true;   // tendre l'oreille (maintenir) ; au terrier, T reste le chien de terre
             if(e.code==='KeyW'||e.code==='ArrowUp') keys.w=true;
             if(e.code==='KeyS'||e.code==='ArrowDown') keys.s=true;
             if(e.code==='KeyA'||e.code==='ArrowLeft') { keys.a=true; if(state.inAbois && !e.repeat) handleDodge(-1); }
@@ -10748,7 +10819,7 @@
             if (!e.repeat && state.gameStarted && !state.isPaused && !state.inAbois && !state.phase) {
                 if (e.code==='KeyR') { if (state.prise) priseMeute(); else callPack(); }
                 if (e.code==='KeyV') voicePack();
-                if (e.code==='KeyT') sendTerrierDog();
+                if (e.code==='KeyT' && (state.animalState === 'TERRE' || state.terre)) sendTerrierDog();
                 if (e.code==='KeyB') toggleTrail();
                 if (e.code==='KeyP') toggleMount();
                 if (e.code==='KeyN') toggleBoat();
@@ -10772,6 +10843,7 @@
             }
         });
         document.addEventListener('keyup', e => {
+            if (e.code === 'KeyT') HEAR.held = false;
             if(e.code==='KeyW'||e.code==='ArrowUp') keys.w=false;
             if(e.code==='KeyS'||e.code==='ArrowDown') keys.s=false;
             if(e.code==='KeyA'||e.code==='ArrowLeft') keys.a=false;
@@ -10828,7 +10900,7 @@
             refreshHareMount(); renderHorsePick(); renderPackPick();
         }
         function selectLevel(key, el) {
-            selectedLevel = key;
+            tradition = key === 'TRADITION'; selectedLevel = tradition ? 'EXPERT' : key;
             document.querySelectorAll('.level-opt').forEach(d=>d.classList.remove('selected'));
             el.classList.add('selected');
         }
@@ -13227,7 +13299,7 @@
             if (carVoie(C)) U.level = C.level;
             CAREER.run = { animal: U.animal, level: U.level, roster, horseId: huntMount(U.animal) === 'CHEVAL' ? U.horseId : null, special: SP ? SP.k : null, invite: inv };
             if (U.second) { CAREER.run.second = true; CAREER.run.special = null; CAREER.run.invite = null; U.second = false; }   // le second animal de la journée : pas de nouvelle quête, pas de nouvelle invitation
-            selectedAnimal = U.animal; selectedLevel = U.level;
+            selectedAnimal = U.animal; selectedLevel = U.level; tradition = false;
             document.getElementById('start-screen').classList.remove('career');
             startGame();
         }
@@ -14537,7 +14609,7 @@
         function bootReload(extra) {
             const carry = selectedAnimal === 'LOUP' ? (CAREER.on && CAREER.data ? CAREER.data.wolf : FREE_WOLF) : null;
             const boot = Object.assign({ map: carry && carry.map ? carry.map : pickMapFor(selectedAnimal), seed: carry && carry.seed ? carry.seed : (Math.random() * 1e9) | 0, season: huntSeason(carry),
-                animal: selectedAnimal, level: selectedLevel, hareMount, horse: chosenHorse, chosenMap, freeBreed: inCareer() ? null : freeBreed(), autostart: true, freeWolf: CAREER.on ? null : FREE_WOLF,
+                animal: selectedAnimal, level: isTrad() ? 'TRADITION' : selectedLevel, hareMount, horse: chosenHorse, chosenMap, freeBreed: inCareer() ? null : freeBreed(), autostart: true, freeWolf: CAREER.on ? null : FREE_WOLF,
                 career: CAREER.on && CAREER.run ? { ui: CAREER.ui, run: { animal: CAREER.run.animal, level: CAREER.run.level, horseId: CAREER.run.horseId, special: CAREER.run.special, invite: CAREER.run.invite, second: CAREER.run.second || false, roster: CAREER.run.roster.map(d => d.id) } } : null }, extra || {});
             try { sessionStorage.setItem('venerie-boot', JSON.stringify(boot)); } catch (e) {}
             document.getElementById('start-screen').innerHTML = '<h1 style="color:#ffaa00">Le territoire se prépare…</h1><p style="color:#ccc">Un pays de ' + (['CERF', 'SANGLIER', 'LOUP'].includes(selectedAnimal) ? '6 km sur 6 : une quinzaine de secondes' : '3 km sur 3 : quelques secondes') + '.</p>';
@@ -14549,7 +14621,7 @@
             s.innerHTML = `<h1 style="color:#ffaa00;margin-top:0">🌲 ${MAP.name}</h1><p style="color:#ccc">${MAP.desc}</p>
                 <canvas id="map-preview" width="260" height="260" style="border:1px solid #555;border-radius:6px;margin:6px auto;display:block"></canvas>
                 <p style="color:#d8c8a0">${SEASON.icon} ${SEASON.name} — meute : ${BREEDS[huntBreed()].name}</p>
-                <p><b>${T.name}</b> — ${huntMount() === 'PIED' ? 'à pied' : 'à cheval'} — ${LEVELS[selectedLevel].name}${carry ? ` — <b>jour ${carry.day + 1}</b>, à la brisée` : ''}${CAREER.on && CAREER.data ? ' — ' + esc(CAREER.data.equipage) : ''}</p>
+                <p><b>${T.name}</b> — ${huntMount() === 'PIED' ? 'à pied' : 'à cheval'} — ${LVL().name}${carry ? ` — <b>jour ${carry.day + 1}</b>, à la brisée` : ''}${CAREER.on && CAREER.data ? ' — ' + esc(CAREER.data.equipage) : ''}</p>
                 ${BOIS_SPECIES.includes(selectedAnimal) && !carry && !(BOOT && BOOT.tuto && !BOOT.tutoUsed) ? `<p class="car-note" style="text-align:center">Au petit jour, les valets font le bois au limier et viennent au rapport. Faites votre canton vous-même (10 minutes au plus), ou passez le bois : vous allez directement au rapport et le maître d'équipage choisit la brisée sur ce que les valets ont trouvé.</p>
                 <div class="btn-row"><button class="btn" onclick="boisChoice()">🐕 FAIRE LE BOIS AU LIMIER</button><button class="btn" onclick="startBois('VALETS')">📜 PASSER : ALLER AU RAPPORT</button></div>
                 <div class="btn-row"><button class="btn btn-small" onclick="startGame()">Découpler sans rapport</button><button class="btn btn-small" onclick="readyBack()">Retour</button></div>`
@@ -14657,7 +14729,7 @@
             document.getElementById('animal-display').innerText = `${state.timeK > 1 ? `⏩×${state.timeK} · ` : ''}${MAP.name} · ${type.name}${type.maxDays ? ` — jour ${state.wolfDay}/${type.maxDays}` : ''} — ${huntMount() === 'PIED' ? 'à pied' : 'à cheval'} — ${L.name}`;
             document.getElementById('hunted-box').style.display = L.hunted === 'NONE' ? 'none' : '';
             document.getElementById('controls-help').innerText = 'ZQSD: Bouger | MOLETTE ou +/-: Allure (% FC max) | MAJ: Sprint' +
-                ' | ESPACE: Revoir la voie' + (L.trailToggle ? ' | B: Voie au sol' : '') + ' | M: Carte de la meute (cliquez pour y aller) | ²: Tous les messages | F2: Plein écran |' + (huntMount() === 'CHEVAL' ? ' ! ou A: Bien emmener sur l\'obstacle (il saute seul) |' : '') + ' X: Accélérer les temps morts | F ou L: Lire le pied (là où passent les chiens, décimètre) | G: Trompe (liste des fanfares, jeu en pause) | O: « Taïaut ! »' + (selectedLevel === 'INTERMEDIAIRE' ? ' | Y: Quelle fanfare ?' : '') + ' | J: Rejoindre la chasse | V: Remettre à la voix | C: Vue 1re/3e personne | Maj+C: Rompre (fouet) | I: Suivre la meute | À cheval — Z/↑: avancer (vers le regard), Q/D ou ←/→: tourner (les rênes), Maj: talonner, S/↓: ralentir | K: Camion à moi / donner le relais (Maj+K : carte, poster un valet) | H: Siffler le cheval | R: Ralliement | E: Parler au suiveur | U: Appeler un suiveur | N: Barque' + (huntMount() === 'CHEVAL' ? ' | P: Pied à terre' : '') +
+                ' | ESPACE: Revoir la voie' + (L.trailToggle ? ' | B: Voie au sol' : '') + ' | M: Carte de la meute (cliquez pour y aller) | ²: Tous les messages | F2: Plein écran |' + (huntMount() === 'CHEVAL' ? ' ! ou A: Bien emmener sur l\'obstacle (il saute seul) |' : '') + ' X: Accélérer les temps morts | F ou L: Lire le pied (là où passent les chiens, décimètre) | G: Trompe (liste des fanfares, jeu en pause) | T (maintenir, à l’arrêt) : tendre l’oreille | O: « Taïaut ! »' + (selectedLevel === 'INTERMEDIAIRE' ? ' | Y: Quelle fanfare ?' : '') + ' | J: Rejoindre la chasse | V: Remettre à la voix | C: Vue 1re/3e personne | Maj+C: Rompre (fouet) | I: Suivre la meute | À cheval — Z/↑: avancer (vers le regard), Q/D ou ←/→: tourner (les rênes), Maj: talonner, S/↓: ralentir | K: Camion à moi / donner le relais (Maj+K : carte, poster un valet) | H: Siffler le cheval | R: Ralliement | E: Parler au suiveur | U: Appeler un suiveur | N: Barque' + (huntMount() === 'CHEVAL' ? ' | P: Pied à terre' : '') +
                 (type.ruse === 'TERRIER' ? ' | T: Terrier | F: Creuser' : '') + ' | ÉCHAP: Pause' + (Object.keys(REMAP).length ? ' | Touches personnalisées : ' + Object.entries(REMAP).map(([u, d]) => keyLabel(d) + '→' + keyLabel(u)).join(', ') : '');
             setHud('trail-toggle', 'text', L.trailToggle ? '' : 'Expert : pas de voie au sol, travaillez à l\'oreille');
             setHud('weather-display', 'text', `Temps : ${state.weather.name} — ${state.weather.note} · ${fauneTxt()}`);
@@ -16182,7 +16254,7 @@
         const tutoSteps = () => TUTO.kind === 'CHEVAL' ? TUTO_CHEVAL : TUTO_PIED;
         const tutoLancerI = () => tutoSteps().findIndex(x => x.k === 'lancer');
         function startTutorial(kind) {
-            const ch = kind === 'CHEVAL'; selectedAnimal = ch ? 'CHEVREUIL' : 'LIEVRE'; selectedLevel = 'DEBUTANT'; hareMount = 'PIED'; chosenMap = null;
+            const ch = kind === 'CHEVAL'; selectedAnimal = ch ? 'CHEVREUIL' : 'LIEVRE'; selectedLevel = 'DEBUTANT'; tradition = false; hareMount = 'PIED'; chosenMap = null;
             try { CAREER.on = false; } catch (e) {}
             bootReload({ tuto: ch ? 'CHEVAL' : 'PIED', map: pickMapFor(selectedAnimal) });
         }
@@ -16246,7 +16318,7 @@
         function carnetAdd(win, msg) {
             try { const L = JSON.parse(localStorage.getItem('venerie-carnet') || '[]'), T = state.chT || {}, hr = state.horseRide;
                 L.push({ d: new Date().toISOString(), an: selectedAnimal, nm: state.profile ? state.profile.name : '', car: state.profile && state.profile.car ? state.profile.car.n : '', win, msg: String(msg).slice(0, 120),
-                    min: Math.round(state.elapsed / 60), km: +((state.hareDist * DIST_K) / 1000).toFixed(1), map: MAPS[MAP_KEY].name, lvl: selectedLevel, horse: hr && hr.breed ? `${hr.name}, ${HORSE_BREEDS[hr.breed].short}` : '',
+                    min: Math.round(state.elapsed / 60), km: +((state.hareDist * DIST_K) / 1000).toFixed(1), map: MAPS[MAP_KEY].name, lvl: isTrad() ? 'TRADITION' : selectedLevel, horse: hr && hr.breed ? `${hr.name}, ${HORSE_BREEDS[hr.breed].short}` : '',
                     def: T.nDef || 0, ch: Math.round((T.chDur || 0) / 60) });
                 while (L.length > 300) L.shift(); localStorage.setItem('venerie-carnet', JSON.stringify(L)); } catch (e) {}
         }
@@ -16254,7 +16326,7 @@
             let L = []; try { L = JSON.parse(localStorage.getItem('venerie-carnet') || '[]'); } catch (e) {}
             const by = {}; for (const e of L) { const b = by[e.an] || (by[e.an] = { n: 0, p: 0, min: 0, best: 0 }); b.n++; if (e.win) b.p++; b.min += e.min; b.best = Math.max(b.best, e.min); }
             const head = Object.keys(by).length ? `<div class="car-cards">${Object.entries(by).map(([k, b]) => `<div class="car-card"><h3>${CAR.icon[k] || ''} ${GAME_TYPES[k].name}</h3><div class="car-row"><span>Chasses</span><b>${b.n}</b></div><div class="car-row"><span>Prises</span><span><b>${b.p}</b> (${Math.round(100 * b.p / b.n)} %)</span></div><div class="car-row"><span>Durée moyenne</span><span>${Math.round(b.min / b.n)} min</span></div><div class="car-row"><span>Plus longue</span><span>${b.best} min</span></div></div>`).join('')}</div>` : '<p class="car-note">Le carnet est vide : chaque chasse libre terminée y sera notée.</p>';
-            const rows = L.slice().reverse().map(e => `<tr><td>${new Date(e.d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' })}</td><td>${CAR.icon[e.an] || ''} ${esc(e.nm || GAME_TYPES[e.an].name)}${e.car ? `<br><span class="car-note">il ${esc(e.car)}</span>` : ''}</td><td>${esc(e.map)}<br><span class="car-note">${LEVELS[e.lvl] ? LEVELS[e.lvl].name : ''}</span></td><td style="color:${e.win ? '#7d7' : '#e88'}">${e.win ? 'Pris' : 'Manqué'}</td><td>${e.min} min · ${e.km} km</td><td>${e.def} déf. · ${e.ch} min de change</td><td>${esc(e.horse || '')}</td></tr>`).join('');
+            const rows = L.slice().reverse().map(e => `<tr><td>${new Date(e.d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' })}</td><td>${CAR.icon[e.an] || ''} ${esc(e.nm || GAME_TYPES[e.an].name)}${e.car ? `<br><span class="car-note">il ${esc(e.car)}</span>` : ''}</td><td>${esc(e.map)}<br><span class="car-note">${e.lvl === 'TRADITION' ? 'Tradition' : LEVELS[e.lvl] ? LEVELS[e.lvl].name : ''}</span></td><td style="color:${e.win ? '#7d7' : '#e88'}">${e.win ? 'Pris' : 'Manqué'}</td><td>${e.min} min · ${e.km} km</td><td>${e.def} déf. · ${e.ch} min de change</td><td>${esc(e.horse || '')}</td></tr>`).join('');
             document.getElementById('carnet-body').innerHTML = head + (rows ? `<div class="car-scroll" style="margin-top:10px"><table class="car-table"><thead><tr><th>Date</th><th>Animal</th><th>Territoire</th><th>Issue</th><th>Durée</th><th>Défauts / change</th><th>Cheval</th></tr></thead><tbody>${rows}</tbody></table></div>` : '');
             document.getElementById('carnet-screen').style.display = 'block';
         }
@@ -18064,7 +18136,7 @@
         guideBeacon.visible = false; scene.add(guideBeacon);
         function updateGuideBeacon() {
             const g = state.guideMark;
-            guideBeacon.visible = !!g;
+            guideBeacon.visible = !!g && !isTrad();
             if (!g) return;
             guideBeacon.position.set(g.x, groundHeight(g.x, g.z) + 20, g.z);
             guideBeacon.material.opacity = 0.25 + 0.15 * Math.sin(state.elapsed * 4);
@@ -18943,7 +19015,8 @@
         function packMapKey() {
             if (!state.gameStarted || state.phase || state.inAbois) return;
             if (PMAP.open) { closePackMap(); requestLock(); return; }
-            PMAP.open = true; PMAP.t = 1e9; state.packMapOpen = true; resetKeys(); tutoEv('map');   // le jeu s'arrête le temps de regarder la carte et de choisir où aller
+            PMAP.open = true; PMAP.t = 1e9; state.packMapOpen = true; resetKeys(); tutoEv('map');
+            { const a = Math.random() * Math.PI * 2, r = 15 + Math.random() * 35; PMAP.off = { x: Math.cos(a) * r, z: Math.sin(a) * r }; }   // en Tradition : on sait à peu près où l'on est   // le jeu s'arrête le temps de regarder la carte et de choisir où aller
             document.getElementById('pack-map').style.display = 'block'; document.getElementById('pause-screen').style.display = 'none'; drawPackMap();
             if (document.pointerLockElement) document.exitPointerLock(); else state.isPaused = true;
         }
@@ -18961,7 +19034,27 @@
             closePackMap(); requestLock();
         }
         function packMapStep(dt) { if (!PMAP.open) return; PMAP.t -= dt; if (PMAP.t <= 0 || !state.gameStarted || state.inAbois) { closePackMap(); return; } PMAP.redraw = (PMAP.redraw || 0) - dt; if (PMAP.redraw <= 0) { PMAP.redraw = 0.5; drawPackMap(); } }
+        // en Tradition : la carte papier — le pays, nord en haut, l'endroit où l'on croit être (à 50 m près) ; ni chiens ni animal
+        function drawPaperMap() {
+            const cv = document.getElementById('pack-canvas'), ctx = cv.getContext('2d'), S = cv.width, c = camera.position, o = PMAP.off || { x: 0, z: 0 };
+            const R = 550, cx = Math.max(-HALF + R, Math.min(HALF - R, c.x + o.x)), cz = Math.max(-HALF + R, Math.min(HALF - R, c.z + o.z)), k = S / (2 * R), tm = (x, z) => [(x - cx) * k + S / 2, (z - cz) * k + S / 2];
+            PMAP.tf = { cx, cz, k };
+            ctx.fillStyle = '#e9dcb8'; ctx.fillRect(0, 0, S, S);
+            ctx.globalAlpha = 0.8; ctx.drawImage(MM.terrain, (cx - R + HALF) / MM.res, (cz - R + HALF) / MM.res, 2 * R / MM.res, 2 * R / MM.res, 0, 0, S, S); ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#efdcae'; ctx.fillRect(0, 0, S, S); ctx.globalCompositeOperation = 'source-over';   // le papier
+            { const g = ctx.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S * 0.72); g.addColorStop(0, 'rgba(90,60,20,0)'); g.addColorStop(1, 'rgba(90,60,20,0.35)'); ctx.fillStyle = g; ctx.fillRect(0, 0, S, S); }
+            ctx.strokeStyle = 'rgba(80,55,25,0.18)'; ctx.lineWidth = 1; for (let q = -R; q <= R; q += 100) { const [gx] = tm(cx + q - ((cx + q) % 100), 0), [, gy] = tm(0, cz + q - ((cz + q) % 100)); ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, S); ctx.moveTo(0, gy); ctx.lineTo(S, gy); ctx.stroke(); }
+            if (parkedHorse.visible) { const [hx, hy] = tm(parkedHorse.position.x, parkedHorse.position.z); ctx.font = '15px sans-serif'; ctx.fillText('🐎', hx - 8, hy + 5); }
+            for (const b of state.brisees || []) { const [bx, by] = tm(b.x, b.z); ctx.strokeStyle = '#2f6b2f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - 4, by - 4); ctx.lineTo(bx + 4, by + 4); ctx.moveTo(bx + 4, by - 4); ctx.lineTo(bx - 4, by + 4); ctx.stroke(); }
+            { const [px, py] = tm(c.x + o.x, c.z + o.z); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#7a1d12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 55 * k, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+              ctx.fillStyle = '#7a1d12'; ctx.font = 'italic 12px Georgia, serif'; ctx.fillText('vous êtes par ici', px + 55 * k + 4, py + 4); }
+            if (state.guideMark) { const [gx, gy] = tm(state.guideMark.x, state.guideMark.z); ctx.strokeStyle = '#7a1d12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(gx - 6, gy); ctx.lineTo(gx + 6, gy); ctx.moveTo(gx, gy - 6); ctx.lineTo(gx, gy + 6); ctx.stroke(); }
+            ctx.fillStyle = '#3b2a14'; ctx.font = 'bold 14px Georgia, serif'; ctx.fillText('N', S / 2 - 5, 18); ctx.beginPath(); ctx.moveTo(S / 2, 22); ctx.lineTo(S / 2 - 5, 34); ctx.lineTo(S / 2 + 5, 34); ctx.closePath(); ctx.fill();
+            ctx.fillRect(10, S - 14, 200 * k, 3); ctx.font = '12px Georgia, serif'; ctx.fillText('200 m', 12, S - 20);
+            document.getElementById('pack-map-title').textContent = '🗺️ La carte — Tradition : ni chiens ni position exacte. Arrêtez-vous, tendez l’oreille (T), écoutez les trompes.';
+        }
         function drawPackMap() {
+            if (isTrad()) { drawPaperMap(); return; }
             const cv = document.getElementById('pack-canvas'), ctx = cv.getContext('2d'), S = cv.width, c = camera.position, Lv = LVL();
             const act = pack.filter(h => h.mode !== 'CAMION' && h.mode !== 'TENU' && h.mesh.visible !== undefined);
             let cx = c.x, cz = c.z;
@@ -21021,6 +21114,7 @@
           for (const b of bridges) { mc.beginPath(); mc.moveTo((b.ex1 + HALF) / MM.res, (b.ez1 + HALF) / MM.res); mc.lineTo((b.ex2 + HALF) / MM.res, (b.ez2 + HALF) / MM.res); mc.stroke(); } }
         const mmCtx = document.getElementById('minimap').getContext('2d');
         function updateMinimap(dt) {
+            { const el = MM.el || (MM.el = document.getElementById('minimap')), want = isTrad() ? 'none' : ''; if (el.style.display !== want) el.style.display = want; if (want) return; }   // en Tradition : pas de carte sous les yeux
             state.minimapTimer -= dt;
             if (state.minimapTimer > 0) return;
             state.minimapTimer = 0.2;   // cinq fois par seconde suffit
@@ -21157,6 +21251,7 @@
             STREAM.t -= dt; STREAM.g -= dt; if (STREAM.t <= 0) { STREAM.t = 0.05; streamWorld(false); }
             try { gamepadTick(dt); } catch (e) {}
             try { breathTick(dt); } catch (e) {}
+            try { hearTick(dt); } catch (e) {}
             if (window.ROOM && ROOM.open && ROOM.scene) { roomStep(dt); renderer.render(ROOM.scene, ROOM.cam); return; }   // la salle de réception
             if (FILM.on) { try { filmStep(dt); } catch (e) { console.error(e); filmEnd(true); } applySky(); dynResTick(dt); renderWorld(); return; }   // le film de la chasse
             // le temps de la chasse va plus vite que le temps réel (sauf au bois du matin, au rapport, et quand on sert l'animal)
@@ -21233,7 +21328,7 @@
                 state.piedHintT = state.launchT; showBanner('👣 Les chiens sont-ils bien sur votre animal ? F (ou L) lit le pied là où ils passent, avec le décimètre.', 7); }
             // rappel quand on se fait distancer : la chasse est loin → carte (M) ou rejoindre (J) ; ferme au fourré → pied à terre (P)
             state.farHintT = (state.farHintT || 0) - dt;
-            if (state.hasLaunched && !state.inAbois && !state.joining && !state.inBoat && state.farHintT <= 0) {
+            if (state.hasLaunched && !state.inAbois && !state.joining && !state.inBoat && state.farHintT <= 0 && !isTrad()) {
                 const c = camera.position, f = huntFront(), d = Math.hypot(f.x - c.x, f.z - c.z);
                 if (d > 550) { state.farHintT = 75; showBanner(`La chasse est loin (≈ ${Math.round(d / 50) * 50} m) : M pour voir où est la meute, J pour la rejoindre par les chemins.`, 6); }
                 else if (state.animalState === 'BAYED' && isMounted() && d < 300 && d > 40 && getTerrainData(f.x, f.z).horse < 0.3) { state.farHintT = 60; showBanner('Les chiens tiennent l\'animal au ferme dans le fourré : le cheval n\'y avance qu\'au pas — forcez les ronces, ou mettez pied à terre (P) au plus près.', 6); }
@@ -21360,7 +21455,7 @@
         document.querySelectorAll('.gfx-btn').forEach(b => b.classList.toggle('sel', b.dataset.g === GFX_KEY));
         Math.random = TRUE_RANDOM;   // le territoire est construit : le hasard redevient ordinaire
         if (BOOT && BOOT.autostart) {
-            selectedAnimal = BOOT.animal || selectedAnimal; selectedLevel = BOOT.level || selectedLevel; hareMount = BOOT.hareMount || 'PIED'; if (BOOT.horse) chosenHorse = BOOT.horse;
+            selectedAnimal = BOOT.animal || selectedAnimal; selectedLevel = BOOT.level || selectedLevel; tradition = selectedLevel === 'TRADITION'; if (tradition) selectedLevel = 'EXPERT'; hareMount = BOOT.hareMount || 'PIED'; if (BOOT.horse) chosenHorse = BOOT.horse;
             if (BOOT.chosenMap) chosenMap = BOOT.chosenMap;
             if (BOOT.freeBreed && BREEDS[BOOT.freeBreed]) FREE_BREED = { key: selectedAnimal + '|' + FREE_HUNT_N, b: BOOT.freeBreed };   // la même meute qu'annoncée avant le rechargement
             if (BOOT.freeWolf) FREE_WOLF = BOOT.freeWolf;
