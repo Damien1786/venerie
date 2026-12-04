@@ -24,7 +24,7 @@ const CASES = JSON.parse(process.argv[2] || '[["LIEVRE","INTERMEDIAIRE"]]'), NS 
         const dCash = win ? Math.round(CAR.gainWin[an] * lm * ECO.gain / 10) * 10 : 0;
         if (R.special === 'STHUBERT') { C.stHubert = C.season; C.caisse += 600; }
         if (R.special === 'OUVERTURE') dRep += 1;
-        if (R.special === 'FIL') { dRep += carFilAfterHunt(C, R, win, outx); S.fil += win ? 'P' : 'm'; }
+        if (R.special === 'FIL') { state.profile = legAlive(C) ? legProfile(C, null) : { legende: true }; state.chron = [{ k: pickOf(['eau', 'hourvari', 'change', 'remise']) }]; dRep += carFilAfterHunt(C, R, win, outx); S.fil += win ? 'P' : 'm'; }
         if (R.invite) { const lt = C.letters.find(x => x.id === C.invite.lid); if (lt) { lt.st = 'fait'; amiAdd(C, lt.by, win ? 8 : 3); } if (!win) dRep += 1; C.invite = null; }
         dRep = Math.round(dRep * 10) / 10; C.rep = Math.max(0, Math.min(100, C.rep + dRep)); C.caisse += dCash;
         for (const d of carRoster(C, T.pack)) { d.fat = Math.min(90, d.fat + 45 + Math.random() * 20); d.hunts++; if (win) d.prises++; }
@@ -51,12 +51,12 @@ const CASES = JSON.parse(process.argv[2] || '[["LIEVRE","INTERMEDIAIRE"]]'), NS 
         if (C.season !== S.season) {   // fin de saison
           const SSd = (C.seasons || []).slice(-1)[0] || {};
           S.fil = (C.legendes || []).length ? C.legendes[C.legendes.length - 1].res : (C.fil && C.fil.season !== C.season ? C.fil.res : S.fil);
-          S.prises = SSd.prises; S.ok = SSd.ok; S.caisse1 = C.caisse; S.rep1 = Math.round(C.rep); S.staff = C.gens ? C.gens.staff.length : 0; S.kennel = C.kennel.length; S.boutons = C.boutonsN;
+          S.leg = C.leg ? `${C.leg.nom} (${C.leg.age} ans, ${C.leg.res || 'court'}, couru ${C.leg.meets}, battu ${C.leg.escapes}, leçons ${JSON.stringify(C.leg.lecons)}, marque ${C.leg.markKnown ? 'connue' : '?'})` : '-'; S.prises = SSd.prises; S.ok = SSd.ok; S.caisse1 = C.caisse; S.rep1 = Math.round(C.rep); S.staff = C.gens ? C.gens.staff.length : 0; S.kennel = C.kennel.length; S.boutons = C.boutonsN;
           out.push(S); S = null; CAREER.ui.tab = 'jour'; careerScreen();
           if (C.fil && C.legendes && C.legendes.length) out[out.length - 1].fil = C.legendes[C.legendes.length - 1].res;
         }
       }
-      return { voie, level, ended: C.ended || null, seasons: out.map(s => `S${s.season} j=${s.days} obj ${s.prises}/${s.obj}${s.ok ? '✔' : '✘'} rep ${s.rep0}→${s.rep1} caisse ${s.caisse0}→${s.caisse1} (min ${s.cmin}) lettres ${s.letters}/${s.acc} imprévus ${s.ev} légende:${s.fil || '-'} pers ${s.staff} chenil ${s.kennel} boutons ${s.boutons}`) };
+      return { voie, level, ended: C.ended || null, seasons: out.map(s => `S${s.season} j=${s.days} obj ${s.prises}/${s.obj}${s.ok ? '✔' : '✘'} rep ${s.rep0}→${s.rep1} caisse ${s.caisse0}→${s.caisse1} (min ${s.cmin}) lettres ${s.letters}/${s.acc} imprévus ${s.ev} légende:${s.fil || '-'} pers ${s.staff} chenil ${s.kennel} boutons ${s.boutons}\n      ⭐ ${s.leg}`) };
     }, [voie, level, NS, PW, ECOX]);
     console.log(`== ${res.voie} ${res.level}${res.ended ? ' FIN: ' + JSON.stringify(res.ended) : ''}`); res.seasons.forEach(s => console.log('  ' + s));
   }

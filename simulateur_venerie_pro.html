@@ -12618,6 +12618,7 @@
                 ${C.equipages.length < 4 ? `<div class="car-tab" onclick="carFoundScreen()">＋ Fonder un équipage</div>` : ''}</div>` : '';
             return `<h1 style="color:#ffaa00;margin:0 0 6px">🏰 ${esc(C.equipage)}${multi ? ` <span class="car-note">— maison de ${C.equipages.length} équipage${C.equipages.length > 1 ? 's' : ''}, renommée ${carMaisonRep(C)}</span>` : ''}</h1>${chips}
                 <div class="car-head"><span>${CAR_MODES[C.mode || 'LIBRE'].icon} ${carMeute(C) ? `Équipage de ${GAME_TYPES[carMeute(C)].name.toLowerCase()}` : 'Équipage polyvalent'} — ${LEVELS[C.level] ? LEVELS[C.level].name : ''}</span><span>Saison <b>${C.season}</b> — journée <b>${C.day}</b>/${carSeasonLen(C)}</span>${carVoie(C) && C.obj ? `<span>🎯 Objectif : <b class="${(C.seasonStats || {}).prises >= C.obj.prises ? 'car-good' : ''}">${(C.seasonStats || {}).prises || 0}/${C.obj.prises}</b> prises${C.fails ? ` <span class="car-bad">(saison précédente manquée)</span>` : ''}</span>` : ''}<span>📅 ${carDateLabel(C)}</span>
+                ${legAlive(C) && C.fil && C.fil.stage ? `<span style="cursor:pointer" onclick="carTab('fil')">${C.leg.ic} La légende : <b>${esc(cap1(C.leg.nom))}</b>${C.leg.escapes ? ` <span class="car-note">(vous a battus ${C.leg.escapes}×)</span>` : ''}</span>` : ''}
                 <span>★ Réputation <b>${Math.round(C.rep)}</b>/100 ${mbar(C.rep / 100)}</span><span>💰 Caisse <b>${C.caisse.toLocaleString('fr-FR')} €</b></span>
                 <span>Prises : <b>${C.stats.prises}</b>/${C.stats.hunts}</span><span>🐕 ${BREEDS[C.breed || 'ANGLO_TRI'].name} — tenue ${(TENUES[C.tenue] || TENUES.ROUGE).name.toLowerCase()}</span></div>`;
         }
@@ -13162,7 +13163,7 @@
         function carTrophee(C, R, out, mins, msg) {
             if (R.animal === 'CERF' && state.profile && state.profile.cls === 'BICHE') return;   // on ne chasse pas la biche
             const pf = state.profile || {}, T = C.trophees || (C.trophees = []), sp = R.animal;
-            const t = { sp, cls: pf.cls || null, label: (() => { const c = pf.cls && CLASSES[sp] ? CLASSES[sp].find(x => x.key === pf.cls) : null; return c ? className(c) : pf.name || GAME_TYPES[sp].article; })(), age: pf.age || 'ADULTE', male: pf.male, ex: (pf.robust || 1) > 1.4,
+            const t = { sp, cls: pf.cls || null, legende: pf.legende ? pf.name : null, label: pf.legende ? cap1(pf.name) : (() => { const c = pf.cls && CLASSES[sp] ? CLASSES[sp].find(x => x.key === pf.cls) : null; return c ? className(c) : pf.name || GAME_TYPES[sp].article; })(), age: pf.age || 'ADULTE', male: pf.male, ex: (pf.robust || 1) > 1.4,
                 sth: R.special === 'STHUBERT', invite: R.invite || null, def: (state.defauts || []).length, km: +(state.hareDist * DIST_K / 1000).toFixed(1), min: Math.round(mins),
                 season: C.season, date: carDateObj(C).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }), lieu: (typeof MAP !== 'undefined' && MAP.name) || '', chien: ((msg || '').match(/^(\S+) et la meute/) || [])[1] || null };
             if (sp === 'LOUP') t.jour = state.wolfDay || 1;
@@ -13210,7 +13211,7 @@
                 <div style="font-weight:bold;margin:3px 0">${esc(t.label)}</div>
                 <div style="font-size:0.78rem;color:#ffe0a0;margin-bottom:2px">${esc(trophyMeasureTxt(t))}</div>
                 <div class="car-note" style="color:#d8c8a8">Saison ${t.season} · ${esc(t.date)}${t.lieu ? '<br>' + esc(t.lieu) : ''}<br>${t.min} min · ${t.km} km${t.chien ? '<br>pris par ' + esc(t.chien) : ''}</div>
-                ${[(t.sp === 'SANGLIER' || t.sp === 'CERF' || t.sp === 'LOUP') && t.servi ? { DAGUE: '🗡 servi à la dague', EPIEU: "🔱 reçu à l'épieu", OREILLE: "✋ pris à l'oreille", MEUTE: '🐕 pris par la meute' }[t.servi] : '', t.deharde ? '👥 déhardé' : '', t.aPied && (t.sp === 'LIEVRE' || t.sp === 'LAPIN') ? '🥾 pris à pied' : '', t.pre ? '🌾 débuché au pré' : '', t.change ? '🔀 malgré le change' : '', t.eau ? "💧 a battu l'eau" : '', t.jour ? `🌄 pris au ${t.jour === 1 ? '1er' : t.jour + 'e'} jour` : '', t.furet ? '🐾 sorti au furet' : t.dogBolt ? '🐕 délogé par le chien de terre' : t.abri ? '🪵 délogé de son abri' : t.bolts ? '🕳 repris après le terrier' : '', t.sth ? '⛪ Saint-Hubert' : '', t.ex ? '⭐ animal d\'exception' : '', t.invite ? '📜 chez ' + esc(t.invite) : '', t.def === 0 ? '✔ sans défaut' : ''].filter(Boolean).map(x => `<div style="font-size:0.75rem;color:#ffd890">${x}</div>`).join('')}</div>`;
+                ${[(t.sp === 'SANGLIER' || t.sp === 'CERF' || t.sp === 'LOUP') && t.servi ? { DAGUE: '🗡 servi à la dague', EPIEU: "🔱 reçu à l'épieu", OREILLE: "✋ pris à l'oreille", MEUTE: '🐕 pris par la meute' }[t.servi] : '', t.legende ? '⭐ la légende du pays' : '', t.deharde ? '👥 déhardé' : '', t.aPied && (t.sp === 'LIEVRE' || t.sp === 'LAPIN') ? '🥾 pris à pied' : '', t.pre ? '🌾 débuché au pré' : '', t.change ? '🔀 malgré le change' : '', t.eau ? "💧 a battu l'eau" : '', t.jour ? `🌄 pris au ${t.jour === 1 ? '1er' : t.jour + 'e'} jour` : '', t.furet ? '🐾 sorti au furet' : t.dogBolt ? '🐕 délogé par le chien de terre' : t.abri ? '🪵 délogé de son abri' : t.bolts ? '🕳 repris après le terrier' : '', t.sth ? '⛪ Saint-Hubert' : '', t.ex ? '⭐ animal d\'exception' : '', t.invite ? '📜 chez ' + esc(t.invite) : '', t.def === 0 ? '✔ sans défaut' : ''].filter(Boolean).map(x => `<div style="font-size:0.75rem;color:#ffd890">${x}</div>`).join('')}</div>`;
             const row = o => { const g = got[o.k], bst = !g && o.best ? o.best(T) : '', pr = !g && (o.prog || bst) ? ` <span class="car-note">(${o.prog ? o.prog(C, T) : bst})</span>` : '';
                 return `<tr style="${g ? '' : 'opacity:0.75'}"><td>${g ? '🏆' : '◻️'}</td><td><b>${o.n}</b>${pr}<div class="car-note">${o.d}</div></td><td class="car-note">+${o.rep} rép. · +${o.cash} €</td><td class="car-note">${g ? 'S' + g.season + ' · ' + esc(g.date) : ''}</td></tr>`; };
             // regroupés par animal, chaque groupe se déplie
@@ -13386,7 +13387,7 @@
             // les grands jours, les invitations, les semis piétinés
             if (!night) {
                 if (R.special === 'STHUBERT') { C.stHubert = C.season; C.caisse += 600; out.piqueux.push('⛪ Saint-Hubert : la quête rapporte 600 € à l’équipage' + (win ? ', et la prise fait l’honneur de la journée.' : '.')); }
-                if (R.special === 'FIL') dRep += carFilAfterHunt(C, R, win, out);
+                if (R.special === 'FIL' || (state.profile && state.profile.legende)) dRep += carFilAfterHunt(C, R, win, out);
                 if (R.special === 'OUVERTURE') { dRep += 1; out.piqueux.push("🎺 Journée d'ouverture : les boutons sont contents d'avoir chassé (+1 réputation)."); }
                 if (R.invite) { const lt = C.invite && C.invite.lid && (C.letters || []).find(x => x.id === C.invite.lid);
                     if (lt) { lt.st = 'fait'; lt.win = win; amiAdd(C, lt.by, win ? 8 : 3); out.piqueux.push(`🤝 ${hote(lt.by).m[0].toUpperCase() + hote(lt.by).m.slice(1)} ${win ? 'vous remercie chaleureusement' : 'vous remercie de votre visite'} : relation ${amiRel(C, lt.by)}/100.`); }
@@ -14174,17 +14175,136 @@
         };
         const aL = l => l.startsWith('le ') ? 'au ' + l.slice(3) : l.startsWith('les ') ? 'aux ' + l.slice(4) : 'à ' + l, deL = l => l.startsWith('le ') ? 'du ' + l.slice(3) : l.startsWith('les ') ? 'des ' + l.slice(4) : 'de ' + l;   // « au labour », « des blés »
         const FIL_KNOW = 5;   // ce qu'il faut savoir de lui pour bien le chasser
+        // =====================================================================
+        // --- LE GRAND ANIMAL DE LÉGENDE : un animal nommé, qu'on retrouve de saison en saison. Il a son pied (une marque qui ne trompe pas),
+        //     son caractère, ses remises favorites ; chaque fois qu'il bat la meute, il en retient la leçon. Il vieillit, et s'il meurt
+        //     de sa belle mort avant que vous l'ayez pris, c'est un autre, souvent son fils, qui reprend la légende. ---
+        // =====================================================================
+        const LEG_BASE = { CERF: 'le Grand Cerf', SANGLIER: 'le Solitaire', CHEVREUIL: 'le Vieux Brocard', LIEVRE: 'le Capucin', RENARD: 'le Charbonnier', LAPIN: 'le Vieux', LOUP: 'le Loup' };
+        // la marque du pied : ce qui fait qu'un valet le reconnaît entre cent
+        const LEG_MARKS = {
+            CERF: [['PINCE', 'la pince droite cassée, plus courte que l’autre', 'à la pince cassée'], ['FENDUE', 'une pince fendue en long', 'au pied fendu']],
+            SANGLIER: [['PINCE', 'la pince droite cassée, plus courte que l’autre', 'à la pince cassée'], ['GARDE', 'une garde manquante : il n’en marque qu’une', 'à la garde perdue']],
+            CHEVREUIL: [['PINCE', 'la pince droite cassée, plus courte que l’autre', 'à la pince cassée'], ['FENDUE', 'une pince fendue en long', 'au pied fendu']],
+            RENARD: [['TRAVERS', 'un doigt de travers, rejeté en dehors', 'au doigt tors']], LOUP: [['TRAVERS', 'un doigt de travers, rejeté en dehors', 'au doigt tors']],
+            LIEVRE: [['ONGLE', 'un ongle perdu : trois doigts marquent au lieu de quatre', 'à l’ongle perdu']], LAPIN: [['ONGLE', 'un ongle perdu : trois doigts marquent au lieu de quatre', 'à l’ongle perdu']]
+        };
+        const LEG_AGE = { CERF: [9, 16], SANGLIER: [6, 12], CHEVREUIL: [6, 12], LOUP: [7, 13], RENARD: [5, 10], LIEVRE: [3, 7], LAPIN: [3, 7] };   // âge à la naissance de la légende, âge où il meurt de vieillesse
+        const LEG_CLS = { CERF: 'GVC', SANGLIER: 'SOLI', CHEVREUIL: 'BROC6' };
+        const LEG_LESSON = { water: "il a appris que l'eau le sauve", double: 'il a appris à ruser sur sa voie', rabat: 'il a appris à se rabattre et laisser passer la meute', remise: 'il a appris à se remettre au plus épais',
+            tapi: "il a appris à se tapir jusqu'au nez des chiens", road: 'il a appris que les routes coupent sa voie', harde: 'il a appris à se mêler aux hardes', change: 'il a appris à chercher le change', pair: 'il a appris à se faire relayer',
+            ronde: 'il a appris à tourner dans son enceinte', parti: 'il a appris à tirer droit, loin', ferme: "il a appris à tenir tête aux chiens", terrier: 'il a appris le chemin des terriers', troupeau: 'il a appris à passer dans le bétail', rail: 'il a appris la voie ferrée' };
+        const legAlive = C => C && C.leg && !C.leg.res;
+        function legNew(C, sp, heir) {
+            const L = LEGENDES[sp] || LEGENDES.SANGLIER, MK = pickOf(LEG_MARKS[sp] || LEG_MARKS.CERF), lieu = pickOf(L.lieux), A = LEG_AGE[sp] || [6, 12];
+            const CL = CARACTERES[sp], car = CL ? pickOf(CL).k : null;
+            const P0 = piedSpec(sp, { cls: LEG_CLS[sp] || null, male: true, age: 'VIEUX' });
+            const nom = Math.random() < 0.55 ? `${LEG_BASE[sp] || 'le Vieux'} ${deL(lieu)}` : `${LEG_BASE[sp] || 'le Vieux'} ${MK[2]}`;
+            return { sp, nom, ic: L.ic, born: C.season, age: A[0] + (heir ? -2 : Math.floor(Math.random() * 2)), maxAge: A[1] + Math.floor(Math.random() * 2),
+                pied: { L: +(P0.L * (heir ? 0.97 : 1.03)).toFixed(2), W: +(P0.W * (heir ? 0.97 : 1.03)).toFixed(2), mark: MK[0], markTxt: MK[1] }, markKnown: false,
+                car, carKnown: false, lieux: [lieu, pickOf(L.lieux.filter(l => l !== lieu)) || lieu], lecons: {}, fame: heir ? 1 : 2, meets: 0, escapes: 0, hist: [], res: null, heir: heir || null };
+        }
+        function legHist(C, t) { const G = C.leg; if (!G) return; G.hist.unshift({ s: C.season, d: calLbl(C.date, { day: 'numeric', month: 'short' }), t }); G.hist.length = Math.min(G.hist.length, 30); }
+        const legQui = G => ({ CERF: 'un grand vieux cerf', SANGLIER: 'un vieux solitaire', CHEVREUIL: 'un vieux brocard', LIEVRE: 'un vieux bouquin roux', RENARD: 'un vieux renard charbonnier', LAPIN: 'un vieux lapin gris', LOUP: 'un vieux loup solitaire' }[G.sp] || 'un vieil animal') + `, ${G.age} ans`;
+        // son pied, tel qu'il marque cette saison (il grossit encore un peu en vieillissant, puis s'use)
+        function legSpec(G) {
+            const P = piedSpec(G.sp, { cls: LEG_CLS[G.sp] || null, male: true, age: 'VIEUX' });
+            return Object.assign(P, { L: G.pied.L, W: G.pied.W, mark: G.pied.mark, round: P.round != null ? Math.min(1, P.round + 0.1) : P.round, foulee: P.foulee * 1.04 });
+        }
+        // le profil du jour où on le chasse : son caractère, aggravé de tout ce qu'il a appris contre vous
+        function legProfile(C, base) {
+            const G = C.leg, F = C.fil, sp = G.sp;
+            let p = base && base.age === 'VIEUX' && (base.male || sp === 'CERF') ? base : null;
+            for (let i = 0; i < 40 && !p; i++) { const q = makeProfile(sp, true); if (q.age === 'VIEUX' && (q.male || sp === 'CERF')) p = q; }
+            p = p || makeProfile(sp, true);
+            const cl = LEG_CLS[sp] && CLASSES[sp] ? CLASSES[sp].find(c => c.key === LEG_CLS[sp]) : null;
+            const k = F && F.season === C.season ? Math.min(F.know, FIL_KNOW) / FIL_KNOW : 0;
+            const C0 = (CARACTERES[sp] || []).find(c => c.k === G.car), car = C0 ? Object.assign({}, C0, { m: Object.assign({}, C0.m), sig: C0.sig.slice() }) : p.car ? Object.assign({}, p.car, { m: Object.assign({}, p.car.m), sig: p.car.sig.slice() }) : null;
+            if (car) for (const kd in G.lecons) { const n = G.lecons[kd]; car.m[kd] = Math.min(4, (car.m[kd] || 1) * (1 + 0.35 * n)); if (!car.sig.includes(kd)) car.sig.push(kd); }
+            const old = Math.max(0, G.age - (G.maxAge - 3));   // ses dernières saisons : le fond s'en va, la ruse reste
+            const robust = Math.max(p.robust, 1.25) * (1.12 - 0.08 * k) * Math.max(0.78, 1 - 0.06 * old), ruse = Math.min(2.1, (1.7 - 0.35 * k) + 0.06 * Math.min(5, G.escapes));
+            const N = cap1(G.nom);
+            return Object.assign(p, { robust, ruse, name: G.nom, legende: true, car, carKnown: G.carKnown, habit: car && car.droit ? 'DROIT' : car && car.boucle ? 'BOUCLE' : p.habit, cls: cl ? cl.key : p.cls, look: cl ? cl.look : p.look, age: 'VIEUX', male: sp === 'CERF' ? true : true,
+                legSpec: legSpec(G), label: `${N} — ${legQui(G)}, la légende du pays${k >= 0.8 ? ' — vous connaissez ses habitudes' : ''}` });
+        }
+        // a-t-on de quoi le reconnaître ? (sa marque est connue dès qu'on a relevé son pied)
+        const legMarkKnown = C => legAlive(C) && C.leg.markKnown;
+        // est-il au bois aujourd'hui ? (toujours le jour de la journée décisive ; parfois un jour ordinaire, si on le connaît déjà)
+        function legToday() {
+            const C = CAREER.data, R = CAREER.run; if (!CAREER.on || !R || !legAlive(C) || C.leg.sp !== selectedAnimal || R.invite || R.second) return false;
+            if (R.legT != null) return R.legT;
+            const F = C.fil; let ok = false;
+            if (R.special === 'FIL') ok = true;
+            else if (F && F.season === C.season && F.stage >= 1 && !F.parti && !F.res && F.decisive == null) ok = Math.random() < (BOIS_SPECIES.includes(selectedAnimal) ? 0.22 : 0.1);
+            return (R.legT = ok);
+        }
+        function legPiedTxt(C) { const G = C.leg; if (!legAlive(C)) return ''; const f = v => (v + (Math.random() - 0.5) * 0.4).toFixed(1).replace('.', ',');
+            return ['LIEVRE', 'LAPIN'].includes(G.sp) ? `un grand pied, ${G.pied.markTxt}` : `pied de ${f(G.pied.L)} cm sur ${f(G.pied.W)}, ${G.pied.markTxt}`; }
+        function legSeeMark(C) { const G = C.leg; if (!legAlive(C) || G.markKnown) return ''; G.markKnown = true; legHist(C, `on a relevé son pied : ${G.pied.markTxt}`);
+            return ` <b>Une marque qui ne trompe pas : ${G.pied.markTxt}.</b> Au bois, vous le reconnaîtrez à son pied.`; }
+        function legSeeCar(C) { const G = C.leg; if (!legAlive(C) || G.carKnown || !G.car) return ''; const c0 = (CARACTERES[G.sp] || []).find(c => c.k === G.car); if (!c0 || Math.random() < 0.4) return '';
+            G.carKnown = true; legHist(C, `on connaît son caractère : il ${c0.n}`); return ` Et vous avez compris son caractère : <b>il ${c0.n}</b>.`; }
+        // ce qu'on dit de lui chez les autres équipages : il les bat aussi, et sa renommée grandit
+        function legRumeurs(C) {
+            const G = C.leg; if (!legAlive(C) || !C.fil || C.fil.stage < 1 || Math.random() > 0.16) return;
+            const H = typeof HOTES !== 'undefined' && HOTES.length ? pickOf(HOTES) : { n: pickOf(INVITANTS) };
+            G.fame = Math.min(10, G.fame + 1);
+            const t = pickOf([`${H.n} l'a attaqué chez un voisin : il les a menés trois heures, puis s'est fait battre… non, c'est lui qui les a battus, à l'eau.`, `on raconte chez ${H.n} qu'il a traversé leur rendez-vous au petit jour, sous le nez des chiens couplés.`,
+                `${H.n} a juré de le prendre avant la fin de la saison. On en rit dans le pays : il les a déjà semés deux fois.`, `le garde de ${H.n} l'a vu boire à la mare, au crépuscule : « une tête comme on n'en voit plus ».`]);
+            (C.news = C.news || []).push(`✉️ ${G.ic} Le courrier parle ${deL(G.nom)} : ${t}`); legHist(C, `on en parle chez ${H.n}`);
+        }
+        // après une journée où on l'a couru (journée décisive ou rencontre au bois) : il est pris, ou il apprend
+        function legAfterHunt(C, win, out) {
+            const G = C.leg; if (!legAlive(C) || !state.profile || !state.profile.legende) return 0;
+            G.meets++; G.markKnown = true;
+            if (win) { G.res = 'pris'; G.resS = C.season; G.fame = Math.min(10, G.fame + 3); legHist(C, `pris par la meute de ${C.equipage}, après ${G.meets} rencontre${G.meets > 1 ? 's' : ''}`);
+                (C.legPris = C.legPris || []).push({ nom: G.nom, sp: G.sp, season: C.season, meets: G.meets, escapes: G.escapes, age: G.age });
+                out.piqueux.push(`${G.ic} <b>${cap1(G.nom)} est pris.</b> ${G.escapes ? `Il vous avait battus ${G.escapes > 1 ? G.escapes + ' fois' : 'une fois'} ; ` : ''}une carrière de veneur tient parfois dans une journée comme celle-ci. Sa tête rejoint la salle des trophées, et le pays en parlera longtemps.`);
+                return 0; }
+            G.escapes++; G.fame = Math.min(10, G.fame + 1);
+            // ce qui l'a sauvé : la dernière ruse qui a joué, sinon la plus fréquente
+            const R = (state.chron || []).filter(e => RUSE_TXT[e.k] || e.k === 'eau' || e.k === 'change');
+            const map = { eau: 'water', hourvari: 'double' }, kinds = R.map(e => map[e.k] || e.k).filter(k => LEG_LESSON[k]);
+            const cnt = {}; for (const k of kinds) cnt[k] = (cnt[k] || 0) + 1;
+            const last = kinds[kinds.length - 1], top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], les = last || top;
+            if (les) { G.lecons[les] = Math.min(4, (G.lecons[les] || 0) + 1); legHist(C, `il vous a battus ; ${LEG_LESSON[les]}`);
+                out.piqueux.push(`${G.ic} ${cap1(G.nom)} vous a battus. <b>${cap1(LEG_LESSON[les])}</b> : la prochaine fois, il s'en souviendra.`); }
+            else { legHist(C, 'il vous a battus'); out.piqueux.push(`${G.ic} ${cap1(G.nom)} vous a battus. Il court toujours.`); }
+            return 0;
+        }
+        // à la fin de la saison : il vieillit ; trop vieux, il meurt de sa belle mort
+        function legSeasonEnd(C, lines) {
+            const G = C.leg; if (!legAlive(C)) return;
+            G.age++;
+            if (G.age > G.maxAge && Math.random() < 0.6 + 0.2 * (G.age - G.maxAge)) {
+                G.res = 'mort'; G.resS = C.season; legHist(C, 'mort de vieillesse');
+                lines.push(`${G.ic} <b>${cap1(G.nom)} est mort.</b> Le garde l'a trouvé ${aL(pickOf(G.lieux))}, couché pour la dernière fois, à ${G.age} ans. Personne ne l'aura pris. ${G.meets ? `Vous l'aviez couru ${G.meets} fois.` : ''} On dit qu'un jeune, qui a son pied, tient déjà ses remises.`);
+                return;
+            }
+            G.pied.L = +(G.pied.L * (G.age < G.maxAge - 2 ? 1.012 : 1)).toFixed(2);
+            if (G.age >= G.maxAge - 1) lines.push(`${G.ic} ${cap1(G.nom)} a ${G.age} ans : ses dernières saisons. Il a toujours sa ruse, mais il n'a plus le même fond.`);
+        }
         function carFilInit(C) {
+            if (carCalOn(C) && C.fil && !C.leg && !C.fil.res) {   // une carrière d'avant la légende : le fil en cours devient la légende
+                const F0 = C.fil; C.leg = legNew(C, F0.sp, null); C.leg.nom = F0.nom; C.leg.markKnown = F0.pieds.length > 0; legHist(C, 'on commence à parler de lui'); }
             if (!carCalOn(C) || (C.fil && C.fil.season === C.season)) return;
             const sp = carVoie(C) || 'SANGLIER', L = LEGENDES[sp] || LEGENDES.SANGLIER;
-            if (C.fil && C.fil.season !== C.season) (C.legendes = C.legendes || []).push({ season: C.fil.season, titre: C.fil.titre, res: C.fil.res || 'court toujours' });
-            C.fil = { season: C.season, sp, titre: L.titre, nom: L.nom, qui: L.qui, ic: L.ic, stage: 0, know: 0, derange: 0, pieds: [], vu: [], decisive: null, tries: 0, res: null, parti: false };
+            const prev = C.fil;
+            if (prev && prev.season !== C.season) (C.legendes = C.legendes || []).push({ season: prev.season, titre: prev.titre, res: prev.res || 'court toujours' });
+            // la légende : la même que la saison passée si elle court toujours, sinon une nouvelle (le fils de celle qu'on a prise, ou qui est morte)
+            if (C.leg && C.leg.sp !== sp) {   // un autre équipage de la maison, un autre animal : chaque voie garde sa légende
+                const B = C.legBy = C.legBy || {}; if (!C.leg.res) B[C.leg.sp] = C.leg; C.leg = B[sp] || null; delete B[sp]; }
+            if (C.leg && C.leg.res) { (C.legArch = C.legArch || []).push({ nom: C.leg.nom, sp: C.leg.sp, res: C.leg.res || 'laissé derrière', resS: C.leg.resS || C.season - 1, meets: C.leg.meets, born: C.leg.born });
+                const heir = C.leg.nom; C.leg = legNew(C, sp, heir); legHist(C, heir ? `on dit que c'est le fils ${deL(heir)} : il a le même pied` : 'on commence à parler de lui'); }
+            if (!C.leg) { C.leg = legNew(C, sp, null); legHist(C, 'on commence à parler de lui'); }
+            const G = C.leg, back = !!(prev && prev.season !== C.season && G.born < C.season);
+            C.fil = { season: C.season, sp, titre: cap1(G.nom), nom: G.nom, qui: legQui(G), ic: G.ic || L.ic, stage: 0, know: back ? Math.min(2, Math.floor((prev.know || 0) / 2) + (G.carKnown ? 1 : 0)) : 0, derange: 0, pieds: [], vu: [], decisive: null, tries: 0, res: null, parti: false, back };
         }
         const filWho = C => { const S = C.gens ? C.gens.staff.filter(p => p.role === 'limier' || p.role === 'premier' || p.role === 'chiens') : [], g = C.gens && gen1(C, 'garde');
             const L = S.map(p => ({ n: p.name, r: ROLE_N[p.role] })).concat(g ? [{ n: g.name, r: 'le garde' }] : []); return L.length ? pickOf(L) : { n: 'Le garde', r: 'le garde' }; };
         // à chaque journée que vous menez : le fil avance (une carte à la fois, prioritaire sur les imprévus)
         function carFilTick(C) {
-            carFilInit(C); const F = C.fil; if (!F || F.res || C.event) return;
+            carFilInit(C); legRumeurs(C); const F = C.fil; if (!F || F.res || C.event) return;
             if (F.decisive != null && F.decisive < C.cal.i) { F.decisive = null; F.nextAsk = 0; filNote(C, 'la journée décisive n’a pas eu lieu'); }
             const S = C.cal.slots, d = calDate(S[C.cal.i].d), hunts = carCalHunts(C).length;
             if (F.stage === 0 && hunts >= 2) { carFilCard(C, 'RUMEUR'); return; }
@@ -14195,21 +14315,24 @@
         }
         function carFilCard(C, k) {
             const F = C.fil, L = LEGENDES[F.sp] || LEGENDES.SANGLIER, w = filWho(C), lieu = pickOf(L.lieux);
-            C.event = { k: 'FIL_' + k, season: C.season, who: w.n, role: w.r, lieu, pied: L.pied() };
+            C.event = { k: 'FIL_' + k, season: C.season, who: w.n, role: w.r, lieu: C.leg && Math.random() < 0.5 ? pickOf(C.leg.lieux) : lieu, pied: legPiedTxt(C) || L.pied() };
             C.news.push(`${F.ic} ${F.titre} : ${k === 'RUMEUR' ? 'on parle de lui au chenil' : k === 'PIED' ? `${esc(w.n)} a vu ses pieds` : k === 'DECISIF' ? 'les valets le tiennent' : 'on le revoit'} — voyez ci-dessous.`);
         }
         const filNote = (C, t) => { const F = C.fil; F.vu.unshift(`${calLbl(C.date, { day: 'numeric', month: 'short' })} : ${t}`); F.vu.length = Math.min(F.vu.length, 12); };
         Object.assign(EVENTS, {
             FIL_RUMEUR: { cond: () => false, t: C => `${C.fil.ic} ${C.fil.titre}`,
-                d: (C, E) => `Au chenil, on ne parle que de lui. ${esc(E.who)}, ${E.role}, l'a vu au petit jour, du côté ${deL(E.lieu)} : ${C.fil.qui}, « comme on n'en voit plus ». Les anciens disent qu'il a déjà battu deux équipages. Le pays l'appelle <b>${C.fil.nom}</b>.`,
-                o: [{ l: 'Faire relever ses pieds, discrètement', n: "On apprend où il va, ce qu'il mange, où il se remet. Sans trop le déranger.", f: (C, E) => { const F = C.fil; F.stage = 1; F.know += 1; F.pieds.push({ d: calLbl(C.date), lieu: E.lieu, p: E.pied, by: E.who }); filNote(C, `premier pied relevé ${aL(E.lieu)}`); return `${esc(E.who)} a relevé son pied ${aL(E.lieu)} : ${E.pied}. Le fil de la saison est tendu.`; } },
+                d: (C, E) => { const G = C.leg;
+                    if (C.fil.back && G) return `<b>Il est revenu.</b> ${esc(E.who)}, ${E.role}, l'a revu au petit jour, du côté ${deL(E.lieu)} : <b>${G.nom}</b>, plus vieux d'un an (${legQui(G)}). ${G.markKnown ? `Pas de doute : ${G.pied.markTxt}.` : ''} ${G.meets ? `Vous l'avez déjà couru ${G.meets} fois ; ${G.escapes ? `il vous a battus ${G.escapes > 1 ? G.escapes + ' fois' : 'une fois'}, et il n'a rien oublié.` : ''}` : ''} ${G.fame >= 4 ? 'Dans tout le pays, on ne parle que de lui.' : ''}`;
+                    if (G && G.heir) return `Au chenil, on ne parle que de lui. ${esc(E.who)}, ${E.role}, a vu au petit jour, du côté ${deL(E.lieu)}, ${C.fil.qui}. Les anciens jurent que c'est le fils ${deL(G.heir)} : « il a son pied, et il aura ses ruses ». Le pays l'appelle déjà <b>${C.fil.nom}</b>.`;
+                    return `Au chenil, on ne parle que de lui. ${esc(E.who)}, ${E.role}, l'a vu au petit jour, du côté ${deL(E.lieu)} : ${C.fil.qui}, « comme on n'en voit plus ». Les anciens disent qu'il a déjà battu deux équipages. Le pays l'appelle <b>${C.fil.nom}</b>.`; },
+                o: [{ l: 'Faire relever ses pieds, discrètement', n: "On apprend où il va, ce qu'il mange, où il se remet. Sans trop le déranger.", f: (C, E) => { const F = C.fil; F.stage = 1; F.know += 1; F.pieds.push({ d: calLbl(C.date), lieu: E.lieu, p: E.pied, by: E.who }); filNote(C, `premier pied relevé ${aL(E.lieu)}`); return `${esc(E.who)} a relevé son pied ${aL(E.lieu)} : ${E.pied}.${legSeeMark(C)} Le fil de la saison est tendu.`; } },
                     { l: 'Laisser dire', n: "On en reparlera s'il se montre encore.", f: (C) => { C.fil.stage = 1; return 'On en reparlera.'; } }] },
             FIL_PIED: { cond: () => false, t: C => `${C.fil.ic} ${C.fil.titre} : on l'a revu`,
                 d: (C, E) => `${esc(E.who)}, ${E.role}, a vu ses traces du côté ${deL(E.lieu)}. <span class="car-note">Ce que vous savez de lui : ${C.fil.know}/${FIL_KNOW} · dérangement : ${C.fil.derange}/3.</span>`,
-                o: [{ l: C => `Envoyer ${filWho(C).r === 'le garde' ? 'un valet' : 'le valet'} relever ses pieds`, n: 'On apprend un peu, sans le déranger.', f: (C, E) => { const F = C.fil; F.know += 1; F.pieds.push({ d: calLbl(C.date), lieu: E.lieu, p: E.pied, by: E.who }); filNote(C, `pied relevé ${aL(E.lieu)}`); return `Pied relevé ${aL(E.lieu)} : ${E.pied}.`; } },
+                o: [{ l: C => `Envoyer ${filWho(C).r === 'le garde' ? 'un valet' : 'le valet'} relever ses pieds`, n: 'On apprend un peu, sans le déranger.', f: (C, E) => { const F = C.fil; F.know += 1; F.pieds.push({ d: calLbl(C.date), lieu: E.lieu, p: E.pied, by: E.who }); filNote(C, `pied relevé ${aL(E.lieu)}`); return `Pied relevé ${aL(E.lieu)} : ${E.pied}.${legSeeMark(C)}`; } },
                     { l: 'Y aller vous-même au petit jour', n: "On en apprend bien plus… mais on risque de le déranger.", f: (C, E) => { const F = C.fil; F.know += 2; F.pieds.push({ d: calLbl(C.date), lieu: E.lieu, p: E.pied, by: 'vous' }); filNote(C, `vous l'avez vu vous-même ${aL(E.lieu)}`);
                         if (Math.random() < 0.45) { F.derange++; if (F.derange >= 3) { F.parti = true; filNote(C, 'il a quitté le pays'); return `<span class="car-bad">Vous l'avez vu, énorme, ${aL(E.lieu)}… mais il vous a éventé. Trop dérangé, il a quitté le pays : on le dit chez les voisins.</span>`; } return `Vous l'avez vu, ${aL(E.lieu)}, dans la brume : ${E.pied}. Il vous a peut-être éventé (dérangement ${F.derange}/3).`; }
-                        return `Au petit jour, ${aL(E.lieu)}, vous l'avez vu passer sans qu'il vous évente : ${E.pied}. Vous connaissez maintenant sa coulée.`; } },
+                        return `Au petit jour, ${aL(E.lieu)}, vous l'avez vu passer sans qu'il vous évente : ${E.pied}.${legSeeMark(C)} Vous connaissez maintenant sa coulée.${legSeeCar(C)}`; } },
                     { l: 'Le laisser tranquille', n: 'Moins on le dérange, plus il reste.', f: C => { C.fil.derange = Math.max(0, C.fil.derange - 1); return 'Vous le laissez tranquille.'; } }] },
             FIL_DECISIF: { cond: () => false, t: C => `${C.fil.ic} ${C.fil.titre} : la journée décisive ?`,
                 d: (C, E) => `${esc(E.who)} vient au rapport : il s'est remis ${aL(E.lieu)}, et l'on connaît maintenant ses habitudes (${C.fil.know}/${FIL_KNOW}). Tout le pays attend la journée où vous découplerez sur lui. ${C.fil.know >= FIL_KNOW ? 'Vous en savez assez.' : 'Vous pourriez en apprendre encore un peu.'}`,
@@ -14223,16 +14346,21 @@
         // la journée décisive : un animal d'exception, que votre connaissance aide à chasser
         function filProfile(pf) {
             const C = CAREER.data, F = C && C.fil; if (!F) return pf;
+            if (legAlive(C)) return legProfile(C, pf);
             let p = pf; for (let i = 0; i < 40 && !(p.age === 'VIEUX' && (p.male || selectedAnimal === 'CERF')); i++) p = makeProfile(selectedAnimal, true);
             const k = Math.min(F.know, FIL_KNOW) / FIL_KNOW;
             return Object.assign(p, { robust: Math.max(p.robust, 1.25) * (1.12 - 0.08 * k), ruse: 1.75 - 0.35 * k, name: F.nom, legende: true,
                 label: `${F.nom[0].toUpperCase() + F.nom.slice(1)} — ${F.qui}, la légende du pays${k >= 0.8 ? ' — vous connaissez ses habitudes' : ''}` });
         }
         function carFilAfterHunt(C, R, win, out) {
-            const F = C.fil; if (!F || R.special !== 'FIL') return 0;
-            F.tries++; F.decisive = null;
-            if (win) { F.res = 'pris'; filNote(C, 'pris lors de la journée décisive'); C.caisse += 1500; out.piqueux.push(`${F.ic} <b>${F.titre} est pris !</b> Tout le pays en parlera longtemps : +4 réputation, et les boutons offrent 1 500 € à l'équipage.`);
-                if (C.gens) { for (const p of C.gens.staff) gMoral(p, 15); for (const p of C.gens.pays) gRel(C, p, 3); } return 4; }
+            const F = C.fil, leg = !!(state.profile && state.profile.legende); if (!F || (R.special !== 'FIL' && !leg)) return 0;
+            if (!leg) { F.decisive = null; F.nextAsk = carCalHunts(C).length + 2; filNote(C, 'la journée décisive : on a attaqué un autre animal'); out.piqueux.push(`${F.ic} Ce n'est pas ${F.nom} que la meute a couru aujourd'hui : on le retrouvera.`); return 0; }
+            const surprise = R.special !== 'FIL';   // rencontré au bois, un jour ordinaire
+            const G = C.leg, n0 = G ? G.escapes : 0, pr = legAfterHunt(C, win, out);
+            F.tries++; F.decisive = null; if (surprise) { F.stage = Math.max(1, F.stage); filNote(C, win ? 'reconnu à son pied au bois, et pris' : 'reconnu au bois, couru, et il a battu la meute'); }
+            if (win) { F.res = 'pris'; if (!surprise) filNote(C, 'pris lors de la journée décisive'); const big = G ? Math.min(3, n0) : 0, cash = 1500 + 500 * big, rp = 4 + big; C.caisse += cash;
+                out.piqueux.push(`${F.ic} <b>${F.titre} est pris !</b> Tout le pays en parlera longtemps : +${rp} réputation, et les boutons offrent ${cash.toLocaleString('fr-FR')} € à l'équipage.`);
+                if (C.gens) { for (const p of C.gens.staff) gMoral(p, 15); for (const p of C.gens.pays) gRel(C, p, 3); } return rp + pr; }
             if (F.tries >= 2 || calDate(C.date).getMonth() === 2) { F.res = 'court toujours'; filNote(C, 'il a encore battu la meute'); out.piqueux.push(`${F.ic} ${F.titre} vous a battus. Il court toujours : on en reparlera la saison prochaine.`); }
             else { F.know = Math.max(1, F.know - 1); F.nextAsk = carCalHunts(C).length + 3; filNote(C, 'il a battu la meute ; une revanche est possible'); out.piqueux.push(`${F.ic} ${F.titre} vous a battus aujourd'hui. Les valets le retrouveront : une revanche est encore possible cette saison.`); }
             return 0;
@@ -14247,11 +14375,34 @@
             else lines.push(`${F.ic} <b>Épilogue — ${F.titre}.</b> ${n ? `${n} pied${n > 1 ? 's' : ''} relevé${n > 1 ? 's' : ''}, mais` : 'On en a parlé tout l’hiver, mais'} la journée décisive n'a jamais eu lieu. Il court toujours.`);
             F.res = F.res || (F.parti ? 'parti' : 'court toujours');
         }
+        // le dessin de son pied, pour le carnet
+        function legPiedImg(G) { try { const cv = document.createElement('canvas'); cv.width = 150; cv.height = 150; const x = cv.getContext('2d');
+            x.fillStyle = '#8a7556'; x.fillRect(0, 0, 150, 150); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,200'},${0.05 + Math.random() * 0.08})`; x.fillRect(Math.random() * 150, Math.random() * 150, 2 + Math.random() * 3, 2 + Math.random() * 3); }
+            const P = legSpec(G), k = 150 * 0.55 / Math.max(P.L * (P.sp === 'SANGLIER' ? 1.6 : 1.1), 7); drawPrint(x, P, 75, 68, k, true); return cv.toDataURL(); } catch (e) { return ''; } }
+        function carLegCard(C) {
+            const G = C.leg; if (!G) return '';
+            const C0 = (CARACTERES[G.sp] || []).find(c => c.k === G.car), les = Object.keys(G.lecons);
+            const st = G.res === 'pris' ? '<b class="car-good">Pris par votre meute</b>' : G.res === 'mort' ? '<b class="car-bad">Mort de vieillesse, jamais pris</b>' : G.age >= G.maxAge - 1 ? '<b class="car-bad">Ses dernières saisons</b>' : 'Il court toujours';
+            const img = G.markKnown ? legPiedImg(G) : '';
+            return `<div class="car-card sel" style="margin-bottom:10px"><h3>${G.ic} ${cap1(G.nom)} <span class="car-note" style="font-weight:normal">— le but d'une carrière</span></h3>
+                <div class="car-line">${G.heir ? `Le fils ${deL(G.heir)}, dit-on. ` : ''}${cap1(legQui(G))}. On le retrouve de saison en saison : il garde ses remises (${G.lieux.map(l => esc(l)).join(', ')}), ses ruses, et il n'oublie rien de ce qui l'a sauvé.</div>
+                <div style="display:flex;gap:12px;align-items:flex-start;margin:6px 0">${img ? `<img src="${img}" width="110" height="110" style="border-radius:8px;border:1px solid #b8893a" alt="son pied">` : `<div style="width:110px;height:110px;border-radius:8px;border:1px dashed #666;display:flex;align-items:center;justify-content:center;text-align:center" class="car-note">son pied :<br>pas encore relevé</div>`}
+                <div style="flex:1">
+                <div class="car-row"><span>Où il en est</span><span>${st}</span></div>
+                <div class="car-row"><span>Son pied</span><span>${G.markKnown ? `≈ ${fr1(G.pied.L)} × ${fr1(G.pied.W)} cm — ${G.pied.markTxt}` : '<span class="car-note">relevez-le (valets, ou vous-même au bois)</span>'}</span></div>
+                <div class="car-row"><span>Son caractère</span><span>${G.carKnown && C0 ? `il ${C0.n}` : '<span class="car-note">on ne le connaît pas encore</span>'}</span></div>
+                <div class="car-row"><span>Ce qu'il a appris contre vous</span><span>${les.length ? les.map(k => LEG_LESSON[k] + (G.lecons[k] > 1 ? ` (×${G.lecons[k]})` : '')).join(' ; ') : '<span class="car-note">rien encore</span>'}</span></div>
+                <div class="car-row"><span>Couru par votre meute</span><span>${G.meets} fois${G.escapes ? ` · il vous a battus ${G.escapes} fois` : ''}</span></div>
+                <div class="car-row"><span>Sa renommée</span><span>${'★'.repeat(Math.min(5, Math.ceil(G.fame / 2)))}${'☆'.repeat(5 - Math.min(5, Math.ceil(G.fame / 2)))}</span></div></div></div>
+                <div class="car-note">Au bois, ${BOIS_SPECIES.includes(G.sp) ? 'quand vous faites votre canton au limier, regardez bien le pied : sa marque le trahit, et vous pouvez le briser sous son nom. Les valets qui la connaissent le reconnaissent aussi.' : 'il arrive qu’on le lance un jour ordinaire : regardez son pied à la loupe.'} Chaque fois qu'il vous bat, il retient la ruse qui l'a sauvé. Il vieillit : s'il meurt de sa belle mort, personne ne l'aura pris.</div>
+                ${G.hist.length ? `<details style="margin-top:6px"><summary style="cursor:pointer">📖 Sa légende, saison après saison (${G.hist.length})</summary>${G.hist.map(h => `<div class="car-line">S${h.s} · ${esc(h.d)} — ${h.t}</div>`).join('')}</details>` : ''}
+                ${(C.legArch || []).length ? `<div class="car-note" style="margin-top:6px">Les légendes d'avant : ${C.legArch.map(a => `${esc(cap1(a.nom))} (${a.res === 'pris' ? `pris en saison ${a.resS}` : a.res === 'mort' ? `mort de vieillesse en saison ${a.resS}` : a.res})`).join(' · ')}</div>` : ''}</div>`;
+        }
         function carTabFil(C) {
             const F = C.fil; if (!F) return '';
             const S = C.cal.slots, bar = (v, m, cls) => mbar(Math.min(1, v / m), cls);
             const st = F.res === 'pris' ? '<b class="car-good">Pris !</b>' : F.parti ? '<b class="car-bad">Il a quitté le pays</b>' : F.decisive != null ? `Journée décisive : <b>${calLbl(S[F.decisive].d, { weekday: 'long', day: 'numeric', month: 'long' })}</b>` : F.stage ? 'On relève ses pieds' : 'On en parle au chenil';
-            return `<div class="car-card sel" style="margin-bottom:10px"><h3>${F.ic} ${F.titre}</h3>
+            return carLegCard(C) + `<div class="car-card" style="margin-bottom:10px"><h3>${F.ic} Cette saison</h3>
                 <div class="car-line">${F.stage ? `${cap1(F.qui)}, que les valets voient par moments. Relevez ses pieds au fil des semaines, sans trop le déranger ; quand vous en saurez assez, fixez la journée décisive.` : 'Rien encore : on en parlera bientôt au chenil.'}</div>
                 <div class="car-row"><span>Où en est le fil</span><span>${st}</span></div>
                 <div class="car-row"><span>Ce que vous savez de lui</span><span>${bar(F.know, FIL_KNOW)} ${Math.min(F.know, FIL_KNOW)}/${FIL_KNOW}</span></div>
@@ -14431,7 +14582,7 @@
             } else { const r = carSeasonEndEq(C, lines); objOk = r.objOk; endReason = r.endReason; }
             // les agriculteurs, l'été : on se rapproche un peu ; de bonnes relations rapportent
             C.terres = Math.min(100, (C.terres ?? 70) + 5);
-            carGensSeasonEnd(C, lines); carFilEpilogue(C, lines);
+            carGensSeasonEnd(C, lines); carFilEpilogue(C, lines); legSeasonEnd(C, lines);
             if (C.terres >= 80) { C.rep = Math.min(100, C.rep + 2); lines.push('🌾 Les agriculteurs sont contents de l’équipage : ils vous ouvrent leurs plaines de bon cœur (+2 réputation).'); }
             else if (C.terres < 35) lines.push('<span class="car-bad">🌾 Les agriculteurs gardent rancune : leurs plaines restent fermées à l’équipage.</span>');
             for (const h of C.horses) {
@@ -14659,6 +14810,7 @@
             state.weather = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
             state.faune = drawFaune();
             const PEN = PENDING; PENDING = null;
+            state.boisLeg = !!(PEN && PEN.report && PEN.report.leg);
             if (PEN) { state.weather = PEN.weather; state.boisReport = PEN.report; state.boisWho = PEN.report.who === 'personne' ? null : PEN.report.who === 'vous' ? 'vous-même' : PEN.report.who; state.boisOthers = PEN.others; }
             CONFIG.houndMinQuality = CONFIG.houndMinQ0 * (L.nose || 1);   // en débutant, les chiens ont plus de nez
             state.wx = null; state.weatherBase = state.weather;
@@ -14667,8 +14819,11 @@
               else state.lourds = false; }
             const carry = wolfCarry();
             state.profile = carry ? carry.profile : PEN ? PEN.cand.prof : makeProfile(selectedAnimal, true);
-            if (CAREER.on && CAREER.run && CAREER.run.special === 'FIL' && CAREER.data && CAREER.data.fil) { state.profile = filProfile(state.profile);
-                setTimeout(() => { if (state.gameStarted) showBanner(`${CAREER.data.fil.ic} Journée décisive : ${CAREER.data.fil.titre}. ${state.profile.label}.`, 7); }, 2500); }
+            if (CAREER.on && CAREER.run && CAREER.run.special === 'FIL' && CAREER.data && CAREER.data.fil) {
+                if (!PEN || PEN.cand.leg) { if (!state.profile.legende) state.profile = filProfile(state.profile);
+                    setTimeout(() => { if (state.gameStarted) showBanner(`${CAREER.data.fil.ic} Journée décisive : ${CAREER.data.fil.titre}. ${state.profile.label}.`, 7); }, 2500); }
+                else setTimeout(() => { if (state.gameStarted) showBanner(`${CAREER.data.fil.ic} Journée décisive… mais vous avez découplé sur une autre brisée : ce n'est pas ${CAREER.data.fil.nom} que vous attaquez.`, 7); }, 2500); }
+            else if (!carry && !PEN && legToday()) state.profile = legProfile(CAREER.data, state.profile);   // un jour ordinaire, sans rapport : c'est peut-être lui qu'on lance
             state.wolfDay = carry ? carry.day + 1 : 1;
             { const base = { LAPIN: 0.3, LIEVRE: 0.3, CHEVREUIL: 0.5, RENARD: 0.55, SANGLIER: 0.25, CERF: 0.35, LOUP: 0.7 }[selectedAnimal] || 0.4, ru = state.profile.ruse || 1;
               state.derobe = { will: Math.random() < Math.min(0.9, base * ru), dist: rnd(60, 160) * Math.min(1.6, ru) * (selectedAnimal === 'CERF' ? 0.7 : 1) }; }   // le cerf se dérobe moins souvent, et plus tard
@@ -14825,6 +14980,9 @@
                 if (!cross.some(q => sectorOf(q.x, q.z) === SKk) && tries < 700) continue;   // sa voie de rentrée croise les chemins de son canton
                 cands.push({ id: cands.length, prof, comp, remise: r, pts, cross, exited: Math.random() < 0.22, spec: piedSpec(sp, prof) });
             }
+            // la légende du pays a peut-être rembuché ce matin dans un de vos cantons : on la reconnaîtra à son pied
+            const LC = legToday(); if (LC && cands.length) { const c = cands.reduce((a, b) => (b.prof.age === 'VIEUX') > (a.prof.age === 'VIEUX') ? b : a, cands[Math.floor(Math.random() * cands.length)]);
+                c.prof = legProfile(CAREER.data, null); c.leg = true; c.comp = false; c.exited = Math.random() < 0.12; c.spec = piedSpec(sp, c.prof); }
             return cands;
         }
         // le jugement par le pied : plus sûr quand le pied marque bien et que l'œil est bon
@@ -14837,6 +14995,8 @@
                 name = className(L[j]); right = j === i;
             }
             const compSeen = selectedAnimal === 'LOUP' ? false : Math.random() < 0.6 + 0.35 * vis ? c.comp : !c.comp;
+            // la légende : un valet qui connaît sa marque la reconnaît (s'il la connaît, et si le pied marque assez)
+            if (c.leg && legMarkKnown(CAREER.data) && Math.random() < 0.45 + 0.45 * skill * vis) return { name: CAREER.data.leg.nom, conf: Math.round(80 + 15 * vis), right: true, compSeen: false, leg: true };
             return { name, conf: Math.round(55 + 40 * p * (0.85 + Math.random() * 0.15)), right, compSeen };
         }
         // les valets font le bois dans leur canton
@@ -14995,6 +15155,7 @@
         const PIED_SANG = { ROUSSE: [4.2, 0.86, 0.5, 0.5, 0.6], LAIE: [5.6, 0.86, 0.55, 0.55, 0.7], RAGOT: [6.3, 0.9, 0.85, 0.75, 0.75],
                             TIERS: [7.2, 0.93, 0.95, 0.85, 0.82], QUART: [8, 0.95, 1.05, 0.95, 0.88], SOLI: [9, 0.98, 1.15, 1, 0.95] };    // longueur, ratio, écart des gardes, rondeur, foulée
         function piedSpec(sp, prof) {
+            if (prof && prof.legSpec) return Object.assign({}, prof.legSpec);
             const cls = prof && prof.cls, J = () => (Math.random() - 0.5);
             if (sp === 'CERF') { const t = PIED_CERF[cls] || PIED_CERF.T3; return { sp, L: t[0] + J() * 0.3, W: t[0] * t[1], round: t[2], talon: t[3], foulee: t[4] + J() * 0.08, spread: 0.08 + 0.25 * t[2], gardes: 0.15 }; }
             if (sp === 'SANGLIER') { const t = PIED_SANG[cls] || PIED_SANG.TIERS, laie = cls === 'LAIE' || cls === 'ROUSSE';
@@ -15016,26 +15177,26 @@
             const blob = (fn) => { ctx.beginPath(); fn(); ctx.fillStyle = mud; ctx.fill(); ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1, k * 0.12); ctx.stroke(); };
             if (P.sp === 'RENARD') {   // le renard : un petit pied de chien, ovale et étroit ; on peut tracer une croix entre les pelotes ; griffes fines
                 blob(() => { ctx.moveTo(-W * 0.24, L * 0.3); ctx.quadraticCurveTo(0, L * 0.08, W * 0.24, L * 0.3); ctx.quadraticCurveTo(0, L * 0.42, -W * 0.24, L * 0.3); });   // pelote en chevron
-                for (const [x, y, rx, ry] of [[-W * 0.13, -L * 0.3, W * 0.11, L * 0.13], [W * 0.13, -L * 0.3, W * 0.11, L * 0.13], [-W * 0.33, -L * 0.02, W * 0.1, L * 0.12], [W * 0.33, -L * 0.02, W * 0.1, L * 0.12]])
+                for (const [x, y, rx, ry] of [[-W * 0.13, -L * 0.3, W * 0.11, L * 0.13], [W * 0.13, -L * 0.3, W * 0.11, L * 0.13], [-W * 0.33, -L * 0.02, W * 0.1, L * 0.12], P.mark === 'TRAVERS' ? [W * 0.43, L * 0.06, W * 0.1, L * 0.12] : [W * 0.33, -L * 0.02, W * 0.1, L * 0.12]])
                     { blob(() => ctx.ellipse(x, y, rx, ry, x * 0.004, 0, Math.PI * 2)); ctx.fillStyle = mud; ctx.beginPath(); ctx.ellipse(x * 1.05, y - ry - L * 0.06, rx * 0.18, ry * 0.25, 0, 0, Math.PI * 2); ctx.fill(); }
                 ctx.restore(); return;
             }
             if (P.sp === 'LIEVRE') {   // le lièvre : pas de pelotes nettes (les pieds sont velus), une trace allongée aux bords flous, quatre doigts à peine marqués
                 ctx.filter = soft ? 'none' : 'blur(0.6px)';
                 blob(() => ctx.ellipse(0, L * 0.06, W * 0.36, L * 0.42, 0, 0, Math.PI * 2));
-                ctx.fillStyle = 'rgba(30,18,8,0.55)'; for (const x of [-0.27, -0.09, 0.09, 0.27]) { ctx.beginPath(); ctx.ellipse(W * x, -L * 0.38, W * 0.09, L * 0.09, 0, 0, Math.PI * 2); ctx.fill(); }
+                ctx.fillStyle = 'rgba(30,18,8,0.55)'; for (const x of P.mark === 'ONGLE' ? [-0.27, -0.09, 0.27] : [-0.27, -0.09, 0.09, 0.27]) { ctx.beginPath(); ctx.ellipse(W * x, -L * 0.38, W * 0.09, L * 0.09, 0, 0, Math.PI * 2); ctx.fill(); }
                 ctx.filter = 'none'; ctx.restore(); return;
             }
             if (P.sp === 'LOUP') {
                 blob(() => { ctx.ellipse(0, L * 0.22, W * 0.32, L * 0.2, 0, 0, Math.PI * 2); });   // pelote plantaire
-                for (const [x, y, rx, ry] of [[-W * 0.12, -L * 0.3, W * 0.13, L * 0.15], [W * 0.12, -L * 0.3, W * 0.13, L * 0.15], [-W * 0.38, -L * 0.05, W * 0.12, L * 0.13], [W * 0.38, -L * 0.05, W * 0.12, L * 0.13]])
+                for (const [x, y, rx, ry] of [[-W * 0.12, -L * 0.3, W * 0.13, L * 0.15], [W * 0.12, -L * 0.3, W * 0.13, L * 0.15], [-W * 0.38, -L * 0.05, W * 0.12, L * 0.13], P.mark === 'TRAVERS' ? [W * 0.48, L * 0.04, W * 0.12, L * 0.13] : [W * 0.38, -L * 0.05, W * 0.12, L * 0.13]])
                     { blob(() => ctx.ellipse(x, y, rx, ry, x * 0.004, 0, Math.PI * 2)); ctx.fillStyle = mud; ctx.beginPath(); ctx.ellipse(x * 1.1, y - ry - L * 0.07, rx * 0.25, ry * 0.3, 0, 0, Math.PI * 2); ctx.fill(); }   // les griffes
                 ctx.restore(); return;
             }
             const boar = P.sp === 'SANGLIER', gap = W * (boar ? 0.05 : 0.035 + (P.spread || 0) * 0.22), tr = P.round || 0;
             for (const s of [-1, 1]) {
                 // un onglon : bord intérieur presque droit, pointe vers l'avant et vers l'intérieur, bord extérieur bombé, talon arrondi
-                const hw = W / 2 - gap, x0 = s * gap, x1 = s * (gap + hw), top = -L / 2, bot = L / 2;
+                const hw = W / 2 - gap, x0 = s * gap, x1 = s * (gap + hw), top = -L / 2 + (P.mark === 'PINCE' && s > 0 ? L * 0.17 : 0), bot = L / 2;   // la pince cassée : un onglon plus court
                 const apexX = s * (gap + hw * (P.inward ? 0.02 : 0.08 + 0.4 * tr)), tal = L * (0.1 + 0.12 * (P.talon || 0.5));
                 blob(() => {
                     ctx.moveTo(x0, bot - tal);
@@ -15046,11 +15207,12 @@
                 });
                 // le talon, plus large et marqué chez le cerf
                 if (!boar && (P.talon || 0) > 0.3) { ctx.fillStyle = 'rgba(10,5,2,0.6)'; ctx.beginPath(); ctx.ellipse(s * (gap + hw * 0.5), bot - L * 0.13, hw * 0.42 * P.talon, L * 0.11 * P.talon, 0, 0, Math.PI * 2); ctx.fill(); }
+                if (P.mark === 'FENDUE' && s < 0) { ctx.strokeStyle = 'rgba(235,215,175,0.75)'; ctx.lineWidth = Math.max(1, k * 0.16); ctx.beginPath(); ctx.moveTo(s * (gap + hw * 0.42), top + L * 0.12); ctx.quadraticCurveTo(s * (gap + hw * 0.55), top + L * 0.35, s * (gap + hw * 0.5), top + L * 0.58); ctx.stroke(); }   // la pince fendue
             }
             // les gardes
             if (boar || (soft && (P.gardes || 0) > 0)) {
                 const gs = boar ? P.gSpread : 0.35, gy = L / 2 + L * (boar ? 0.32 : 0.45);
-                for (const s of [-1, 1]) blob(() => ctx.ellipse(s * W * 0.5 * gs, gy, W * 0.1, L * 0.07, boar && P.oblique ? -s * 0.7 : 0, 0, Math.PI * 2));
+                for (const s of [-1, 1]) if (!(P.mark === 'GARDE' && s > 0)) blob(() => ctx.ellipse(s * W * 0.5 * gs, gy, W * 0.1, L * 0.07, boar && P.oblique ? -s * 0.7 : 0, 0, Math.PI * 2));
             }
             ctx.restore();
         }
@@ -15121,13 +15283,19 @@
                 if (P.sp === 'CHEVREUIL') desc.push(`Tout petit pied, étroit et pointu…`);
             }
             if (o.c.comp && vis > 0.3) desc.push(`On voit d'autres voies, plus petites, mêlées à celle-ci.`);
+            const LG = CAREER.on && CAREER.data && legAlive(CAREER.data) && CAREER.data.leg.sp === selectedAnimal ? CAREER.data.leg : null;
+            if (LG && LG.markKnown) {   // ce que dit votre carnet du pied de la légende : à vous de comparer
+                desc.push(`<span style="color:#ffcc66">${LG.ic} Votre carnet : le pied ${deL(LG.nom)} — ≈ ${fr1(LG.pied.L)} cm sur ${fr1(LG.pied.W)}, ${LG.pied.markTxt}.</span>`);
+                if (selectedLevel === 'DEBUTANT' && o.c.leg && vis > 0.25) desc.push(`<b style="color:#ffcc66">C'est son pied ! ${cap1(LG.nom)} s'est remis ce matin dans votre canton.</b>`);
+            } else if (LG && o.c.leg && selectedLevel !== 'EXPERT' && vis > 0.3) desc.push(`<span style="color:#ffcc66">Un pied singulier : ${LG.pied.markTxt}. Un pied qu'on n'oublie pas…</span>`);
             document.getElementById('loupe-desc').innerHTML = desc.join('<br>');
             document.getElementById('loupe-guide').innerHTML = PIED_GUIDE[selectedAnimal] || '';
             const L = CLASSES[selectedAnimal];
             const opts = (L ? L.map(q => `<option value="${q.key}">${className(q)}</option>`) : [`<option value="LOUP_M">un loup</option>`, `<option value="LOUP_F">une louve</option>`, `<option value="LOUP_J">un louvard</option>`]).join('');
             document.getElementById('loupe-form').innerHTML = `<label>Je juge : <select id="loupe-cls" class="car-input" style="width:auto">${opts}<option value="AUTRE">ce n'est pas ${GAME_TYPES[selectedAnimal].article}</option></select></label>
                 ${selectedAnimal !== 'LOUP' ? `<label style="margin-left:10px"><input type="checkbox" id="loupe-comp"> ${selectedAnimal === 'CERF' ? 'en harde' : 'en compagnie'}</label>` : ''}
-                <label style="margin-left:10px">sûr à <select id="loupe-conf" class="car-input" style="width:auto"><option>60</option><option selected>75</option><option>90</option></select> %</label>`;
+                <label style="margin-left:10px">sûr à <select id="loupe-conf" class="car-input" style="width:auto"><option>60</option><option selected>75</option><option>90</option></select> %</label>
+                ${LG && LG.markKnown ? `<label style="margin-left:10px;color:#ffcc66"><input type="checkbox" id="loupe-leg"> ${LG.ic} c'est lui : ${esc(LG.nom)}</label>` : ''}`;
             document.getElementById('loupe').style.display = 'block';
         }
         // --- « TAÏAUT ! » : on vient de voir l'animal (à la vue, au relancer). Les chiens à portée de voix reprennent la voie chaude,
@@ -15338,6 +15506,8 @@
             if (haut) desc.push(`<div class="car-note">🐎 Lu du haut du cheval : l'empreinte paraît floue. Pied à terre (P) pour la lire de près.</div>`);
             if (far) desc.push(`<div class="car-note">👣 La voie n'était pas sous vos pieds : vous l'avez relevée à quelques pas, là où l'animal est passé.</div>`);
             if (F.length > 1) desc.push(`<div class="car-note">Deux voies se mêlent ici : ${Lv === 'EXPERT' ? 'à vous de reconnaître la vôtre, au pied et à la fraîcheur' : 'la plus chaude n’est pas toujours celle de votre animal'}.</div>`);
+            { const LG = CAREER.on && CAREER.data && legAlive(CAREER.data) && CAREER.data.leg.sp === selectedAnimal && CAREER.data.leg.markKnown ? CAREER.data.leg : null;   // la marque de la légende : la chasse-t-on, ou un autre ?
+              if (LG) desc.push(`<div style="color:#ffcc66">${LG.ic} Votre carnet : le pied ${deL(LG.nom)} — ${LG.pied.markTxt}.${Lv === 'DEBUTANT' && F.some(f => f.main) && state.profile.legende ? ' <b>C’est bien lui que vous chassez.</b>' : ''}</div>`); }
             document.getElementById('loupe-desc').innerHTML = desc.join('');
             document.getElementById('loupe-guide').innerHTML = (PIED_GUIDE[selectedAnimal] || '') + `<br><br><b>Au défaut</b> : relisez la voie de votre animal, voyez où il allait, puis portez-vous dans cette direction et remettez les chiens à la voix (V). Faites une brisée pour marquer l'endroit.`;
             document.getElementById('loupe-form').innerHTML = '';
@@ -15376,7 +15546,10 @@
             if (L) { const q = L.find(z => z.key === key); name = className(q); right = !c.riot && c.prof.cls === key; }
             else { name = key === 'LOUP_F' ? 'une louve' : key === 'LOUP_J' ? 'un louvard' : 'un loup'; const pr = c.prof; right = !c.riot && (key === 'LOUP_J' ? pr.age === 'JEUNE' : (key === 'LOUP_F') === !pr.male && pr.age !== 'JEUNE'); }
             const q2 = c.pts[Math.min(c.pts.length - 1, o.i + 3)];
-            BOIS.reports.push({ who: 'vous', cand: c, at: { x: o.x, z: o.z, i: o.i }, name, conf, right, compSeen: comp, sure: null, sector: sectorOf(o.x, o.z), riot: c.riot || null });
+            const legSaid = !!(document.getElementById('loupe-leg') || {}).checked, LG = CAREER.on && CAREER.data && CAREER.data.leg;
+            if (legSaid && LG) { name = LG.nom; right = !!c.leg; }
+            else if (c.leg && LG && !LG.markKnown && selectedLevel !== 'EXPERT' && Lp.vis > 0.3) { LG.markKnown = true; legHist(CAREER.data, `vous avez relevé son pied au bois : ${LG.pied.markTxt}`); }
+            BOIS.reports.push({ who: 'vous', cand: c, at: { x: o.x, z: o.z, i: o.i }, name, conf, right, compSeen: comp, sure: null, sector: sectorOf(o.x, o.z), riot: c.riot || null, leg: legSaid && !!c.leg, legSaid });
             placeBrisee(o.x, o.z, q2.x - o.x, q2.z - o.z);
             if (limier.alert && limier.alert.c === c) limier.alert = null;
             closeLoupe();
@@ -15636,8 +15809,9 @@
                 ctx.fillStyle = r.riot ? '#777' : sel ? '#ffee44' : r.who === 'vous' ? '#66ddff' : '#ffaa00';
                 ctx.beginPath(); ctx.arc(x, y, sel ? 8 : 6, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
                 ctx.fillStyle = '#fff'; ctx.font = sel ? 'bold 12px sans-serif' : '11px sans-serif';
-                const lbl = `${r.name.replace(/^(un |une )/, '')} — ${r.who === 'vous' ? 'vous' : r.who}${r.riot ? ' (écartée)' : ''}`;
-                const lw = ctx.measureText(lbl).width, lx = x + 10 + lw > S - 4 ? x - 10 - lw : x + 10;
+                if (r.legSaid || r.leg) { ctx.strokeStyle = '#ffd040'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, sel ? 13 : 11, 0, Math.PI * 2); ctx.stroke(); }
+                const lbl = `${r.legSaid || r.leg ? '★ ' : ''}${r.name.replace(/^(un |une )/, '')} — ${r.who === 'vous' ? 'vous' : r.who}${r.riot ? ' (écartée)' : ''}`;
+                const lw = ctx.measureText(lbl).width, lx = Math.max(4, Math.min(S - 4 - lw, x + 10 + lw > S - 4 ? x - 10 - lw : x + 10));
                 ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3; ctx.strokeText(lbl, lx, y + 4); ctx.fillText(lbl, lx, y + 4);
             }
             const r = BOIS.sel, info = document.getElementById('bois-info');
@@ -15646,7 +15820,7 @@
             else if (CAREER.on && CAREER.run && BOIS.maitre) info.innerHTML = `Le maître d'équipage a choisi la brisée de <b>${BOIS.maitre.who === 'vous' ? 'vous-même' : BOIS.maitre.who}</b> : <b>${BOIS.maitre.name}</b>${BOIS.maitre.compSeen ? (selectedAnimal === 'CERF' ? ', en harde' : ', en compagnie') : ''} — ${BOIS.maitre.why}.
                 ${r && r !== BOIS.maitre ? `<div class="car-note">(Vous regardez la brisée de ${r.who === 'vous' ? 'vous-même' : r.who} : ${r.name}, sûr à ${r.conf} %.)</div>` : ''}
                 <div class="btn-row" style="justify-content:center"><button class="btn" onclick="decoupleHere(BOIS.maitre)">DÉCOUPLER LES RAPPROCHEURS SUR SA BRISÉE</button></div>`;
-            else if (r) info.innerHTML = `${BOIS.maitre === r ? `<div class="car-note">Le choix du maître d'équipage : ${r.why}.</div>` : ''}<b>${r.name[0].toUpperCase() + r.name.slice(1)}</b>${r.compSeen ? (selectedAnimal === 'CERF' ? ', en harde' : ', en compagnie') : /^une /.test(r.name) ? ', seule' : ', seul'} — brisée de <b>${r.who === 'vous' ? 'vous-même' : r.who}</b>, sûr à ${r.conf} % —
+            else if (r) info.innerHTML = `${(r.leg || r.legSaid) && CAREER.data && CAREER.data.leg ? `<div style="color:#ffcc66">${CAREER.data.leg.ic} ${r.who === 'vous' ? 'Vous l\'avez' : 'Le valet l\'a'} reconnu à son pied : <b>${esc(CAREER.data.leg.nom)}</b>, la légende du pays${CAREER.data.leg.escapes ? ` — il vous a battus ${CAREER.data.leg.escapes > 1 ? CAREER.data.leg.escapes + ' fois' : 'une fois'}` : ''}.</div>` : ''}${BOIS.maitre === r ? `<div class="car-note">Le choix du maître d'équipage : ${r.why}.</div>` : ''}<b>${r.name[0].toUpperCase() + r.name.slice(1)}</b>${r.compSeen ? (selectedAnimal === 'CERF' ? ', en harde' : ', en compagnie') : /^une /.test(r.name) ? ', seule' : ', seul'} — brisée de <b>${r.who === 'vous' ? 'vous-même' : r.who}</b>, sûr à ${r.conf} % —
                 ${r.sure === true ? 'rembuché, il y est' : r.sure === false ? "a peut-être vidé l'enceinte" : "brisée simple, enceinte pas faite"}
                 <div class="btn-row" style="justify-content:center"><button class="btn" onclick="decoupleHere(BOIS.sel)">DÉCOUPLER LES RAPPROCHEURS ICI</button><button class="btn btn-small" onclick="maitreDecides()">Laisser le maître d'équipage choisir</button></div>`;
             else info.textContent = "Cliquez sur une brisée.";
@@ -15666,10 +15840,11 @@
                 const age = reportAge(r), suit = age === 'VIEUX' ? (E > 0.62 ? 1.15 : E > 0.5 ? 0.85 : 0.6) : age === 'JEUNE' ? (E < 0.5 ? 1.15 : 0.9) : 1;
                 const Lc = CLASSES[selectedAnimal], cl = Lc && Lc.find(q => className(q) === r.name);
                 const decent = cl ? (cl.key === 'ROUSSE' ? 0.3 : cl.key === 'BICHE' ? 0.45 : cl.key === 'LAIE' ? 0.85 : 1) : 1;   // on n'attaque guère une bête rousse, ni une biche
-                const sc = r.conf / 100 * (r.sure === true ? 1.25 : r.sure === false ? 0.55 : 0.9) * suit * decent * (r.compSeen ? 0.8 : 1) * (0.95 + Math.random() * 0.1);
+                const sc = r.conf / 100 * (r.sure === true ? 1.25 : r.sure === false ? 0.55 : 0.9) * suit * decent * (r.compSeen ? 0.8 : 1) * (r.leg || r.legSaid ? 1.8 : 1) * (0.95 + Math.random() * 0.1);   // la légende : le maître veut sa revanche
                 if (sc > bs) { bs = sc; best = r; }
             }
-            if (best) { const age = reportAge(best); best.why = `${best.sure === true ? (/^une /.test(best.name) ? 'rembuchée, elle y est' : 'rembuché, il y est') : best.sure === false ? "il a pu vider l'enceinte, mais c'est la meilleure" : 'brisée simple'}, sûr à ${best.conf} %${age === 'VIEUX' && E <= 0.5 ? " — un vieil animal pour une meute encore jeune : il faudra du métier" : age === 'VIEUX' ? ' — un animal de tête, à la mesure de la meute' : age === 'JEUNE' && E < 0.5 ? ' — un jeune animal, à la mesure d\'une jeune meute' : ''}`; }
+            if (best && (best.leg || best.legSaid)) best.why = `c'est la légende du pays, reconnue à son pied : tout l'équipage attend cette journée`;
+            else if (best) { const age = reportAge(best); best.why = `${best.sure === true ? (/^une /.test(best.name) ? 'rembuchée, elle y est' : 'rembuché, il y est') : best.sure === false ? "il a pu vider l'enceinte, mais c'est la meilleure" : 'brisée simple'}, sûr à ${best.conf} %${age === 'VIEUX' && E <= 0.5 ? " — un vieil animal pour une meute encore jeune : il faudra du métier" : age === 'VIEUX' ? ' — un animal de tête, à la mesure de la meute' : age === 'JEUNE' && E < 0.5 ? ' — un jeune animal, à la mesure d\'une jeune meute' : ''}`; }
             return best;
         }
         function maitreDecides() {
@@ -15917,7 +16092,10 @@
                     const nm = selectedAnimal === 'SANGLIER' ? 'UNE COMPAGNIE' : M.length === 1 && selectedAnimal === 'CERF' ? 'SON ÉCUYER' : 'LA HARDE';
                     setTimeout(() => showAlert(`${nm} DÉBOULE AVEC LUI (${M.length + 1} ANIMAUX) : IL VA FALLOIR DÉHARDER !`), 1200); }
             }
-            if (!relance && state.profile && state.profile.cls && animalGroup.position.distanceTo(camera.position) < 70)
+            if (!relance && state.profile && state.profile.legende && CAREER.on && CAREER.data && CAREER.data.leg) { const G = CAREER.data.leg, d = animalGroup.position.distanceTo(camera.position);
+                chron('car', `C'est lui : ${G.nom}`, animalGroup.position.x, animalGroup.position.z);
+                if (d < 120 || state.boisLeg) setTimeout(() => { if (state.gameStarted) showBanner(`${G.ic} ${d < 120 ? 'Vous l\'avez vu partir' : 'Les rapprocheurs l\'ont lancé'} : c'est lui, ${cap1(G.nom)}. ${G.escapes ? `Il vous a déjà battus ${G.escapes > 1 ? G.escapes + ' fois' : 'une fois'} : ${Object.keys(G.lecons).length ? LEG_LESSON[Object.keys(G.lecons).sort((a, b) => G.lecons[b] - G.lecons[a])[0]] + '.' : 'méfiez-vous.'}` : 'Toute une carrière pour cette journée.'}`, 8); }, 1400); }
+            else if (!relance && state.profile && state.profile.cls && animalGroup.position.distanceTo(camera.position) < 70)
                 setTimeout(() => showBanner(`Vous l'avez vu partir : c'est ${state.profile.name}.`, 5), 1200);
             state.hotUntil = state.elapsed + (relance ? 35 : 25);   // la meute qui le relance se récrie à pleine gorge un moment
             state.hasLaunched = true; state.inBush = false; state.calmTime = 0; state.waterHide = false; state.tapiPres = null; state.rabat = null; state.tapiFin = null;
