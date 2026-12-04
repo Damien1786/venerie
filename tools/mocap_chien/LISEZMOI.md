@@ -36,6 +36,8 @@ Il n'y a pas de capture de cerf, de lièvre ni de sanglier couchés. `pose_couch
 | `Hare` | lièvre, lapin | au gîte : ramassé, les longs pieds à plat vers l'avant, l'encolure rentrée, la tête basse (les oreilles, le jeu les couche) |
 | `WildBoar` | sanglier | à la bauge : roulé sur le flanc droit (74°), les membres fléchis |
 
+Le même script fait aussi le clip `Rise` (se relever, joué une fois quand l'animal remis part) : le cervidé se lève de l'arrière d'abord, agenouillé devant un instant (1,0 s) ; le sanglier roule sur le ventre, s'assied sur l'arrière, puis se lève (0,7 s). Pour les poses intermédiaires, l'inclinaison du bassin est cherchée de sorte que l'avant et l'arrière touchent le sol ensemble. Le lièvre n'en a pas : il déboule d'un coup.
+
 La pose est décrite par la direction de chaque os dans le repère du modèle (y en haut, z vers l'avant, x à gauche) ; le côté droit est le miroir du gauche, sauf indication. Le sanglier est décrit debout, puis le bassin roule sur le flanc et tous les os suivent. Le corps est ensuite descendu, par dichotomie, jusqu'à ce que le point le plus bas de la peau (skinning calculé avec numpy) touche le sol.
 
 ```bash

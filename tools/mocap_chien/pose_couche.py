@@ -109,26 +109,70 @@ class Model:
         for c in range(4): out += self.ww[:, c:c + 1] * np.einsum('nij,nj->ni', Mj[self.jw[:, c]], P)
         return out[:, :3]   # un maillage à squelette ne suit pas son propre noeud (les matrices inverses de liaison portent tout)
 
-def make(path, label):
-    POSE, roll, tete = POSES[label]; M = Model(path); M.label = label; hi = M.idx['Hips']; T0, _, _ = M.local(hi)
-    G0 = M.globals({}); sk0 = M.skin(G0); base = sk0[:, 1].min()
-    keys = []
-    for t, yaw in tete:
-        L = M.solve(POSE, yaw, roll); keys.append((t, L))
-    # descendre le corps : la peau la plus basse au niveau du sol de la pose debout (bassin du parent : celui du noeud Hips)
-    L = keys[0][1]; lo, hi_ = -1.0, 0.0
-    par = M.par[hi]; Gp = M.globals(L)[par]; up = np.linalg.inv(Gp[:3, :3]) @ np.array([0, 1, 0])   # le haut du monde dans le repère du parent du bassin
-    def low(dy): G = M.globals(L, T0 + up * dy); return M.skin(G)[:, 1].min() - base
-    for _ in range(40):   # dichotomie : la descente qui met la peau au sol
-        mid = (lo + hi_) / 2
-        if low(mid) > 0: hi_ = mid
-        else: lo = mid
-    dy = hi_; hipsT = T0 + up * dy
-    G = M.globals(L, hipsT); P = {M.name[i]: G[i][:3, 3] for i in G}
-    sk = M.skin(G); print(f"{label} : peau de la pose debout de {sk0[:, 1].min():.3f} à {sk0[:, 1].max():.3f} ; couché : de {sk[:, 1].min() - base:.3f} à {sk[:, 1].max() - base:.3f}, bassin à {P['Hips'][1] - base:.3f}, tête à {P['Head'][1] - base:.3f}")
-    return M, keys, hipsT
+FRONT = ('UpperArm', 'Forearm', 'Paw'); HIND = ('Thigh', 'Shin', 'Foot')
+def side(names): return [n + x for n in names for x in ('.L', '.R')]
 
-def put_clip(M, keys, hipsT, name='Lie'):
+class Settle:
+    """le corps posé au sol : la translation du bassin qui met la peau la plus basse au niveau du sol de la pose debout"""
+    def __init__(self, M):
+        self.M = M; hi = M.idx['Hips']; self.hi = hi; self.T0 = M.local(hi)[0]
+        sk0 = M.skin(M.globals({})); self.base = sk0[:, 1].min(); self.sk0 = sk0
+        dom = M.jw[np.arange(len(M.jw)), M.ww.argmax(1)]; nm = [M.name[M.joints[k]] for k in dom]   # l'os qui porte chaque sommet
+        self.front = np.array([n in side(FRONT) for n in nm]); self.hind = np.array([n in side(HIND) for n in nm])
+    def put(self, L):
+        M = self.M; par = M.par[self.hi]; Gp = M.globals(L)[par]; up = np.linalg.inv(Gp[:3, :3]) @ np.array([0, 1, 0])
+        def low(dy): return M.skin(M.globals(L, self.T0 + up * dy))[:, 1].min() - self.base
+        lo, hi_ = -1.5, 0.5
+        for _ in range(44):
+            mid = (lo + hi_) / 2
+            if low(mid) > 0: hi_ = mid
+            else: lo = mid
+        return self.T0 + up * hi_
+    def gap(self, L, hT):   # de combien l'avant est plus haut que l'arrière (les deux devraient porter)
+        sk = self.M.skin(self.M.globals(L, hT))[:, 1]; return sk[self.front].min() - sk[self.hind].min()
+
+def stand_dirs(M, parts):   # les directions des os dans la pose debout (de liaison)
+    G = M.globals({}); out = {}
+    for n in side(parts):
+        if n in M.idx: W = G[M.idx[n]][:3, :3]; out[n] = list(W[:, 1] / np.linalg.norm(W[:, 1]))
+    return out
+
+def pitched(M, S, pose, roll=0.0, lo=-0.7, hi=0.7):
+    """le bassin incliné (l'avant plus bas : angle < 0) de sorte que l'avant et l'arrière portent tous deux"""
+    best = None
+    for p in np.linspace(lo, hi, 29):
+        P = dict(pose); P['Hips'] = [0, np.sin(p), np.cos(p)]; L = M.solve(P, 0, roll); hT = S.put(L); g = abs(S.gap(L, hT))
+        if best is None or g < best[0]: best = (g, p, L, hT)
+    print(f"   bassin incliné de {np.degrees(best[1]):.0f}° (écart avant/arrière {best[0] * 100:.1f} cm)")
+    return best[2], best[3]
+
+def make(path, label):
+    POSE, roll, tete = POSES[label]; M = Model(path); M.label = label; S = Settle(M)
+    keys = [(t, M.solve(POSE, yaw, roll)) for t, yaw in tete]
+    hipsT = S.put(keys[0][1]); keys = [(t, L, hipsT) for t, L in keys]
+    G = M.globals(keys[0][1], hipsT); P = {M.name[i]: G[i][:3, 3] for i in G}; base = S.base
+    sk = M.skin(G); print(f"{label} : peau de la pose debout de {S.sk0[:, 1].min():.3f} à {S.sk0[:, 1].max():.3f} ; couché : de {sk[:, 1].min() - base:.3f} à {sk[:, 1].max() - base:.3f}, bassin à {P['Hips'][1] - base:.3f}, tête à {P['Head'][1] - base:.3f}")
+    return M, S, keys
+
+# SE RELEVER (clip « Rise », joué une fois quand l'animal remis part) : le cervidé se lève de l'arrière d'abord, agenouillé devant un instant,
+# puis se dresse ; le sanglier (comme le porc) roule du flanc sur le ventre, se dresse sur l'avant, assis un instant, puis lève l'arrière
+def rise_keys(M, S, label, lieL, lieT):
+    stand = (M.solve({}), S.T0)
+    if label.startswith('RedDeer'):
+        kneel = dict(stand_dirs(M, HIND)); kneel.update({'UpperArm.L': [0.08, -0.85, -0.52], 'Forearm.L': [0.05, -0.96, 0.28], 'Paw.L': [0.05, -0.12, -0.99],
+                    'UpperArm.R': [-0.08, -0.85, -0.52], 'Forearm.R': [-0.05, -0.96, 0.28], 'Paw.R': [-0.05, -0.12, -0.99],
+                    'Neck1': [0, 0.85, 0.53], 'Neck2': [0, 0.9, 0.44], 'Head': [0, -0.25, 0.97]})
+        print(f'  {label}, agenouillé devant :'); kL, kT = pitched(M, S, kneel, 0, -0.75, 0.05)
+        return [(0, lieL, lieT), (0.45, kL, kT), (1.0, stand[0], stand[1])], 1.0
+    if label == 'WildBoar':
+        fold = {k: v for k, v in CERVIDE.items() if k.split('.')[0] in FRONT + HIND}
+        ster = M.solve(fold); sT = S.put(ster)
+        sit = dict(stand_dirs(M, FRONT)); sit.update({k: v for k, v in fold.items() if k.split('.')[0] in HIND})
+        print(f'  {label}, assis :'); aL, aT = pitched(M, S, sit, 0, -0.05, 0.75)
+        return [(0, lieL, lieT), (0.22, ster, sT), (0.42, aL, aT), (0.7, stand[0], stand[1])], 0.7
+    return None, 0
+
+def put_clip(M, keys, name, bones_by):
     J, b = M.J, M.bin
     def add(arr, typ):
         arr = np.asarray(arr, np.float32); off = len(b); b.extend(arr.tobytes())
@@ -139,14 +183,14 @@ def put_clip(M, keys, hipsT, name='Lie'):
         J['accessors'].append(a); return len(J['accessors']) - 1
     J['animations'] = [a for a in J['animations'] if a['name'] != name]
     t = add(np.array([k[0] for k in keys], float), 'SCALAR'); sm, ch = [], []
-    POSE = POSES[M.label][0]; bones = sorted({i for _, L in keys for i in L if M.name[i] in POSE or M.name[i] in ('Hips', 'Spine', 'Chest', 'Shoulder.L', 'Shoulder.R')})
+    bones = sorted(i for i in keys[0][1] if M.name[i] in bones_by)
     for i in bones:
-        q = [glb.m2q(L[i]) for _, L in keys]
+        q = [glb.m2q(L[i]) for _, L, _ in keys]
         for k in range(1, len(q)):
             if np.dot(q[k], q[k - 1]) < 0: q[k] = -q[k]
         sm.append({'input': t, 'output': add(np.array(q), 'VEC4'), 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sm) - 1, 'target': {'node': i, 'path': 'rotation'}})
-    sm.append({'input': t, 'output': add(np.tile(hipsT, (len(keys), 1)), 'VEC3'), 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sm) - 1, 'target': {'node': M.idx['Hips'], 'path': 'translation'}})
-    J['animations'].append({'name': name, 'samplers': sm, 'channels': ch, 'extras': {'source': 'pose faite à la main (couché)'}})
+    sm.append({'input': t, 'output': add(np.array([k[2] for k in keys]), 'VEC3'), 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sm) - 1, 'target': {'node': M.idx['Hips'], 'path': 'translation'}})
+    J['animations'].append({'name': name, 'samplers': sm, 'channels': ch, 'extras': {'source': 'pose faite à la main (' + ('se relever' if name == 'Rise' else 'couché') + ')'}})
     M.bin = glb.compact(J, b)
 
 if __name__ == '__main__':
@@ -154,7 +198,12 @@ if __name__ == '__main__':
     i = S.index(tag) + len(tag); j = S.index('</script>', i); data = json.loads(S[i:j]); tmpd = os.environ.get('TMPDIR', '/tmp')
     for key in sys.argv[1:] or list(POSES):
         raw = base64.b64decode(data[key]); tmp = os.path.join(tmpd, key + '_pose.glb'); open(tmp, 'wb').write(raw)
-        M, keys, hipsT = make(tmp, key); put_clip(M, keys, hipsT); glb.write(tmp, M.J, M.bin)
+        M, St, keys = make(tmp, key); POSE = POSES[key][0]
+        moving = set(POSE) | {'Hips', 'Spine', 'Chest', 'Shoulder.L', 'Shoulder.R'}
+        rk, _ = rise_keys(M, St, key, keys[0][1], keys[0][2])
+        put_clip(M, keys, 'Lie', moving)
+        if rk: put_clip(M, rk, 'Rise', moving | set(side(FRONT + HIND)) | {'Neck', 'Neck1', 'Neck2', 'Head', 'Tail1', 'Tail2', 'Tail3'})
+        glb.write(tmp, M.J, M.bin)
         data[key] = base64.b64encode(open(tmp, 'rb').read()).decode(); print(key, ':', len(raw), '→', len(base64.b64decode(data[key])), 'octets ; clips', [a['name'] for a in M.J['animations']])
     S = S[:i] + json.dumps(data, separators=(',', ':')) + S[j:]
     open(os.environ.get('OUT', JEU), 'w', encoding='utf8').write(S)
