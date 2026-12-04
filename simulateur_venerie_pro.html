@@ -11522,7 +11522,7 @@
         function toggleAutoRide() {
             if (state.inBoat || state.inAbois || state.prise) { showAlert("PAS MAINTENANT"); return; }
             state.autoRide = !state.autoRide; state.goTo = null; if (state.autoRide) tutoEv('auto'); if (state.guideMark && state.guideMark.goTo) state.guideMark = null; if (state.autoRide && (state.gait || 0) < 2) state.gait = 2;
-            showAlert(state.autoRide ? (isMounted() ? "VOTRE CHEVAL SUIT LA MEUTE (I POUR REPRENDRE LA MAIN)" : "VOUS SUIVEZ LA MEUTE À PIED, PAR LE PLUS RAPIDE (I OU Z/Q/S/D POUR REPRENDRE LA MAIN)") : "VOUS REPRENEZ LA MAIN"); showGait();
+            showAlert(state.autoRide ? (isMounted() ? "VOTRE CHEVAL SUIT LA MEUTE (I POUR REPRENDRE LA MAIN)" : /LIEVRE|LAPIN/.test(selectedAnimal) ? "VOUS SUIVEZ LA MEUTE À PIED ; QUAND ELLE S'ÉLOIGNE, VOUS COUPEZ AU COURT (I OU Z/Q/S/D POUR REPRENDRE LA MAIN)" : "VOUS SUIVEZ LA MEUTE À PIED, PAR LE PLUS RAPIDE (I OU Z/Q/S/D POUR REPRENDRE LA MAIN)") : "VOUS REPRENEZ LA MAIN"); showGait();
         }
         // suivre la meute : vers la tête de la meute, sans lui couper la route, en évitant les obstacles ; l'allure s'adapte à la distance
         // la pente, à cheval : un cheval de chasse en condition monte les côtes en se ramassant, il ne ralentit que dans les vraies rampes
@@ -11599,14 +11599,24 @@
                 wp = { x, z }; if (d >= 14) break; }
             return wp && Math.hypot(wp.x - c.x, wp.z - c.z) > 2.5 ? wp : null;
         }
+        // à pied, au lièvre (ou au lapin) qui boucle : le suiveur ne court pas derrière la meute, il reste en dedans de la boucle, entre le lancer
+        // (où l'animal revient toujours) et la tête de la meute — il fait la corde pendant qu'elle fait l'arc, et la menée lui revient
+        function coupeCourt() {
+            if (isMounted() || !/LIEVRE|LAPIN/.test(selectedAnimal) || !state.hasLaunched || !state.home || state.parti || state.ronde || !state.profile || state.profile.habit !== 'BOUCLE' || state.animalState === 'BAYED') return null;
+            const lead = pack.filter(h => onTrueVoie(h)).sort((a, b) => b.idx - a.idx)[0]; if (!lead) return null;
+            const c = camera.position, L = lead.mesh.position, H = state.home, dL = Math.hypot(L.x - c.x, L.z - c.z), rL = Math.hypot(L.x - H.x, L.z - H.z);
+            if (dL < (state.coupeOn ? 90 : 120) || rL < 70 || rL > (state.profile.loopR || 200) * 1.5 + 60) { state.coupeOn = false; return null; }   // la menée est là, ou elle s'écarte loin du canton : on la suit
+            state.coupeOn = true; return { x: H.x + (L.x - H.x) * 0.5, z: H.z + (L.z - H.z) * 0.5, d: dL };
+        }
         function autoRideDir() {
-            const c = camera.position, G = state.goTo, lead = G ? null : pack.filter(h => onTrueVoie(h)).sort((a, b) => b.idx - a.idx)[0], tgt = G || (lead ? lead.mesh.position : packCentroid());
+            const c = camera.position, G = state.goTo, cc = G ? null : coupeCourt(), lead = G || cc ? null : pack.filter(h => onTrueVoie(h)).sort((a, b) => b.idx - a.idx)[0], tgt = G || cc || (lead ? lead.mesh.position : packCentroid());
             if (!tgt) return null;
             const dx = tgt.x - c.x, dz = tgt.z - c.z, d = Math.hypot(dx, dz);
             if (G) {   // la destination choisie sur la carte : il y file, et s'arrête au point marqué
                 state.gait = d > 60 ? 3 : d > 25 ? 2 : d > 8 ? 1 : 0;
                 if (d < 8) { state.goTo = null; state.autoRide = false; state.gait = 0; AR.wp = null; showAlert("VOUS Y ÊTES — I POUR SUIVRE LA MEUTE"); showGait(); return null; }
-            } else state.gait = d > 70 ? 3 : d > 38 ? 2 : d > 14 ? 1 : 0;   // il serre la meute sans la bousculer : tout près, il la suit au pas
+            } else if (cc) state.gait = d > 60 ? 2 : d > 14 ? 1 : 0;   // il coupe au court sans se mettre hors d'haleine, et attend la menée, à l'écoute
+            else state.gait = d > 70 ? 3 : d > 38 ? 2 : d > 14 ? 1 : 0;   // il serre la meute sans la bousculer : tout près, il la suit au pas
             if (!G && d < 14) { AR.wp = null; return null; }
             const now = state.elapsed || 0;
             if (now - AR.t > 0.45 || now < AR.t || !AR.wp || Math.hypot(AR.wp.x - c.x, AR.wp.z - c.z) < 5) { AR.t = now; try { AR.wp = arPlan(tgt.x, tgt.z); } catch (e) { AR.wp = null; } }
@@ -11729,6 +11739,8 @@
                 return;
             }
             const P = playerCfg(), mounted = isMounted();
+            if (!mounted && !state.coupeSaid && (state.coupeChk = (state.coupeChk || 0) - dt) <= 0) { state.coupeChk = 2; const cc = coupeCourt();   // le conseil du vieux suiveur, une fois par chasse
+                if (cc && cc.d > 180) { state.coupeSaid = true; showBanner(`🐾 Inutile de courir derrière la meute : ${selectedAnimal === 'LAPIN' ? 'le lapin' : 'le lièvre'} tourne autour de son lancer (le cercle blanc de la carte) et y revient. Coupez au court, en dedans de sa boucle, et attendez la menée — I : suivre en coupant au court.`, 9); } }
             let fwd = new THREE.Vector3(0,0,-1).applyAxisAngle(UP, camera.rotation.y);
             let right = new THREE.Vector3(1,0,0).applyAxisAngle(UP, camera.rotation.y);
             let move = new THREE.Vector3();
@@ -12033,6 +12045,23 @@
         // pour chasser un autre animal, on transforme l'équipage en fin de saison (ou l'on va suivre chez un autre, en invité)
         const LOUP_OK = C => C.mode === 'LIBRE' && C.rep >= CAR.unlock.LOUP && ['CERF', 'SANGLIER'].includes(C.voieL);   // le loup : pour les grands équipages, en carrière libre
         const carMeute = C => carVoie(C) || (C && C.mode === 'LIBRE' ? C.voieL || null : null);
+        // le lièvre se chasse à pied (bassets, beagles : la petite vénerie la plus fine) ou à cheval (harriers, anglo-français de petite vénerie) :
+        // c'est un choix de l'équipage, déclaré une fois pour toutes (on peut en changer en fin de saison) — pas de chaque journée
+        const carMonte = C => { const v = carMeute(C); return v === 'LIEVRE' ? C.monte || 'PIED' : v ? GAME_TYPES[v].mount : 'CHEVAL'; };
+        const LIEVRE_PIED_BREEDS = ['BEAGLE', 'BASSET_FAUVE', 'BEAGLE_HARRIER'], LIEVRE_CHEVAL_BREEDS = ['AFPV', 'BEAGLE_HARRIER', 'ARIEGEOIS', 'BEAGLE'];
+        const carBreedsFor = (v, monte) => v === 'LIEVRE' ? (monte === 'CHEVAL' ? LIEVRE_CHEVAL_BREEDS : LIEVRE_PIED_BREEDS) : CAR_BREEDS_FOR[v];
+        function carSetMonte(m, finSaison, el) {   // à la fondation d'une ancienne carrière (sans frais), ou en fin de saison (la renommée en souffre un peu)
+            const C = CAREER.data; if (!C || carMeute(C) !== 'LIEVRE' || !['PIED', 'CHEVAL'].includes(m)) return;
+            const news = [], was = C.monte; C.monte = m; CAREER.ui.hareMount = m;
+            if (finSaison && was && was !== m) { const r0 = C.rep; C.rep = Math.round(C.rep * 0.85); news.push(`La renommée en souffre un peu : on vous attendait ${was === 'PIED' ? 'à pied' : 'à cheval'} (${Math.round(r0)} → ${C.rep}).`); }
+            if (m === 'CHEVAL' && C.horses.filter(h => !horseOut(h)).length < 2) { const a = carNewHorse(C, 'CONFIRME'), b = carNewHorse(C, 'JEUNE'); C.horses.push(a, b); news.push(`🐎 Pour chasser à cheval, les boutons se cotisent : ${a.name} (${horseKindLabel(a)}) et ${b.name} (${horseKindLabel(b)}) entrent à l'écurie.`); }
+            if (m === 'PIED' && C.horses.length) news.push(`🐎 L'écurie ne sert plus aux journées de l'équipage (un cheval reste utile, invité chez un équipage à cheval) ; vous pouvez réformer vos chevaux pour ne plus payer leur entretien.`);
+            if (!carBreedsFor('LIEVRE', m).includes(C.breed)) news.push(`🐕 Vos ${BREEDS[C.breed].name.toLowerCase()}s ne sont pas la race ${m === 'PIED' ? "d'un équipage à pied : trop vites pour être suivis aux jambes" : "d'un équipage à cheval : trop lents pour ce train"} ; l'élevage ou une transformation de l'équipage y pourvoiront.`);
+            (C.news = C.news || []).unshift(`${m === 'PIED' ? '🥾 L’équipage chasse désormais à pied' : '🐎 L’équipage chasse désormais à cheval'}.`, ...news);
+            saveCareer();
+            if (el) { el.innerHTML = `<h3>${m === 'PIED' ? '🥾 Équipage à pied' : '🐎 Équipage à cheval'}</h3>${C.news.slice(0, news.length + 1).map(l => `<div class="car-line">${l}</div>`).join('')}`; return; }
+            CAREER.ui.tab = 'jour'; careerScreen();
+        }
         // LE PERSONNEL (salaire par jour) ; LES BOUTONS (cotisation par journée de chasse, selon la vénerie) ; LES TERRITOIRES (loyer par saison)
         const STAFF = {
             chiens:  { n: 'Valet de chiens', sal: 35, max: 3, d: "Soigne et nourrit la meute : les chiens récupèrent plus vite, les blessés guérissent mieux, la créance se consolide l'été." },
@@ -12387,7 +12416,7 @@
             } else if (choice === 'CHENIL') I.care = 'CHENIL';
             else if (choice === 'REFORME') {
                 if (H) {
-                    if (C.horses.length < 2) { alert("C'est votre seul cheval : achetez-en un autre avant de le réformer."); return; }
+                    if (C.horses.length < 2 && carMonte(C) === 'CHEVAL') { alert("C'est votre seul cheval : achetez-en un autre avant de le réformer."); return; }
                     const p = Math.round(carHorseValue(o) * 0.15 / 50) * 50;
                     if (!confirm(`Réformer ${o.name} ? Il sera vendu à un particulier pour ${p} €, comme cheval de promenade.`)) return;
                     C.caisse += p; C.horses = C.horses.filter(x => x !== o); o.reformed = p;
@@ -12430,11 +12459,15 @@
         }
         function careerCreateScreen() {
             const U0 = CAREER.ui0 || (CAREER.ui0 = { mode: 'PROGRESSION', voie: 'LIEVRE', level: 'INTERMEDIAIRE' });
-            const voie = U0.mode === 'PROGRESSION' ? 'LAPIN' : U0.voie, LB = U0.mode === 'LIBRE' ? Object.keys(BREEDS).filter(k => !BREEDS[k].hidden) : CAR_BREEDS_FOR[voie] || ['ANGLO_TRI'];
+            const voie = U0.mode === 'PROGRESSION' ? 'LAPIN' : U0.voie, lv = U0.mode === 'UNIQUE' ? voie : U0.mode === 'LIBRE' ? U0.voieL || 'LIEVRE' : null;
+            const LB = lv === 'LIEVRE' ? carBreedsFor('LIEVRE', U0.monte) : U0.mode === 'LIBRE' ? Object.keys(BREEDS).filter(k => !BREEDS[k].hidden) : CAR_BREEDS_FOR[voie] || ['ANGLO_TRI'];
+            const monteRow = lv === 'LIEVRE' ? `<div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">L'équipage chasse</label><button class="btn lvl ${U0.monte !== 'CHEVAL' ? 'sel' : ''}" onclick="CAREER.ui0.monte='PIED'; careerCreateScreen()">🥾 à pied</button> <button class="btn lvl ${U0.monte === 'CHEVAL' ? 'sel' : ''}" onclick="CAREER.ui0.monte='CHEVAL'; careerCreateScreen()">🐎 à cheval</button></div>
+                <p class="car-note">${U0.monte === 'CHEVAL' ? "À cheval : des harriers ou des anglo-français de petite vénerie, une écurie à entretenir ; on suit la chasse plus aisément." : "À pied : des bassets ou des beagles, pas d'écurie à entretenir ; on suit aux jambes, en coupant au court : chaque prise compte davantage (renommée ×1,4, boutons ×1,2)."} C'est la vénerie de l'équipage : on n'en change qu'en fin de saison.</p>` : '';
             let old = []; try { old = JSON.parse(localStorage.getItem('venerie-bilans') || '[]'); } catch (e) {}
             careerShell(`<h1 style="color:#ffaa00;margin-top:0">🏰 Fonder une maison de vénerie</h1>
                 <div class="car-cards">${Object.keys(CAR_MODES).map(k => `<div class="car-card ${U0.mode === k ? 'sel' : ''}" style="cursor:pointer" onclick="CAREER.ui0.mode='${k}'; careerCreateScreen()"><h3>${CAR_MODES[k].icon} ${CAR_MODES[k].name}</h3><div class="car-note">${CAR_MODES[k].d}</div></div>`).join('')}</div>
                 ${U0.mode === 'UNIQUE' ? `<div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">La voie de l'équipage</label><select class="car-input" onchange="CAREER.ui0.voie=this.value; careerCreateScreen()">${CAR_LADDER.map(k => `<option value="${k}" ${U0.voie === k ? 'selected' : ''}>${CAR.icon[k]} ${GAME_TYPES[k].name}${k === 'LOUP' ? ' (le Graal)' : ''}</option>`).join('')}</select></div>` : U0.mode === 'LIBRE' ? `<div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">La voie de la meute</label><select class="car-input" onchange="CAREER.ui0.voieL=this.value; careerCreateScreen()">${CAR_LADDER.filter(k => CAR.unlock[k] === 0).map(k => `<option value="${k}" ${(U0.voieL || 'LIEVRE') === k ? 'selected' : ''}>${CAR.icon[k]} ${GAME_TYPES[k].name}</option>`).join('')}</select></div><p class="car-note">Une meute est créancée sur un animal : la réputation ouvre les autres voies, mais pour les chasser il faudra transformer l'équipage, en fin de saison.</p>` : U0.mode === 'PROGRESSION' ? `<p class="car-note">Premier échelon : <b>🐰 le lapin</b>, à pied, avec une petite meute de beagles ou de bassets fauves.</p>` : U0.mode === 'MULTI' ? `<p class="car-note">Votre premier équipage ; d'autres viendront avec la renommée.</p><div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">Voie du premier équipage</label><select class="car-input" onchange="CAREER.ui0.voie=this.value; careerCreateScreen()">${CAR_LADDER.slice(0, 4).map(k => `<option value="${k}" ${U0.voie === k ? 'selected' : ''}>${CAR.icon[k]} ${GAME_TYPES[k].name}</option>`).join('')}</select></div>` : ''}
+                ${monteRow}
                 <div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">Niveau de la carrière</label>${Object.keys(LEVELS).map(l => `<button class="btn lvl ${U0.level === l ? 'sel' : ''}" onclick="CAREER.ui0.level='${l}'; careerCreateScreen()">${LEVELS[l].name}</button>`).join(' ')}</div>
                 <p class="car-note">${U0.mode === 'LIBRE' ? '' : U0.level === 'DEBUTANT' ? "Débutant : un objectif manqué coûte de la renommée et des soutiens, sans plus." : U0.level === 'INTERMEDIAIRE' ? "Intermédiaire : un objectif manqué coûte aussi des journées et de l'argent la saison suivante." : "Expert : deux saisons manquées de suite, et l'équipage est dissous."}</p>
                 <p>Vous prenez la tête d'un jeune équipage : <b>50 chiens</b> de tous âges, <b>deux chevaux</b> (un jeune plein de fougue qui n'a encore rien passé, un vieux cheval sûr) et un piqueux moyennement entraîné.</p>
@@ -12454,8 +12487,9 @@
             const tn = (document.getElementById('car-tenue') || {}).value, br = (document.getElementById('car-breed') || {}).value;
             const U0 = CAREER.ui0 || { mode: 'LIBRE', level: selectedLevel }, mode = U0.mode || 'LIBRE', voie = mode === 'PROGRESSION' ? 'LAPIN' : mode === 'LIBRE' ? null : U0.voie || 'LIEVRE';
             const voieL = mode === 'LIBRE' ? (CAR.unlock[U0.voieL] === 0 ? U0.voieL : 'LIEVRE') : undefined;
+            const monte = (voie || voieL) === 'LIEVRE' && mode !== 'MULTI' && mode !== 'PROGRESSION' ? (U0.monte === 'CHEVAL' ? 'CHEVAL' : 'PIED') : undefined;
             const C = { v: 1, equipage: eq, nextId: 1, season: 1, day: 1, date: carSeasonStart(1), rep: 0, caisse: 2000, level: mode === 'LIBRE' ? selectedLevel : U0.level || 'INTERMEDIAIRE',
-                mode, voie, voieL, tenue: TENUES[tn] ? tn : 'ROUGE', breed: BREEDS[br] ? br : (voie ? CAR_BREEDS_FOR[voie][0] : 'ANGLO_TRI'),
+                mode, voie, voieL, monte, tenue: TENUES[tn] ? tn : 'ROUGE', breed: BREEDS[br] ? br : (voie ? CAR_BREEDS_FOR[voie][0] : 'ANGLO_TRI'),
                 piqueux: { name: pq, age: 27, ent: 0.3, forme: 100, km: 0, hunts: 0, prog: 'REPOS' },
                 kennel: [], horses: [], offers: [], history: [], stats: { hunts: 0, prises: 0, byAnimal: {} }, seasons: [], promotions: [], fails: 0 };
             if (voie) { C.kennel = carBuildKennel(C, CAR_KENNEL[voie], C.breed); if (BIGV(voie)) C.caisse = 8000; else if (voie !== 'LAPIN') C.caisse = 3000; carHouseInit(C); }
@@ -12463,7 +12497,7 @@
             carSeasonSetup(C);
             const b = carNewHorse(C, 'JEUNE'); b.name = 'Bayard'; b.age = 4; b.fougue = 0.85; b.metier = { eau: 0.3, fosse: 0.35, haie: 0.25 }; b.dressage = { chiens: 0.3, trompe: 0.2, fouet: 0.25 }; C.horses.push(b);
             const u = carNewHorse(C, 'VIEUX'); u.name = 'Ulysse'; u.age = 13; u.metier = { eau: 0.92, fosse: 0.9, haie: 0.85 }; C.horses.push(u);
-            if (voie && GAME_TYPES[voie].mount === 'PIED' && mode !== 'MULTI') C.horses = [];
+            if ((voie || voieL) && carMonte(C) === 'PIED' && mode !== 'MULTI') C.horses = [];   // un équipage à pied n'a pas d'écurie
             if (mode === 'MULTI') { C.equipages = [{}]; C.eqActive = 0; carStoreEq(C); }   // un équipage à pied n'a pas d'écurie (on en aura une en passant à l'animal suivant)
             C.offers = [carNewHorse(C, 'JEUNE'), carNewHorse(C, 'CONFIRME')];
             if (SLOTS.ok) { slotSetActive(CAREER.pendingSlot || slotNewId()); CAREER.pendingSlot = null; }   // la nouvelle carrière a son propre emplacement
@@ -12509,7 +12543,8 @@
         function carTab(t) { CAREER.ui.tab = t; careerScreen(); }
         function carTabJour(C, U) {
             if (C.wolf) U.animal = 'LOUP';
-            const type = GAME_TYPES[U.animal]; if (U.animal === 'LIEVRE') hareMount = U.hareMount || 'PIED';
+            if (carMeute(C) === 'LIEVRE' && !C.monte && !C.horses.length) C.monte = 'PIED';   // une carrière d'avant, sans écurie : elle chassait à pied
+            const invL = !!(U.invite && C.invite), type = GAME_TYPES[U.animal]; if (U.animal === 'LIEVRE') hareMount = invL || carMeute(C) !== 'LIEVRE' ? U.hareMount || 'PIED' : carMonte(C);
             const mounted = huntMount(U.animal) === 'CHEVAL';
             const animals = carVoie(C) ? '' : Object.keys(GAME_TYPES).map(k => {
                 const T = GAME_TYPES[k], other = k !== carMeute(C) && !(k === 'LOUP' && LOUP_OK(C)), lock = C.rep < CAR.unlock[k] || (C.wolf && k !== 'LOUP') || (!C.wolf && other);
@@ -12544,7 +12579,11 @@
                 : `<div class="animal-selector" style="margin-bottom:12px">${animals}</div>`) +
                 (C.terr ? `<div class="mount-row" style="margin:0 0 12px">Territoire : <select class="car-input" style="width:auto;font-size:0.9rem" ${C.wolf ? 'disabled' : ''} onchange="CAREER.ui.map = this.value">${C.terr.concat(U.invite && C.invite ? [{ map: C.invite.map, inv: 1 }] : []).map(t => `<option value="${t.map}" ${U.map === t.map ? 'selected' : ''}>${MAPS[t.map].name}${t.inv ? ' (chez votre hôte)' : t.ami ? ' (prêté par un ami)' : ''}${(C.terrP || {})[t.map] > 2 ? ' — beaucoup chassé ces temps-ci' : ''}</option>`).join('')}</select> <span class="car-note">Vos territoires : voyez l'onglet « La maison ».</span></div>` :
                 `<div class="mount-row" style="margin:0 0 12px">Territoire : <select class="car-input" style="width:auto;font-size:0.9rem" ${C.wolf ? 'disabled' : ''} onchange="CAREER.ui.map = this.value">${mapOptionsHtml(U.map || 'AUTO').replace(/<option value="([A-Z_]+)"/g, (m, k) => (C.terres ?? 70) < 35 && FARM_MAPS.includes(k) ? `<option value="${k}" disabled` : m)}</select>${C.wolf ? ' <span class="car-note">(la montagne du loup)</span>' : ''}</div>`) +
-                (U.animal === 'LIEVRE' ? `<div class="mount-row" style="margin:0 0 12px">Le lièvre : <button class="btn lvl ${!mounted ? 'sel' : ''}" onclick="carHareMount('PIED')">🥾 à pied</button><button class="btn lvl ${mounted ? 'sel' : ''}" onclick="carHareMount('CHEVAL')">🐎 à cheval</button> <span class="car-note">à pied, avec les petits chiens : la vénerie du lièvre la plus fine — une prise compte davantage (renommée ×1,4, boutons ×1,2)</span></div>` : '') + `
+                (U.animal !== 'LIEVRE' ? '' : carMeute(C) === 'LIEVRE' && !invL && !C.monte ? `<div class="car-card sel" style="margin:0 0 12px"><h3>🥾 / 🐎 Votre équipage chasse-t-il à pied ou à cheval ?</h3>
+                    <div class="car-line">Un équipage de lièvre est à pied (bassets, beagles, sans écurie) ou à cheval (harriers, anglo-français de petite vénerie) : c'est sa vénerie, déclarée une fois pour toutes ; on n'en change qu'en fin de saison. À pied, chaque prise compte davantage (renommée ×1,4, boutons ×1,2).</div>
+                    <div class="btn-row"><button class="btn" onclick="carSetMonte('PIED')">🥾 À PIED</button><button class="btn" onclick="carSetMonte('CHEVAL')">🐎 À CHEVAL</button></div></div>`
+                  : carMeute(C) === 'LIEVRE' && !invL ? `<div class="mount-row" style="margin:0 0 12px">${mounted ? "🐎 Équipage à cheval : on suit le lièvre à cheval." : "🥾 Équipage à pied : on suit aux jambes, en coupant au court — chaque prise compte davantage (renommée ×1,4, boutons ×1,2)."} <span class="car-note">(on en change en fin de saison)</span></div>`
+                  : `<div class="mount-row" style="margin:0 0 12px">Le lièvre : <button class="btn lvl ${!mounted ? 'sel' : ''}" onclick="carHareMount('PIED')">🥾 à pied</button><button class="btn lvl ${mounted ? 'sel' : ''}" onclick="carHareMount('CHEVAL')">🐎 à cheval</button> <span class="car-note">${invL ? "invité : à pied ou à cheval, selon l'équipage qui vous reçoit" : 'à pied, avec les petits chiens : la vénerie du lièvre la plus fine — une prise compte davantage (renommée ×1,4, boutons ×1,2)'}</span></div>`) + `
                 <div class="car-cards"><div class="car-card"><h3>🐕 La meute découplée</h3>
                 <div class="car-row"><span>Chiens</span><b class="${roster.length < type.pack ? 'car-bad' : ''}">${roster.length} / ${type.pack}</b></div>
                 <div class="car-row"><span>Forme moyenne</span><span>${mbar(1 - avg(d => d.fat) / 100)} ${Math.round(100 - avg(d => d.fat))}%</span></div>
@@ -12676,10 +12715,10 @@
         }
         function carTabEcurie(C, U) {
             const own = C.horses.map(h => carHorseCard(h, false, null, `<div class="car-row"><span>Valeur</span><span>${carHorseValue(h).toLocaleString('fr-FR')} €</span></div>
-                ${C.horses.length > 1 || h.age >= 17 ? `<button class="btn btn-small" onclick="carSell(${h.id})">Vendre (${Math.round(carHorseValue(h) * 0.7 / 50) * 50} €)</button>` : ''}`)).join('');
+                ${C.horses.length > 1 || h.age >= 17 || carMonte(C) === 'PIED' ? `<button class="btn btn-small" onclick="carSell(${h.id})">Vendre (${Math.round(carHorseValue(h) * 0.7 / 50) * 50} €)</button>` : ''}`)).join('');
             const offers = (C.offers || []).map((h, i) => carHorseCard(h, false, null, `<div class="car-row"><span>Prix</span><b>${carHorseValue(h).toLocaleString('fr-FR')} €</b></div>
                 <button class="btn btn-small" ${C.caisse >= carHorseValue(h) && C.horses.length < CAR.maxHorses ? '' : 'disabled'} onclick="carBuy(${i})">Acheter</button>`)).join('');
-            return careListHtml(C) + `<div class="car-note" style="margin-bottom:8px">Un cheval qui n'a pas le métier <b>refuse</b> l'eau, les fossés ou les haies (insistez ou contournez) et peut vous mettre à terre s'il pile au galop. Chaque obstacle franchi lui apprend un peu. Un cheval fougueux se dépense davantage.</div>
+            return careListHtml(C) + (carMonte(C) === 'PIED' && carMeute(C) ? `<div class="car-card" style="margin-bottom:10px"><h3>🥾 Un équipage à pied</h3><div class="car-line">Vos journées se suivent aux jambes : l'écurie n'y sert pas${C.horses.length ? ` et coûte ${C.horses.length * CAR.upkeep.horse} € par jour d'entretien` : ''}. Un cheval ne vous est utile qu'invité chez un équipage à cheval.${carMeute(C) === 'LIEVRE' ? ' Pour chasser à cheval, on monte l’équipage à cheval en fin de saison.' : ''}</div></div>` : '') + `<div class="car-note" style="margin-bottom:8px">Un cheval qui n'a pas le métier <b>refuse</b> l'eau, les fossés ou les haies (insistez ou contournez) et peut vous mettre à terre s'il pile au galop. Chaque obstacle franchi lui apprend un peu. Un cheval fougueux se dépense davantage.</div>
                 <div class="car-cards">${own}</div>${carProgHtml(C)}
                 <h3 style="color:#ffcc66;margin:16px 0 6px">Chez le maquignon</h3><div class="car-cards">${offers || '<div class="car-note">Rien à vendre pour l\'instant.</div>'}</div>`;
         }
@@ -13102,7 +13141,7 @@
         function carToggleRest(id) { const d = CAREER.data.kennel.find(k => k.id === id); if (d) { d.rest = !d.rest; saveCareer(); } }
         function carProg(kind, id, val) { const C = CAREER.data; if (kind === 'P') C.piqueux.prog = val; else { const h = C.horses.find(x => x.id === id); if (h) h.prog = val; } saveCareer(); }
         function carSell(id) {
-            const C = CAREER.data, h = C.horses.find(x => x.id === id); if (!h || (C.horses.length < 2 && h.age < 17)) return;
+            const C = CAREER.data, h = C.horses.find(x => x.id === id); if (!h || (C.horses.length < 2 && h.age < 17 && carMonte(C) !== 'PIED')) return;
             if (!confirm(`Vendre ${h.name} pour ${Math.round(carHorseValue(h) * 0.7 / 50) * 50} € ?`)) return;
             C.caisse += Math.round(carHorseValue(h) * 0.7 / 50) * 50; C.horses = C.horses.filter(x => x !== h); saveCareer(); careerScreen();
         }
@@ -13142,7 +13181,7 @@
             const C = CAREER.data, U = CAREER.ui, type = GAME_TYPES[U.animal];
             const roster = carRoster(C, type.pack);
             if (roster.length < Math.min(6, type.pack)) return;
-            if (U.animal === 'LIEVRE') hareMount = U.hareMount || 'PIED';
+            if (U.animal === 'LIEVRE') hareMount = (U.invite && C.invite) || carMeute(C) !== 'LIEVRE' ? U.hareMount || 'PIED' : carMonte(C);
             chosenMap = U.map && MAPS[U.map] ? U.map : 'AUTO';
             if (C.terr) { if (!C.terr.some(t => t.map === chosenMap) && !(U.invite && C.invite && C.invite.map === chosenMap)) chosenMap = C.terr[0].map; C.terrP = C.terrP || {}; C.terrP[chosenMap] = (C.terrP[chosenMap] || 0) + 1; }
             if (chosenMap !== 'AUTO' && (C.terres ?? 70) < 35 && FARM_MAPS.includes(chosenMap)) chosenMap = 'AUTO';
@@ -13424,7 +13463,7 @@
         const ECO = { uk: 0.6, cot: 0.9, rep: 0.1, boutRep: 150, gain: 0.6, debt: 0.7, erode: 0.95, obj: { DEBUTANT: 0.4, INTERMEDIAIRE: 0.48, EXPERT: 0.48 } };   // l'Expert chasse plus dur : à part égale, l'objectif y est déjà plus exigeant
         // le budget ordinaire d'un équipage de cette voie (chenil, écurie, personnel de base) : le comité fixe la cotisation des boutons pour le couvrir
         function carBaseBudget(C) { const v = carVoie(C); if (!v) return 0;
-            const day = carKennelTarget(C) * CAR.upkeep.hound + (GAME_TYPES[v].mount === 'PIED' ? 0 : 2 * CAR.upkeep.horse) + STAFF.chiens.sal + (BIGV(v) ? 2 * STAFF.limier.sal : 0);
+            const day = carKennelTarget(C) * CAR.upkeep.hound + (carMonte(C) === 'PIED' ? 0 : 2 * CAR.upkeep.horse) + STAFF.chiens.sal + (BIGV(v) ? 2 * STAFF.limier.sal : 0);
             return day * 197 * ECO.uk; }
         const boutonFee = C => Math.round(ECO.cot * carBaseBudget(C) / ((BOUTON_N0[C.voie] || 12) * 20));
         function carHuntRep(C, an, win, k, rj) {
@@ -14317,24 +14356,27 @@
                     <div class="btn-row" style="margin-top:14px"><button class="btn" onclick="careerBilan(CAREER.data)">LE BILAN DE LA MAISON</button></div>`); return; }
             C.offers = [carNewHorse(C, 'JEUNE'), carNewHorse(C, Math.random() < 0.5 ? 'CONFIRME' : 'VIEUX')];
             saveCareer();
-            const PO = C.promoOffer, LB = PO ? CAR_BREEDS_FOR[PO] : null, PC = C.promoChoix;
-            careerShell(`<h1 style="color:#ffaa00;margin-top:0">🍂 Fin de saison</h1><div class="car-card">${lines.map(l => `<div class="car-line">${l}</div>`).join('')}</div>
+            const PO = C.promoOffer, LB = PO ? carBreedsFor(PO, C.monte) : null, PC = C.promoChoix, oth = carMonte(C) === 'PIED' ? 'CHEVAL' : 'PIED';
+            const monteCard = carMeute(C) === 'LIEVRE' && C.mode !== 'MULTI' && !PO ? `<div class="car-card" id="monte-card" style="margin-top:10px"><h3>${oth === 'CHEVAL' ? '🐎 Monter l’équipage à cheval ?' : '🥾 Mettre l’équipage à pied ?'}</h3>
+                <div class="car-line">${oth === 'CHEVAL' ? "Votre équipage chasse le lièvre à pied. À cheval, on suit plus aisément, mais il faut une écurie (les boutons vous offrent deux chevaux si vous n'en avez pas), et une prise compte moins qu'à pied." : "Votre équipage chasse le lièvre à cheval. À pied, plus d'écurie à entretenir, une prise compte davantage (renommée ×1,4, boutons ×1,2), mais il faut suivre aux jambes."} La renommée en souffre un peu (×0,85) : on vous connaissait autrement.</div>
+                <div class="btn-row"><button class="btn" onclick="carSetMonte('${oth}', true, document.getElementById('monte-card'))">${oth === 'CHEVAL' ? '🐎 MONTER À CHEVAL' : '🥾 METTRE PIED À TERRE'}</button></div></div>` : '';
+            careerShell(`<h1 style="color:#ffaa00;margin-top:0">🍂 Fin de saison</h1><div class="car-card">${lines.map(l => `<div class="car-line">${l}</div>`).join('')}</div>${monteCard}
                 ${PO ? `<div class="car-card sel" style="margin-top:10px"><h3>📈 L'équipage est fait : passer ${GAME_TYPES[PO].le} ?</h3>
                     <div class="car-line">Vous pouvez transformer l'équipage : la meute de ${GAME_TYPES[C.voie].name.toLowerCase()} est placée chez d'autres équipages (les chiens d'une race qui convient peuvent rester), et l'on fonde une meute de ${GAME_TYPES[PO].name.toLowerCase()} de ${CAR_KENNEL[PO]} chiens. On garde le nom, l'écurie, le personnel et la plus grande part de la renommée.</div>
                     <div class="car-row" style="justify-content:flex-start;gap:12px;margin:8px 0"><label>Race de la nouvelle meute</label><select id="promo-breed" class="car-input" style="width:auto">${LB.map(k => `<option value="${k}">${BREEDS[k].name}</option>`).join('')}</select></div>
                     <div class="btn-row"><button class="btn" onclick="carPromote(document.getElementById('promo-breed').value)">TRANSFORMER L'ÉQUIPAGE : ${GAME_TYPES[PO].name.toUpperCase()}</button><button class="btn" onclick="CAREER.data.promoOffer=null; saveCareer(); CAREER.ui.tab='jour'; careerScreen()">RESTER ${GAME_TYPES[C.voie].le.toUpperCase()} UNE SAISON DE PLUS</button></div></div>`
                 : PC ? `<div class="car-card" style="margin-top:10px"><h3>🔁 Changer de voie ?</h3>
                     <div class="car-line">Votre meute est créancée dans la voie du ${GAME_TYPES[C.voieL].name.toLowerCase()}. Pour chasser un autre animal, on transforme l'équipage : la meute est placée chez d'autres équipages (les chiens d'une race qui convient peuvent rester) et l'on en fonde une nouvelle ; la renommée repart en partie de zéro.</div>
-                    <div class="car-row" style="justify-content:flex-start;gap:12px;margin:8px 0"><label>Nouvelle voie</label><select id="promo-voie" class="car-input" style="width:auto">${PC.map(k => `<option value="${k}">${CAR.icon[k]} ${GAME_TYPES[k].name} — ${BREEDS[CAR_BREEDS_FOR[k].includes(C.breed) ? C.breed : CAR_BREEDS_FOR[k][0]].name}</option>`).join('')}</select></div>
+                    <div class="car-row" style="justify-content:flex-start;gap:12px;margin:8px 0"><label>Nouvelle voie</label><select id="promo-voie" class="car-input" style="width:auto">${PC.map(k => `<option value="${k}">${CAR.icon[k]} ${GAME_TYPES[k].name} — ${BREEDS[carBreedsFor(k, C.monte).includes(C.breed) ? C.breed : carBreedsFor(k, C.monte)[0]].name}</option>`).join('')}</select></div>
                     <div class="btn-row"><button class="btn" onclick="carPromote('', document.getElementById('promo-voie').value)">TRANSFORMER L'ÉQUIPAGE</button><button class="btn" onclick="CAREER.data.promoChoix=null; saveCareer(); CAREER.ui.tab='jour'; careerScreen()">GARDER LA VOIE DU ${GAME_TYPES[C.voieL].name.toUpperCase()} — OUVRIR LA SAISON ${C.season}</button></div></div>`
                 : `<div class="btn-row" style="margin-top:14px"><button class="btn" onclick="CAREER.ui.tab='jour'; careerScreen()">OUVRIR LA SAISON ${C.season}</button></div>`}`);
         }
         // la transformation de l'équipage pour l'animal suivant
         function carPromote(breed, choix) {
             const C = CAREER.data, to = choix && C.promoChoix && C.promoChoix.includes(choix) ? choix : C.promoOffer; if (!to) return;
-            const from = carMeute(C), keep = CAR_BREEDS_FOR[to].includes(C.breed) ? C.kennel.filter(d => d.age >= 2 && d.age <= 7 && !d.injury).sort((a, b) => (b.nez + b.sag) - (a.nez + a.sag)).slice(0, 8) : [];
+            const from = carMeute(C), keep = carBreedsFor(to, C.monte).includes(C.breed) ? C.kennel.filter(d => d.age >= 2 && d.age <= 7 && !d.injury).sort((a, b) => (b.nez + b.sag) - (a.nez + a.sag)).slice(0, 8) : [];
             const sold = C.kennel.length - keep.length; C.caisse += sold * 60;
-            const B = BREEDS[breed] ? breed : CAR_BREEDS_FOR[to].includes(C.breed) ? C.breed : CAR_BREEDS_FOR[to][0];
+            const B = BREEDS[breed] ? breed : carBreedsFor(to, C.monte).includes(C.breed) ? C.breed : carBreedsFor(to, C.monte)[0];
             if (C.mode === 'LIBRE') C.voieL = to; else C.voie = to; C.breed = B; C.kennel = keep.concat(carBuildKennel(C, CAR_KENNEL[to] - keep.length, B)); C.pairs = [];
             C.rep = Math.round(C.rep * 0.6); C.promotions = C.promotions || []; C.promotions.push({ season: C.season, from, to, breed: B });
             C.promoOffer = null; C.promoChoix = null;
@@ -15686,7 +15728,8 @@
             const r = Math.random;
             const age = r() < 0.25 ? 'JEUNE' : r() < 0.65 ? 'ADULTE' : 'VIEUX';
             const male = key === 'CERF' ? true : key === 'LOUP' ? r() < 0.6 : r() < 0.5;
-            const droitBase = { LAPIN: 0.05, LIEVRE: 0.15, RENARD: 0.35, CHEVREUIL: 0.15, SANGLIER: 0.75, CERF: 0.45, LOUP: 0.8 }[key];
+            const piedL = key === 'LIEVRE' && hareMount === 'PIED';   // le lièvre devant une petite meute à pied (bassets, beagles) : il n'est pas bousculé, il tourne court dans son canton
+            const droitBase = { LAPIN: 0.05, LIEVRE: piedL ? 0.07 : 0.15, RENARD: 0.35, CHEVREUIL: 0.15, SANGLIER: 0.75, CERF: 0.45, LOUP: 0.8 }[key];
             const droit = r() < droitBase + (male && age === 'VIEUX' ? 0.35 : 0);   // les vieux mâles tirent souvent droit
             const bigA = key === 'CERF' || key === 'SANGLIER' || key === 'CHEVREUIL' || key === 'LOUP';
             let robust = (age === 'JEUNE' ? 0.85 : age === 'VIEUX' ? (bigA ? 1.04 : 1.12) : 1.0) * (0.9 + r() * (bigA ? 0.2 : 0.25));   // un vieux grand animal a plus de ruse que de fond
@@ -15708,7 +15751,7 @@
             const cls = pickClass(key, age, male, main);
             const name = cls ? className(cls) : NAMES[key][age];
             const big = CONFIG.mapSize >= 6000 ? 1 : 0.6;   // les grands animaux bouclent bien plus large que les petits
-            const loopR = { LAPIN: 45 + r() * 55, LIEVRE: 160 + r() * 140, RENARD: 250 + r() * 150, CHEVREUIL: 250 + r() * 170, SANGLIER: (450 + r() * 300) * big, CERF: (600 + r() * 350) * big, LOUP: (700 + r() * 400) * big }[key];
+            const loopR = { LAPIN: 45 + r() * 55, LIEVRE: piedL ? 115 + r() * 95 : 160 + r() * 140, RENARD: 250 + r() * 150, CHEVREUIL: 250 + r() * 170, SANGLIER: (450 + r() * 300) * big, CERF: (600 + r() * 350) * big, LOUP: (700 + r() * 400) * big }[key];
             const traits = [robust > 1.4 ? "exceptionnellement robuste" : robust < 0.5 ? "chétif" : robust > 1.08 ? "robuste" : robust < 0.92 ? "peu de fond" : null, ruse > 1.25 ? "très rusé" : ruse < 0.8 ? "naïf" : null].filter(Boolean).join(', ');
             const label = `${name[0].toUpperCase() + name.slice(1)}${traits ? ' — ' + traits : ''} — ${droit ? "il tire droit, loin de son lancer" : "il boucle et revient vers son lancer"}`;
             const CL = CARACTERES[key], car = main && CL ? CL[Math.floor(r() * CL.length)] : null;
