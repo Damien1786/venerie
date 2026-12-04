@@ -4545,7 +4545,8 @@
             <div class="animal-opt" onclick="selectAnimal('CERF', this)"><div class="animal-icon">🦌</div><div>Cerf</div><div class="animal-sub">à cheval · 40 chiens<br>35 min</div></div>
             <div class="animal-opt" onclick="selectAnimal('LOUP', this)"><div class="animal-icon">🐺</div><div>Loup</div><div class="animal-sub">le Graal · 40 chiens<br>plusieurs jours</div></div>
         </div>
-        <div class="mount-row">Territoire : <select id="map-choice" class="car-input" style="width:auto;font-size:0.9rem" onchange="setMapChoice(this.value)"></select></div>
+        <div class="mount-row">Territoire : <select id="map-choice" class="car-input" style="width:auto;font-size:0.9rem" onchange="setMapChoice(this.value);reelPanel()"></select></div>
+        <div id="reel-pick" class="mount-row" style="display:none;margin-top:-8px"></div>
         <div id="pack-pick" class="mount-row">🐕 La meute : <select id="pack-breed" class="car-input" style="width:auto;font-size:0.9rem" onchange="setPackChoice(this.value)"></select><div id="pack-card" class="horse-card"></div></div>
         <div id="hare-mount" class="mount-row">Le lièvre : <button class="btn lvl hm-btn sel" data-m="PIED" onclick="setHareMount('PIED')">🥾 à pied</button><button class="btn lvl hm-btn" data-m="CHEVAL" onclick="setHareMount('CHEVAL')">🐎 à cheval</button></div>
         <div id="horse-pick" class="mount-row">🐎 Votre cheval : <select id="horse-breed" class="car-input" style="width:auto;font-size:0.9rem" onchange="setHorseChoice(this.value, null)"></select>
@@ -5934,6 +5935,203 @@
         for (const k in MAPS) { const m = MAPS[k]; m.chemin = Math.min(0.75, m.chemin * 1.2 + 0.05); m.allee = Math.min(0.85, m.allee * 1.15 + 0.05); }   // des territoires bien percés
         const MAP_FOR = { LAPIN: ['GARENNES', 'FOURRES', 'BOCAGE'], LIEVRE: ['PLAINE', 'PLAINE_VALLONS', 'BOCAGE'], RENARD: ['FOURRES', 'BOCAGE'], CHEVREUIL: ['FORET', 'BOQUETEAUX', 'VIGNOBLE', 'SOLOGNE', 'LANDES'],
                           SANGLIER: ['FORET_SANGLIER', 'VALLEE_MARAIS', 'MAIS_BOIS', 'SOLOGNE', 'LANDES'], CERF: ['GRANDE_FORET', 'FORET_DOMANIALE', 'MASSIF_VALLONNE', 'SOLOGNE'], LOUP: ['MONTAGNE', 'PLATEAU'] };
+        // =====================================================================
+        // LES TERRITOIRES RÉELS : n'importe quel coin de France, d'après les données ouvertes de l'IGN (Géoplateforme) — la végétation et les haies
+        // (BD TOPO), les cultures déclarées à la PAC (RPG), les routes et les chemins, les rivières, les fossés et les mares, les bâtiments, les lieux-dits,
+        // les limites des communes (et donc des ACCA) et des forêts publiques, et le relief (RGE ALTI). Téléchargées une fois, gardées dans le navigateur.
+        // =====================================================================
+        const REEL_LIC = 'Données © IGN — BD TOPO®, RPG, RGE ALTI®, Géoplateforme (Licence Ouverte Etalab 2.0)';
+        const REEL_API = 'https://data.geopf.fr';
+        const REEL_SIZE_TXT = '3 km sur 3';
+        const reelSizeFor = animal => ['CERF', 'SANGLIER', 'LOUP'].includes(animal) ? 6000 : animal === 'LAPIN' ? 1000 : 3000;
+        async function reelGet(url, kind) {
+            let err = null;
+            for (let a = 0; a < 3; a++) {
+                const ac = new AbortController(), to = setTimeout(() => ac.abort(), 90000);
+                try { const r = await fetch(url, { signal: ac.signal }); clearTimeout(to); if (!r.ok) throw new Error('HTTP ' + r.status); return kind === 'bin' ? await r.arrayBuffer() : await r.json(); }
+                catch (e) { clearTimeout(to); err = e; await new Promise(res => setTimeout(res, 800 * (a + 1))); }
+            }
+            throw err;
+        }
+        // la recherche d'un lieu : une commune (son territoire = celui de l'ACCA), une forêt, un bois, un lieu-dit, un château…
+        async function reelSearch(q) {
+            q = (q || '').trim(); if (q.length < 2) return [];
+            const m = q.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)\s*$/);   // des coordonnées (latitude, longitude)
+            if (m) { const lat = +m[1].replace(',', '.'), lon = +m[2].replace(',', '.'); if (lat > 41 && lat < 51.5 && lon > -5.5 && lon < 10) return [{ id: 'P' + lat.toFixed(4) + ',' + lon.toFixed(4), name: `Point ${lat.toFixed(4)}, ${lon.toFixed(4)}`, sub: 'coordonnées', lat, lon, kind: 'point' }]; }
+            const enc = encodeURIComponent(q), out = [];
+            const [mun, poi] = await Promise.all([reelGet(`${REEL_API}/geocodage/search?q=${enc}&type=municipality&limit=6`).catch(() => null), reelGet(`${REEL_API}/geocodage/search?q=${enc}&index=poi&limit=15`).catch(() => null)]);
+            for (const f of (mun && mun.features) || []) { const p = f.properties, [lon, lat] = f.geometry.coordinates;
+                out.push({ id: 'C' + p.citycode, name: p.city || p.name, sub: `commune (${p.context ? p.context.split(',')[0] : p.postcode}) — le territoire de l'ACCA`, lat, lon, kind: 'commune', insee: p.citycode }); }
+            const BAD = /arrêt|gare|parking|aire|station|école|mairie|magasin|commerce|restaurant|hôtel|piscine|stade|cimetière|église|poste|bureau|zone d'activité/i;
+            for (const f of (poi && poi.features) || []) { const p = f.properties, [lon, lat] = f.geometry.coordinates, cat = [].concat(p.category || []).join(', '), nm = [].concat(p.toponym || p.name || [])[0];
+                if (!nm || BAD.test(cat)) continue; const cc = [].concat(p.citycode || [])[0] || '', city = [].concat(p.city || [])[0] || '';
+                if (out.some(o => o.name === nm && Math.hypot(o.lat - lat, o.lon - lon) < 0.01)) continue;
+                out.push({ id: 'L' + lat.toFixed(4) + ',' + lon.toFixed(4), name: nm.charAt(0).toUpperCase() + nm.slice(1), sub: `${cat.split(',')[0]}${city ? ' — ' + city : ''}${cc ? ' (' + cc.slice(0, 2) + ')' : ''}`, lat, lon, kind: /forêt|bois|forestier/i.test(cat) ? 'foret' : 'lieu', insee: cc }); }
+            return out.slice(0, 14);
+        }
+        // les objets d'une couche dans le carré (par pages de 5000)
+        async function reelWfs(layer, props, bb) {
+            const out = [];
+            for (let start = 0, page = 0; page < 10; page++) {
+                const j = await reelGet(`${REEL_API}/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=${layer}&PROPERTYNAME=${props}&BBOX=${bb.join(',')},urn:ogc:def:crs:EPSG::4326&OUTPUTFORMAT=application/json&COUNT=5000&STARTINDEX=${start}`);
+                const fs = j.features || []; out.push(...fs); start += fs.length;
+                if (!fs.length || fs.length < 5000 || (j.numberMatched && start >= j.numberMatched)) break;
+            }
+            return out;
+        }
+        // ---- géométrie : projection locale (mètres, x vers l'est, z vers le sud), simplification, découpage au carré ----
+        function reelGeo(lat0, lon0, L) {
+            const KX = 111320 * Math.cos(lat0 * Math.PI / 180), KZ = 110540;
+            const P = c => [Math.round((c[0] - lon0) * KX * 10) / 10, Math.round(-(c[1] - lat0) * KZ * 10) / 10];
+            const simp = (pts, tol) => {   // Douglas-Peucker
+                if (pts.length < 3) return pts; const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; const st = [[0, pts.length - 1]];
+                while (st.length) { const [a, b] = st.pop(), [ax, az] = pts[a], [bx, bz] = pts[b], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz; let md = -1, mi = -1;
+                    for (let i = a + 1; i < b; i++) { const [px, pz] = pts[i]; let t = l2 ? ((px - ax) * dx + (pz - az) * dz) / l2 : 0; t = Math.max(0, Math.min(1, t)); const ex = ax + t * dx - px, ez = az + t * dz - pz, d = ex * ex + ez * ez; if (d > md) { md = d; mi = i; } }
+                    if (md > tol * tol) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
+                return pts.filter((p, i) => keep[i]);
+            };
+            const clipRing = pts => {   // Sutherland-Hodgman contre le carré
+                let o = pts;
+                for (const [ax, sg] of [[0, 1], [0, -1], [1, 1], [1, -1]]) { const inn = p => sg * p[ax] <= L, I = []; if (!o.length) break;
+                    for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], ia = inn(a), ib = inn(b);
+                        if (ia) I.push(a); if (ia !== ib) { const t = (sg * L - a[ax]) / (b[ax] - a[ax]); I.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); } }
+                    o = I; }
+                return o;
+            };
+            const flat = pts => { const f = []; for (const p of pts) f.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10); return f; };
+            const inBox = p => Math.abs(p[0]) <= L && Math.abs(p[1]) <= L;
+            return {
+                rings(g, tol) {   // un polygone ou un multipolygone : toutes ses bagues (on remplit en pair-impair)
+                    if (!g) return []; const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [], R = [];
+                    for (const poly of polys) for (const ring of poly) { let pts = ring.map(P); if (pts.length > 1) pts.pop(); pts = clipRing(simp(pts, tol)); if (pts.length >= 3) R.push(flat(pts)); }
+                    return R;
+                },
+                lines(g, tol) {   // une ligne ou une multiligne : les morceaux dans le carré
+                    if (!g) return []; const ls = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [], R = [];
+                    for (const l of ls) { const pts = simp(l.map(P), tol); let run = [];
+                        for (let i = 0; i < pts.length; i++) { const ok = inBox(pts[i]) || (i > 0 && inBox(pts[i - 1])) || (i < pts.length - 1 && inBox(pts[i + 1]));
+                            if (ok) run.push(pts[i]); else { if (run.length > 1) R.push(flat(run)); run = []; } }
+                        if (run.length > 1) R.push(flat(run)); }
+                    return R;
+                },
+                point(c) { return P(c); }, inBox, P
+            };
+        }
+        // le bâtiment : son plus petit rectangle orienté (on le dessine en maison, grange ou hangar)
+        function reelRect(ring) {
+            const n = ring.length / 2; if (n < 3) return null; let best = null;
+            for (let i = 0; i < n; i++) { const ax = ring[i * 2], az = ring[i * 2 + 1], bx = ring[((i + 1) % n) * 2], bz = ring[((i + 1) % n) * 2 + 1], l = Math.hypot(bx - ax, bz - az); if (l < 0.5) continue;
+                const ux = (bx - ax) / l, uz = (bz - az) / l; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+                for (let k = 0; k < n; k++) { const px = ring[k * 2], pz = ring[k * 2 + 1], u = px * ux + pz * uz, v = -px * uz + pz * ux; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+                const A = (u1 - u0) * (v1 - v0); if (!best || A < best.A) { const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2; best = { A, x: cu * ux - cv * uz, z: cu * uz + cv * ux, w: u1 - u0, d: v1 - v0, a: Math.atan2(uz, ux) }; } }
+            if (!best) return null; if (best.d > best.w) { const t = best.w; best.w = best.d; best.d = t; best.a += Math.PI / 2; }
+            return best;
+        }
+        // le paquet d'un lieu : tout ce qu'il faut pour bâtir le pays, en mètres autour du lieu choisi
+        async function reelBuild(place, size, onp) {
+            const H = size / 2 + 40, lat0 = place.lat, lon0 = place.lon, dla = H / 110540, dlo = H / (111320 * Math.cos(lat0 * Math.PI / 180));
+            const bb = [lat0 - dla, lon0 - dlo, lat0 + dla, lon0 + dlo], G = reelGeo(lat0, lon0, H), say = t => { try { onp && onp(t); } catch (e) {} };
+            const pk = { v: 1, id: place.id, name: place.name, kind: place.kind, insee: place.insee || null, lat0, lon0, size, date: Date.now(), lic: REEL_LIC,
+                veg: [], rpg: [], rd: [], hh: [], hy: [], hs: [], bt: [], rl: [], ld: [], lim: [], alt: null };
+            const r1 = v => Math.round(v * 10) / 10;
+            say('la végétation (BD TOPO)…');
+            for (const f of await reelWfs('BDTOPO_V3:zone_de_vegetation', 'nature,geometrie', bb)) { const r = G.rings(f.geometry, 1.2); if (r.length) pk.veg.push({ t: f.properties.nature, r }); }
+            say('les cultures déclarées (RPG)…');
+            for (const f of await reelWfs('RPG.LATEST:parcelles_graphiques', 'code_cultu,code_group,geom', bb)) { const r = G.rings(f.geometry, 1.2); if (r.length) pk.rpg.push({ c: f.properties.code_cultu, g: +f.properties.code_group || 0, r }); }
+            say('les routes et les chemins…');
+            for (const f of await reelWfs('BDTOPO_V3:troncon_de_route', 'nature,largeur_de_chaussee,importance,position_par_rapport_au_sol,fictif,geometrie', bb)) { const p = f.properties;
+                if (p.fictif || +p.position_par_rapport_au_sol < 0) continue;
+                const t = /^Chemin|empierrée/.test(p.nature) ? 'C' : /Sentier|Escalier/.test(p.nature) ? 'S' : /Bac|Piste cyclable/.test(p.nature) ? null : /autoroute|2 chaussées/i.test(p.nature) ? 'A' : 'R'; if (!t) continue;
+                for (const l of G.lines(f.geometry, 0.8)) pk.rd.push({ t, w: r1(+p.largeur_de_chaussee || 0), i: +p.importance || 5, l }); }
+            say('les haies…');
+            for (const f of await reelWfs('BDTOPO_V3:haie', 'geometrie', bb)) for (const l of G.lines(f.geometry, 0.8)) pk.hh.push(l);
+            say('les rivières, les ruisseaux et les fossés…');
+            for (const f of await reelWfs('BDTOPO_V3:troncon_hydrographique', 'nature,classe_de_largeur,persistance,fosse,fictif,position_par_rapport_au_sol,cpx_toponyme_de_cours_d_eau,geometrie', bb)) { const p = f.properties;
+                if (p.fictif || +p.position_par_rapport_au_sol < 0) continue;
+                const cl = p.classe_de_largeur || '', w = /50 m$/.test(cl) && /15/.test(cl) ? 25 : /Plus de 50/.test(cl) ? 50 : /5 et 15/.test(cl) ? 8 : 2.5;
+                const k = p.fosse || (w < 5 && /Intermittent|Sec/.test(p.persistance || '')) ? 'F' : /Canal/.test(p.nature || '') ? 'C' : 'R';
+                for (const l of G.lines(f.geometry, 0.8)) pk.hy.push({ k, w, n: p.cpx_toponyme_de_cours_d_eau || null, l }); }
+            say('les étangs et les mares…');
+            for (const f of await reelWfs('BDTOPO_V3:surface_hydrographique', 'nature,persistance,position_par_rapport_au_sol,geometrie', bb)) { const p = f.properties;
+                if (+p.position_par_rapport_au_sol < 0) continue; const r = G.rings(f.geometry, 0.8); if (r.length) pk.hs.push({ t: p.nature, i: /Intermittent|Sec/.test(p.persistance || '') ? 1 : 0, r }); }
+            say('les bâtiments…');
+            for (const f of await reelWfs('BDTOPO_V3:batiment', 'nature,usage_1,hauteur,construction_legere,geometrie', bb)) { const p = f.properties, r = G.rings(f.geometry, 0.5)[0]; if (!r) continue;
+                const R = reelRect(r); if (!R || R.w < 2.5 || R.d < 2 || !G.inBox([R.x, R.z])) continue;
+                const k = /Industriel|agricole|Serre|Silo/.test(p.nature || '') || p.construction_legere ? 'HANGAR' : /Agricole|Annexe/.test(p.usage_1 || '') ? 'GRANGE' : /Église|Chapelle|Château|Tour/.test(p.nature || '') ? 'MAISON' : R.w * R.d > 180 ? 'GRANGE' : 'MAISON';
+                pk.bt.push({ x: r1(R.x), z: r1(R.z), w: r1(R.w), d: r1(R.d), a: Math.round(R.a * 1000) / 1000, k, h: p.hauteur ? r1(p.hauteur) : 0 }); }
+            say('la voie ferrée…');
+            for (const f of await reelWfs('BDTOPO_V3:troncon_de_voie_ferree', 'nature,position_par_rapport_au_sol,geometrie', bb).catch(() => [])) { if (+f.properties.position_par_rapport_au_sol < 0) continue; for (const l of G.lines(f.geometry, 0.8)) pk.rl.push(l); }
+            say('les lieux-dits…');
+            for (const f of await reelWfs('BDTOPO_V3:lieu_dit_non_habite', 'nature,toponyme,geometrie', bb).catch(() => [])) { const p = f.properties; if (!p.toponyme || !f.geometry) continue; const [x, z] = G.point(f.geometry.coordinates); if (G.inBox([x, z])) pk.ld.push({ n: p.toponyme, k: p.nature || '', x: r1(x), z: r1(z) }); }
+            for (const f of await reelWfs('BDTOPO_V3:zone_d_habitation', 'nature,toponyme,geometrie', bb).catch(() => [])) { const p = f.properties, r = G.rings(f.geometry, 3)[0]; if (!p.toponyme || !r) continue;
+                let sx = 0, sz = 0; for (let i = 0; i < r.length; i += 2) { sx += r[i]; sz += r[i + 1]; } const x = sx / (r.length / 2), z = sz / (r.length / 2); if (G.inBox([x, z])) pk.ld.push({ n: p.toponyme, k: 'H', x: r1(x), z: r1(z) }); }
+            say('les limites des communes et des forêts…');
+            for (const f of await reelWfs('BDTOPO_V3:commune', 'nom_officiel,code_insee,geometrie', bb).catch(() => [])) { const r = G.rings(f.geometry, 3); if (r.length) pk.lim.push({ k: 'C', n: f.properties.nom_officiel, c: f.properties.code_insee, r }); }
+            for (const f of await reelWfs('BDTOPO_V3:foret_publique', 'nature,toponyme,geometrie', bb).catch(() => [])) { const r = G.rings(f.geometry, 3); if (r.length) pk.lim.push({ k: 'F', n: f.properties.toponyme || f.properties.nature, r }); }
+            say('le relief (RGE ALTI)…');
+            { const n = size <= 1000 ? 101 : size <= 3000 ? 301 : 401, Hh = size / 2, bla = Hh / 110540, blo = Hh / (111320 * Math.cos(lat0 * Math.PI / 180));
+              const buf = await reelGet(`${REEL_API}/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES&STYLES=&CRS=EPSG:4326&BBOX=${lat0 - bla},${lon0 - blo},${lat0 + bla},${lon0 + blo}&WIDTH=${n}&HEIGHT=${n}&FORMAT=image/x-bil;bits=32`, 'bin');
+              const F = new Float32Array(buf); let mn = 1e9, mx = -1e9; for (const v of F) if (v > -500 && v < 5000) { if (v < mn) mn = v; if (v > mx) mx = v; }
+              if (mn > mx) { mn = 0; mx = 0; }
+              const d = new Array(F.length); for (let i = 0; i < F.length; i++) d[i] = F[i] > -500 && F[i] < 5000 ? Math.round((F[i] - mn) * 10) : 0;
+              pk.alt = { n, min: r1(mn), max: r1(mx), d }; }
+            say('c’est prêt.');
+            return pk;
+        }
+        // ---- la mémoire du navigateur : les lieux déjà téléchargés se rejouent sans Internet ----
+        function reelDb() { return new Promise((res, rej) => { const q = indexedDB.open('venerie-reel', 1); q.onupgradeneeded = () => q.result.createObjectStore('packs'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+        async function reelDbGet(key) { try { const db = await reelDb(); return await new Promise(res => { const q = db.transaction('packs').objectStore('packs').get(key); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } }
+        async function reelDbPut(key, v) { try { const db = await reelDb(); await new Promise(res => { const t = db.transaction('packs', 'readwrite'); t.objectStore('packs').put(v, key); t.oncomplete = res; t.onerror = res; }); return true; } catch (e) { return false; } }
+        async function reelDbDel(key) { try { const db = await reelDb(); await new Promise(res => { const t = db.transaction('packs', 'readwrite'); t.objectStore('packs').delete(key); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
+        // ---- le choix du lieu (menu) ----
+        function reelSel() { try { return JSON.parse(localStorage.getItem('venerie-reel-sel') || 'null'); } catch (e) { return null; } }
+        function reelKept() { try { return JSON.parse(localStorage.getItem('venerie-reel-lieux') || '[]'); } catch (e) { return []; } }
+        function reelRemember(pl, size) { const L = reelKept().filter(q => q.id !== pl.id), old = reelKept().find(q => q.id === pl.id);
+            L.unshift(Object.assign({}, pl, { sizes: [...new Set([...(old && old.sizes) || [], size])] })); try { localStorage.setItem('venerie-reel-lieux', JSON.stringify(L.slice(0, 60))); } catch (e) {} }
+        function reelChoose(pl) { try { localStorage.setItem('venerie-reel-sel', JSON.stringify(pl)); } catch (e) {} if (chosenMap !== 'REEL') { setMapChoice('REEL'); refreshMapChoice(); } reelPanel(); }
+        async function reelForget(id) { const L = reelKept(), pl = L.find(q => q.id === id); if (!pl) return;
+            for (const sz of pl.sizes || []) await reelDbDel(id + '|' + sz); try { localStorage.setItem('venerie-reel-lieux', JSON.stringify(L.filter(q => q.id !== id))); } catch (e) {} reelPanel(); }
+        let REEL_FOUND = [], REEL_NEXT = null;   // REEL_NEXT : le lieu imposé (la carrière « mon équipage »)
+        async function reelFind() {
+            const q = document.getElementById('reel-q'), out = document.getElementById('reel-res'); if (!q || !out) return;
+            out.innerHTML = '<span class="car-note">recherche…</span>';
+            try { REEL_FOUND = await reelSearch(q.value); } catch (e) { REEL_FOUND = []; }
+            out.innerHTML = REEL_FOUND.length ? REEL_FOUND.map((r, i) => `<button class="btn btn-small reel-hit" onclick="reelChoose(REEL_FOUND[${i}])">${r.kind === 'commune' ? '🏘️' : r.kind === 'foret' ? '🌳' : '📍'} <b>${esc(r.name)}</b> <span style="opacity:.75">${esc(r.sub)}</span></button>`).join('')
+                : '<span class="car-note">Rien trouvé (ou pas d’Internet). Essayez le nom de la commune, ou des coordonnées : « 45.75, -0.99 ».</span>';
+        }
+        function reelPanel() {
+            const el = document.getElementById('reel-pick'); if (!el) return;
+            if (chosenMap !== 'REEL') { el.style.display = 'none'; return; }
+            const sel = reelSel(), kept = reelKept(), size = reelSizeFor(typeof selectedAnimal !== 'undefined' ? selectedAnimal : 'LIEVRE'), k = sel && kept.find(q => q.id === sel.id);
+            const have = k && (k.sizes || []).includes(size);
+            el.style.display = 'block';
+            el.innerHTML = `<div style="margin:4px 0">📍 <input id="reel-q" class="car-input" style="width:min(380px,70vw)" placeholder="une commune (ACCA), une forêt, un bois, un lieu-dit…" onkeydown="if(event.key==='Enter')reelFind()"> <button class="btn btn-small" onclick="reelFind()">Chercher</button></div>
+                <div id="reel-res" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center"></div>
+                <div style="margin:6px 0">${sel ? `Le lieu : <b>${esc(sel.name)}</b> <span style="opacity:.75">${esc(sel.sub || '')}</span> — ${size / 1000} km sur ${size / 1000} autour — ${have ? '✓ gardé dans le navigateur (se rejoue sans Internet)' : 'sera téléchargé au départ (quelques secondes, moins d’1 Mo)'}` : '<span style="color:#ffcc66">Cherchez un lieu : la commune de votre ACCA, une forêt domaniale, le lieu-dit du rendez-vous…</span>'}</div>
+                ${kept.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center">${kept.slice(0, 16).map(q => `<span class="btn btn-small" style="cursor:pointer;${sel && sel.id === q.id ? 'border-color:#e0b040' : ''}" onclick='reelChoose(${esc(JSON.stringify(q))})'>${q.kind === 'commune' ? '🏘️' : q.kind === 'foret' ? '🌳' : '📍'} ${esc(q.name)} <span title="oublier ce lieu" onclick="event.stopPropagation();reelForget('${esc(q.id)}')" style="opacity:.6">✕</span></span>`).join('')}</div>` : ''}
+                <div class="car-note" style="text-align:center;font-size:0.75rem">${REEL_LIC}. Les limites des communes (ACCA) et des forêts publiques sont dessinées sur la carte, sans effet sur la chasse.</div>`;
+        }
+        // au départ : le paquet du lieu (gardé, ou téléchargé et gardé), puis la page se recharge et le pays se bâtit
+        async function reelPrepare(boot) {
+            const el = document.getElementById('start-screen'), sel = boot.reelPlace || reelSel(), size = reelSizeFor(boot.animal);
+            const msg = t => { el.style.display = 'block'; el.innerHTML = `<h1 style="color:#ffaa00">📍 ${esc(sel ? sel.name : 'Un lieu réel')}</h1><p style="color:#ccc">${t}</p><p class="car-note" style="text-align:center">${REEL_LIC}</p>`; };
+            const fallback = why => { msg(why + ' On chasse sur un territoire imaginaire.'); boot.map = (MAP_FOR[boot.animal] || ['BOCAGE'])[0]; boot.reelPlace = null;
+                setTimeout(() => { try { sessionStorage.setItem('venerie-boot', JSON.stringify(boot)); } catch (e) {} location.reload(); }, 2600); };
+            if (!sel) { fallback('Aucun lieu choisi.'); return; }
+            const key = sel.id + '|' + size;
+            try {
+                let pk = await reelDbGet(key);
+                if (pk && pk.v === 1) msg(`Le pays est gardé dans le navigateur : ${size / 1000} km sur ${size / 1000}, on le bâtit…`);
+                else { msg('Téléchargement des cartes de l’IGN…'); pk = await reelBuild(sel, size, t => msg(`Téléchargement des cartes de l’IGN (${size / 1000} km sur ${size / 1000}) : ${t}`)); await reelDbPut(key, pk); reelRemember(sel, size); }
+                const s = JSON.stringify(pk);
+                try { sessionStorage.setItem('venerie-reel', s); window.name = ''; } catch (e) { try { sessionStorage.removeItem('venerie-reel'); } catch (e2) {} window.name = 'venerie-reel:' + s; }
+                boot.reelPlace = sel; sessionStorage.setItem('venerie-boot', JSON.stringify(boot)); location.reload();
+            } catch (e) { fallback(`Impossible de télécharger ce lieu (${esc(e && e.message || e)}) : pas d’Internet ?`); }
+        }
+        // le lieu réel : ses réglages ne servent que là où les données de l'IGN ne disent rien (les terres non déclarées, le découpage des bois en parcelles)
+        MAPS.REEL = { name: "📍 Un lieu réel de France (IGN)", desc: "Le vrai pays, d'après la carte de l'IGN : bois, haies, cultures déclarées, chemins, rivières, maisons et relief.",
+            parcel: [120, 90], stretch: 1.25, forestT: 0.1, fs: 0.5, forestW: { FUTAIE: 3, SOUSBOIS: 3, REGEN: 1.5, FOURRE: 1.5 }, fieldW: { PRAIRIE: 4, JACHERE: 2, PATURE: 1.5, LABOUR: 1, BLE: 1 },
+            allee: 0, chemin: 0, haie: 0, fosse: 0.03, copses: [0], tracks: 0, river: false, streams: 0, ponds: [0, 10, 10, 10, 10], roads: 0, relief: 0, fog: 1, stars: 0, hamlets: 0, farms: 0, props: true, terriers: 1 };
         let chosenMap = 'AUTO';
         try { chosenMap = localStorage.getItem('venerie-map') || 'AUTO'; } catch (e) {}
         function mapsFor(animal) { return chosenMap !== 'AUTO' && MAPS[chosenMap] ? [chosenMap] : (MAP_FOR[animal] || ['BOCAGE']); }
@@ -5943,14 +6141,19 @@
             return `<option value="AUTO" ${sel === 'AUTO' ? 'selected' : ''}>Automatique (selon l'animal)</option>` +
                 Object.keys(MAPS).map(k => `<option value="${k}" ${sel === k ? 'selected' : ''}>${MAPS[k].name}</option>`).join('');
         }
-        function refreshMapChoice() { const el = document.getElementById('map-choice'); if (el) el.innerHTML = mapOptionsHtml(chosenMap); }
+        function refreshMapChoice() { const el = document.getElementById('map-choice'); if (el) el.innerHTML = mapOptionsHtml(chosenMap); reelPanel(); }
         const BOOT = (() => { try { return JSON.parse(sessionStorage.getItem('venerie-boot') || 'null'); } catch (e) { return null; } })();
         try { sessionStorage.removeItem('venerie-boot'); } catch (e) {}
-        const MAP_KEY = BOOT && MAPS[BOOT.map] ? BOOT.map : 'BOCAGE', MAP = MAPS[MAP_KEY];
+        // le paquet du lieu réel, préparé (téléchargé ou repris de la mémoire du navigateur) juste avant le rechargement de la page
+        const REEL = (() => { if (!BOOT || BOOT.map !== 'REEL') return null;
+            try { let s = sessionStorage.getItem('venerie-reel'); if (!s && (window.name || '').startsWith('venerie-reel:')) s = window.name.slice(13);
+                  const p = s ? JSON.parse(s) : null; return p && p.v === 1 && p.alt && p.size === reelSizeFor(BOOT.animal) ? p : null; } catch (e) { return null; } })();
+        const MAP_KEY = BOOT && MAPS[BOOT.map] && (BOOT.map !== 'REEL' || REEL) ? BOOT.map : 'BOCAGE', MAP = MAPS[MAP_KEY];
+        if (REEL) { MAP.name = REEL.name; MAP.desc = `Le vrai pays, d'après la carte de l'IGN : ${REEL.size / 1000} km sur ${REEL.size / 1000} autour du lieu choisi.`; }
         // LE PEUPLEMENT : certains pays sont vifs en animaux (de l'espèce chassée et des autres), d'autres pauvres. Au pays vif, la difficulté est le change ;
         // au pays pauvre, c'est de rapprocher et de lancer (l'animal s'est remisé loin, sa voie de la nuit est maigre). Il change aussi d'un jour à l'autre.
         const FAUNE_MAP = { GARENNES: 1.35, FOURRES: 1.1, BOCAGE: 1.0, PLAINE: 1.15, PLAINE_VALLONS: 1.0, FORET: 1.15, BOQUETEAUX: 1.0, FORET_SANGLIER: 1.2, GRANDE_FORET: 1.25,
-            MONTAGNE: 0.65, VIGNOBLE: 0.75, VALLEE_MARAIS: 0.9, MAIS_BOIS: 1.2, FORET_DOMANIALE: 1.1, MASSIF_VALLONNE: 0.95, PLATEAU: 0.6, SOLOGNE: 1.35, LANDES: 0.7 };
+            MONTAGNE: 0.65, VIGNOBLE: 0.75, VALLEE_MARAIS: 0.9, MAIS_BOIS: 1.2, FORET_DOMANIALE: 1.1, MASSIF_VALLONNE: 0.95, PLATEAU: 0.6, SOLOGNE: 1.35, LANDES: 0.7, REEL: 1 };
         function drawFaune() {
             const f = (BOOT && BOOT.faune) || Math.max(0.35, Math.min(1.9, (FAUNE_MAP[MAP_KEY] || 1) * (0.6 + 0.8 * Math.random())));
             const cat = f < 0.72 ? 'PAUVRE' : f > 1.25 ? 'RICHE' : 'MOYEN';
@@ -6079,6 +6282,46 @@
         function getLandId(x, z) { const k = cellIdx(x, z); return bridgeMap[k] ? T_.GOUDRON.id : landMap[k]; }
         function getTerrainData(x, z) { const k = cellIdx(x, z); return LT[bridgeMap[k] ? T_.GOUDRON.id : landMap[k]]; }
 
+        // LE LIEU RÉEL : remplir un polygone (toutes ses bagues, en pair-impair) sur la grille d'un mètre ; suivre une ligne mètre par mètre
+        function reelFill(R, f) {
+            let z0 = 1e9, z1 = -1e9; for (const r of R) for (let i = 1; i < r.length; i += 2) { if (r[i] < z0) z0 = r[i]; if (r[i] > z1) z1 = r[i]; }
+            const j0 = Math.max(0, Math.ceil(z0 + HALF - 0.5)), j1 = Math.min(MAPN - 1, Math.floor(z1 + HALF - 0.5)), xs = [];
+            for (let j = j0; j <= j1; j++) { const z = j - HALF + 0.5; xs.length = 0;
+                for (const r of R) { const n = r.length; for (let i = 0; i < n; i += 2) { const az = r[i + 1], bz = r[(i + 3) % n]; if ((az <= z) !== (bz <= z)) { const ax = r[i], bx = r[(i + 2) % n]; xs.push(ax + (z - az) / (bz - az) * (bx - ax)); } } }
+                xs.sort((a, b) => a - b);
+                for (let q = 0; q + 1 < xs.length; q += 2) { const i0 = Math.max(0, Math.ceil(xs[q] + HALF - 0.5)), i1 = Math.min(MAPN - 1, Math.floor(xs[q + 1] + HALF - 0.5)); for (let i = i0; i <= i1; i++) f(j * MAPN + i); }
+            }
+        }
+        function reelPts(l, step) {   // une ligne (x, z à plat) en points espacés de « step » mètres
+            const out = []; for (let i = 0; i + 3 < l.length; i += 2) { const ax = l[i], az = l[i + 1], bx = l[i + 2], bz = l[i + 3], L = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.ceil(L / step));
+                for (let q = i ? 1 : 0; q <= m; q++) out.push({ x: ax + (bx - ax) * q / m, z: az + (bz - az) * q / m }); }
+            return out;
+        }
+        // ce qui pousse sur un champ déclaré à la PAC (code de culture et groupe du RPG), à la saison de la chasse
+        function reelCrop(c, g) {
+            c = c || ''; const early = SEASON_KEY === 'AUTOMNE_DEBUT';
+            if (/^LUZ|^LU[0-9]/.test(c)) return T_.LUZERNE;
+            if (/^BT[NA]|^BVF|^BET/.test(c) && g !== 1) return early || Math.random() < 0.4 ? T_.BETTERAVE : T_.BETT_ARR;
+            switch (g) {
+                case 1: case 3: case 4: return assole(T_.BLE);
+                case 2: return assole(T_.MAIS);
+                case 5: return T_.COLZA;
+                case 6: return early ? T_.TOURNESOL : pickW({ LABOUR: 2, DECHAUMAGE: 1, SEMIS: 1 });
+                case 7: case 8: case 9: case 15: case 24: case 25: case 26: return pickW(early ? { CHAUME_BLE: 2, DECHAUMAGE: 2, LABOUR: 1 } : { LABOUR: 3, SEMIS: 1, MOUTARDE: 0.6 });
+                case 11: case 28: return T_.JACHERE;
+                case 14: return T_.MARAIS;
+                case 16: return pickW({ PRAIRIE: 2, LUZERNE: 1 });
+                case 17: return T_.LANDE;
+                case 18: return Math.random() < 0.35 ? T_.PATURE : T_.PRAIRIE;
+                case 21: return T_.VIGNE;
+                default: return T_.PRAIRIE;
+            }
+        }
+        const REEL_LEAF = { n: 0, g: null }, REEL_LEAFK = [0.7, 0.92, 0.05, 0.5, 0.75, 0.6, 0.7, 0.7, 0.7, 0.7];
+        function leafyAt(x, z, d) {   // la part des feuillus parmi les arbres, ici
+            if (REEL_LEAF.g) { const n = REEL_LEAF.n, i = Math.max(0, Math.min(n - 1, (x + HALF) / 10 | 0)), j = Math.max(0, Math.min(n - 1, (z + HALF) / 10 | 0)); return REEL_LEAFK[REEL_LEAF.g[j * n + i]]; }
+            return MAP.leafyK != null ? MAP.leafyK : d;
+        }
         // 1) Le parcellaire : des parcelles irrégulières (un Voronoï déformé), plus ou moins allongées selon le pays
         const PSZ = MAP.parcel[0] + MAP.parcel[1] * 0.5, STR = MAP.stretch || 1.3, ROT = Math.random() * Math.PI;
         const SX = PSZ * STR, SZ = PSZ / STR, cR = Math.cos(ROT), sR = Math.sin(ROT);
@@ -6086,14 +6329,14 @@
         // L'ASSOLEMENT : la pièce « à céréales » de la carte devient, selon la saison et la région, chaumes, déchaumage, semis, blé levé, colza,
         // couvert de moutarde ou de phacélie, betteraves (sur pied ou arrachées), tournesol dans le Sud ; le maïs est peu à peu récolté
         const ASSOL = (() => {
-            const B = { PLAINE: 1.5, PLAINE_VALLONS: 1.5, BOQUETEAUX: 1, BOCAGE: 0.5 }[MAP_KEY] ?? 0.15, S = MAP_KEY === 'VIGNOBLE' ? 2 : 0;
+            const B = { PLAINE: 1.5, PLAINE_VALLONS: 1.5, BOQUETEAUX: 1, BOCAGE: 0.5, REEL: 1 }[MAP_KEY] ?? 0.15, S = MAP_KEY === 'VIGNOBLE' || (REEL && REEL.lat0 < 44.6) ? 2 : 0;
             return { cereale: {
                 AUTOMNE_DEBUT: { CHAUME_BLE: 3, DECHAUMAGE: 2, SEMIS: 1.2, MOUTARDE: 1.2, PHACELIE: 0.6, COLZA: 1.5, BETTERAVE: 1.5 * B, TOURNESOL: S },
                 AUTOMNE:       { BLE: 3.5, SEMIS: 1.5, COLZA: 1.5, MOUTARDE: 1, PHACELIE: 0.5, BETTERAVE: 0.8 * B, BETT_ARR: B, DECHAUMAGE: 0.6, CHAUME_BLE: 0.4, TOURNESOL: S },
                 HIVER:         { BLE: 4.5, COLZA: 1.8, MOUTARDE: 0.6, PHACELIE: 0.3, BETT_ARR: 0.8 * B, SEMIS: 0.3, TOURNESOL: S * 0.7 },
                 FIN_HIVER:     { BLE: 5, COLZA: 2, MOUTARDE: 0.3, PHACELIE: 0.15, BETT_ARR: 0.4 * B, TOURNESOL: S * 0.4 } }[SEASON_KEY] || { BLE: 1 },
                 maisDebout: { AUTOMNE_DEBUT: 0.75, AUTOMNE: 0.45, HIVER: 0.05, FIN_HIVER: 0.05 }[SEASON_KEY] ?? 0.5, sud: !!S,
-                luzerne: ['PLAINE', 'PLAINE_VALLONS', 'BOCAGE', 'BOQUETEAUX'].includes(MAP_KEY) ? 0.3 : 0.12 };
+                luzerne: REEL ? 0 : ['PLAINE', 'PLAINE_VALLONS', 'BOCAGE', 'BOQUETEAUX'].includes(MAP_KEY) ? 0.3 : 0.12 };
         })();
         function assole(t) {
             if (t === T_.BLE) return pickW(ASSOL.cereale);
@@ -6102,6 +6345,18 @@
             return t;
         }
         const blocks = [], parcelMap = new Uint16Array(MAPN * MAPN), PG = Math.max(SX, SZ), PGN = Math.ceil((CONFIG.mapSize + 800) / PG), pBuckets = new Map();
+        // LE LIEU RÉEL : les champs déclarés (RPG) sont les premières parcelles ; les bois, les landes, les vignes, les haies (BD TOPO) forment un masque ;
+        // le reste (terres non déclarées, jardins, prés) et l'intérieur des bois se découpent en parcelles comme ailleurs (les graines du Voronoï à part)
+        let RM = REEL ? (function reelMasks() {
+            const cls = new Uint8Array(MAPN * MAPN);
+            const VC = t => /conif/i.test(t) ? 2 : /mixte/i.test(t) ? 3 : /feuillus/i.test(t) ? 1 : /^Bois|ouverte/i.test(t) ? 4 : /Lande/i.test(t) ? 5 : /Peupleraie/i.test(t) ? 6 : /Vigne/i.test(t) ? 7 : /Verger/i.test(t) ? 8 : /Haie/i.test(t) ? 9 : 4;
+            for (const v of REEL.veg) { const c = VC(v.t); if (c !== 9) reelFill(v.r, k => { cls[k] = c; }); }
+            for (const p of REEL.rpg) { if (blocks.length > 20000) break; const R = reelRect(p.r[0]) || { x: 0, z: 0, a: 0 }, b = { id: blocks.length, cx: R.x, cz: R.z, type: reelCrop(p.c, p.g), forest: false, ang: R.a, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, n: 0, rpg: p.c };
+                blocks.push(b); reelFill(p.r, k => { parcelMap[k] = b.id + 1; }); }
+            for (const v of REEL.veg) if (VC(v.t) === 9) reelFill(v.r, k => { cls[k] = 9; parcelMap[k] = 0; });
+            return { cls };
+        })() : null;
+        const SEEDS = REEL ? [] : blocks;
         const LR = HALF * 1.45 + PG; for (let u = -LR; u <= LR; u += SX) for (let v = -LR; v <= LR; v += SZ) {
             const uu = u + (Math.random() - 0.5) * SX * 0.7, vv = v + (Math.random() - 0.5) * SZ * 0.7;
             const cx = uu * cR - vv * sR, cz = uu * sR + vv * cR;
@@ -6110,8 +6365,8 @@
             const big = noise(cx * MAP.fs / (WS * 1.6) + 300, cz * MAP.fs / (WS * 1.6) - 120), fine = noise(cx * MAP.fs + 30, cz * MAP.fs - 70);
             const forest = 0.75 * big + 0.4 * fine > MAP.forestT;
             const type = forest ? pickW(MAP.forestW) : assole(pickW(MAP.fieldW));
-            const b = { id: blocks.length, cx, cz, type, forest, ang: ROT + (Math.random() < 0.5 ? 0 : Math.PI / 2) + (Math.random() - 0.5) * 0.3, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, n: 0 };
-            blocks.push(b);
+            const b = { id: SEEDS.length, cx, cz, type, forest, ang: ROT + (Math.random() < 0.5 ? 0 : Math.PI / 2) + (Math.random() - 0.5) * 0.3, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, n: 0 };
+            SEEDS.push(b);
             const bi = Math.floor((cx + HALF + 400) / PG), bj = Math.floor((cz + HALF + 400) / PG);
             if (bi >= 0 && bj >= 0 && bi < PGN + 2 && bj < PGN + 2) { const key = bi * (PGN + 2) + bj; let L = pBuckets.get(key); if (!L) pBuckets.set(key, L = []); L.push(b); }
         }
@@ -6120,7 +6375,34 @@
         for (let j = 0; j < WRN; j++) for (let i = 0; i < WRN; i++) { const x = i * WRP - HALF, z = j * WRP - HALF;
             warpX[j * WRN + i] = 10 * noise(x * 2.3 + 517, z * 2.3 - 211); warpZ[j * WRN + i] = 10 * noise(x * 2.3 - 333, z * 2.3 + 707); }
         const PBA = new Array((PGN + 2) * (PGN + 2)); for (const [k, L] of pBuckets) PBA[k] = L;
-        (function rasterParcels() {   // (dans sa propre fonction : la boucle la plus chaude de la génération, que le moteur JS optimise alors)
+        if (REEL) (function rasterParcelsReel() {
+            const twins = new Map(), cls = RM.cls, FT = { 1: MAP.forestW, 2: { FUTAIE: 5, REGEN: 1.5, SOUSBOIS: 1 }, 3: MAP.forestW, 4: { SOUSBOIS: 3, FOURRE: 2, REGEN: 2, FUTAIE: 1 }, 5: { LANDE: 3, FOURRE: 2 } };
+            const twin = (s, c) => { const key = s.id * 16 + c; let b = twins.get(key);
+                if (!b) { const type = c === 6 ? T_.PEUPLERAIE : c === 7 ? T_.VIGNE : c === 8 ? T_.PRAIRIE : c === 9 ? T_.HAIE : FT[c] ? pickW(FT[c]) : assole(pickW(MAP.fieldW));
+                    b = { id: Math.min(65535, blocks.length), cx: s.cx, cz: s.cz, type, forest: c >= 1 && c <= 5, ang: s.ang, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, n: 0, cls: c };
+                    if (blocks.length < 65535) blocks.push(b); twins.set(key, b); }
+                return b; };
+            for (let j = 0; j < MAPN; j++) { const gz = (j + 0.5) / WRP, j0 = gz | 0, fz = gz - j0;
+              for (let i = 0; i < MAPN; i++) {
+                const x = i - HALF + 0.5, z = j - HALF + 0.5, k = j * MAPN + i, r = parcelMap[k]; let best;
+                if (r) best = blocks[r - 1];
+                else { const gx = (i + 0.5) / WRP, i0 = gx | 0, fx = gx - i0, o = j0 * WRN + i0;
+                    const wx = x + (warpX[o] * (1 - fx) + warpX[o + 1] * fx) * (1 - fz) + (warpX[o + WRN] * (1 - fx) + warpX[o + WRN + 1] * fx) * fz;
+                    const wz = z + (warpZ[o] * (1 - fx) + warpZ[o + 1] * fx) * (1 - fz) + (warpZ[o + WRN] * (1 - fx) + warpZ[o + WRN + 1] * fx) * fz;
+                    const bi = Math.floor((wx + HALF + 400) / PG), bj = Math.floor((wz + HALF + 400) / PG); let s0 = null, bd = 1e18;
+                    for (let a = bi - 1; a <= bi + 1; a++) for (let c = bj - 1; c <= bj + 1; c++) { const L = PBA[a * (PGN + 2) + c]; if (!L) continue;
+                        for (let q = 0; q < L.length; q++) { const b = L[q], dx = wx - b.cx, dz = wz - b.cz, d = dx * dx + dz * dz; if (d < bd) { bd = d; s0 = b; } } }
+                    best = twin(s0, cls[k]); }
+                parcelMap[k] = best.id; landMap[k] = best.type.id;
+                best.n++; if (x < best.x0) best.x0 = x; if (x > best.x1) best.x1 = x; if (z < best.z0) best.z0 = z; if (z > best.z1) best.z1 = z;
+            } }
+            // le feuillage des bois (feuillus, résineux ou mêlés), maille de 10 m ; et la part des bois, qui règle le nombre de cantons
+            const n = MAPN / 10 | 0, LF = new Uint8Array(n * n); let w = 0;
+            for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j * 10 + 5) * MAPN + i * 10 + 5; LF[j * n + i] = cls[k]; if (LT[landMap[k]].wood) w++; }
+            REEL_LEAF.n = n; REEL_LEAF.g = LF; MAP.forestT = w / (n * n) > 0.5 ? -0.3 : w / (n * n) < 0.15 ? 0.7 : 0.1;
+            RM = null;
+        })();
+        else (function rasterParcels() {   // (dans sa propre fonction : la boucle la plus chaude de la génération, que le moteur JS optimise alors)
         for (let j = 0; j < MAPN; j++) { const gz = (j + 0.5) / WRP, j0 = gz | 0, fz = gz - j0;
           for (let i = 0; i < MAPN; i++) {
             const x = i - HALF + 0.5, z = j - HALF + 0.5, gx = (i + 0.5) / WRP, i0 = gx | 0, fx = gx - i0, o = j0 * WRN + i0;
@@ -6300,13 +6582,38 @@
               waterways.push({ name: SNAMES[si] || 'le ruisseau', pts: stream });
           }
         }
+        // LE LIEU RÉEL : les haies, puis les eaux — étangs et mares (bord peu profond), fossés, ruisseaux, canaux et rivières selon leur largeur
+        if (REEL) (function reelWater() {
+            for (const l of REEL.hh) { let q = 0; for (const p of reelPts(l, 1)) { paintDisk(p.x, p.z, 1.1, T_.HAIE.id, id => !LT[id].water); if ((q++ & 1) === 0) hedgePts.push({ x: p.x, z: p.z }); } }
+            const NB = [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+            for (const S of REEL.hs) { const cells = []; reelFill(S.r, k => cells.push(k)); if (!cells.length) continue;
+                const id = S.i || (cells.length < 400 && /Mare/i.test(S.t || '')) ? T_.GUE.id : T_.EAU.id;
+                for (const k of cells) landMap[k] = id;
+                if (id === T_.EAU.id) for (const k of cells) { const i = k % MAPN, j = k / MAPN | 0;
+                    for (const [di, dj] of NB) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= MAPN || jj >= MAPN) continue; if (!LT[landMap[jj * MAPN + ii]].water) { landMap[k] = T_.GUE.id; break; } } }
+            }
+            const ww = [];
+            for (const h of REEL.hy) { const pts = reelPts(h.l, 1); if (pts.length < 2) continue;
+                if (h.k === 'F') { for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (LT[landMap[cellIdx(p.x, p.z)]].water) continue;
+                        paintDisk(p.x, p.z, 0.9, T_.FOSSE.id, id => !LT[id].water);
+                        if ((i & 1) === 0) { const p1 = pts[Math.max(0, i - 1)], p2 = pts[Math.min(pts.length - 1, i + 1)]; ditchPts.push({ x: p.x, z: p.z, a: Math.atan2(p2.x - p1.x, p2.z - p1.z) }); } }
+                    continue; }
+                const w = h.w, wide = w > 6;
+                if (h.k === 'R' && !wide) for (const p of pts) if (noise(p.x * 4, p.z * 4) > 0.45) paintDisk(p.x, p.z, 3.5, T_.MARAIS.id, id => !LT[id].water && id !== T_.GOUDRON.id && id !== T_.CHEMIN.id);
+                for (const p of pts) paintDisk(p.x, p.z, w / 2 + (wide ? 1 : 0.4), T_.GUE.id);
+                if (wide) for (const p of pts) paintDisk(p.x, p.z, w / 2 - 1.5, T_.EAU.id);
+                if (pts.length > 10) ww.push({ name: h.n || (w >= 8 ? 'la rivière' : h.k === 'C' ? 'le canal' : 'le ruisseau'), named: !!h.n, w, pts: pts.filter((p, i) => i % 3 === 0).map(p => ({ x: p.x, z: p.z, w })) });
+            }
+            ww.sort((a, b) => (b.named - a.named) || (b.w - a.w) || (b.pts.length - a.pts.length));   // les grands cours d'eau d'abord (on en garde assez, pas tous les canaux du marais)
+            let np = 0; for (const W of ww) { if (np > 25000) break; np += W.pts.length; waterways.push({ name: W.name, pts: W.pts }); }
+        })();
         function nearestWaterway(x, z, maxD) {
             let best = null, bd = maxD || 1e9;
             for (const ww of waterways) for (let i = 0; i < ww.pts.length; i++) { const q = ww.pts[i], d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = { ww, i, d }; } }
             return best;
         }
         // Les peupleraies : au fond des vallées, le long de la rivière et des ruisseaux, des peupliers alignés au cordeau
-        if (waterways.length && MAP_KEY !== 'PLATEAU' && MAP_KEY !== 'MONTAGNE') (function plantPoplars() {
+        if (waterways.length && !REEL && MAP_KEY !== 'PLATEAU' && MAP_KEY !== 'MONTAGNE') (function plantPoplars() {
             const PP = MAP.marsh ? 0.5 : 0.32, OK = [T_.PRAIRIE, T_.JACHERE, T_.MAIS, T_.CHAUME_MAIS, T_.BLE, T_.LUZERNE, T_.CHAUME_BLE, T_.LABOUR];
             const wp = []; for (const ww of waterways) for (let i = 0; i < ww.pts.length; i += 4) wp.push(ww.pts[i]);
             for (const b of blocks) {
@@ -6342,6 +6649,13 @@
         }
         // 5) Les routes goudronnées (elles passent la rivière sur un pont), les fermes et les hameaux
         const bridges = [];
+        // LE LIEU RÉEL : les chemins et les sentiers (un ruisseau se passe à gué ; ailleurs l'eau coupe le chemin)
+        if (REEL) for (const r of REEL.rd) { if (r.t !== 'C' && r.t !== 'S') continue; const rad = r.t === 'S' ? 1.0 : 1.6; let seg = null;
+            for (const p of reelPts(r.l, 1)) { const ok = Math.abs(p.x) < HALF - 2 && Math.abs(p.z) < HALF - 2 && !LT[landMap[cellIdx(p.x, p.z)]].water;
+                if (ok) { paintDisk(p.x, p.z, rad, T_.CHEMIN.id, id => !LT[id].water && id !== T_.GOUDRON.id); if (!seg) seg = { x1: p.x, z1: p.z, type: 'CHEMIN' }; seg.x2 = p.x; seg.z2 = p.z;
+                    if (Math.hypot(seg.x2 - seg.x1, seg.z2 - seg.z1) > 30) { roadSegs.push(seg); seg = { x1: p.x, z1: p.z, x2: p.x, z2: p.z, type: 'CHEMIN' }; } }
+                else if (seg) { if (Math.hypot(seg.x2 - seg.x1, seg.z2 - seg.z1) > 3) roadSegs.push(seg); seg = null; } }
+            if (seg && Math.hypot(seg.x2 - seg.x1, seg.z2 - seg.z1) > 3) roadSegs.push(seg); }
         // Chemins d'exploitation bien droits à travers la plaine : le lièvre les emprunte volontiers pour se dérober
         for (let n = 0; n < Math.round(MAP.tracks * WS * 1.5); n++) {
             const a = Math.random() * Math.PI, ux = Math.cos(a), uz = Math.sin(a), ox = (Math.random() - 0.5) * HALF * 1.2, oz = (Math.random() - 0.5) * HALF * 1.2, bend = (Math.random() - 0.5) * 0.0006 / WS;
@@ -6367,8 +6681,9 @@
             return cv.getSpacedPoints(Math.ceil(L)).map(p => ({ x: p.x, z: p.z }));
         }
         const roadLines = [], RAIL = { pts: [], segs: [] };
-        { for (let r = 0, nR = Math.max(1, Math.round(MAP.roads * WS * 0.8)); r < nR; r++) {
-              const pts = roadPolyline(); roadLines.push(pts);
+        { const RRL = REEL ? REEL.rd.filter(r => r.t === 'R' || r.t === 'A').map(r => Object.assign(reelPts(r.l, 1), { rad: r.t === 'A' ? 6 : Math.max(2.2, Math.min(4.5, (r.w || 5) / 2 + 0.6)) })).filter(p => p.length > 1) : null;
+          for (let r = 0, nR = RRL ? RRL.length : Math.max(1, Math.round(MAP.roads * WS * 0.8)); r < nR; r++) {
+              const pts = RRL ? RRL[r] : roadPolyline(), RAD = pts.rad || 3.2; roadLines.push(pts);
               let inWater = null; const seg = { type: 'GOUDRON' }, mine = [];
               const P = i => { const p = pts[Math.max(0, Math.min(pts.length - 1, i))]; return [p.x, p.z]; };
               for (let i = 0; i < pts.length; i++) {   // d'abord repérer où la route passe l'eau (là où il faut un pont)
@@ -6382,14 +6697,14 @@
                   const [x, z] = P(i); if (Math.abs(x) > HALF - 1 || Math.abs(z) > HALF - 1) continue;
                   const [ax, az] = P(i - 2), [bx, bz] = P(i + 2), tl = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / tl, nz = (bx - ax) / tl;
                   // fossés de part et d'autre de la route (pas sur l'eau ni sur les chemins)
-                  for (const sg of [-1, 1]) { const fx = x + nx * sg * 5, fz = z + nz * sg * 5, k0 = cellIdx(fx, fz), cur = LT[landMap[k0]];
+                  for (const sg of [-1, 1]) { const fx = x + nx * sg * (RAD + 1.8), fz = z + nz * sg * (RAD + 1.8), k0 = cellIdx(fx, fz), cur = LT[landMap[k0]];
                       if (!cur.water && cur !== T_.CHEMIN && cur !== T_.MARAIS && cur !== T_.HAIE) { paintDisk(fx, fz, 0.8, T_.FOSSE.id, id => !LT[id].water && id !== T_.CHEMIN.id && id !== T_.GOUDRON.id); if (i % 2 === 0) ditchPts.push({ x: fx, z: fz, a: Math.atan2(bx - ax, bz - az) }); } }
                   const br = mine.find(b => i >= b.t1 - 7 && i <= b.t2 + 6);
                   if (br) {   // le tablier du pont, sur toute la largeur de la route
                       const bi = bridges.indexOf(br) + 1;
-                      for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) { if (dx * dx + dz * dz > 13.7) continue; bridgeMap[cellIdx(x + dx, z + dz)] = bi; }
+                      const BR = Math.ceil(RAD + 0.5); for (let dz = -BR; dz <= BR; dz++) for (let dx = -BR; dx <= BR; dx++) { if (dx * dx + dz * dz > (RAD + 0.5) ** 2) continue; bridgeMap[cellIdx(x + dx, z + dz)] = bi; }
                   }
-                  paintDisk(x, z, 3.2, T_.GOUDRON.id, id => !LT[id].water);   // pas de remblai dans la rivière
+                  paintDisk(x, z, RAD, T_.GOUDRON.id, id => !LT[id].water);   // pas de remblai dans la rivière
                   if (!started) { seg.x1 = x; seg.z1 = z; started = true; }
                   seg.x2 = x; seg.z2 = z; segN++;
                   if (segN >= 25) { roadSegs.push(Object.assign({}, seg)); seg.x1 = x; seg.z1 = z; segN = 0; }   // une route courbe : en petits tronçons
@@ -6398,12 +6713,14 @@
           }
           // LA VOIE FERRÉE DÉSAFFECTÉE (certaines cartes) : une ancienne ligne d'intérêt local, rails rouillés, traverses, ballast envahi d'herbes
           const RAIL_P = { PLAINE: 0.9, BOCAGE: 0.7, PLAINE_VALLONS: 0.8, VALLEE_MARAIS: 0.8, BOQUETEAUX: 0.65, MAIS_BOIS: 0.7, FORET_DOMANIALE: 0.55, GRANDE_FORET: 0.5, VIGNOBLE: 0.45, FORET: 0.5, MASSIF_VALLONNE: 0.4, FORET_SANGLIER: 0.4 };
-          if (Math.random() < (RAIL_P[MAP_KEY] || 0)) {
+          const railLines = REEL ? REEL.rl.map(l => reelPts(l, 1)).filter(p => p.length > 1) : [];   // au lieu réel, les vraies voies ferrées
+          if (!REEL && Math.random() < (RAIL_P[MAP_KEY] || 0)) {
               const edge = () => { const s = Math.floor(Math.random() * 4), u = (Math.random() - 0.5) * HALF * 1.2; return { s, x: [u, HALF + 6, u, -HALF - 6][s], z: [-HALF - 6, u, HALF + 6, u][s] }; };
               const A = edge(); let B = edge(); for (let q = 0; q < 10 && (B.s === A.s || Math.abs(B.s - A.s) !== 2); q++) B = edge();   // d'un bord au bord opposé
               const ctrl = [new THREE.Vector3(A.x, 0, A.z)]; for (const t of [0.35, 0.68]) ctrl.push(new THREE.Vector3(A.x + (B.x - A.x) * t + (Math.random() - 0.5) * 160 * WS, 0, A.z + (B.z - A.z) * t + (Math.random() - 0.5) * 160 * WS));
               ctrl.push(new THREE.Vector3(B.x, 0, B.z));
-              const cv = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal'), pts = cv.getSpacedPoints(Math.ceil(cv.getLength())).map(p => ({ x: p.x, z: p.z }));
+              const cv = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal'); railLines.push(cv.getSpacedPoints(Math.ceil(cv.getLength())).map(p => ({ x: p.x, z: p.z }))); }
+          for (const pts of railLines) {
               const P = i => { const p = pts[Math.max(0, Math.min(pts.length - 1, i))]; return [p.x, p.z]; };
               let inWater = null; const mine = [];
               for (let i = 0; i < pts.length; i++) { const [x, z] = P(i); if (Math.abs(x) > HALF || Math.abs(z) > HALF) continue; const w = LT[getLandId(x, z)].water;
@@ -6425,6 +6742,13 @@
         // les fermes et les hameaux, au bord des routes : des cours, des bâtiments, des clôtures
         const buildings = [];
         (function placeFarms() {
+            if (REEL) {   // au lieu réel : les vrais bâtiments (BD TOPO), leurs abords en cour
+                for (const B of REEL.bt) { if (Math.abs(B.x) > HALF - 3 || Math.abs(B.z) > HALF - 3) continue;
+                    buildings.push({ x: B.x, z: B.z, w: B.w, d: B.d, ang: B.a, kind: B.k, r: Math.max(B.w, B.d) / 2, h: B.h || 0 });
+                    const ca = Math.cos(B.a), sa = Math.sin(B.a), R = Math.ceil(Math.hypot(B.w, B.d) / 2 + 2);
+                    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const u = dx * ca + dz * sa, v = -dx * sa + dz * ca; if (Math.abs(u) > B.w / 2 + 1.5 || Math.abs(v) > B.d / 2 + 1.5) continue;
+                        const k = cellIdx(B.x + dx, B.z + dz), id = landMap[k]; if (!LT[id].water && id !== T_.GOUDRON.id) landMap[k] = T_.CHEMIN.id; } }
+                return; }
             const nH = Math.round((MAP.hamlets ?? 1) * WS), nF = Math.round((MAP.farms ?? 2) * WS * WS);
             const okAt = (x, z, r) => { if (Math.abs(x) > HALF - 30 || Math.abs(z) > HALF - 30) return false;
                 for (let a = 0; a < 8; a++) { const t = LT[landMap[cellIdx(x + Math.cos(a) * r, z + Math.sin(a) * r)]]; if (t.water || t === T_.GOUDRON) return false; }
@@ -6533,6 +6857,7 @@
         })();
         // 6) Relief : doux, creusé sous l'eau
         function baseRaw(x, z) {
+            if (REEL) return reelAlt(x, z) + noise(x * 2, z * 2) * 0.3;   // le relief vrai (RGE ALTI, maille de 10 à 15 m), un rien de modelé en plus
             if (MAP.relief === 'MONTAGNE') {   // versants, crêtes et combes
                 const r = Math.sin((x + NOISE_O.x) * 0.0062) * Math.cos((z + NOISE_O.z) * 0.0051);
                 return noise(x, z) * 9 + 60 * (r * 0.5 + 0.5) ** 2 + 10 * Math.sin((x + NOISE_O.z) * 0.0105 + (z + NOISE_O.x) * 0.0068);
@@ -6544,6 +6869,11 @@
             const i = Math.max(0, Math.min(VALLEY.n - 1, Math.round((x + HALF) / 10))), j = Math.max(0, Math.min(VALLEY.n - 1, Math.round((z + HALF) / 10)));
             const d = VALLEY.d[j * VALLEY.n + i], W = MAP.valleyW || 110;
             return (MAP.valley ?? 3) * Math.exp(-(d / W) * (d / W));
+        }
+        function reelAlt(x, z) {
+            const A = REEL.alt, n = A.n, c = n / REEL.size, gx = Math.max(0, Math.min(n - 1.001, (x + REEL.size / 2) * c - 0.5)), gz = Math.max(0, Math.min(n - 1.001, (z + REEL.size / 2) * c - 0.5));
+            const i = gx | 0, j = gz | 0, fx = gx - i, fz = gz - j, d = A.d, o = j * n + i;
+            return ((d[o] * (1 - fx) + d[o + 1] * fx) * (1 - fz) + (d[o + n] * (1 - fx) + d[o + n + 1] * fx) * fz) / 10;
         }
         // un étang est à plat : le terrain se creuse en cuvette autour de lui
         function baseH(x, z) {
@@ -7000,8 +7330,8 @@
         for (let z = -HALF + 1.5; z < HALF; z += 3) for (let x = -HALF + 1.5; x < HALF; x += 3) {
             const jx = x + (Math.random() - 0.5) * 2.6, jz = z + (Math.random() - 0.5) * 2.6;
             const t = getTerrainData(jx, jz), r = Math.random();
-            if (t === T_.FUTAIE) { if (r < 0.13) { const s = 1.5 + Math.random() * 0.7; (Math.random() < (MAP.leafyK != null ? MAP.leafyK : 0.7) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.2) V.bush.push([jx, jz, 0.7 + Math.random() * 0.5]); }
-            else if (t === T_.SOUSBOIS) { if (r < 0.1) { const s = 1.0 + Math.random() * 0.45; (Math.random() < (MAP.leafyK != null ? MAP.leafyK : 0.6) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.45) V.bush.push([jx, jz, 0.8 + Math.random() * 0.6]); }
+            if (t === T_.FUTAIE) { if (r < 0.13) { const s = 1.5 + Math.random() * 0.7; (Math.random() < leafyAt(jx, jz, 0.7) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.2) V.bush.push([jx, jz, 0.7 + Math.random() * 0.5]); }
+            else if (t === T_.SOUSBOIS) { if (r < 0.1) { const s = 1.0 + Math.random() * 0.45; (Math.random() < leafyAt(jx, jz, 0.6) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.45) V.bush.push([jx, jz, 0.8 + Math.random() * 0.6]); }
             else if (t === T_.REGEN) { if (r < 0.55) V.young.push([jx, jz, 0.35 + Math.random() * 0.3]); else if (r < 0.75) V.bush.push([jx, jz, 0.7 + Math.random() * 0.4]); }
             else if (t === T_.FOURRE) { if (r < 0.8) V.bramble.push([jx, jz, 1.0 + Math.random() * 0.6]); if (r < 0.06) { V.leafy.push([jx, jz, 0.9]); V.trunk.push([jx, jz, 0.9]); } }
             else if ((t === T_.PRAIRIE || t === T_.PATURE) && r < 0.004) { const s = 1.4 + Math.random() * 0.6; V.leafy.push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); }
@@ -7036,7 +7366,8 @@
         for (const f of fenceSegs) if (LT[getLandId(f.x, f.z)] === T_.PATURE) { V.posts.push([f.x, f.z, 0]); V.wires.push([f.x, f.z, f.ang]); }
         // les fermes et les hameaux
         function buildBuildings() {   // appelée plus bas, une fois les matériaux prêts
-            const C = { MAISON: [0xd8cdb4, 0x8a3a2a], GRANGE: [0xb3a48a, 0x6e5e4c], HANGAR: [0x6b5235, 0x5a5f63] }, dark = M(0x2a2420), win = M(0x30404a);
+            if (REEL) { buildReelBuildings(); return; }
+            const C ={ MAISON: [0xd8cdb4, 0x8a3a2a], GRANGE: [0xb3a48a, 0x6e5e4c], HANGAR: [0x6b5235, 0x5a5f63] }, dark = M(0x2a2420), win = M(0x30404a);
             for (const b of buildings) {
                 const g = new THREE.Group(), [wc, rc] = C[b.kind], H = b.kind === 'MAISON' ? 4.2 : b.kind === 'GRANGE' ? 5.5 : 4.5;
                 const gy = Math.min(groundHeight(b.x - b.w / 2, b.z), groundHeight(b.x + b.w / 2, b.z), groundHeight(b.x, b.z));
@@ -7049,6 +7380,46 @@
                 const ca = Math.cos(b.ang), sa = Math.sin(b.ang), r = b.d / 2 + 0.3;
                 for (let t = -b.w / 2 + r; t <= b.w / 2 - r + 0.01; t += r) addObs(b.x + ca * t, b.z + sa * t, r);
             }
+        }
+        // au lieu réel, les bâtiments se comptent par centaines (un bourg, ses fermes) : murs et toits d'un seul tenant, en deux maillages
+        function buildReelBuildings() {
+            const WC = { MAISON: [0xd8cdb4, 0xe2d8c4, 0xcdbf9f, 0xd6c8ae], GRANGE: [0xb3a48a, 0xa89a80, 0xbfae90], HANGAR: [0x6b5235, 0x8a8f93, 0x75797c] },
+                  RC = { MAISON: [0x8a3a2a, 0x9a4a32, 0xa0522d, 0x5e5e66], GRANGE: [0x6e5e4c, 0x8a4a34, 0x7a3e2c], HANGAR: [0x5a5f63, 0x6f7377, 0x4e5357] };
+            const W = { p: [], n: [], c: [] }, R = { p: [], n: [], c: [] }, col = new THREE.Color(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
+            const face = (T, pts, n, cl) => {   // un polygone convexe, tourné vers l'extérieur (n)
+                e1.set(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]); e2.set(pts[2][0] - pts[0][0], pts[2][1] - pts[0][1], pts[2][2] - pts[0][2]);
+                if (nn.crossVectors(e1, e2).dot(n) < 0) pts = pts.slice().reverse();
+                for (let i = 1; i + 1 < pts.length; i++) for (const p of [pts[0], pts[i], pts[i + 1]]) { T.p.push(p[0], p[1], p[2]); T.n.push(n.x, n.y, n.z); T.c.push(cl.r, cl.g, cl.b); } };
+            for (const b of buildings) {
+                const ca = Math.cos(b.ang), sa = Math.sin(b.ang), hw = b.w / 2, hd = b.d / 2, rk = hsh(b.x, b.z, 3);
+                const gy = Math.min(groundHeight(b.x + ca * hw, b.z + sa * hw), groundHeight(b.x - ca * hw, b.z - sa * hw), groundHeight(b.x, b.z)) - 0.4;
+                const H = (b.h > 2 ? Math.max(2.6, Math.min(12, b.h)) : b.kind === 'MAISON' ? 4.2 : b.kind === 'GRANGE' ? 5.5 : 4.5) + 0.4, RH = b.kind === 'HANGAR' ? Math.min(1.6, b.d * 0.14) : Math.min(3.4, b.d * (b.kind === 'GRANGE' ? 0.26 : 0.22));   // tuiles creuses de l'Ouest : des toits peu pentus
+                const P = (u, v, y) => [b.x + u * ca - v * sa, gy + y, b.z + u * sa + v * ca], U = new THREE.Vector3(ca, 0, sa), V = new THREE.Vector3(-sa, 0, ca);
+                const wl = WC[b.kind] || WC.MAISON, rf = RC[b.kind] || RC.MAISON;
+                col.setHex(wl[Math.floor(rk * wl.length)]);
+                face(W, [P(-hw, -hd, 0), P(hw, -hd, 0), P(hw, -hd, H), P(-hw, -hd, H)], V.clone().negate(), col);
+                face(W, [P(-hw, hd, 0), P(hw, hd, 0), P(hw, hd, H), P(-hw, hd, H)], V, col);
+                face(W, [P(hw, -hd, 0), P(hw, hd, 0), P(hw, hd, H), P(hw, -hd, H)], U, col);
+                face(W, [P(-hw, -hd, 0), P(-hw, hd, 0), P(-hw, hd, H), P(-hw, -hd, H)], U.clone().negate(), col);
+                face(W, [P(hw, -hd, H), P(hw, hd, H), P(hw, 0, H + RH)], U, col);   // les pignons
+                face(W, [P(-hw, -hd, H), P(-hw, hd, H), P(-hw, 0, H + RH)], U.clone().negate(), col);
+                {   // fenêtres et portes sur les longs pans (au sol : 0,4 m de soubassement enterré)
+                    const dk = new THREE.Color(0x2c3238), dr = new THREE.Color(b.kind === 'MAISON' ? 0x4a3424 : 0x3a2e24), e = 0.04, y0 = 0.4;
+                    for (const sv of [-1, 1]) { const nV = V.clone().multiplyScalar(sv), vv = sv * (hd + e);
+                        if (b.kind === 'MAISON') { const nw = Math.max(1, Math.floor((b.w - 2) / 3.2)), floors = H > 6.5 ? 2 : 1;
+                            for (let q = 0; q < nw; q++) { const u = -hw + b.w * (q + 0.5) / nw; if (sv > 0 && q === (nw >> 1)) { face(W, [P(u - 0.55, vv, y0), P(u + 0.55, vv, y0), P(u + 0.55, vv, y0 + 2.1), P(u - 0.55, vv, y0 + 2.1)], nV, dr); continue; }
+                                for (let fl = 0; fl < floors; fl++) { const ya = y0 + 0.95 + fl * 2.8; face(W, [P(u - 0.5, vv, ya), P(u + 0.5, vv, ya), P(u + 0.5, vv, ya + 1.15), P(u - 0.5, vv, ya + 1.15)], nV, dk); } } }
+                        else if (sv > 0) { const dw = Math.min(b.kind === 'HANGAR' ? b.w * 0.6 : 3.6, b.w - 1); face(W, [P(-dw / 2, vv, y0), P(dw / 2, vv, y0), P(dw / 2, vv, y0 + 3.4), P(-dw / 2, vv, y0 + 3.4)], nV, dr); } } }
+                col.setHex(rf[Math.floor(hsh(b.x, b.z, 4) * rf.length)]);
+                const o = 0.35, sl = Math.atan2(RH, hd);   // le toit déborde un peu
+                face(R, [P(-hw - o, -hd - o, H - o * Math.tan(sl)), P(hw + o, -hd - o, H - o * Math.tan(sl)), P(hw + o, 0, H + RH), P(-hw - o, 0, H + RH)], V.clone().multiplyScalar(-Math.sin(sl)).add(new THREE.Vector3(0, Math.cos(sl), 0)), col);
+                face(R, [P(-hw - o, hd + o, H - o * Math.tan(sl)), P(hw + o, hd + o, H - o * Math.tan(sl)), P(hw + o, 0, H + RH), P(-hw - o, 0, H + RH)], V.clone().multiplyScalar(Math.sin(sl)).add(new THREE.Vector3(0, Math.cos(sl), 0)), col);
+                const r = Math.min(hd, 3) + 0.3; for (let t = -hw + r; t <= hw - r + 0.01; t += r) addObs(b.x + ca * t, b.z + sa * t, r);
+                if (hd > 3.3) for (let t = -hw + r; t <= hw - r + 0.01; t += r * 2) for (const sv of [-1, 1]) addObs(b.x + ca * t - sa * sv * (hd - r), b.z + sa * t + ca * sv * (hd - r), r);
+            }
+            for (const [T, rough] of [[W, 0.95], [R, 0.8]]) { if (!T.p.length) continue;
+                const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(T.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(T.c, 3));
+                g.computeBoundingSphere(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, flatShading: true })); m.castShadow = m.receiveShadow = GFX.shadows >= 1; scene.add(m); }
         }
         function buildVegTile(V, hi) {
             const old = V.mesh; V.hi = hi || !V.geoLow;
@@ -7500,7 +7871,7 @@
         const pickCol = (pal, x, z, k, jit) => { const c = pal[Math.floor(hsh(x, z, k) * pal.length) % pal.length]; TMP_C.setHex(c); TMP_C.offsetHSL((hsh(x, z, k + 1) - 0.5) * 0.02, 0, (hsh(x, z, k + 2) - 0.5) * (jit || 0.08)); return TMP_C; };
         // les essences selon le pays : chênaie-hêtraie en plaine, hêtres et sapins en montagne, pins sur les plateaux
         const DECID_W = MAP.relief === 'MONTAGNE' ? { BEECH: 0.6, OAK: 0.1, BIRCH: 0.3 } : MAP_KEY === 'PLATEAU' ? { OAK: 0.45, BIRCH: 0.35, BEECH: 0.2 } : { OAK: 0.52, BEECH: 0.33, BIRCH: 0.15 };
-        const CONIF_W = MAP.relief === 'MONTAGNE' ? { FIR: 0.75, PINE: 0.25 } : MAP_KEY === 'PLATEAU' ? { PINE: 0.8, FIR: 0.2 } : { FIR: 0.5, PINE: 0.5 };
+        const CONIF_W = REEL ? { PINE: 0.8, FIR: 0.2 } : MAP.relief === 'MONTAGNE' ? { FIR: 0.75, PINE: 0.25 } : MAP_KEY === 'PLATEAU' ? { PINE: 0.8, FIR: 0.2 } : { FIR: 0.5, PINE: 0.5 };
         const pickW2 = (W, u) => { let s = 0; for (const k in W) { s += W[k]; if (u <= s) return k; } return Object.keys(W)[0]; };
         const SP = { OAK: [], BEECH: [], BIRCH: [], FIR: [], PINE: [] };
         for (const it of V.leafy) SP[pickW2(DECID_W, hsh(it[0], it[1], 3))].push(it);
@@ -12209,7 +12580,7 @@
         }
         function carSeasonSetup(C, noRent) {
             if (!carVoie(C)) return;
-            C.seasonN = carCalOn(C) ? Math.max(14, Math.max(CAL_MINE, carTierDays(C.rep)) - (C.malusDays || 0)) : Math.max(8, carTierDays(C.rep) - (C.malusDays || 0)); C.malusDays = 0;
+            C.seasonN = carReal(C) ? EVS_N : carCalOn(C) ? Math.max(14, Math.max(CAL_MINE, carTierDays(C.rep)) - (C.malusDays || 0)) : Math.max(8, carTierDays(C.rep) - (C.malusDays || 0)); C.malusDays = 0;
             C.obj = { prises: carObjective(C) }; C.seasonStats = { hunts: 0, prises: 0, sth: false, vieux: false };
             if (C.terr && !noRent) {
                 const gone = C.terr.filter(t => t.until < C.season); C.terr = C.terr.filter(t => t.until >= C.season);
@@ -12568,12 +12939,13 @@
         function careerCreateScreen() {
             const U0 = CAREER.ui0 || (CAREER.ui0 = { mode: 'PROGRESSION', voie: 'LIEVRE', level: 'INTERMEDIAIRE' });
             const voie = U0.mode === 'PROGRESSION' ? 'LAPIN' : U0.voie, lv = U0.mode === 'UNIQUE' ? voie : U0.mode === 'LIBRE' ? U0.voieL || 'LIEVRE' : null;
-            const LB = lv === 'LIEVRE' ? carBreedsFor('LIEVRE', U0.monte) : U0.mode === 'LIBRE' ? Object.keys(BREEDS).filter(k => !BREEDS[k].hidden) : CAR_BREEDS_FOR[voie] || ['ANGLO_TRI'];
+            const LB = U0.real ? ['ARIEGEOIS'].concat(LIEVRE_PIED_BREEDS) : lv === 'LIEVRE' ? carBreedsFor('LIEVRE', U0.monte) : U0.mode === 'LIBRE' ? Object.keys(BREEDS).filter(k => !BREEDS[k].hidden) : CAR_BREEDS_FOR[voie] || ['ANGLO_TRI'];
             const monteRow = lv === 'LIEVRE' ? `<div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">L'équipage chasse</label><button class="btn lvl ${U0.monte !== 'CHEVAL' ? 'sel' : ''}" onclick="CAREER.ui0.monte='PIED'; careerCreateScreen()">🥾 à pied</button> <button class="btn lvl ${U0.monte === 'CHEVAL' ? 'sel' : ''}" onclick="CAREER.ui0.monte='CHEVAL'; careerCreateScreen()">🐎 à cheval</button></div>
                 <p class="car-note">${U0.monte === 'CHEVAL' ? "À cheval : des harriers ou des anglo-français de petite vénerie, une écurie à entretenir ; on suit la chasse plus aisément." : "À pied : des bassets ou des beagles, pas d'écurie à entretenir ; on suit aux jambes, en coupant au court : chaque prise compte davantage (renommée ×1,4, boutons ×1,2)."} C'est la vénerie de l'équipage : on n'en change qu'en fin de saison.</p>` : '';
             let old = []; try { old = JSON.parse(localStorage.getItem('venerie-bilans') || '[]'); } catch (e) {}
             careerShell(`<h1 style="color:#ffaa00;margin-top:0">🏰 Fonder une maison de vénerie</h1>
-                <div class="car-cards">${Object.keys(CAR_MODES).map(k => `<div class="car-card ${U0.mode === k ? 'sel' : ''}" style="cursor:pointer" onclick="CAREER.ui0.mode='${k}'; careerCreateScreen()"><h3>${CAR_MODES[k].icon} ${CAR_MODES[k].name}</h3><div class="car-note">${CAR_MODES[k].d}</div></div>`).join('')}</div>
+                <div class="car-card ${U0.real ? 'sel' : ''}" style="cursor:pointer;margin-bottom:10px;border-color:#c9a040" onclick="carRealPreset()"><h3>📅 Mon équipage : l'Équipage de la Vallée de la Seudre</h3><div class="car-note">Le lièvre, à pied, avec des Ariégeois — le vrai calendrier 2026-2027 : ${EVS_N} journées datées, chacune à son vrai lieu (la carte de l'IGN, téléchargée au départ puis gardée), les journées avec les équipages amis ou sur leur invitation, les deux Saint-Hubert. Les jours « à définir » restent libres : à vous de les placer.</div>${U0.real ? '<div class="car-good">Choisi : réglez le niveau et le nom du piqueux, puis fondez.</div>' : ''}</div>
+                <div class="car-cards">${Object.keys(CAR_MODES).map(k => `<div class="car-card ${U0.mode === k && !U0.real ? 'sel' : ''}" style="cursor:pointer" onclick="CAREER.ui0.mode='${k}'; CAREER.ui0.real=null; careerCreateScreen()"><h3>${CAR_MODES[k].icon} ${CAR_MODES[k].name}</h3><div class="car-note">${CAR_MODES[k].d}</div></div>`).join('')}</div>
                 ${U0.mode === 'UNIQUE' ? `<div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">La voie de l'équipage</label><select class="car-input" onchange="CAREER.ui0.voie=this.value; careerCreateScreen()">${CAR_LADDER.map(k => `<option value="${k}" ${U0.voie === k ? 'selected' : ''}>${CAR.icon[k]} ${GAME_TYPES[k].name}${k === 'LOUP' ? ' (le Graal)' : ''}</option>`).join('')}</select></div>` : U0.mode === 'LIBRE' ? `<div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">La voie de la meute</label><select class="car-input" onchange="CAREER.ui0.voieL=this.value; careerCreateScreen()">${CAR_LADDER.filter(k => CAR.unlock[k] === 0).map(k => `<option value="${k}" ${(U0.voieL || 'LIEVRE') === k ? 'selected' : ''}>${CAR.icon[k]} ${GAME_TYPES[k].name}</option>`).join('')}</select></div><p class="car-note">Une meute est créancée sur un animal : la réputation ouvre les autres voies, mais pour les chasser il faudra transformer l'équipage, en fin de saison.</p>` : U0.mode === 'PROGRESSION' ? `<p class="car-note">Premier échelon : <b>🐰 le lapin</b>, à pied, avec une petite meute de beagles ou de bassets fauves.</p>` : U0.mode === 'MULTI' ? `<p class="car-note">Votre premier équipage ; d'autres viendront avec la renommée.</p><div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">Voie du premier équipage</label><select class="car-input" onchange="CAREER.ui0.voie=this.value; careerCreateScreen()">${CAR_LADDER.slice(0, 4).map(k => `<option value="${k}" ${U0.voie === k ? 'selected' : ''}>${CAR.icon[k]} ${GAME_TYPES[k].name}</option>`).join('')}</select></div>` : ''}
                 ${monteRow}
                 <div class="car-row" style="justify-content:flex-start;gap:14px;margin:14px 0"><label style="width:180px">Niveau de la carrière</label>${Object.keys(LEVELS).map(l => `<button class="btn lvl ${U0.level === l ? 'sel' : ''}" onclick="CAREER.ui0.level='${l}'; careerCreateScreen()">${LEVELS[l].name}</button>`).join(' ')}</div>
@@ -12596,7 +12968,7 @@
             const U0 = CAREER.ui0 || { mode: 'LIBRE', level: selectedLevel }, mode = U0.mode || 'LIBRE', voie = mode === 'PROGRESSION' ? 'LAPIN' : mode === 'LIBRE' ? null : U0.voie || 'LIEVRE';
             const voieL = mode === 'LIBRE' ? (CAR.unlock[U0.voieL] === 0 ? U0.voieL : 'LIEVRE') : undefined;
             const monte = (voie || voieL) === 'LIEVRE' && mode !== 'MULTI' && mode !== 'PROGRESSION' ? (U0.monte === 'CHEVAL' ? 'CHEVAL' : 'PIED') : undefined;
-            const C = { v: 1, equipage: eq, nextId: 1, season: 1, day: 1, date: carSeasonStart(1), rep: 0, caisse: 2000, level: mode === 'LIBRE' ? selectedLevel : U0.level || 'INTERMEDIAIRE',
+            const C = { v: 1, real: U0.real && mode === 'UNIQUE' && voie === 'LIEVRE' ? U0.real : null, equipage: eq, nextId: 1, season: 1, day: 1, date: carSeasonStart(1), rep: 0, caisse: 2000, level: mode === 'LIBRE' ? selectedLevel : U0.level || 'INTERMEDIAIRE',
                 mode, voie, voieL, monte, tenue: TENUES[tn] ? tn : 'ROUGE', breed: BREEDS[br] ? br : (voie ? CAR_BREEDS_FOR[voie][0] : 'ANGLO_TRI'),
                 piqueux: { name: pq, age: 27, ent: 0.3, forme: 100, km: 0, hunts: 0, prog: 'REPOS' },
                 kennel: [], horses: [], offers: [], history: [], stats: { hunts: 0, prises: 0, byAnimal: {} }, seasons: [], promotions: [], fails: 0 };
@@ -12666,6 +13038,10 @@
                 <div class="car-line">${esc(C.wolf.profile.name[0].toUpperCase() + C.wolf.profile.name.slice(1))} a été ${C.wolf.profile.male ? 'brisé' : 'brisée'} hier soir. Prenez vos relais : un cheval frais, des chiens reposés.</div>
                 <button class="btn lvl" onclick="carWolfAbandon()">Abandonner le loup</button></div>`;
             const SP = carDaySpecial(C);
+            const RD = carReal(C) && C.cal && !C.wolf ? (C.cal.slots[C.cal.i] || {}).r : null;   // mon équipage : où l'on chasse aujourd'hui
+            if (RD) pre += `<div class="car-card sel" style="margin-bottom:10px;border-color:#c9a040"><h3>${evsDayTxt(RD)}</h3><div class="car-line">${RD.l
+                ? `On chasse sur la vraie carte de l'IGN : ${REEL_SIZE_TXT} autour du rendez-vous${EVS_LIEUX[RD.l][3] === 'commune' ? " (les limites de la commune, celles de l'ACCA, sont dessinées sur la carte)" : ''}. Elle est téléchargée au départ (quelques secondes), puis gardée dans le navigateur.${RD.av ? ` Chasse commune avec ${evsEqName(RD.av)} : les boutons des deux équipages suivent ensemble.` : RD.inv ? ` Vous êtes reçus : faites honneur à l'invitation.` : ''}${RD.sth ? ' La Saint-Hubert : la messe, la bénédiction de la meute, le pays tout entier au rendez-vous.' : ''}`
+                : `${RD.txt ? esc(RD.txt) + ' : le calendrier ne dit pas où chasser.' : 'Jour « à définir » au calendrier.'} Chassez où vous voulez : un territoire de l'équipage, ou un lieu réel choisi au menu (📍 Un lieu réel de France) — ou mettez la meute en relâche dans le calendrier.`}</div></div>`;
             if (SP) pre += `<div class="car-card sel" style="margin-bottom:10px;border-color:${SP.k === 'GEL' ? '#7ab' : '#c9a040'}"><h3>${SP.t}</h3><div class="car-line">${SP.d}</div>${SP.k === 'GEL' ? '<button class="btn" onclick="carGelDay()">JOURNÉE SUIVANTE (ON NE CHASSE PAS)</button>' : ''}</div>`;
             if (C.invite && !C.wolf && !SP?.k?.startsWith('GEL') && (!carCalOn(C) || !C.cal || C.invite.slot === C.cal.i)) pre += `<div class="car-card" style="margin-bottom:10px;border-color:#c9a040"><h3>📜 Invitation de ${esc(C.invite.by)}</h3>
                 <div class="car-line">On vous invite à découpler votre meute chez lui, ${GAME_TYPES[C.invite.animal].le}, au territoire « ${MAPS[C.invite.map].name} ». Un honneur : plus de réputation si vous prenez, et l'on parlera de vous.</div>
@@ -12686,7 +13062,8 @@
                 <div class="car-line">🎯 Objectif de la saison : <b>${C.obj.prises} prises</b> en ${carDays(C)} journées — ${(C.seasonStats || {}).prises || 0} prise${((C.seasonStats || {}).prises || 0) > 1 ? 's' : ''} jusqu'ici, ${Math.max(0, carDays(C) - C.day + 1)} journée${carDays(C) - C.day + 1 > 1 ? 's' : ''} à venir.</div>
                 <div class="car-note">Bonus : une prise le jour de la Saint-Hubert, un vieil animal pris, de bonnes relations avec les agriculteurs (≥ 60). La renommée donne des journées : ${carTierDays(C.rep)} la saison prochaine au train où vous allez.${C.mode === 'PROGRESSION' && CAR_PROMO_REP[C.voie] ? ` Pour passer ${GAME_TYPES[CAR_LADDER[CAR_LADDER.indexOf(C.voie) + 1]].le} : objectif rempli et ${CAR_PROMO_REP[C.voie]} de renommée.` : ''}</div></div>`
                 : `<div class="animal-selector" style="margin-bottom:12px">${animals}</div>`) +
-                (C.terr ? `<div class="mount-row" style="margin:0 0 12px">Territoire : <select class="car-input" style="width:auto;font-size:0.9rem" ${C.wolf ? 'disabled' : ''} onchange="CAREER.ui.map = this.value">${C.terr.concat(U.invite && C.invite ? [{ map: C.invite.map, inv: 1 }] : []).map(t => `<option value="${t.map}" ${U.map === t.map ? 'selected' : ''}>${MAPS[t.map].name}${t.inv ? ' (chez votre hôte)' : t.ami ? ' (prêté par un ami)' : ''}${(C.terrP || {})[t.map] > 2 ? ' — beaucoup chassé ces temps-ci' : ''}</option>`).join('')}</select> <span class="car-note">Vos territoires : voyez l'onglet « La maison ».</span></div>` :
+                (RD && RD.l ? `<div class="mount-row" style="margin:0 0 12px">Territoire : <b>📍 ${esc(EVS_LIEUX[RD.l][0])}</b> <span class="car-note">— la vraie carte de l'IGN</span></div>` :
+                 C.terr ? `<div class="mount-row" style="margin:0 0 12px">Territoire : <select class="car-input" style="width:auto;font-size:0.9rem" ${C.wolf ? 'disabled' : ''} onchange="CAREER.ui.map = this.value">${C.terr.concat(U.invite && C.invite && C.invite.map !== 'REEL' ? [{ map: C.invite.map, inv: 1 }] : []).concat(carReal(C) && reelSel() ? [{ map: 'REEL', reel: 1 }] : []).map(t => `<option value="${t.map}" ${U.map === t.map ? 'selected' : ''}>${t.reel ? '📍 ' + esc(reelSel().name) + ' (lieu réel choisi au menu)' : MAPS[t.map].name}${t.inv ? ' (chez votre hôte)' : t.ami ? ' (prêté par un ami)' : ''}${(C.terrP || {})[t.map] > 2 ? ' — beaucoup chassé ces temps-ci' : ''}</option>`).join('')}</select> <span class="car-note">Vos territoires : voyez l'onglet « La maison ».</span></div>` :
                 `<div class="mount-row" style="margin:0 0 12px">Territoire : <select class="car-input" style="width:auto;font-size:0.9rem" ${C.wolf ? 'disabled' : ''} onchange="CAREER.ui.map = this.value">${mapOptionsHtml(U.map || 'AUTO').replace(/<option value="([A-Z_]+)"/g, (m, k) => (C.terres ?? 70) < 35 && FARM_MAPS.includes(k) ? `<option value="${k}" disabled` : m)}</select>${C.wolf ? ' <span class="car-note">(la montagne du loup)</span>' : ''}</div>`) +
                 (U.animal !== 'LIEVRE' ? '' : carMeute(C) === 'LIEVRE' && !invL && !C.monte ? `<div class="car-card sel" style="margin:0 0 12px"><h3>🥾 / 🐎 Votre équipage chasse-t-il à pied ou à cheval ?</h3>
                     <div class="car-line">Un équipage de lièvre est à pied (bassets, beagles, sans écurie) ou à cheval (harriers, anglo-français de petite vénerie) : c'est sa vénerie, déclarée une fois pour toutes ; on n'en change qu'en fin de saison. À pied, chaque prise compte davantage (renommée ×1,4, boutons ×1,2).</div>
@@ -13297,6 +13674,8 @@
             const SP = carDaySpecial(C); if (SP && SP.k === 'GEL') return;
             const inv = (U.invite || (C.invite && C.invite.lid)) && C.invite && C.invite.animal === U.animal && (!carCalOn(C) || !C.cal || C.invite.slot === C.cal.i) ? C.invite.by : null;
             if (inv && carCalOn(C) && C.invite.map && MAPS[C.invite.map]) chosenMap = C.invite.map;   // on chasse chez l'hôte
+            { const R = carReal(C) && C.cal && C.cal.slots[C.cal.i] && C.cal.slots[C.cal.i].r;   // mon équipage : le lieu du calendrier, sur la vraie carte
+              if (R && R.l) { chosenMap = 'REEL'; REEL_NEXT = evsPlace(R.l); } else if (U.map === 'REEL' && reelSel()) { chosenMap = 'REEL'; REEL_NEXT = reelSel(); } }
             if (carVoie(C)) U.level = C.level;
             CAREER.run = { animal: U.animal, level: U.level, roster, horseId: huntMount(U.animal) === 'CHEVAL' ? U.horseId : null, special: SP ? SP.k : null, invite: inv };
             if (U.second) { CAREER.run.second = true; CAREER.run.special = null; CAREER.run.invite = null; U.second = false; }   // le second animal de la journée : pas de nouvelle quête, pas de nouvelle invitation
@@ -13391,7 +13770,8 @@
                 if (R.special === 'OUVERTURE') { dRep += 1; out.piqueux.push("🎺 Journée d'ouverture : les boutons sont contents d'avoir chassé (+1 réputation)."); }
                 if (R.invite) { const lt = C.invite && C.invite.lid && (C.letters || []).find(x => x.id === C.invite.lid);
                     if (lt) { lt.st = 'fait'; lt.win = win; amiAdd(C, lt.by, win ? 8 : 3); out.piqueux.push(`🤝 ${hote(lt.by).m[0].toUpperCase() + hote(lt.by).m.slice(1)} ${win ? 'vous remercie chaleureusement' : 'vous remercie de votre visite'} : relation ${amiRel(C, lt.by)}/100.`); }
-                    if (!win) dRep += 1; out.piqueux.push(`📜 Invité de ${R.invite} : ${win ? 'vous avez pris chez lui — on en parlera longtemps.' : 'pas de prise, mais vous avez fait honneur à l’invitation.'}`); C.invite = null; CAREER.ui.invite = false; }
+                    else if (C.invite && C.invite.reel && HOTES.some(h => h.n === R.invite)) { amiAdd(C, R.invite, win ? 6 : 3); out.piqueux.push(`🤝 ${cap1(R.invite)} : relation ${amiRel(C, R.invite)}/100.`); }
+                    if (!win) dRep += 1; out.piqueux.push(C.invite && C.invite.av ? `📜 Chasse commune avec ${R.invite} : ${win ? 'les deux meutes ont pris ensemble — une belle journée.' : 'pas de prise, mais une belle journée entre amis.'}` : `📜 Invité de ${R.invite} : ${win ? 'vous avez pris chez lui — on en parlera longtemps.' : 'pas de prise, mais vous avez fait honneur à l’invitation.'}`); C.invite = null; CAREER.ui.invite = false; }
                 const dg = state.degats || 0;
                 if (dg > 120) { const loss = Math.round(dg / 60), pay = Math.round(dg * 0.6 / 10) * 10; C.terres = Math.max(0, (C.terres ?? 70) - loss); C.caisse -= pay;
                     out.piqueux.push(`<span class="car-bad">🌾 Vous avez piétiné ${Math.round(dg)} m de semis : un agriculteur se plaint ; dédommagement versé ${pay} € ; relations −${loss} (${Math.round(C.terres)}/100).</span>`);
@@ -13589,8 +13969,8 @@
             return d;
         }
         function carCalBuild(C, fresh) {
-            const open = carCalOpening(C, C.season), end = new Date(2026 + C.season, 2, 31), slots = [];
-            for (const d = new Date(open); d <= end; d.setDate(d.getDate() + 1)) if (d.getDay() === 2 || d.getDay() === 6) slots.push({ d: [d.getFullYear(), d.getMonth(), d.getDate()], plan: 'REL', st: null });
+            const open = carCalOpening(C, C.season), end = new Date(2026 + C.season, 2, 31), slots = carReal(C) ? evsSlots(C.season) : [];   // mon équipage : son vrai calendrier
+            if (!carReal(C)) for (const d = new Date(open); d <= end; d.setDate(d.getDate() + 1)) if (d.getDay() === 2 || d.getDay() === 6) slots.push({ d: [d.getFullYear(), d.getMonth(), d.getDate()], plan: 'REL', st: null });
             const now = fresh ? calKey(slots[0].d) : calKey(C.date || slots[0].d);
             let i0 = slots.findIndex(s => calKey(s.d) >= now); if (i0 < 0) i0 = slots.length - 1;
             for (let k = 0; k < i0; k++) slots[k].st = 'passe';
@@ -13598,16 +13978,19 @@
             C.cal = { season: C.season, slots, i: i0, uk: ECO.uk };   // l'entretien et l'entraînement, ramenés à la longueur de la saison
             carCalAuto(C);
             C.date = slots[i0].d.slice();
+            if (carReal(C) && fresh) { C.invite = null; evsInvite(C); }
         }
         // ce qui reste à répartir (une chasse au loup de plusieurs jours compte pour une journée)
         const carCalHunts = C => C.history.filter(x => x.season === C.season && !x.relache && !x.night);
         function carCalLeft(C) {
+            if (carReal(C)) return { hunts: 999, mine: 999 };   // mon équipage : on chasse les jours du calendrier, et les jours libres qu'on veut
             const h = carCalHunts(C);
             return { hunts: Math.max(0, carDays(C) - h.length), mine: Math.max(0, Math.min(CAL_MINE, carDays(C)) - h.filter(x => !x.deleg).length) };
         }
-        const calSth = (C, k) => { const d = calDate(C.cal.slots[k].d); return d.getMonth() === 10 && d.getDate() <= 8 && !C.cal.slots.slice(0, k).some(q => { const x = calDate(q.d); return x.getMonth() === 10 && x.getDate() <= 8; }); };
+        const calSth = (C, k) => { if (carReal(C)) return !!(C.cal.slots[k].r && C.cal.slots[k].r.sth); const d = calDate(C.cal.slots[k].d); return d.getMonth() === 10 && d.getDate() <= 8 && !C.cal.slots.slice(0, k).some(q => { const x = calDate(q.d); return x.getMonth() === 10 && x.getDate() <= 8; }); };
         // la répartition proposée : les journées étalées sur la saison, l'ouverture et la Saint-Hubert menées par vous
         function carCalAuto(C) {
+            if (carReal(C)) { C.cal.slots.forEach((s, k) => { if (k >= C.cal.i && !s.st && !calBound(C, k)) s.plan = s.r && s.r.l ? 'MOI' : 'REL'; }); return; }   // les jours datés : vous menez ; les jours à définir : libres
             const S = C.cal.slots, B = S.map((s, k) => k).filter(k => k >= C.cal.i && !S[k].st && calBound(C, k));   // les jours promis à un hôte ne bougent pas
             const fut = S.map((s, k) => k).filter(k => k >= C.cal.i && !S[k].st && !calBound(C, k)), F = fut.length, L = carCalLeft(C);
             const R = Math.max(0, Math.min(L.hunts - B.filter(k => S[k].plan !== 'REL').length, F)), M = Math.max(0, Math.min(L.mine - B.filter(k => S[k].plan === 'MOI').length, R));
@@ -13625,6 +14008,7 @@
         const carCalCount = (C, p) => C.cal.slots.filter((s, k) => k > C.cal.i && !s.st && s.plan === p).length + (C.cal.slots[C.cal.i] && !C.cal.slots[C.cal.i].st && C.cal.slots[C.cal.i].plan === p ? 1 : 0);
         // après une relâche ou un grand froid un jour où l'on devait chasser : on reprend une journée plus tard dans la saison
         function carCalFix(C) {
+            if (carReal(C)) return;   // mon équipage : une journée gelée ne se reporte pas
             const S = C.cal.slots, L = carCalLeft(C), fut = () => S.map((s, k) => k).filter(k => k > C.cal.i && !S[k].st);
             let guard = 60;
             while (carCalCount(C, 'MOI') + carCalCount(C, 'PIQ') < L.hunts && guard--) {
@@ -13645,8 +14029,8 @@
             const L = carCalLeft(C), nM = carCalCount(C, 'MOI'), nP = carCalCount(C, 'PIQ'), order = ['MOI', 'PIQ', 'REL'], p0 = s.plan;
             for (let t = 1; t <= 3; t++) { const p = order[(order.indexOf(s.plan) + t) % 3];
                 const m2 = nM - (s.plan === 'MOI') + (p === 'MOI'), h2 = nM + nP - (s.plan !== 'REL') + (p !== 'REL');
-                if (p === 'REL' || (m2 <= L.mine && h2 <= L.hunts)) { s.plan = p; break; } }
-            if (p0 === 'REL' && s.plan === 'REL') {   // toutes les journées sont placées : on y déplace la journée la plus proche
+                if (p === 'REL' || carReal(C) || (m2 <= L.mine && h2 <= L.hunts)) { s.plan = p; break; } }
+            if (p0 === 'REL' && s.plan === 'REL' && !carReal(C)) {   // toutes les journées sont placées : on y déplace la journée la plus proche
                 let best = null; C.cal.slots.forEach((q, j) => { if (j > C.cal.i && j !== k && !q.st && q.plan !== 'REL' && !calBound(C, j) && (best == null || Math.abs(j - k) < Math.abs(best - k))) best = j; });
                 if (best != null) { s.plan = C.cal.slots[best].plan; C.cal.slots[best].plan = 'REL'; } }
             saveCareer(); careerScreen();
@@ -13657,12 +14041,17 @@
             const S = C.cal.slots, L = carCalLeft(C), nM = carCalCount(C, 'MOI'), nP = carCalCount(C, 'PIQ');
             const hByDate = {}; for (const x of C.history.filter(x => x.season === C.season)) if (x.key) hByDate[x.key] = x;
             const valet = C.staff && C.staff.premier ? 'votre premier valet' : 'votre valet de chiens';
-            let html = `<div class="car-card sel" style="margin-bottom:10px"><h3>📅 Saison ${C.season} : du ${calLbl(S[0].d, { day: 'numeric', month: 'long' })} au ${calLbl(S[S.length - 1].d, { day: 'numeric', month: 'long' })}</h3>
+            let html = carReal(C) ? `<div class="car-card sel" style="margin-bottom:10px"><h3>📅 ${esc(C.equipage)} — saison ${2025 + C.season}-${2026 + C.season} : du ${calLbl(S[0].d, { day: 'numeric', month: 'long' })} au ${calLbl(S[S.length - 1].d, { day: 'numeric', month: 'long' })}</h3>
+                <div class="car-line">Le vrai calendrier de l'équipage : <b>${EVS_N} journées datées</b>, chacune à son lieu (📍, la vraie carte de l'IGN). « avec » : chasse commune avec un équipage ami ; « inv. » : sur son invitation. Les jours « à définir » sont libres : cliquez pour y chasser.</div>
+                <div class="car-line">Cliquez un jour à venir : 🎺 vous menez → 🐕 ${valet} mène → relâche. ${nM} journées menées par vous, ${nP} par ${valet}.</div>
+                <div class="car-note">Les équipages amis : ${Object.entries(EVS_EQ).map(([k, n]) => `<b>${k}</b> ${esc(n)}`).join(' · ')}.</div>
+                <button class="btn btn-small" onclick="carCalReset()">Revenir au calendrier de l'équipage</button></div>` : `<div class="car-card sel" style="margin-bottom:10px"><h3>📅 Saison ${C.season} : du ${calLbl(S[0].d, { day: 'numeric', month: 'long' })} au ${calLbl(S[S.length - 1].d, { day: 'numeric', month: 'long' })}</h3>
                 <div class="car-line">L'équipage chasse <b>${carDays(C)} journées</b> cette saison (la renommée en donne ; au moins 20). Vous en menez <b>${Math.min(CAL_MINE, carDays(C))}</b> vous-même 🎺 ; ${valet} mène les autres 🐕 (vous en lirez le compte rendu). Les autres mardis et samedis sont relâche : la meute et les chevaux se refont.</div>
                 <div class="car-line">À répartir : <b class="${nM < L.mine ? 'car-bad' : 'car-good'}">${nM}/${L.mine}</b> journées que vous menez · <b class="${nM + nP < L.hunts ? 'car-bad' : 'car-good'}">${nM + nP}/${L.hunts}</b> journées de chasse.
                     Cliquez un jour à venir pour changer : 🎺 vous menez → 🐕 ${valet} mène → relâche. Un clic sur un jour de relâche, quand tout est placé, y déplace la journée la plus proche.</div>
                 <div class="car-note">Conseils : laissez au moins un jour de relâche entre deux journées pour une meute fatiguée ; menez vous-même les grands jours (ouverture, Saint-Hubert, invitations). Un jour promis à un hôte (✉️) ne se change pas sans se dédire. En hiver, le grand froid peut annuler une journée.</div>
                 <button class="btn btn-small" onclick="carCalReset()">Répartir automatiquement</button></div>`;
+            const RX = s => s.r ? `<span class="cal-x">${s.r.l ? '📍 ' + esc(EVS_LIEUX[s.r.l][0].replace(/ \(\d+\)$/, '')) : s.r.txt ? '🗺️ ' + esc(s.r.txt) : '<i>à définir</i>'}${s.r.av ? ` · avec ${s.r.av}` : ''}${s.r.inv ? ` · inv.${s.r.inv !== '?' ? ' ' + s.r.inv : ''}` : ''}${s.r.sth ? ' · ⛪' : ''}</span>` : '';
             const months = {}; S.forEach((s, k) => { const m = s.d[1] + 12 * (s.d[0] - S[0].d[0]); (months[m] = months[m] || []).push(k); });
             html += `<div class="cal-grid">` + Object.keys(months).sort((a, b) => a - b).map(m => {
                 const ks = months[m], d0 = calDate(S[ks[0]].d), name = d0.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
@@ -13675,7 +14064,7 @@
                     if (past) { if (h && h.gel) { tag = '❄️ gel'; cls = 'gel'; } else if (h && h.guest) { tag = '👥 invité'; cls = 'piq'; } else if (h && h.relache) { tag = 'relâche'; cls = 'rel'; } else if (h) { tag = (h.deleg ? '🐕 ' : '🎺 ') + (h.win ? 'pris' : 'manqué'); cls = h.win ? 'win' : 'lose'; } else { tag = s.plan === 'REL' ? 'relâche' : '—'; cls = 'rel'; } }
                     else { tag = s.plan === 'MOI' ? '🎺 vous menez' : s.plan === 'PIQ' ? '🐕 le valet mène' : 'relâche'; cls = s.plan.toLowerCase(); }
                     return `<div class="cal-day ${cls} ${past ? 'past' : ''} ${cur ? 'cur' : ''}" ${past || cur ? '' : `onclick="carCalCycle(${k})"`} title="${past || cur ? '' : 'Cliquer pour changer'}">
-                        <span class="cal-d">${d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</span><span class="cal-t">${tag}</span>${sth ? '<span class="cal-x">⛪ Saint-Hubert</span>' : ''}${k === 0 ? '<span class="cal-x">🎺 Ouverture</span>' : ''}${inv ? `<span class="cal-x">${inv}</span>` : ''}${cur ? '<span class="cal-x">◀ prochaine journée</span>' : ''}</div>`; }).join('') + `</div>`; }).join('') + `</div>`;
+                        <span class="cal-d">${d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</span><span class="cal-t">${tag}</span>${RX(s)}${sth ? '<span class="cal-x">⛪ Saint-Hubert</span>' : ''}${k === 0 ? '<span class="cal-x">🎺 Ouverture</span>' : ''}${inv ? `<span class="cal-x">${inv}</span>` : ''}${cur ? '<span class="cal-x">◀ prochaine journée</span>' : ''}</div>`; }).join('') + `</div>`; }).join('') + `</div>`;
             return html + `<div class="car-note" style="margin-top:8px">Les équipages voisins, votre personnel et les gens du pays : <a href="#" onclick="carTab('gens');return false" style="color:#ffcc66">onglet 👥 Les gens</a>.</div>`;
         }
         // une journée menée par le premier valet (ou le valet de chiens) : on en lit le compte rendu
@@ -13755,6 +14144,68 @@
             { n: 'le Vautrait des Landes Grises', v: 'SANGLIER', p: 3, m: 'M. de Kerdren' },
             { n: 'le Petit Équipage des Garennes', v: 'LAPIN', p: 1, m: 'M. Fougerolles' }
         ];
+        // =====================================================================
+        // MON ÉQUIPAGE : le vrai calendrier d'un équipage — l'Équipage de la Vallée de la Seudre (lièvre, à pied, Ariégeois), saison 2026-2027 :
+        // ses dates, ses lieux (géolocalisés : on y chasse sur la vraie carte de l'IGN), ses journées avec les équipages amis ou sur leur invitation.
+        // Les jours « à définir » restent libres. Les saisons suivantes reprennent le même calendrier, au même jour de la semaine.
+        // =====================================================================
+        const EVS_EQ = { EL: "l'Équipage de Levescault", EMC: "l'Équipage du Moulin de Champiré", RA: "le Rallye d'Argenson", RGV: 'le Rallye des Grandes Versennes',
+            RVB: 'le Rallye Val de Boutonne', RTL: 'le Rallye Trappe Lebé', RAPDL: 'le Rallye Au Pas du Lièvre', RSH: 'le Rallye Saint-Hilaire' };
+        for (const n of Object.values(EVS_EQ)) HOTES.push({ n, v: 'LIEVRE', p: 1, m: "le maître d'équipage", reel: true });
+        HOTES.push({ n: 'le Rallye des Prés Salés', v: 'LIEVRE', p: 1, m: 'le président du rallye' }, { n: "l'Équipage des Claires", v: 'LIEVRE', p: 1, m: "le maître d'équipage" });   // deux voisins inventés
+        // les lieux : [nom, latitude, longitude, genre (commune = le territoire de l'ACCA ; forêt ; lieu-dit)]
+        const EVS_LIEUX = {
+            BRACONNE: ['la forêt de la Braconne (16)', 45.7277, 0.3112, 'foret'], MURAT: ['le Murat (33)', 44.655341, -0.678453, 'lieu'], AULNAY: ["la forêt d'Aulnay (79)", 46.0376, -0.1875, 'foret'],
+            EPARGNES: ['Épargnes (17)', 45.546403, -0.80252, 'commune'], GREZAC: ['Grézac (17)', 45.605167, -0.821975, 'commune'], MOULIERE: ['la forêt de Moulière (86)', 46.6329, 0.5393, 'foret'],
+            FRAGNEE: ['le logis de la Fragnée, Courcerac (17)', 45.854838, -0.357372, 'lieu'], JAULDES: ['Jauldes (16)', 45.777701, 0.252385, 'commune'], CHIZE: ['la forêt de Chizé (79)', 46.1233, -0.4227, 'foret'],
+            CREMPSE: ['Saint-Julien-de-Crempse (24)', 44.9517, 0.5251, 'commune'], CORME: ['Corme-Écluse (17)', 45.633835, -0.858587, 'commune'], VILLIERS: ['Villiers-Couture (17)', 45.982184, -0.152258, 'commune'],
+            CHENAC: ["Chenac-Saint-Seurin-d'Uzet (17)", 45.514336, -0.814577, 'commune'], STBRIS: ['Saint-Bris-des-Bois (17)', 45.769817, -0.477177, 'commune'], FLOIRAC: ['Floirac (17)', 45.466655, -0.744716, 'commune'],
+            ECHEBRUNE: ['Échebrune (17)', 45.592607, -0.463698, 'commune'], BERNEUIL: ['Berneuil (17)', 45.660753, -0.611828, 'commune'], STMARTIN: ['Saint-Martin-de-Coux (17)', 45.149273, -0.111809, 'commune'],
+            PRIGNAC: ['Prignac (17)', 45.831455, -0.354007, 'commune'], CHAUNAY: ['Chaunay (86)', 46.205191, 0.169272, 'commune'], STAMANT: ['Saint-Amant-de-Nouère (16)', 45.743015, -0.007033, 'commune'],
+            CHAMPAGNAC: ['Champagnac (17)', 45.432738, -0.384345, 'commune'], BREVILLE: ["l'ACCA de Bréville (16)", 45.785786, -0.275213, 'commune'], ANTEZANT: ['Antezant-la-Chapelle (17)', 45.988053, -0.495587, 'commune'],
+            STMANDE: ['Saint-Mandé-sur-Brédoire ou Contré (17)', 46.03297, -0.281709, 'commune'], CHARPENAISE: ['le domaine de la Charpenaise (17)', 45.541045, -0.643882, 'lieu'], STEHELENE: ['Sainte-Hélène (33)', 44.974093, -0.920125, 'commune'],
+            STSAUVANT: ['Saint-Sauvant (17)', 45.729433, -0.491257, 'commune'], CRAVANS: ['Cravans (17)', 45.59269, -0.713711, 'commune'], NIEULLE: ['Nieulle-sur-Seudre (17)', 45.75073, -0.997807, 'commune'],
+            LEMERIE: ['la chasse gardée de Lémerie (16)', 45.4302, 0.2323, 'lieu'], MORTAGNE: ['Mortagne-sur-Gironde (17)', 45.500509, -0.77589, 'commune'], RIOUX: ['Rioux (17)', 45.63569, -0.708225, 'commune'],
+            ECOYEUX: ['Écoyeux (17)', 45.814502, -0.531866, 'commune'], PARENTIS: ['Parentis-en-Born (40)', 44.342411, -1.058449, 'commune'], SAUMEJAN: ['Sauméjan (47)', 44.237229, -0.00695, 'commune'],
+            CHERONNAC: ['Chéronnac (87)', 45.761621, 0.755435, 'commune'], AUBIGNE: ['Aubigné (79)', 46.055536, -0.14442, 'commune'], SAVIGNE: ['Savigné (86)', 46.162752, 0.318231, 'commune'],
+            BREUIL: ["l'ACCA de Breuil-la-Réorte (17)", 46.058305, -0.689982, 'commune'], COURCOURY: ['Courcoury (17)', 45.703932, -0.561623, 'commune'], HOUILLERES: ['la chasse gardée des Houillères (16)', 45.7822, 0.3730, 'lieu'],
+            STFORT: ['Saint-Fort-sur-Gironde (17)', 45.45736, -0.725012, 'commune'], LECHAY: ['Le Chay (17)', 45.644489, -0.9029, 'commune'], GEMOZAC: ["l'ACCA de Gémozac (17)", 45.559012, -0.689938, 'commune']
+        };
+        // le calendrier 2026-2027 : [mois (0 = janvier), jour, lieu ou rien (« à définir »), « av XX » (avec l'équipage XX), « inv XX » (sur son invitation), « sth » (Saint-Hubert), « |texte »]
+        const EVS_CAL = [
+            [9, 7, 'BRACONNE', 'av EL'], [9, 11, 'MURAT'], [9, 14, 'AULNAY', 'av RGV'], [9, 17, 'BRACONNE', 'av RAPDL'], [9, 28], [9, 30, null, '|Déplacement dans les Pyrénées'], [9, 31, null, '|Déplacement dans les Pyrénées'],
+            [10, 1, null, '|Déplacement dans les Pyrénées'], [10, 4], [10, 7, 'EPARGNES'], [10, 8], [10, 11], [10, 14, 'GREZAC', 'av RVB'], [10, 15], [10, 17, 'MOULIERE', 'inv EL'],
+            [10, 21, 'FRAGNEE', 'inv RAPDL|Saint-Hubert du Rallye Au Pas du Lièvre'], [10, 22], [10, 25], [10, 28, 'JAULDES'], [10, 29],
+            [11, 3, 'CHIZE', 'av RA'], [11, 5, 'CREMPSE', 'inv'], [11, 6], [11, 9, 'BRACONNE', 'av RAPDL'], [11, 12, 'CORME', "sth|Saint-Hubert de l'équipage"], [11, 13], [11, 16, 'VILLIERS', 'inv RGV'],
+            [11, 19, 'CHENAC'], [11, 20, 'STBRIS', 'inv EMC'], [11, 23, 'FLOIRAC'], [11, 26, 'ECHEBRUNE'], [11, 27], [11, 30, 'BERNEUIL'],
+            [0, 2], [0, 3, 'STMARTIN'], [0, 7, 'CHIZE', 'av RA'], [0, 9, 'PRIGNAC', 'inv RAPDL'], [0, 10, 'CHAUNAY'], [0, 13, 'BRACONNE'], [0, 16, 'STAMANT', 'inv RAPDL'], [0, 17, 'CHAMPAGNAC'],
+            [0, 21, 'CHIZE', 'inv RA'], [0, 23, 'BREVILLE'], [0, 24, 'ANTEZANT', 'inv RVB'], [0, 27, 'STMANDE', 'inv RGV'], [0, 30, 'CHARPENAISE'], [0, 31, 'STEHELENE'],
+            [1, 3, 'STSAUVANT', 'av EMC'], [1, 6, 'CRAVANS'], [1, 7, 'NIEULLE'], [1, 11, 'CHIZE', 'av RA'], [1, 13, 'LEMERIE', 'inv RSH'], [1, 14, 'MORTAGNE'], [1, 17, 'RIOUX'], [1, 20], [1, 21, 'ECOYEUX'],
+            [1, 25, 'CHIZE', 'inv RAPDL'], [1, 27, 'PARENTIS'], [1, 28, 'SAUMEJAN', 'inv'],
+            [2, 3, 'AULNAY', 'av RAPDL'], [2, 6, 'CHERONNAC'], [2, 7, 'AUBIGNE'], [2, 10, 'CHIZE', 'inv RAPDL'], [2, 13, 'SAVIGNE'], [2, 14, 'BREUIL'], [2, 17, 'COURCOURY'], [2, 20, 'HOUILLERES'],
+            [2, 21, 'STFORT'], [2, 24, 'AULNAY', 'av RAPDL'], [2, 27, 'LECHAY'], [2, 28, 'GEMOZAC'], [2, 31, 'BRACONNE', 'av RAPDL']
+        ];
+        const carReal = C => !!(C && C.real === 'EVS');
+        const EVS_N = EVS_CAL.filter(e => e[2]).length;
+        function evsPlace(key) { const L = EVS_LIEUX[key]; return L ? { id: 'EVS_' + key, name: L[0], sub: { commune: 'commune — le territoire de l’ACCA', foret: 'forêt', lieu: 'lieu-dit' }[L[3]], lat: L[1], lon: L[2], kind: L[3] } : null; }
+        function evsSlots(season) {   // les journées de la saison, au même jour de la semaine d'une année sur l'autre
+            const sh = (season - 1) * 364;
+            return EVS_CAL.map(e => { const d = new Date(e[0] >= 8 ? 2026 : 2027, e[0], e[1]); d.setDate(d.getDate() + sh); const f = e[3] || '', tx = f.split('|')[1] || null;
+                return { d: [d.getFullYear(), d.getMonth(), d.getDate()], plan: e[2] ? 'MOI' : 'REL', st: null,
+                    r: { l: e[2] || null, av: (f.match(/av (\w+)/) || [])[1] || null, inv: /inv/.test(f) ? ((f.match(/inv (\w+)/) || [])[1] || '?') : null, sth: /sth/.test(f), txt: tx } }; });
+        }
+        const deN = n => n.startsWith('le ') ? 'du ' + n.slice(3) : n.startsWith('les ') ? 'des ' + n.slice(4) : 'de ' + n;
+        const evsEqName = c => EVS_EQ[c] || (c === '?' ? 'nos hôtes du jour' : c);
+        function evsDayTxt(R) {   // une ligne : où, avec qui
+            if (!R) return '';
+            const lieu = R.l ? EVS_LIEUX[R.l][0] : R.txt || 'à définir';
+            return `📍 ${lieu}${R.av ? ` — avec ${evsEqName(R.av)}` : ''}${R.inv ? ` — sur l'invitation ${R.inv === '?' ? 'de nos hôtes' : deN(evsEqName(R.inv))}` : ''}${R.txt && R.l ? ` — ${R.txt}` : ''}`;
+        }
+        function evsInvite(C) {   // mon équipage : la journée avec un équipage ami, ou sur son invitation
+            const i = C.cal.i, R = carReal(C) && C.cal.slots[i] && C.cal.slots[i].r; if (!R || !R.l || !(R.av || R.inv) || C.gel) return;
+            C.invite = { by: evsEqName(R.av || R.inv), animal: 'LIEVRE', map: 'REEL', slot: i, lid: -1, reel: true, av: !!R.av }; Object.assign(CAREER.ui, { invite: true, map: 'REEL', animal: 'LIEVRE' });
+        }
+        function carRealPreset() { CAREER.ui0 = Object.assign(CAREER.ui0 || {}, { mode: 'UNIQUE', voie: 'LIEVRE', monte: 'PIED', eq: 'Équipage de la Vallée de la Seudre', real: 'EVS' }); careerCreateScreen(); }
         const hote = n => HOTES.find(h => h.n === n) || { n, v: 'CHEVREUIL', p: 1, m: "le maître d'équipage" };
         const amiRel = (C, n) => Math.round((C.amis || {})[n] ?? 50);
         function amiAdd(C, n, d) { C.amis = C.amis || {}; C.amis[n] = Math.max(0, Math.min(100, amiRel(C, n) + d)); }
@@ -13778,6 +14229,7 @@
         function carCalInvite(C) {
             const S = C.cal.slots, i = C.cal.i, L = carLetters(C);
             C.invite = null;
+            evsInvite(C);
             const today = L.find(l => l.slot === i && l.st === 'oui' && l.type === 'DECOUPLER');
             if (today) {
                 if (C.gel) { today.st = 'gel'; C.news.push(`❄️ Le grand froid a tout gelé chez ${esc(today.by)} aussi : partie remise, sans rancune.`); }
@@ -14762,6 +15214,7 @@
             const boot = Object.assign({ map: carry && carry.map ? carry.map : pickMapFor(selectedAnimal), seed: carry && carry.seed ? carry.seed : (Math.random() * 1e9) | 0, season: huntSeason(carry),
                 animal: selectedAnimal, level: isTrad() ? 'TRADITION' : selectedLevel, hareMount, horse: chosenHorse, chosenMap, freeBreed: inCareer() ? null : freeBreed(), autostart: true, freeWolf: CAREER.on ? null : FREE_WOLF,
                 career: CAREER.on && CAREER.run ? { ui: CAREER.ui, run: { animal: CAREER.run.animal, level: CAREER.run.level, horseId: CAREER.run.horseId, special: CAREER.run.special, invite: CAREER.run.invite, second: CAREER.run.second || false, roster: CAREER.run.roster.map(d => d.id) } } : null }, extra || {});
+            if (boot.map === 'REEL') { if (REEL_NEXT) boot.reelPlace = REEL_NEXT; REEL_NEXT = null; reelPrepare(boot); return; }   // le lieu réel : son paquet d'abord (gardé, ou téléchargé)
             try { sessionStorage.setItem('venerie-boot', JSON.stringify(boot)); } catch (e) {}
             document.getElementById('start-screen').innerHTML = '<h1 style="color:#ffaa00">Le territoire se prépare…</h1><p style="color:#ccc">Un pays de ' + (['CERF', 'SANGLIER', 'LOUP'].includes(selectedAnimal) ? '6 km sur 6 : une quinzaine de secondes' : '3 km sur 3 : quelques secondes') + '.</p>';
             location.reload();
@@ -14769,7 +15222,7 @@
         function showReadyScreen() {
             const s = document.getElementById('start-screen'), T = GAME_TYPES[selectedAnimal], carry = wolfCarry();
             s.classList.remove('career'); s.style.display = 'block';
-            s.innerHTML = `<h1 style="color:#ffaa00;margin-top:0">🌲 ${MAP.name}</h1><p style="color:#ccc">${MAP.desc}</p>
+            s.innerHTML = `<h1 style="color:#ffaa00;margin-top:0">${REEL ? '📍' : '🌲'} ${esc(MAP.name)}</h1><p style="color:#ccc">${MAP.desc}</p>${REEL ? `<p class="car-note" style="text-align:center;font-size:0.75rem">${REEL_LIC}</p>` : ''}
                 <canvas id="map-preview" width="260" height="260" style="border:1px solid #555;border-radius:6px;margin:6px auto;display:block"></canvas>
                 <p style="color:#d8c8a0">${SEASON.icon} ${SEASON.name} — meute : ${BREEDS[huntBreed()].name}</p>
                 <p><b>${T.name}</b> — ${huntMount() === 'PIED' ? 'à pied' : 'à cheval'} — ${LVL().name}${carry ? ` — <b>jour ${carry.day + 1}</b>, à la brisée` : ''}${CAREER.on && CAREER.data ? ' — ' + esc(CAREER.data.equipage) : ''}</p>
@@ -14937,7 +15390,8 @@
                     ['lande', sh(S, 'LANDE') * 3], ['peupl', sh(S, 'PEUPLERAIE') * 4], ['marais', sh(S, 'MARAIS') * 3], ['vigne', sh(S, 'VIGNE') * 2], ['ferme', S.bld * 0.12],
                     ['plaine', (1 - S.water / S.n) * sh(S, 'BLE', 'LABOUR', 'COLZA', 'SEMIS', 'CHAUME_BLE', 'CHAUME_MAIS', 'MAIS', 'PRAIRIE', 'LUZERNE') * 0.9], ['relief', Math.max(0, S.hmax - S.hmin - 15) / 60], ['bois', 0.15]];
                 let tot = 0; for (const f of F) tot += f[1]; let r = Math.random() * tot, kind = 'bois'; for (const f of F) { r -= f[1]; if (r <= 0) { kind = f[0]; break; } }
-                const pool = POOL[kind].filter(q => !used.has(q)), nm = pool.length ? pool[Math.floor(Math.random() * pool.length)] : POOL.bois.find(q => !used.has(q)) || 'le Canton ' + c.k;
+                const ld = REEL ? REEL.ld.filter(l => !used.has(l.n) && !/^(Lotissement|Commune|Zone|ZA |ZI |Résidence|Cité|Domaine skiable)/i.test(l.n)).map(l => [Math.hypot(l.x - c.x, l.z - c.z) + (l.k === 'H' ? 250 : 0), l]).sort((a, b) => a[0] - b[0])[0] : null;   // au lieu réel : le lieu-dit le plus proche
+                const pool = POOL[kind].filter(q => !used.has(q)), nm = ld && ld[0] < 750 ? ld[1].n : pool.length ? pool[Math.floor(Math.random() * pool.length)] : POOL.bois.find(q => !used.has(q)) || 'le Canton ' + c.k;
                 used.add(nm);
                 const ang = Math.atan2(c.z, c.x), dir = DIRS[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
                 out[c.k] = { name: nm, au: auOf(nm), dir: 'vers ' + dir, cx: c.x, cz: c.z };
@@ -21290,6 +21744,23 @@
         MM.terrain.getContext('2d').drawImage(GROUND_LOW, 0, 0, MM.terrain.width, MM.terrain.height);
         { const mc = MM.terrain.getContext('2d'); mc.strokeStyle = '#a8a39a'; mc.lineWidth = 4; mc.lineCap = 'butt';
           for (const b of bridges) { mc.beginPath(); mc.moveTo((b.ex1 + HALF) / MM.res, (b.ez1 + HALF) / MM.res); mc.lineTo((b.ex2 + HALF) / MM.res, (b.ez2 + HALF) / MM.res); mc.stroke(); } }
+        if (REEL) reelMapOverlay(MM.terrain.getContext('2d'), 1 / MM.res, HALF / MM.res);   // les limites (communes, forêts publiques) et les lieux-dits, sur la carte
+        function reelLimMain(l) {   // la limite du territoire choisi : la commune (l'ACCA) ou la forêt où l'on est
+            if (l._m != null) return l._m; let inside = false;
+            for (const r of l.r) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > 0) !== (r[j + 1] > 0) && 0 < (r[j] - r[i]) * (0 - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside;
+            return (l._m = inside && (l.k === 'F' || REEL.kind !== 'foret' || !REEL.lim.some(q => q.k === 'F'))); }
+        function reelMapOverlay(mc, k, o) {
+            mc.save(); mc.lineJoin = 'round';
+            const path = r => { mc.beginPath(); for (let i = 0; i < r.length; i += 2) { const x = r[i] * k + o, y = r[i + 1] * k + o; i ? mc.lineTo(x, y) : mc.moveTo(x, y); } mc.closePath(); };
+            for (const l of REEL.lim) { const main = reelLimMain(l), F = l.k === 'F';
+                for (const halo of [true, false]) { mc.setLineDash(halo ? [] : F ? [12, 6] : main ? [16, 6, 3, 6] : [8, 6]); mc.lineWidth = (main ? 3.5 : F ? 2.6 : 2) + (halo ? 3 : 0);
+                    mc.strokeStyle = halo ? 'rgba(240,232,205,0.45)' : F ? 'rgba(25,95,35,0.95)' : main ? 'rgba(175,25,35,0.95)' : 'rgba(110,50,140,0.85)';
+                    for (const r of l.r) { path(r); mc.stroke(); } } }
+            mc.setLineDash([]); mc.textAlign = 'center'; mc.textBaseline = 'middle';
+            for (const d of REEL.ld) { const x = d.x * k + o, y = d.z * k + o, H = d.k === 'H'; if (/^Commune de/.test(d.n)) continue;
+                mc.font = (H ? 'bold ' : 'italic ') + Math.round(H ? 15 : 13) + 'px Georgia, serif'; mc.lineWidth = 3; mc.strokeStyle = 'rgba(245,238,215,0.85)'; mc.strokeText(d.n, x, y); mc.fillStyle = H ? '#2a1a10' : '#3a3020'; mc.fillText(d.n, x, y); }
+            mc.restore();
+        }
         const mmCtx = document.getElementById('minimap').getContext('2d');
         function updateMinimap(dt) {
             { const el = MM.el || (MM.el = document.getElementById('minimap')), want = isTrad() ? 'none' : ''; if (el.style.display !== want) el.style.display = want; if (want) return; }   // en Tradition : pas de carte sous les yeux

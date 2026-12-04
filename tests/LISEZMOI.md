@@ -48,5 +48,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `perfcount.js` | triangles et appels de dessin par image | 10 min |
 | `sim14.js` | une chasse entière jouée par un robot (`MESBOIS=1` : temps dans un tronc ; `HCLOG=1` : toutes les 3 s, l'approche avant le lancer puis l'animal forcé et le chien de tête ; `RUSELOG=1` : chaque ruse, l'avance au départ et à la fin, et si les chiens l'ont vu pendant ou juste après) ; `ALLURELOG=1` : le temps passé par les chiens dans chaque clip d'animation, par mode, et par le gibier (`ANIMAL`) (pas, trot, galop, nez à terre, assis, couché…) ; à la fin de chaque chasse, `SUIVI` : la distance du joueur au chien qui chasse le plus proche (médiane, 3/4, 9/10, part du temps à plus de 300 m, distance parcourue) ; `COUPE=1` : à pied, le robot coupe au court en dedans de la boucle (`coupeCourt()`) au lieu de courir derrière la meute | 10-30 min |
 | `seasons.js` | des saisons de carrière simulées | variable |
+| `reel.js` | un territoire réel téléchargé à l'IGN (réseau nécessaire ; `LIEU=nieulle`, `chize`, `braconne`) : statistiques du monde, carte, vues au rendez-vous, au bois et au bourg | 2 min |
+| `reel_carriere.js` | la carrière « mon équipage » (calendrier réel de la Vallée de la Seudre) : création, deux journées sur la vraie carte, invitation et relation avec l'équipage ami | 5 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.
