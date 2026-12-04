@@ -181,6 +181,21 @@
         .pack-stam > span { display: block; height: 100%; width: 100%; background: #ffaa00; transition: width 0.3s; }
 
         /* FANFARES */
+        /* le film de la chasse : bandes noires, titres à l'empattement, passer à tout moment */
+        #film-ui { display: none; position: fixed; inset: 0; z-index: 70; pointer-events: none; font-family: Georgia, 'Times New Roman', serif; }
+        #film-ui .fb { position: absolute; left: 0; right: 0; height: 11vh; background: #000; }
+        #film-noir { position: absolute; inset: 0; background: #000; opacity: 1; }
+        #film-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #e8d9b0; opacity: 0; transition: opacity .6s; padding: 0 16px; }
+        #film-card-t { font-size: clamp(1.8rem, 5vw, 3.2rem); font-style: italic; letter-spacing: .04em; }
+        #film-card-s { margin-top: .8em; font-size: clamp(.95rem, 2vw, 1.2rem); color: #b9a77c; max-width: 760px; line-height: 1.5; }
+        #film-cap { position: absolute; left: 0; right: 0; bottom: 0; height: 11vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: #e8d9b0; opacity: 0; transition: opacity .5s; padding: 0 16px; }
+        #film-cap-t { font-size: clamp(1.05rem, 2.6vw, 1.6rem); font-style: italic; }
+        #film-cap-s { font-size: clamp(.75rem, 1.5vw, .95rem); color: #b0a07a; margin-top: .25em; max-width: 900px; }
+        #film-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.08); }
+        #film-prog i { display: block; height: 100%; width: 0; background: #c9a040; }
+        #film-skip { position: absolute; right: 16px; top: max(8px, calc(5.5vh - 16px)); pointer-events: auto; background: rgba(0,0,0,.45); color: #e8d9b0; border: 1px solid rgba(232,217,176,.45); border-radius: 4px; padding: 6px 12px; font: .9rem Georgia, serif; cursor: pointer; }
+        #film-skip:hover { background: rgba(60,45,20,.7); }
+        #film-skip small { color: #9a8a66; margin-left: 8px; }
         #fanfare-banner { position: absolute; bottom: 230px; left: 50%; transform: translateX(-50%); color: #ffd27a; font-style: italic; font-size: 1.1rem;
             background: rgba(0,0,0,0.65); padding: 6px 18px; border-radius: 20px; border: 1px solid #ffaa00; opacity: 0; transition: opacity 0.4s; pointer-events: none; z-index: 60; white-space: nowrap; }
         .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
@@ -10680,6 +10695,7 @@
             const gps = navigator.getGamepads ? navigator.getGamepads() : []; const g = gps && [...gps].find(x => x && x.connected); if (!g) return;
             const B = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5)), P = GP.prev, down = i => B(i) && !P[i];
             const ax = g.axes[0] || 0, ay = g.axes[1] || 0, rx = g.axes[2] || 0, ry = g.axes[3] || 0, dz = 0.3;
+            if (FILM.on) { if (down(0) || down(1) || down(9)) filmSkip(); for (let i = 0; i < g.buttons.length; i++) P[i] = B(i); return; }
             if (start(9)) { if (document.pointerLockElement) document.exitPointerLock(); else requestLock(); }
             function start(i) { return down(i); }
             const play = state.gameStarted && !state.isPaused;
@@ -10705,6 +10721,7 @@
         document.addEventListener('keydown', e => {
             if(e.code==='Space' && state.gameStarted) e.preventDefault();
             if (e.code === 'F2' && !e.repeat) { e.preventDefault(); toggleFullscreen(); return; }
+            if (FILM.on) { if (['Escape', 'Space', 'Enter', 'NumpadEnter'].includes(e.code)) { e.preventDefault(); if (!e.repeat) filmSkip(); } return; }
             if (TUTO.on && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && state.gameStarted && !state.phase && !state.isPaused && !state.trompeMenu && !state.loupe) { e.preventDefault(); if (TUTO.i < tutoSteps().length) tutoNext(); return; }
             if (state.helpOpen) { if (e.code === 'Escape') { e.preventDefault(); closeHelp(); } return; }
             if (state.feedLog) { if (e.code === 'Escape' || e.code === 'Backquote') { e.preventDefault(); closeFeedLog(); } return; }
@@ -10799,7 +10816,7 @@
             document.getElementById('hunt-pause').style.display = state.phase === 'BOIS' ? 'none' : '';
             if (paused) resetKeys();
         }
-        renderer.domElement.addEventListener('click', () => { if (state.phase === 'HALLALI') { if (!(HAL.hon && HAL.hon.st === 'CHOIX')) halKey('Space'); } else requestLock(); });
+        renderer.domElement.addEventListener('click', () => { if (FILM.on) return; if (state.phase === 'HALLALI') { if (!(HAL.hon && HAL.hon.st === 'CHOIX')) halKey('Space'); } else requestLock(); });
         document.getElementById('pause-screen').addEventListener('click', requestLock);
         document.addEventListener('pointerlockchange', () => { if (state.gameStarted && (!state.phase || state.phase === 'BOIS')) setPaused(document.pointerLockElement !== document.body); });
         document.addEventListener('pointerlockerror', () => { if (state.gameStarted && (!state.phase || state.phase === 'BOIS')) setPaused(true); });
@@ -11699,6 +11716,7 @@
             VIEW.horseG.visible = mounted; VIEW.footG.visible = !mounted;
         }
         function renderWorld() {
+            if (FILM.on) { if (VIEW.g) VIEW.g.visible = !!FILM.avatar; postRender(); return; }
             const tp = VIEW.tp && state.gameStarted && !state.phase && !state.inAbois && !state.inBoat && !state.fallAnim;
             const ch = document.getElementById('crosshair');
             if (!tp) { if (VIEW.g) VIEW.g.visible = false; if (VIEW.wasTp) { VIEW.wasTp = false; if (ch) ch.style.visibility = ''; }
@@ -16005,7 +16023,7 @@
         }
         function fmtDur(s) { s = Math.round(s); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}`; }
         // le récit du soir : la carte de la chasse, ses grandes étapes, et le jugement du maître d'équipage
-        const CHRON_ICON = { curee: '🍖', honneurs: '🦶', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
+        const CHRON_ICON = { debuche: '🌾', hallcour: '🎺', curee: '🍖', honneurs: '🦶', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
         function huntStoryHTML() {
             const C = (state.chron || []).filter(e => e.k !== 'voix' || true);
             if (!C.length || !state.hasLaunched) return '';
@@ -16029,6 +16047,7 @@
             if (state.fausseVue) J.push(`<span style="color:#e0a080">${state.fausseVue} fausse${state.fausseVue > 1 ? 's' : ''} vue${state.fausseVue > 1 ? 's' : ''} : on ne sonne la vue que de ce qu'on a vu.</span>`);
             return `<details open style="margin:10px auto;max-width:900px;text-align:left;background:rgba(0,0,0,0.35);border:1px solid #5a4a30;border-radius:6px;padding:8px 12px">
                 <summary style="cursor:pointer;color:#ffcc66;font-weight:bold">📜 Le récit de la chasse</summary>
+                ${filmCanReplay() ? '<button class="btn" style="margin:8px 0 0;font-size:0.9rem;padding:6px 14px" onclick="filmReplay()">▶ Revoir le film de la chasse</button>' : ''}
                 <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">
                   <canvas id="story-canvas" width="440" height="440" style="max-width:100%;border:1px solid #555;border-radius:4px;background:#222"></canvas>
                   <div style="flex:1;min-width:260px;font-size:0.82rem;line-height:1.35;max-height:440px;overflow:auto">
@@ -16856,8 +16875,9 @@
         function circumstance(key) {
             const a = animalGroup.position;
             if (key === 'ABOIS') { chron('abois', 'Il tient les abois', a.x, a.z); key = 'HALLALI'; if (state.elapsed - (state.hallaliT ?? -1e9) < 90) return; state.hallaliT = state.elapsed; }   // au ferme : l'hallali sur pied
-            else if (key === 'HALLALI') { if (state.elapsed - (state.hallaliT ?? -1e9) < 90) return; state.hallaliT = state.elapsed; }
+            else if (key === 'HALLALI') { if (state.elapsed - (state.hallaliT ?? -1e9) < 90) return; state.hallaliT = state.elapsed; chron('hallcour', "L'hallali courant : il est sur ses fins, les chiens sur ses talons", a.x, a.z); }
             else if (key === 'BAT_LEAU') chron('eau', "Il bat l'eau", a.x, a.z);
+            else if (key === 'DEBUCHE') chron('debuche', 'Il débuche : il quitte le bois pour la plaine', a.x, a.z);
             if (a.distanceTo(camera.position) < 160) { playFanfare(key); return; }
             let best = null, bd = 140;
             for (const f of followers) { if (!f.hasTrompe) continue; const d = Math.hypot(f.x - a.x, f.z - a.z); if (d < bd) { bd = d; best = f; } }
@@ -17314,7 +17334,8 @@
                     else state.ecouteT = 0;
                     G.ecoute = state.formeDresse = state.ecouteT > 0; } }
                 state.standT = pose === 'STAND' && state.animSpeed < 0.2 ? (state.standT || 0) + dt : 0;   // le renard qui s'arrête pour écouter la meute finit par s'asseoir
-                const lift = animateGait(animObj, state.animSpeed, dt, pose === 'LIE' ? 'LIE' : pose === 'STAND' && selectedAnimal === 'RENARD' && state.standT > 2.5 ? 'SIT' : null);
+                const gp = pose === 'LIE' ? 'LIE' : pose === 'STAND' && selectedAnimal === 'RENARD' && state.standT > 2.5 ? 'SIT' : null; state.animPose = gp;   // (gardée pour le film de la chasse)
+                const lift = animateGait(animObj, state.animSpeed, dt, gp);
                 if (pose !== 'LIE') { a.y = groundHeight(a.x, a.z) + lift + (state.jumpLift || 0) + animalJump(a, dt); if (animObj.mesh) bankTick(animObj, animalGroup, animObj.mesh.children[0], dt); }   // penché dans les crochets
                 else a.y = groundHeight(a.x, a.z) + lift * 0.4 - (state.animalState === 'HIDE' ? state.formeSink || 0 : 0);   // plaqué dans sa forme
                 if (tw.water) a.y = Math.max(groundHeight(a.x, a.z), waterLevel(a.x, a.z) - animObj.mesh.userData.baseY * 0.85); // il nage
@@ -20213,9 +20234,253 @@
             for (const o of HAL.hounds || []) setJaw(o.h, 0);
             document.getElementById('assemblee').style.display = 'none'; document.getElementById('assemblee-skip').textContent = 'Passer le rapport ›';
             animalGroup.rotation.copy(HAL.rot); animalGroup.position.copy(HAL.pos); animalGroup.visible = HAL.vis;
-            state.phase = null; HAL.done = true;
-            try { endGame(...HAL.args); } finally { HAL.done = false; }
+            state.phase = null; HAL.done = true; FILM.noAuto = !!skip;   // passé à Échap (« aller au rapport ») : pas de film non plus
+            try { endGame(...HAL.args); } finally { HAL.done = false; FILM.noAuto = false; }
         }
+        // =====================================================================
+        // --- LE FILM DE LA CHASSE : quatre fois par seconde, on garde la trace de l'animal, des chiens et du piqueux. La chasse finie,
+        //     un court montage (moins d'une minute) en revoit les grands moments — le lancer, les vues, le débuché, l'eau, les abois,
+        //     la prise ou la retraite — filmés comme au cinéma : au ras de l'herbe, au téléobjectif depuis la lisière, d'en haut,
+        //     dans la meute. Chaque moment a sa fanfare. Échap, Espace, Entrée (A ou B à la manette) ou le bouton : on passe.
+        //     Le récit de la chasse, au rapport, permet de le revoir.
+        // =====================================================================
+        const FILM = { on: false, done: false, noAuto: false, rec: null, last: null };
+        const FILM_NH = 32, FILM_HD = 15, FILM_ST = Object.keys(STATE_LABELS);
+        const FILM_SZ = { LAPIN: 0.4, LIEVRE: 0.6, RENARD: 0.9, CHEVREUIL: 1.2, SANGLIER: 1.4, LOUP: 1.4, CERF: 2.2 };   // la longueur de l'animal : chaque plan est cadré à sa taille
+        // l'enregistrement : [t, animal x z dy cap vitesse vu état, piqueux x z monté vitesse cap, crépuscule, pose de l'animal] puis, par chien, [x z dy cap drapeaux]
+        function filmRec() {
+            let R = FILM.rec;
+            if (!R || R.st !== state || state.elapsed < R.last - 1) R = FILM.rec = { st: state, S: [], dt: 0.25, last: -1e9, H: pack.slice(0, FILM_NH), tPrise: null };
+            if (state.prise && R.tPrise == null) R.tPrise = state.elapsed;
+            if (state.elapsed - R.last < R.dt) return; R.last = state.elapsed;
+            const H = R.H, a = animalGroup.position, c = camera.position, s = new Float32Array(FILM_HD + H.length * 5);
+            const ahd = headingOf(animalGroup), m = state.inBoat || state.fallAnim ? 2 : isMounted() ? 1 : 0, v = state.playerSpeed || 0;
+            s[0] = state.elapsed; s[1] = a.x; s[2] = a.z; s[3] = a.y - groundHeight(a.x, a.z); s[4] = Math.atan2(ahd.x, ahd.z); s[5] = state.animSpeed || 0;
+            s[6] = state.animalState !== 'TERRE' && animObj.mesh ? 1 : 0;   // (au jeu, on ne le voit que de près ; la caméra du film, elle, le voit)
+             s[7] = FILM_ST.indexOf(state.animalState); s[8] = c.x; s[9] = c.z; s[10] = m; s[11] = v;
+            s[12] = m === 1 ? (state.hd ?? camera.rotation.y) : state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : camera.rotation.y;
+            s[13] = 1 - state.timeRemaining / (state.dayTotal || 1); s[14] = state.prise ? 3 : state.animPose === 'LIE' ? 1 : state.animPose === 'SIT' ? 2 : 0;
+            for (let i = 0; i < H.length; i++) { const h = H[i], o = FILM_HD + i * 5, p = h.mesh && h.mesh.position;
+                if (!p || h.mode === 'CAMION' || (!h.mesh.visible && Math.hypot(p.x - c.x, p.z - c.z) < 200)) { s[o] = NaN; continue; }   // loin du piqueux, le chien est caché mais il court
+                const hd = headingOf(h.mesh); s[o] = p.x; s[o + 1] = p.z; s[o + 2] = h.mesh.visible ? p.y - groundHeight(p.x, p.z) : 0; s[o + 3] = Math.atan2(hd.x, hd.z);
+                s[o + 4] = ((h.nose || 0) > 0.5 ? 1 : 0) | (h.mode === 'REPOS' || h.stillT > h.lieAfter ? 2 : h.stillT > h.sitAfter ? 4 : 0) | (h.mode === 'ABOIS' || onTrueVoie(h) ? 8 : 0); }
+            R.S.push(s);
+            if (!state.hasLaunched && R.S.length > 60) R.S.shift();   // avant le lancer, on ne garde que les quinze dernières secondes
+            if (R.S.length >= 16000) { R.S = R.S.filter((_, i) => !(i & 1)); R.dt *= 2; }   // une très longue chasse : une image sur deux
+        }
+        function filmAt(t) {
+            const S = FILM.rec.S; let lo = 0, hi = S.length - 1;
+            if (t <= S[0][0]) hi = 0; else if (t >= S[hi][0]) lo = hi;
+            else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m][0] <= t) lo = m; else hi = m; }
+            const A = S[lo], B = S[hi];
+            return { A, B, k: hi > lo ? (t - A[0]) / (B[0] - A[0]) : 0, dAB: hi > lo ? B[0] - A[0] : 1 };
+        }
+        const fL = (F, i) => F.A[i] + (F.B[i] - F.A[i]) * F.k;
+        const fAng = (F, i) => { const d = F.B[i] - F.A[i]; return F.A[i] + Math.atan2(Math.sin(d), Math.cos(d)) * F.k; };
+        // le sujet du plan : l'animal s'il est en vue, sinon les chiens qui chassent
+        function filmSubj(t, out) {
+            const F = filmAt(t); out = out || new THREE.Vector3();
+            if ((F.k < 0.5 ? F.A : F.B)[6]) { const x = fL(F, 1), z = fL(F, 2); return out.set(x, groundHeight(x, z) + Math.max(0, fL(F, 3)) + 0.4, z); }
+            let n = 0, x = 0, z = 0, n2 = 0, x2 = 0, z2 = 0; const S = F.A;
+            for (let o = FILM_HD; o < S.length; o += 5) { if (isNaN(S[o])) continue; x2 += S[o]; z2 += S[o + 1]; n2++; if (S[o + 4] & 8) { x += S[o]; z += S[o + 1]; n++; } }
+            if (n) { x /= n; z /= n; } else if (n2) { x = x2 / n2; z = z2 / n2; } else { x = fL(F, 8); z = fL(F, 9); }
+            return out.set(x, groundHeight(x, z) + 0.4, z);
+        }
+        function filmDir(t) {
+            const a = filmSubj(t - 0.8, FILM.v2), b = filmSubj(t + 0.8, FILM.v3); let x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z);
+            if (l < 0.5) { const h = fL(filmAt(t), 4); x = Math.sin(h); z = Math.cos(h); l = 1; }
+            return { x: x / l, z: z / l };
+        }
+        // les moments du journal qui font un plan : [titre, caméra, fanfare, importance]
+        const FILM_SHOT = {
+            lance: ['Le lancer', 'LOW', 'LANCER', 10], debuche: ['Le débuché', 'TELE', 'DEBUCHE', 7], vue: ['La vue', 'TELE', 'VUE', 6], valetvue: ['La vue', 'TELE', 'VUE', 5],
+            vuesonnee: ['La vue', 'TRACK', 'VUE', 5], taiaut: ['Taïaut !', 'TRACK', null, 4], eau: ["Il bat l'eau", 'HIGH', 'BAT_LEAU', 8], water: ["À l'eau", 'HIGH', 'BAT_LEAU', 7],
+            releve: ['Le défaut relevé', 'PACK', 'BIEN_ALLER', 4], chfin: ['Revenus sur leur animal', 'PACK', 'BIEN_ALLER', 3], change: ['Le change', 'PACK', null, 3],
+            hardeRun: ['La harde', 'TELE', null, 5], hallcour: ["L'hallali courant", 'TRACK', 'HALLALI', 7], abois: ['Les abois', 'ORBIT', 'HALLALI', 8], charge: ['La charge', 'LOW', null, 6],
+            double: ['La ruse', 'HIGH', null, 4], rabat: ['La ruse', 'TRACK', null, 4], road: ['La ruse', 'TELE', null, 4], rail: ['La ruse', 'TELE', null, 4], troupeau: ['La ruse', 'HIGH', null, 4],
+            remise: ['La ruse', 'LOW', null, 3], harde: ['La ruse', 'TELE', null, 4], pair: ['La ruse', 'TRACK', null, 3], ronde: ['La ruse', 'HIGH', null, 2], parti: ['Il prend son parti', 'TELE', null, 3],
+        };
+        function filmPlan(win) {
+            const R = FILM.rec, S = R && R.S; if (!S || S.length < 60 || R.st !== state || !state.hasLaunched) return null;
+            const t0 = S[0][0]; let t1 = S[S.length - 1][0]; if (R.tPrise != null) t1 = Math.min(t1, R.tPrise + 1.2);
+            const CH = state.chron || [], C = CH.filter(e => e.t > t0 + 1.5 && e.t < t1 - 8), L = []; let first = true;
+            for (const e of C) { const d = FILM_SHOT[e.k]; if (!d) continue; let [title, rig, fan, pr] = d;
+                if (e.k === 'lance') { if (!first) { title = 'Le relancer'; fan = 'RELANCER'; pr = 3; } first = false; }
+                L.push({ t: e.t, k: e.k, title, rig, fan, pr: pr + Math.random() * 0.5, txt: e.txt }); }
+            const tl = (CH.find(e => e.k === 'lance') || { t: t0 + 2 }).t;
+            for (let t = tl + 50; t < t1 - 25; t += 70) L.push({ t, k: 'menee', title: 'La menée', rig: L.length % 2 ? 'PACK' : 'TRACK', fan: null, pr: 1 + Math.random(), txt: '' });   // de quoi remplir une chasse sans histoire
+            L.sort((a, b) => b.pr - a.pr);
+            const pick = [], nK = {}, grp = k => /vue|taiaut/.test(k) ? 'vue' : k === 'water' ? 'eau' : k;   // pas deux fois le même moment (deux vues au plus)
+            for (const s of L) { if (pick.length >= 6) break; const g = grp(s.k); if ((nK[g] || 0) >= (g === 'vue' || g === 'menee' ? 2 : 1) || pick.some(q => Math.abs(q.t - s.t) < 10)) continue; pick.push(s); nK[g] = (nK[g] || 0) + 1; }
+            // le dernier plan : la prise (ou l'animal servi), ou la retraite
+            const cf = win ? [...CH].reverse().find(e => e.k === 'coiffe' && e.t <= t1 + 1) : null, tF = cf ? Math.min(cf.t, t1 - 1) : t1 - 2.5;
+            const P = pick.filter(s => s.t < tF - 9).sort((a, b) => a.t - b.t);
+            P.push({ t: tF, k: 'fin', title: win ? (cf ? 'La prise' : "L'hallali") : 'La retraite', rig: win ? 'ORBIT' : 'HIGH', fan: win ? 'HALLALI' : null, txt: cf ? cf.txt : '', last: true });
+            for (const s of P) {   // la fenêtre de chaque plan, en temps de chasse ; le téléobjectif est un peu ralenti
+                s.sp = s.rig === 'TELE' ? 0.7 : 1; const span = (s.last ? 7 : 6) * s.sp, post = s.last ? Math.min(2.5, t1 - s.t) : span * 0.7;
+                s.tb = Math.min(t1, s.t + post); s.ta = Math.max(t0, s.tb - span); s.dur = (s.tb - s.ta) / s.sp; }
+            return { P: P.filter(s => s.dur > 2), t0, t1, tl, win };
+        }
+        // la caméra de chaque plan, posée au début du plan
+        function filmRigInit(s) {
+            const tm = s.rig === 'LOW' ? Math.min(s.tb, s.t + 1) : (s.ta + s.tb) / 2, P = filmSubj(tm, new THREE.Vector3()), d = filmDir(tm), n = { x: -d.z, z: d.x };
+            const sz = FILM_SZ[selectedAnimal] || 1, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+            const fog = Math.max(0.004, (state.weather ? state.weather.fog : 0.015) * MAP.fog + (getTerrainData(P.x, P.z).fog || 0)), fogR = 0.6 / fog;   // dans la brume, on se rapproche
+            s.fix = null; s.fov = 50; s.a0 = Math.atan2(n.z, n.x); s.sz = sz;
+            // le meilleur point de vue autour du sujet : le moins de bois et de couvert entre lui et nous, pas dans un arbre ni dans l'eau, de côté plutôt que dans l'axe
+            const vantage = (rs, ahead) => { let best = null;
+                for (let i = 0; i < 16; i++) { const an = i / 16 * Math.PI * 2, ux = Math.cos(an), uz = Math.sin(an), side = Math.abs(ux * n.x + uz * n.z), fw = Math.max(0, ux * d.x + uz * d.z);
+                    for (let ri = 0; ri < rs.length; ri++) { const r = rs[ri], x = P.x + ux * r, z = P.z + uz * r, T = getTerrainData(x, z); let occ = 0;
+                        for (let q = 1; q <= 6; q++) { const qx = x + (P.x - x) * q / 7, qz = z + (P.z - z) * q / 7; occ += woodDensity(qx, qz) + 0.8 * (getTerrainData(qx, qz).cover || 0) + (obsFree(qx, qz, 1.1) ? 0 : 1.6); }   // un tronc dans la ligne de visée
+                        const sc = occ * 1.5 + (T.cover || 0) * 3 + (obsFree(x, z, 0.8) ? 0 : 20) + (obsFree(x, z, 2.6) ? 0 : 3) + (T.water ? 20 : 0) - side * 1.2 - fw * ahead + ri * 0.25;
+                        if (!best || sc < best.sc) best = { x, z, sc, r, occ, cov: T.cover || 0 }; } }
+                return best; };
+            if (s.rig === 'HIGH' && woodDensity(P.x, P.z) > 0.35) s.rig = 'TELE';   // au bois, d'en haut on ne verrait que les cimes
+            if (s.rig === 'LOW') {   // au ras de l'herbe, de côté, un peu en avant : l'animal passe devant nous
+                const b0 = Math.min(cl(sz * 9, 5, 14), fogR * 0.8), b = vantage([b0, b0 * 1.4, b0 * 0.75], 0.8);
+                s.fix = new THREE.Vector3(b.x, groundHeight(b.x, b.z) + cl(sz * 0.9, 0.75, 1.4) + b.cov * 1.6, b.z); s.fov = 52; s.near = Math.min(1.5, b.r * 0.25);
+            } else if (s.rig === 'TELE') {   // au téléobjectif, de loin ; au bois, de plus près, au-dessus des fougères
+                const b0 = Math.min(cl(sz * 40, 22, 60), Math.max(8, fogR)), b = vantage([b0, b0 * 0.72, b0 * 0.5, b0 * 0.33], 0);
+                s.fix = new THREE.Vector3(b.x, groundHeight(b.x, b.z) + 1.9 + b.cov * 1.8 + (b.occ > 2 ? 1.2 : 0), b.z); s.fov = cl(2 * Math.atan(sz * 3.4 / Math.max(b.r, 1)) * 180 / Math.PI, 7, 45); s.near = Math.min(4, b.r * 0.3);
+            } else if (s.rig === 'HIGH') { s.fov = 42; s.r = Math.min(cl(sz * 14, 9, 26), Math.max(7, fogR)); s.near = 2; }
+            else if (s.rig === 'ORBIT') { s.fov = 46; s.r = ({ CERF: 9, SANGLIER: 8, CHEVREUIL: 7.5, LOUP: 8 })[selectedAnimal] || 6; s.near = s.r * 0.3; }
+            else if (s.rig === 'PACK') { s.fov = 55; s.near = 1; }
+            else s.near = Math.max(1, Math.min(4, sz * 4));   // (le suivi)
+            camera.fov = s.fov; camera.near = s.near || 0.1; camera.updateProjectionMatrix();   // on coupe le tout premier plan : pas d'herbe ni de fougère collée à l'objectif
+        }
+        function filmCam(s, t, tau, dt, snap) {
+            const F = FILM, P = filmSubj(t, F.v1), d = filmDir(t), n = { x: -d.z, z: d.x }, want = new THREE.Vector3(), sz = s.sz || 1;
+            const look = P.clone().add(filmSubj(t - 0.3, F.v2)).add(filmSubj(t + 0.3, F.v3)).multiplyScalar(1 / 3);   // un peu lissé : le panoramique ne saute pas d'un point à l'autre
+            if (s.fix) want.copy(s.fix);
+            else if (s.rig === 'HIGH') { const a = s.a0 + tau * 0.05; want.set(P.x + Math.cos(a) * s.r, 0, P.z + Math.sin(a) * s.r); want.y = Math.max(groundHeight(want.x, want.z), P.y) + s.r * 0.62; }
+            else if (s.rig === 'ORBIT') { const a = s.a0 + tau * 0.1; want.set(P.x + Math.cos(a) * s.r, 0, P.z + Math.sin(a) * s.r); want.y = groundHeight(want.x, want.z) + 1.5 + (getTerrainData(want.x, want.z).cover || 0) * 1.4; look.y -= 0.1; }
+            else if (s.rig === 'PACK') { want.set(P.x - d.x * 5 + n.x * 3.5, 0, P.z - d.z * 5 + n.z * 3.5); want.y = groundHeight(want.x, want.z) + 1.0 + (getTerrainData(want.x, want.z).cover || 0) * 1.4; look.x += d.x * 5; look.z += d.z * 5; }
+            else { const b = Math.max(6, Math.min(12, sz * 10)); want.set(P.x - d.x * b + n.x * b / 3, 0, P.z - d.z * b + n.z * b / 3); want.y = groundHeight(want.x, want.z) + Math.max(1.6, Math.min(3, sz * 3.5)) + (woodDensity(P.x, P.z) > 0.4 ? 1.5 : 0) + (getTerrainData(P.x, P.z).cover || 0) * 1.5; }
+            want.y = Math.max(want.y, groundHeight(want.x, want.z) + 0.5);
+            if (snap) { F.cp.copy(want); F.lp.copy(look); }
+            else { F.cp.lerp(want, Math.min(1, dt * (s.fix ? 10 : 2.2))); F.lp.lerp(look, Math.min(1, dt * (s.rig === 'TELE' ? 9 : 6))); }
+            F.cp.y = Math.max(F.cp.y, groundHeight(F.cp.x, F.cp.z) + 0.45);
+            camera.position.copy(F.cp); camera.lookAt(F.lp);
+        }
+        // l'animal, les chiens et le piqueux, à l'instant t de la chasse
+        function filmPose(t, dt) {
+            const F = filmAt(t), A = F.k < 0.5 ? F.A : F.B, R = FILM.rec;
+            animalGroup.visible = !!A[6];
+            if (A[6]) { const x = fL(F, 1), z = fL(F, 2); animalGroup.position.set(x, groundHeight(x, z) + fL(F, 3), z); animalGroup.rotation.set(0, fAng(F, 4), 0);
+                if (animObj.mesh) { const G = animObj.mesh.userData.gltf, pc = A[14]; if (G) { G.lookAt = null; G.tapi = pc === 1 && FILM_ST[A[7]] === 'HIDE'; }
+                    animateGait(animObj, fL(F, 5), dt, pc === 1 ? 'LIE' : pc === 2 ? 'SIT' : pc === 3 ? 'DEAD' : null); } }
+            for (let i = 0; i < R.H.length; i++) { const h = R.H[i], o = FILM_HD + i * 5; if (!h.mesh) continue;
+                if (isNaN(F.A[o]) || isNaN(F.B[o])) { h.mesh.visible = false; continue; }
+                const x = fL(F, o), z = fL(F, o + 1), v = Math.hypot(F.B[o] - F.A[o], F.B[o + 1] - F.A[o + 1]) / F.dAB, fl = A[o + 4];
+                h.mesh.visible = true; h.mesh.position.set(x, groundHeight(x, z) + fL(F, o + 2), z); h.mesh.rotation.set(0, fAng(F, o + 3), 0);
+                const G = h.mesh.userData.gltf; if (G) { G.nose = fl & 1 ? 1 : 0; G.lieDeep = false; }
+                animateGait(h, v, dt, v < 0.3 ? (fl & 2 ? 'LIE' : fl & 4 ? 'SIT' : null) : null);
+                if (FILM.bay[i] > 0) { FILM.bay[i] = Math.max(0, FILM.bay[i] - dt * 2.5); setJaw(h, FILM.bay[i]); } }
+            const pm = A[10]; FILM.avatar = pm < 2;
+            if (pm < 2) { viewAvatar(pm === 1); const x = fL(F, 8), z = fL(F, 9), v = fL(F, 11);
+                VIEW.g.position.set(x, groundHeight(x, z), z); VIEW.g.rotation.set(0, fAng(F, 12) + Math.PI, 0);
+                if (VIEW.horseG) { VIEW.horseG.rotation.set(0, 0, 0); VIEW.horseG.position.set(0, 0, 0); }
+                if (pm === 1 && VIEW.gl) { VIEW.gl.jumpK = null; try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) humanAnim(VIEW.footG, v, dt); }
+            return F;
+        }
+        function filmUI() {
+            let el = document.getElementById('film-ui');
+            if (!el) { el = document.createElement('div'); el.id = 'film-ui';
+                el.innerHTML = `<div class="fb" style="top:0"></div><div class="fb" style="bottom:0"></div><div id="film-noir"></div>
+                    <div id="film-card"><div id="film-card-t"></div><div id="film-card-s"></div></div>
+                    <div id="film-cap"><div id="film-cap-t"></div><div id="film-cap-s"></div></div><div id="film-prog"><i></i></div>
+                    <button id="film-skip" onclick="filmSkip()">Passer le film ›<small>Échap</small></button>`;
+                document.body.appendChild(el); }
+            return el;
+        }
+        function filmStart(win, msg, night, replay) {
+            if (FILM.on || night) return false;
+            if (!replay && (FILM.noAuto || window.NO_FILM || window.NO_HALLALI_SCENE)) return false;
+            const plan = filmPlan(win); if (!plan || plan.P.length < 2) return false;
+            const T = GAME_TYPES[selectedAnimal], R = FILM.rec, km = (state.hareDist * DIST_K / 1000).toFixed(1);
+            const seq = [{ card: true, dur: 3.2, t: 'Le film de la chasse', s: `${T.name} — ${LVL().name}${state.profile && state.profile.label ? ' — ' + state.profile.label.split(' —')[0] : ''}` }, ...plan.P,
+                { card: true, dur: 4.6, fan: win ? 'RETRAITE_PRISE' : null, t: win ? 'Pris' : 'La retraite', s: (win ? `Après ${fmtDur(plan.t1 - plan.tl)} de chasse et ${km} km de voie.` : msg) }];
+            if (state.trompeMenu) { state.trompeMenu = null; document.getElementById('trompe-menu').style.display = 'none'; }
+            if (state.loupe) { state.loupe = null; document.getElementById('loupe').style.display = 'none'; }
+            if (state.packMapOpen) closePackMap();
+            const sav = { phase: state.phase, cam: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, near: camera.near, dusk: DUSK.e,
+                ap: animalGroup.position.clone(), aq: animalGroup.quaternion.clone(), av: animalGroup.visible,
+                hounds: pack.map(h => h.mesh ? [h, h.mesh.position.clone(), h.mesh.quaternion.clone(), h.mesh.visible] : null).filter(Boolean),
+                fol: followers.map(f => f.mesh ? [f.mesh, f.mesh.visible] : null).filter(Boolean), hv: horseView.visible,
+                ui: ['pause-screen', 'lost-warning', 'context-prompt', 'dig-ui', 'ui-layer', 'crosshair', 'start-screen', 'fanfare-banner', 'event-alert'].map(id => { const e = document.getElementById(id); return e ? [e, e.style.display] : null; }).filter(Boolean) };
+            state.phase = 'FILM'; state.isPaused = false;
+            if (document.pointerLockElement) document.exitPointerLock();
+            for (const [e] of sav.ui) e.style.display = 'none';
+            { const ea = document.getElementById('event-alert'); if (ea) ea.style.opacity = 0; }
+            if (typeof dagger !== 'undefined') dagger.visible = false; if (typeof epieu !== 'undefined') epieu.visible = false;
+            if (typeof priseArmHide === 'function') priseArmHide();
+            horseView.visible = false; for (const [m] of sav.fol) m.visible = false;
+            const inRec = new Set(R.H); for (const h of pack) { if (h.mesh && !inRec.has(h)) h.mesh.visible = false; bankReset(h, h.mesh && h.mesh.children[0]); setJaw(h, 0); }
+            bankReset(animObj, animObj.mesh && animObj.mesh.children[0]);
+            packLoopStop(); hornStop();
+            Object.assign(FILM, { on: true, args: [win, msg, night], replay: !!replay, halDone: HAL.done, plan, seq, i: -1, tau: 0, played: 0, sav, fanDone: false, barkT: 0.6,
+                total: seq.reduce((a, g) => a + g.dur, 0), cp: new THREE.Vector3(), lp: new THREE.Vector3(), v1: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(),
+                bay: new Float32Array(R.H.length), avatar: false, ui: filmUI() });
+            FILM.ui.style.display = 'block';
+            return true;
+        }
+        function filmNext() {
+            const F = FILM, g = F.seq[++F.i]; F.tau = 0; F.fanDone = false; if (!g) return false;
+            const $ = id => document.getElementById(id);
+            if (g.card) { $('film-card-t').textContent = g.t; $('film-card-s').textContent = g.s || ''; $('film-card').style.opacity = 1; $('film-cap').style.opacity = 0; return true; }
+            $('film-card').style.opacity = 0;
+            $('film-cap-t').textContent = g.title;
+            $('film-cap-s').textContent = [g.t >= F.plan.tl ? `+ ${fmtDur(g.t - F.plan.tl)}` : '', g.txt ? g.txt.charAt(0).toUpperCase() + g.txt.slice(1) : ''].filter(Boolean).join(' · ');
+            filmRigInit(g);
+            for (let k = 0; k < 12; k++) filmPose(g.ta - 0.6 + k * 0.05, 0.05);   // les allures se mettent en place avant le premier plan
+            filmPose(g.ta, 0.02); filmCam(g, g.ta, 0, 0, true);
+            streamWorld(true); try { updateFog(10); } catch (e) {}
+            return true;
+        }
+        function filmStep(dt) {
+            const F = FILM; dt = Math.min(dt, 0.1);
+            if (F.i < 0 || F.tau >= F.seq[F.i].dur) { if (!filmNext()) { filmEnd(false); return; } }
+            const g = F.seq[F.i], noir = document.getElementById('film-noir'); F.tau += dt; F.played += dt;
+            F.ui.querySelector('#film-prog i').style.width = (100 * Math.min(1, F.played / F.total)).toFixed(1) + '%';
+            horseView.visible = false; DUSK.woodK = 0;
+            if (g.card) { noir.style.opacity = 1;
+                if (!F.fanDone && g.fan && F.tau > 0.4) { F.fanDone = true; hornStop(); playFanfare(g.fan, F.cp.clone().add(new THREE.Vector3(6, 0, 6)), null, true); document.getElementById('fanfare-banner').style.opacity = 0; }
+                return; }
+            const t = g.ta + Math.min(F.tau, g.dur) * g.sp, Fa = filmPose(t, dt * g.sp);
+            filmCam(g, t, F.tau, dt, false);
+            setDusk(Math.min(0.88, fL(Fa, 13)));   // (la nuit qui tombe, mais qu'on voie encore quelque chose)
+            try { updateFog(dt); } catch (e) {} DUSK.woodK = 0;
+            noir.style.opacity = Math.max(0, 1 - F.tau / 0.45, 1 - (g.dur - F.tau) / (g.last ? 0.9 : 0.45)).toFixed(3);
+            document.getElementById('film-cap').style.opacity = F.tau > 0.6 && F.tau < g.dur - 0.7 ? 1 : 0;
+            if (!F.fanDone && F.tau > 0.35) { F.fanDone = true;
+                if (g.fan) { const c = camera.position, px = fL(Fa, 8), pz = fL(Fa, 9), d = Math.hypot(px - c.x, pz - c.z), k = d > 120 ? 120 / d : 1;   // la trompe du piqueux, d'où il était
+                    hornStop(); playFanfare(g.fan, new THREE.Vector3(c.x + (px - c.x) * k, 0, c.z + (pz - c.z) * k), null, true); document.getElementById('fanfare-banner').style.opacity = 0; } }
+            // les voix des chiens qui chassent, près de la caméra
+            F.barkT -= dt;
+            if (F.barkT <= 0) { F.barkT = 0.12 + Math.random() * 0.3; const c = camera.position, A = Fa.k < 0.5 ? Fa.A : Fa.B, L = [], ab = FILM_ST[A[7]] === 'BAYED';
+                for (let i = 0; i < F.rec.H.length; i++) { const h = F.rec.H[i], o = FILM_HD + i * 5; if (h.voice && h.mesh.visible && (A[o + 4] & 8) && Math.hypot(h.mesh.position.x - c.x, h.mesh.position.z - c.z) < 220) L.push(i); }
+                if (L.length) { const i = L[Math.floor(Math.random() * L.length)], h = F.rec.H[i]; if (playHoundVoice(h.mesh.position, h.voice, 0.85, false, false, ab ? null : 'CHAUD')) F.bay[i] = 1; } }
+        }
+        function filmSkip() { if (FILM.on) filmEnd(true); }
+        function filmEnd(skip) {
+            const F = FILM; if (!F.on) return; F.on = false;
+            if (skip) hornStop();
+            const S = F.sav;
+            for (const [e, d] of S.ui) e.style.display = d;
+            F.ui.style.display = 'none'; document.getElementById('film-noir').style.opacity = 1;
+            camera.position.copy(S.cam); camera.quaternion.copy(S.q); camera.fov = S.fov; camera.near = S.near; camera.updateProjectionMatrix();
+            animalGroup.position.copy(S.ap); animalGroup.quaternion.copy(S.aq); animalGroup.visible = S.av;
+            for (const [h, p, q, v] of S.hounds) { h.mesh.position.copy(p); h.mesh.quaternion.copy(q); h.mesh.visible = v; setJaw(h, 0); }
+            for (const [m, v] of S.fol) m.visible = v;
+            horseView.visible = S.hv; if (VIEW.g) VIEW.g.visible = false;
+            DUSK.e = S.dusk; state.phase = S.phase;
+            if (F.replay) return;
+            const hd = HAL.done; HAL.done = F.halDone; F.done = true;
+            try { endGame(...F.args); } finally { F.done = false; HAL.done = hd; }
+        }
+        // au rapport : revoir le film
+        function filmReplay() { if (FILM.on || !FILM.last) return; filmStart(FILM.last.win, FILM.last.msg, false, true); }
+        function filmCanReplay() { const R = FILM.rec; return !!(R && R.st === state && R.S.length >= 60 && state.hasLaunched && FILM.last); }
         // =====================================================================
         // --- LES HONNEURS DU PIED : l'hallali sonné, on choisit à qui présenter le pied (touches 1 à 4, ou un clic) ; le piqueux, tête nue,
         //     le lui présente sur sa bombe pendant que les trompes sonnent la fanfare de l'animal. En carrière, la personne s'en souvient.
@@ -20708,6 +20973,8 @@
                 tutoEnd();
             }
             if (win && !night && !HAL.done && !window.NO_HALLALI_SCENE) { startHallaliScene(win, msg, night); return; }
+            if (!night) FILM.last = { win, msg };
+            if (!night && !FILM.done && filmStart(win, msg, night)) return;   // le film de la chasse, puis le rapport
             { const a = animalGroup.position; chron(win ? 'pris' : 'fin', msg, a.x, a.z); }
             const type = GAME_TYPES[selectedAnimal];
             state.gameStarted = false; state.inAbois = false; state.digging = false; closePackMap();
@@ -20891,6 +21158,7 @@
             try { gamepadTick(dt); } catch (e) {}
             try { breathTick(dt); } catch (e) {}
             if (window.ROOM && ROOM.open && ROOM.scene) { roomStep(dt); renderer.render(ROOM.scene, ROOM.cam); return; }   // la salle de réception
+            if (FILM.on) { try { filmStep(dt); } catch (e) { console.error(e); filmEnd(true); } applySky(); dynResTick(dt); renderWorld(); return; }   // le film de la chasse
             // le temps de la chasse va plus vite que le temps réel (sauf au bois du matin, au rapport, et quand on sert l'animal)
             const tk = state.phase || state.inAbois ? 1 : (state.timeK || 1) * (state.boost || 1);
             for (let left = dt * tk; left > 1e-4 && state.gameStarted && !state.isPaused && !state.joining; ) { const st = Math.min(left, 0.1); simStep(st); left -= st; }
@@ -20949,6 +21217,7 @@
         }
         function simStep(dt) {
             if (state.phase === 'HALLALI') { hallaliStep(dt); return; }
+            if (state.phase === 'FILM') return;
             tutoTick(dt);
             if (state.phase === 'BOIS') { setDusk(0); boisStep(dt); return; }
             if (state.phase === 'ASSEMBLEE') { setDusk(0); assembleeStep(dt); return; }
@@ -20999,7 +21268,7 @@
                 }
                 if (!state.inAbois) updateDagger(dt, false, false);
             }
-            if (state.gameStarted) { updateMinimap(dt); updateFog(dt); updateRain(dt); }
+            if (state.gameStarted) { updateMinimap(dt); updateFog(dt); updateRain(dt); if (state.phase !== 'FILM') filmRec(); }
             state.hint = null;
         }
         // --- LES MODÈLES IMPORTÉS PAR LE JOUEUR (gardés dans ce navigateur) ---

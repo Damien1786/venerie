@@ -9,7 +9,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
   const p = await b.newPage({ viewport: { width: 1000, height: 640 } }); const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   await p.goto(JEU + FILE, { timeout: 240000 }); await p.waitForTimeout(200);
   await p.evaluate((A) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: pickMapFor(A), seed: 31, animal: A, level: 'INTERMEDIAIRE', hareMount: 'PIED', autostart: true })), ANIMAL);
-  await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 }); await p.evaluate(() => startGame()); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
+  await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 }); await p.evaluate(() => { window.NO_FILM = true; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
   const shot = async (name) => { const d = await p.evaluate(() => { const R = window._R || (window._R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true })); R.setSize(900, 560); R.outputEncoding = renderer.outputEncoding; R.localClippingEnabled = true;
       const cam = new THREE.PerspectiveCamera(camera.fov, 900 / 560, 0.05, 600); cam.position.copy(camera.position); cam.quaternion.copy(camera.quaternion); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
     fs.writeFileSync(CAPT + name, Buffer.from(d.split(',')[1], 'base64')); };
