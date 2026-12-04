@@ -43,8 +43,20 @@ SANGLIER = {
     'Thigh.R': [0, -0.85, 0.53], 'Shin.R': [0, -0.55, -0.83], 'Foot.R': [0, -0.90, -0.10],
     'Tail1': [0, -0.6, -0.8], 'Tail2': [0, -0.75, -0.66], 'Tail3': [0, -0.9, -0.44],
 }
+# relevé, tenu par les pattes de derrière, la tête en bas (clip « Hang ») : la pose est décrite comme si l'animal était couché à plat, la tête vers l'avant (+z) ;
+# le jeu le fait pendre, l'avant vers le sol. Le corps tiré droit par son poids, les pattes de derrière tendues et réunies dans la main, les pattes de devant
+# qui pendent devant le poitrail, la tête dans l'alignement, les oreilles qui tombent ; le fouet du renard retombe le long du dos
+LIEVRE_PENDU = {
+    'Hips': [0, 0.02, 1], 'Spine': [0, 0, 1], 'Chest': [0, -0.03, 1], 'Neck': [0, -0.02, 1], 'Head': [0, -0.08, 1],
+    'Ear.L': [0.22, 0.25, 0.94], 'Thigh.L': [-0.17, -0.06, -0.98], 'Shin.L': [-0.16, 0.0, -0.99], 'Foot.L': [-0.05, 0.04, -1],
+    'UpperArm.L': [0.05, -0.78, 0.62], 'Forearm.L': [0.02, -0.45, 0.89], 'Paw.L': [0, -0.25, 0.97],   # (l'épaule ne se plie pas plus sans déchirer la peau)
+    'Tail1': [0, 0.5, -0.87],
+}
+RENARD_PENDU = dict(LIEVRE_PENDU, **{'Thigh.L': [-0.16, -0.05, -0.99], 'Shin.L': [-0.14, 0.0, -0.99], 'Foot.L': [-0.04, 0.04, -1], 'Ear.L': [0.3, 0.3, 0.9],
+    'Tail1': [0, 0.75, 0.66], 'Tail2': [0, 0.3, 0.95], 'Tail3': [0, 0.12, 0.99]})
+HANG = {'Hare': LIEVRE_PENDU, 'FoxT': RENARD_PENDU}
 def mirror(d): return [-d[0], d[1], d[2]]
-for P in (CERVIDE, LIEVRE, SANGLIER):
+for P in (CERVIDE, LIEVRE, SANGLIER, LIEVRE_PENDU, RENARD_PENDU):
     for n in list(P):
         if n.endswith('.L') and n[:-2] + '.R' not in P: P[n[:-2] + '.R'] = mirror(P[n])
 TETE = [(0, 0.0), (4, 0.35), (8, 0.0), (12, -0.28), (16, 0.0)]   # la tête qui se tourne lentement, de temps en temps
@@ -190,19 +202,25 @@ def put_clip(M, keys, name, bones_by):
             if np.dot(q[k], q[k - 1]) < 0: q[k] = -q[k]
         sm.append({'input': t, 'output': add(np.array(q), 'VEC4'), 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sm) - 1, 'target': {'node': i, 'path': 'rotation'}})
     sm.append({'input': t, 'output': add(np.array([k[2] for k in keys]), 'VEC3'), 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sm) - 1, 'target': {'node': M.idx['Hips'], 'path': 'translation'}})
-    J['animations'].append({'name': name, 'samplers': sm, 'channels': ch, 'extras': {'source': 'pose faite à la main (' + ('se relever' if name == 'Rise' else 'couché') + ')'}})
+    J['animations'].append({'name': name, 'samplers': sm, 'channels': ch, 'extras': {'source': 'pose faite à la main (' + {'Rise': 'se relever', 'Hang': 'tenu par les pattes de derrière'}.get(name, 'couché') + ')'}})
     M.bin = glb.compact(J, b)
 
 if __name__ == '__main__':
     S = open(JEU, encoding='utf8').read(); tag = '<script id="glb-data" type="application/json">'
     i = S.index(tag) + len(tag); j = S.index('</script>', i); data = json.loads(S[i:j]); tmpd = os.environ.get('TMPDIR', '/tmp')
-    for key in sys.argv[1:] or list(POSES):
+    for key in sys.argv[1:] or list(POSES) + [k for k in HANG if k not in POSES]:
         raw = base64.b64decode(data[key]); tmp = os.path.join(tmpd, key + '_pose.glb'); open(tmp, 'wb').write(raw)
-        M, St, keys = make(tmp, key); POSE = POSES[key][0]
-        moving = set(POSE) | {'Hips', 'Spine', 'Chest', 'Shoulder.L', 'Shoulder.R'}
-        rk, _ = rise_keys(M, St, key, keys[0][1], keys[0][2])
-        put_clip(M, keys, 'Lie', moving)
-        if rk: put_clip(M, rk, 'Rise', moving | set(side(FRONT + HIND)) | {'Neck', 'Neck1', 'Neck2', 'Head', 'Tail1', 'Tail2', 'Tail3'})
+        if key in POSES:
+            M, St, keys = make(tmp, key); POSE = POSES[key][0]
+            moving = set(POSE) | {'Hips', 'Spine', 'Chest', 'Shoulder.L', 'Shoulder.R'}
+            rk, _ = rise_keys(M, St, key, keys[0][1], keys[0][2])
+            put_clip(M, keys, 'Lie', moving)
+            if rk: put_clip(M, rk, 'Rise', moving | set(side(FRONT + HIND)) | {'Neck', 'Neck1', 'Neck2', 'Head', 'Tail1', 'Tail2', 'Tail3'})
+        else: M = Model(tmp)
+        if key in HANG:
+            H = M.solve(HANG[key]); T0 = M.local(M.idx['Hips'])[0]; G = M.globals(H); fp = {n: G[M.idx[n]][:3, 3] for n in ('Foot.L', 'Foot.R', 'Hips', 'Head')}
+            print(f"{key} pendu : jarrets à {np.round(fp['Foot.L'], 3)} et {np.round(fp['Foot.R'], 3)} (écart {np.linalg.norm(fp['Foot.L'] - fp['Foot.R']) * 100:.1f} cm), du jarret à la tête {np.linalg.norm(fp['Head'] - (fp['Foot.L'] + fp['Foot.R']) / 2):.2f}")
+            put_clip(M, [(0, H, T0), (1, H, T0)], 'Hang', set(HANG[key]) | {'Shoulder.L', 'Shoulder.R'})
         glb.write(tmp, M.J, M.bin)
         data[key] = base64.b64encode(open(tmp, 'rb').read()).decode(); print(key, ':', len(raw), '→', len(base64.b64decode(data[key])), 'octets ; clips', [a['name'] for a in M.J['animations']])
     S = S[:i] + json.dumps(data, separators=(',', ':')) + S[j:]
