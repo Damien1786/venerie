@@ -8950,6 +8950,7 @@
             };
             m.customProgramCacheKey = () => 'wmcoat'; m.needsUpdate = true;
         }
+        const LEG_PLUMB = 0.85, LEG_L = 1.0;   // la part de la pente que les jambes rattrapent ; la longueur de jambe, de l'épaule au sabot (m, pour un cheval de 1,62 m au garrot), qui règle la descente du corps
         function buildWMHorse(tpl, hex, opts) {
             const { wrap, root } = instModel(tpl), HB = HORSE_BREEDS[(opts && opts.breed) || 'SF'] || HORSE_BREEDS.SF, sc = HB.H / 1.62;
             root.scale.multiplyScalar(sc); root.position.multiplyScalar(sc); wrap.userData.horseBreed = HB.name;
@@ -8980,6 +8981,12 @@
                   if (fl > 1e-3) { fw.multiplyScalar(0.8 * HB.H / 1.62 / fl); const sl = Math.atan2(groundHeight(wp.x - fw.x, wp.z - fw.z) - groundHeight(wp.x + fw.x, wp.z + fw.z), 1.6 * HB.H / 1.62);
                     G.slope = G.slope == null ? sl : G.slope + (sl - G.slope) * Math.min(1, (G.dt || 0.016) * 8); wrap.rotation.x = Math.max(-0.45, Math.min(0.45, G.slope)); } }
                 if (G.jumpK != null || (G.jw || 0) > 0.01) horseJumpPose(G, wrap, JB); else if (!far) horseIdlePose(G, wrap, JB);
+                // les membres d'aplomb : le corps suit la pente, mais les jambes tombent droit sous l'épaule et la hanche (comme un vrai cheval dans un dévers) ;
+                // le corps descend d'autant (une jambe verticale atteint moins bas qu'une jambe perpendiculaire à la pente)
+                { if (G.wy0 == null) G.wy0 = wrap.position.y;
+                  const lt = G.jumpK != null || (G.jw || 0) > 0.01 ? 0 : -wrap.rotation.x * LEG_PLUMB; G.legTilt = lt;
+                  if (Math.abs(lt) > 0.005) { for (const k of ['fuL', 'fuR', 'huL', 'huR']) rotModelAxis(wrap, JB[k], AX_X, lt); }
+                  const s0 = wrap.rotation.x; wrap.position.y = G.wy0 - LEG_L * (HB.H / 1.62) * (1 - Math.cos(lt)) / Math.cos(s0); }   // le sabot d'une jambe de longueur L, tournée de lt hors de la normale à la pente, s'élève de L(1 − cos lt)/cos s
                 const rider = seat.children.find(o => o.userData && o.userData.hands);
                 if (rider && !far) try { riderAnim(rider, G); } catch (e) {}
                 if (!rider || !bits || far) { for (const m of reins) m.visible = false; return; }
