@@ -15,11 +15,11 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
       photos: i % 3 ? [{ id: 'x' + i, data: ph(i * 9), label: 'Profil' }] : [], photo: i % 3 === 0 ? ph(i * 9) : null, father_id: i > 4 ? 'id' + (i % 5) : '', mother_id: i > 4 ? 'id' + (1 + (i % 4)) : '',
       is_active: true, meute_status: 'chasse', owner_name: 'Personne Fictive', origin_breeder: 'Personne Fictive', qualities: i % 4 === 0 ? ['nez', 'voie_froide'] : i % 4 === 1 ? ['sagace'] : [] }));
     dogs[32].death_date = '2025-01-01'; dogs[33].exit_date = '2025-02-02'; dogs[34].is_external_ancestor = true; dogs[34].is_active = false; dogs[35].meute_status = 'retraite';
-    dogs[36].meute_status = 'inactif'; dogs[37].is_active = false; dogs[38].name = 'V Chienne'; dogs[39].death_date = '2024-04-04';
+    dogs[36].meute_status = 'inactif'; dogs[29].birth_date = new Date(Date.now() - 150 * 864e5).toISOString().slice(0, 10); dogs[37].is_active = false; dogs[38].name = 'V Chienne'; dogs[39].death_date = '2024-04-04';
     return JSON.stringify({ _meta: { app: 'carnet-de-chasse' }, seasons: [{ id: 's', name: '2026-2027' }], dogs, hunts: [] });
   });
   fs.writeFileSync(TMP + 'sauvegarde_carnet_fictive.json', backup);
-  await p.evaluate(() => { mrClearAll(); openMeute(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { mrClearAll(); MR.dogs.push({ id: 'cvieux', name: 'Ancienimport', j: {}, def: [], role: '', pick: true }); openMeute(); }); await p.waitForTimeout(300);
   const inp = await p.$$('#meute-lib input[type=file]'); await inp[0].setInputFiles(TMP + 'sauvegarde_carnet_fictive.json');
   await p.waitForFunction(() => MR.dogs.length > 0 && /✔/.test(document.getElementById('meute-msg').textContent), null, { timeout: 20000 }); await p.waitForTimeout(800);
   console.log('import :', await p.evaluate(() => document.getElementById('meute-msg').textContent));
@@ -36,6 +36,7 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
   // --- chasse libre : liste de 25, dont 10 cochés à la main
   await p.evaluate(() => { closeMeute(); setPackChoice('MAMEUTE'); openListe('free'); listeN(0, 25); listeClear(); for (const d of MR.dogs.slice(0, 10)) listeToggle(d.id); });
   await p.waitForTimeout(400); await p.screenshot({ path: CAPT + 'liste_libre.png' });
+  console.log('chiot :', await p.evaluate(() => { const d = MR.dogs.find(x => x.name === 'Dragon'); return `Dragon ${mrMonths(d)} mois, trop jeune ${mrTooYoung(d)}, dans un tirage de 30 : ${(() => { LISTE.n = 30; LISTE.ids = []; return mrFreeList().some(x => x.id === d.id); })()} ; ancien import encore là : ${MR.dogs.some(x => x.name === 'Ancienimport')}`; }));
   console.log('libre :', await p.evaluate(() => { const R = mrFreeRoster(), ids = new Set(R.map(d => d.mr)); return `${R.length} chiens découplés (liste ${LISTE.n}), les 10 cochés dedans : ${LISTE.ids.every(id => ids.has(id))} ; carte : ${document.getElementById('pack-card') ? document.getElementById('pack-card').innerText.slice(0, 90) : '?'}`; }));
   console.log('bornes :', await p.evaluate(() => { listeN(0, 50); const a = LISTE.n; listeN(0, 3); const c = LISTE.n; listeN(0, 25); return `${a} / ${c}`; }));
   console.log('liste pleine :', await p.evaluate(() => { listeN(0, 15); listeAuto(); const k = LISTE.ids.length; const extra = MR.dogs.find(d => !LISTE.ids.includes(d.id)); listeToggle(extra.id); return `${k} cochés, ajout refusé : ${!LISTE.ids.includes(extra.id)} — ${document.getElementById('lj-msg').textContent}`; }));
