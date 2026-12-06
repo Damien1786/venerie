@@ -236,6 +236,14 @@
         #meute-lib { display: none; z-index: 60; max-height: 92vh; width: min(1320px, 96vw); max-width: 96vw; overflow: auto; text-align: left; }
         .mr-def { display: inline-block; font-size: 0.66rem; padding: 0 4px; margin: 1px; border: 1px solid #444; border-radius: 8px; cursor: pointer; color: #999; user-select: none; } .mr-def.on { background: #5a2a1a; border-color: #d0704a; color: #ffd0b0; }
         .mr-tab { border-collapse: collapse; font-size: 0.75rem; } .mr-tab th, .mr-tab td { border-bottom: 1px solid #333; padding: 2px 4px; vertical-align: middle; } .mr-tab th { color: #ffcc66; position: sticky; top: 0; background: #1b1b1b; }
+        #liste-jour { display: none; z-index: 61; max-height: 92vh; width: min(1180px, 96vw); max-width: 96vw; overflow: auto; text-align: left; }
+        .lj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 8px 0; }
+        .lj-dog { display: flex; gap: 6px; align-items: center; border: 1px solid #444; border-radius: 8px; padding: 4px; cursor: pointer; background: #1c1c1c; user-select: none; }
+        .lj-dog.on { border-color: #ffaa00; background: #3a2a10; box-shadow: 0 0 0 1px #ffaa00 inset; } .lj-dog.off { opacity: 0.45; cursor: not-allowed; }
+        .lj-dog img, .lj-dog .lj-ph0 { width: 44px; height: 44px; object-fit: cover; border-radius: 5px; flex: none; } .lj-ph0 { display: flex; align-items: center; justify-content: center; background: #2a2a2a; font-size: 1.3rem; }
+        .lj-dog b { font-size: 0.82rem; color: #fff; } .lj-dog small { display: block; font-size: 0.66rem; color: #bbb; line-height: 1.25; }
+        .lj-n { font-size: 1.3rem; color: #ffaa00; font-weight: bold; min-width: 2.2em; text-align: center; display: inline-block; }
+        #car-home { position: sticky; top: 0; float: right; z-index: 5; margin: -8px -10px 0 8px; }
         .mr-ph { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; display: block; } .mr-ph0 { opacity: 0.4; } .mr-small { font-size: 0.7rem; color: #ccc; max-width: 190px; min-width: 90px; } .mr-sel { font-size: 0.75rem; background: #222; color: #eee; border: 1px solid #555; }
         #mr-card { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(15,15,15,0.82); border: 1px solid #c9a040; border-radius: 10px; padding: 6px 12px 6px 6px; color: #fff; font-size: 0.95rem; z-index: 40; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
         #mr-card img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; }
@@ -4593,6 +4601,7 @@
     </div>
 
     <!-- MA MEUTE -->
+    <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
         <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute</h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
@@ -4604,6 +4613,7 @@
             <label class="btn btn-small" style="cursor:pointer">🎙️ Voix<input type="file" accept="audio/*,.m4a,.wav,.mp3,.ogg,.flac,.opus" multiple style="display:none" onchange="mrImportVoices(this.files); this.value=''"></label>
             <button class="btn btn-small" onclick="mrTemplate()">Modèle CSV</button><button class="btn btn-small" onclick="mrExport()">💾 Exporter (avec mes jugements)</button>
             <button class="btn btn-small" onclick="mrApplyCareerBtn()">🏰 Mettre ma meute dans la carrière en cours</button>
+            <button class="btn btn-small" onclick="openListe('free')">📋 La liste du jour (chasse libre)</button>
         </div>
         <div id="meute-msg" style="font-size:0.85rem; color:#ffcc66; min-height:1.2em; margin:4px 0; user-select:text; white-space:pre-wrap;"></div>
         <div id="meute-body"></div>
@@ -5386,11 +5396,36 @@
         }
         function mrRole(v) { const s = mrNorm(v); if (!s) return ''; if (/tete/.test(s)) return 'TETE'; if (/rapproch/.test(s)) return 'RAPP'; if (/requet|defaut/.test(s)) return 'REQ'; if (/change/.test(s)) return 'CHANGE_SUR'; if (/meute/.test(s)) return 'MEUTE'; return ''; }
         function mrDataURLBlob(u) { try { const m = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(u); if (!m) return null; const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), a = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i); return new Blob([a], { type: m[1] }); } catch (e) { return null; } }
+        // la photo d'un chien, où qu'elle soit dans la fiche : « photo », « photos » (liste), un objet { data | src | url }, une adresse web, du base64 nu
+        const MR_PHOTO_K = /^(photo|photos|image|images|img|portrait|picture|avatar|vignette|thumbnail|photoprincipale|photourl|urlphoto|imageurl)$/;
+        function mrPhotoOf(o) {
+            const C = []; for (const k0 in o) { const k = mrKey(k0); if (MR_PHOTO_K.test(k) || /^photo/.test(k)) C.push(o[k0]); }
+            const flat = v => Array.isArray(v) ? v.flatMap(flat) : v && typeof v === 'object' ? [v.data, v.dataUrl, v.data_url, v.src, v.url, v.base64].filter(Boolean).flatMap(flat) : typeof v === 'string' ? [v.trim()] : [];
+            for (const v of C.flatMap(flat)) { if (/^data:/.test(v)) return { u: v.replace(/^data:(?!image\/)[^;,]*/, 'data:image/jpeg') }; if (/^https?:\/\//.test(v)) return { url: v };
+                if (v.length > 400 && /^[A-Za-z0-9+/=\s]+$/.test(v)) return { u: 'data:image/jpeg;base64,' + v.replace(/\s+/g, '') }; }
+            return null;
+        }
+        function mrGone(o, F) {   // le chien n'est plus dans la meute : mort, réformé, cédé, retraité, inactif, chien extérieur (champs écrits en clair ou ceux du carnet)
+            const st = mrNorm(F.statut); if (/mort|decede|reforme|vendu|donne|perdu|retraite|inactif|^non$|^false$/.test(st)) return true;
+            if (/^[A-Z]\s+(Chien(ne)?|M(â|a)le|Galante|Femelle)\b/i.test(String(F.name || ''))) return true;   // chiots d'autres élevages, nommés d'office
+            for (const k0 in o) { const k = mrKey(k0), v = o[k0];
+                if (/^(deathdate|datedeces|datedudeces|deces|datemort|mortle|exitdate|datesortie|datecession|cedele|reformele|datereforme)$/.test(k) && v) return true;
+                if (/^(isexternalancestor|externe|exterieur|ancetre)$/.test(k) && (v === true || v === 'true' || v === 1)) return true;
+                if (/^(isactive|active)$/.test(k) && (v === false || v === 'false' || v === 0)) return true;
+                if (/^(meutestatus|statutmeute)$/.test(k) && /retraite|inactif/.test(mrNorm(v))) return true; }
+            return false;
+        }
+        const MR_QUAL = { nez: [['nez', 'voie_froide'], 'nez'], sag: [['sagace', 'finesse'], 'sag'], voix: [['voix'], 'voix'], vit: [['vitesse'], 'vit'], fond: [['endurance'], 'fond'] };
         function mrImportRows(rows) {
-            let nNew = 0, nUpd = 0, nSkip = 0, nPh = 0; const seen = new Set();
+            let nNew = 0, nUpd = 0, nSkip = 0, nPh = 0, nOut = 0; const seen = new Set(), gone = new Set(), pend = [], byId = {};
+            for (const o of rows) if (o && o.id != null) { const F = mrField(o); if (F.name) byId[String(o.id)] = String(F.name).trim(); }   // pour les parents donnés par leur identifiant (father_id, mother_id)
             for (const o of rows) { const F = mrField(o); const name = String(F.name || '').trim(); if (!name) { nSkip++; continue; }
-                const st = mrNorm(F.statut); if (/mort|decede|reforme|vendu|donne|perdu|retraite|inactif|^non$|^false$/.test(st)) { nSkip++; continue; }   // la meute actuelle seulement
+                if (mrGone(o, F)) { nSkip++; gone.add(mrKey(name)); continue; }   // la meute actuelle seulement
                 const k = mrKey(name); if (seen.has(k)) continue; seen.add(k);
+                if (F.sire == null || F.sire === '') { const id = o.father_id ?? o.fatherId ?? o.pere_id ?? o.sire_id; if (id != null && byId[String(id)]) F.sire = byId[String(id)]; }
+                if (F.dam == null || F.dam === '') { const id = o.mother_id ?? o.motherId ?? o.mere_id ?? o.dam_id; if (id != null && byId[String(id)]) F.dam = byId[String(id)]; }
+                if (Array.isArray(o.qualities)) { const q = new Set(o.qualities); for (const f in MR_QUAL) if (F[f] == null || F[f] === '') { const n = MR_QUAL[f][0].filter(c => q.has(c)).length; if (n) F[f] = n > 1 ? 5 : 4; } }   // les qualités cochées sur la fiche du carnet
+                if (Array.isArray(o.character_traits) && o.character_traits.includes('creance_gibier') && (F.cre == null || F.cre === '')) F.cre = 5;
                 let d = MR.dogs.find(x => mrKey(x.name) === k); if (!d) { d = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, j: {}, def: [], role: '', pick: true }; MR.dogs.push(d); nNew++; } else nUpd++;
                 const dt = mrDate(F.born); if (dt) { d.year = dt.y; d.born = dt.d || null; }
                 const sx = mrSexe(F.sex); if (sx) d.sex = sx;
@@ -5399,28 +5434,43 @@
                 for (const [f] of MR_JUG) { const n = mrNote(F[f]); if (n != null) d.j[f] = n; }
                 const df = mrDefs(F.defauts, F.notes); if (df.length || F.defauts != null) d.def = Array.from(new Set((d.def || []).concat(df)));
                 const rl = mrRole(F.role || F.qualites); if (rl) d.role = rl;
-                const ph = F.photo, pu = Array.isArray(ph) ? ph[0] : ph; if (typeof pu === 'string' && pu.startsWith('data:image')) { const b = mrDataURLBlob(pu); if (b) { mrPut('p:' + d.id, b); try { if (MRP[d.id]) URL.revokeObjectURL(MRP[d.id]); MRP[d.id] = URL.createObjectURL(b); } catch (e) {} nPh++; } }
+                const ph = mrPhotoOf(o); if (ph && ph.u) { const b = mrDataURLBlob(ph.u); if (b && b.size > 100) { mrSetPhoto(d.id, b); nPh++; } } else if (ph && ph.url) pend.push([d, ph.url]);
             }
-            mrSave(); return { nNew, nUpd, nSkip, nPh };
+            for (const k of gone) if (!seen.has(k)) { const i = MR.dogs.findIndex(x => mrKey(x.name) === k); if (i >= 0) { mrForget(MR.dogs[i].id); MR.dogs.splice(i, 1); nOut++; } }   // réimport : ceux qui ont quitté la meute s'en vont
+            mrSave(); return { nNew, nUpd, nSkip, nPh, nOut, pend };
         }
+        function mrSetPhoto(id, b) { mrPut('p:' + id, b); try { if (MRP[id]) URL.revokeObjectURL(MRP[id]); MRP[id] = URL.createObjectURL(b); } catch (e) {} }
+        function mrForget(id) { mrDel('p:' + id); try { if (MRP[id]) URL.revokeObjectURL(MRP[id]); } catch (e) {} delete MRP[id]; delete MRV[id];
+            try { const st = mrDB.transaction('m', 'readwrite').objectStore('m'), kq = st.getAllKeys(); kq.onsuccess = () => { for (const k of kq.result || []) if (String(k).startsWith('v:' + id + ':')) st.delete(k); }; } catch (e) {} }
         async function mrImportFile(files) {
             const f = files && files[0]; if (!f) return; mrMsg(`Lecture de ${f.name}…`); await mrOpen();
             const txt = await f.text(); let rows = null;
             try { const J = JSON.parse(txt); rows = mrFindList(J, 0); } catch (e) { rows = mrCSV(txt); }
             if (!rows || !rows.length) { mrMsg(`✘ Aucun chien trouvé dans ${f.name} : il faut une liste avec au moins un nom par chien (JSON ou CSV).`); return; }
             const r = mrImportRows(rows); renderMeute(); renderPackPick && renderPackPick();
-            mrMsg(`✔ ${f.name} : ${r.nNew} chien${r.nNew > 1 ? 's' : ''} ajouté${r.nNew > 1 ? 's' : ''}, ${r.nUpd} mis à jour${r.nSkip ? `, ${r.nSkip} ignoré${r.nSkip > 1 ? 's' : ''} (sans nom, ou plus dans la meute)` : ''}${r.nPh ? `, ${r.nPh} photo${r.nPh > 1 ? 's' : ''}` : ''}.`);
+            if (r.pend.length) { mrMsg(`Téléchargement de ${r.pend.length} photo${r.pend.length > 1 ? 's' : ''}…`); let bad = 0;   // des photos données par leur adresse web
+                for (const [d, url] of r.pend) { try { const rs = await fetch(url); const b = rs.ok ? await rs.blob() : null; if (b && b.size > 100 && /^image\//.test(b.type || 'image/')) { mrSetPhoto(d.id, b); r.nPh++; } else bad++; } catch (e) { bad++; } }
+                r.badUrl = bad; renderMeute(); }
+            const nb = MR.dogs.length;
+            mrMsg(`✔ ${f.name} : ${r.nNew} chien${r.nNew > 1 ? 's' : ''} ajouté${r.nNew > 1 ? 's' : ''}, ${r.nUpd} mis à jour${r.nSkip ? `, ${r.nSkip} écarté${r.nSkip > 1 ? 's' : ''} (morts, cédés, retraités, inactifs, chiens extérieurs ou sans nom)` : ''}${r.nOut ? `, ${r.nOut} retiré${r.nOut > 1 ? 's' : ''} de la liste (plus dans la meute)` : ''} — ${nb} chien${nb > 1 ? 's' : ''} dans ma meute. `
+                + (r.nPh ? `📷 ${r.nPh} photo${r.nPh > 1 ? 's' : ''}.` : `📷 Aucune photo dans ce fichier : à l'export du carnet, cochez « Inclure les photos », ou chargez-les avec le bouton Photos (fichiers nommés comme le chien).`)
+                + (r.badUrl ? ` ✘ ${r.badUrl} photo${r.badUrl > 1 ? 's' : ''} en ligne non téléchargée${r.badUrl > 1 ? 's' : ''} (adresse refusée hors connexion au carnet).` : ''));
         }
         function mrMatch(fname) {   // « Fanfaro_recri 2.m4a » → Fanfaro ; le nom le plus long qui commence le nom du fichier
             const base = mrNorm(fname.replace(/\.[a-z0-9]+$/i, '')); let best = null;
             for (const d of MR.dogs) { const n = mrNorm(d.name); if ((base === n || base.startsWith(n + ' ')) && (!best || n.length > mrNorm(best.name).length)) best = d; }
-            return best ? { d: best, rest: base.slice(mrNorm(best.name).length).trim() } : null;
+            if (best) return { d: best, rest: base.slice(mrNorm(best.name).length).trim() };
+            const w = ' ' + base.replace(/(\D)(\d+)/g, '$1 $2') + ' ';   // sinon : le nom du chien comme un mot du nom du fichier
+            for (const d of MR.dogs) { const n = mrNorm(d.name); if (n.length >= 3 && w.includes(' ' + n + ' ') && (!best || n.length > mrNorm(best.name).length)) best = d; }
+            return best ? { d: best, rest: w.replace(' ' + mrNorm(best.name) + ' ', ' ').trim() } : null;
         }
         async function mrImportPhotos(files) {
             const FL = Array.from(files || []); await mrOpen(); let ok = 0; const miss = [];   // (la liste des fichiers se vide dès que le champ est remis à zéro : on la copie d'abord)
-            for (const f of FL) { const m = mrMatch(f.name); if (!m || !/^image\//.test(f.type || 'image/')) { miss.push(f.name); continue; }
-                mrPut('p:' + m.d.id, f); try { if (MRP[m.d.id]) URL.revokeObjectURL(MRP[m.d.id]); MRP[m.d.id] = URL.createObjectURL(f); } catch (e) {} ok++; }
-            renderMeute(); mrMsg(`${ok ? `✔ ${ok} photo${ok > 1 ? 's' : ''} rangée${ok > 1 ? 's' : ''}. ` : ''}${miss.length ? `✘ Pas de chien à ce nom : ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''} (nommez le fichier comme le chien : « Fanfaro.jpg »).` : ''}`);
+            const heic = [];
+            for (const f of FL) { if (/\.(heic|heif)$/i.test(f.name) || /hei[cf]/.test(f.type || '')) { heic.push(f.name); continue; }   // photos d'iPhone : illisibles par le navigateur
+                const m = mrMatch(f.name); if (!m || !/^image\//.test(f.type || 'image/')) { miss.push(f.name); continue; }
+                mrSetPhoto(m.d.id, f); ok++; }
+            renderMeute(); mrMsg(`${ok ? `✔ ${ok} photo${ok > 1 ? 's' : ''} rangée${ok > 1 ? 's' : ''}. ` : '✘ Aucune photo rangée. '}${miss.length ? `✘ Pas de chien à ce nom : ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''} (le nom du chien doit figurer dans le nom du fichier : « Fanfaro.jpg »). ` : ''}${heic.length ? `✘ ${heic.length} photo${heic.length > 1 ? 's' : ''} HEIC (iPhone) : convertissez-les en JPEG (ou exportez-les du carnet, qui les réduit en JPEG).` : ''}`);
         }
         function mrKindOf(rest) { const s = rest || ''; return /vue/.test(s) ? 'VUE' : /hurl|perdu|attache|nuit/.test(s) ? 'HURLE' : /balanc|defaut|hesit/.test(s) ? 'BALANCE' : /abois|ferme/.test(s) ? 'ABOIS' : /menee|mene|chasse/.test(s) ? 'MENEE' : 'RECRI'; }
         async function mrImportVoices(files) {
@@ -5512,21 +5562,90 @@
             if (D.includes('TRAINE')) d.fond = Math.min(d.fond, 0.9);
             return d;
         }
+        // l'écran « La liste du jour »
+        const LJ = { mode: 'free', q: '' };
+        function openListe(mode) { LJ.mode = mode; LJ.q = ''; if (mode === 'car' && !(CAREER.data && CAREER.data.kennel)) { alert('Ouvrez d\'abord une carrière.'); return; }
+            if (mode === 'free' && !MR.dogs.length) { alert('Importez d\'abord votre meute (écran « 🐕 Ma meute »).'); return; }
+            if (mode === 'car') { const C = CAREER.data; if (!C.liste) C.liste = { n: Math.max(LISTE_MIN, Math.min(LISTE_MAX, carPackN(C, GAME_TYPES[CAREER.ui.animal] || GAME_TYPES.LIEVRE))), ids: [] }; }
+            document.getElementById('liste-jour').style.display = 'block'; renderListe(); }
+        function listeState() { return LJ.mode === 'car' ? CAREER.data.liste : LISTE; }
+        function listeDogs() {   // [{ id, name, sex, age, ph, note, ok, why }]
+            if (LJ.mode === 'car') { const C = CAREER.data; return C.kennel.map(d => ({ id: d.id, name: d.name, sex: d.sex, age: d.age, ph: d.mr && MRP[d.mr], ok: carDogOk(d),
+                why: d.injury ? '🩹 blessé' : d.rest ? 'au repos' : d.fat >= 85 ? 'fourbu' : '', note: `nez ${pc0(d.nez)} · sag. ${pc0(d.sag)} · forme ${Math.round(100 - d.fat)} %${taresOf(d).length ? ' · ⚠ ' + taresOf(d).map(t => TARES[t].n || t).join(', ').toLowerCase() : ''}` })); }
+            const ref = new Date(); return MR.dogs.map(d => ({ id: d.id, name: d.name, sex: d.sex, age: mrAge(d, ref), ph: MRP[d.id], ok: true, why: '',
+                note: [d.j.nez != null ? 'nez ' + mrN5(d.j.nez) : '', d.j.sag != null ? 'sag. ' + mrN5(d.j.sag) : '', d.role ? MR_ROLES[d.role] : '', (d.def || []).length ? '⚠ ' + d.def.map(k => MR_DEFS[k]).join(', ') : ''].filter(Boolean).join(' · ') }));
+        }
+        function renderListe() {
+            const el = document.getElementById('liste-jour'); if (!el || el.style.display === 'none') return;
+            const S = listeState(), D = listeDogs(), sel = new Set(S.ids), q = mrNorm(LJ.q || '');
+            S.ids = S.ids.filter(id => D.some(d => d.id === id && d.ok)); const k = S.ids.length;
+            const shown = D.filter(d => !q || mrNorm(d.name).includes(q)).sort((a, b) => (sel.has(b.id) - sel.has(a.id)) || (b.ok - a.ok) || a.name.localeCompare(b.name, 'fr'));
+            const ttl = LJ.mode === 'car' ? `${esc(CAREER.data.equipage)} — ${calDayTxt()}` : 'Chasse libre, « Ma meute »';
+            el.innerHTML = `<h2 style="color:#ffaa00;margin-top:0">📋 La liste du jour <span style="font-size:0.9rem;color:#ccc">${ttl}</span></h2>
+                <p class="car-note" style="color:#ccc;font-size:0.85rem">Choisissez combien de chiens vous découplez, puis cochez-les. S'il en manque, les places libres sont prises d'office ${LJ.mode === 'car' ? 'par les chiens les plus frais' : 'parmi les chiens retenus dans « Ma meute »'} au départ.${LJ.mode === 'car' ? ' Les chiens au repos, blessés ou fourbus ne peuvent pas partir.' : ''} La liste reste d'une chasse à l'autre : changez-la quand vous voulez.</p>
+                <div class="btn-row" style="align-items:center;flex-wrap:wrap;gap:8px">
+                    <span>Nombre de chiens :</span><button class="btn btn-small" onclick="listeN(-1)">−</button><span class="lj-n">${S.n}</span><button class="btn btn-small" onclick="listeN(1)">+</button>
+                    <input type="range" min="${LISTE_MIN}" max="${LISTE_MAX}" value="${S.n}" oninput="listeN(0, this.value)" style="width:180px">
+                    <b style="color:${k > S.n ? '#ff7a5a' : k === S.n ? '#8f8' : '#ffcc66'}">${k} coché${k > 1 ? 's' : ''} sur ${S.n}</b>
+                </div>
+                <div class="btn-row" style="flex-wrap:wrap;gap:8px"><button class="btn btn-small" onclick="listeAuto()">✨ Faire la liste d'office (${S.n})</button><button class="btn btn-small" onclick="listeClear()">Tout décocher</button>
+                    <input class="car-input" placeholder="Chercher un chien…" value="${esc(LJ.q || '')}" oninput="LJ.q=this.value; renderListe(); const i=document.querySelector('#liste-jour input.car-input'); if(i){i.focus(); i.setSelectionRange(i.value.length,i.value.length);}" style="width:200px"></div>
+                <div id="lj-msg" style="min-height:1.2em;color:#ffcc66;font-size:0.85rem"></div>
+                <div class="lj-grid">${shown.map(d => `<div class="lj-dog ${sel.has(d.id) ? 'on' : ''} ${d.ok ? '' : 'off'}" onclick="listeToggle(${typeof d.id === 'number' ? d.id : `'${d.id}'`})" title="${esc(d.note)}">
+                    ${d.ph ? `<img src="${d.ph}" alt="">` : '<span class="lj-ph0">🐕</span>'}<div><b>${sel.has(d.id) ? '✔ ' : ''}${esc(d.name)}</b> <span style="color:#aaa">${d.sex === 'F' ? '♀' : d.sex === 'M' ? '♂' : ''}</span><small>${d.age} an${d.age > 1 ? 's' : ''}${d.why ? ' · <span style="color:#ff9a7a">' + d.why + '</span>' : ''}</small><small>${esc(d.note)}</small></div></div>`).join('')}</div>
+                <div class="btn-row"><button class="btn" onclick="closeListe()">✔ Valider la liste</button></div>`;
+        }
+        function calDayTxt() { try { const C = CAREER.data; return C.date ? calLbl(C.date, { weekday: 'long', day: 'numeric', month: 'long' }) : `journée ${C.day}`; } catch (e) { return ''; } }
+        function listeN(dn, v) { const S = listeState(); S.n = listeClamp(v != null ? v : S.n + dn); if (LJ.mode === 'free') listeSave(); else saveCareer(); renderListe(); }
+        function listeToggle(id) { const S = listeState(), D = listeDogs(), d = D.find(x => x.id === id); if (!d) return; const i = S.ids.indexOf(id);
+            if (i >= 0) S.ids.splice(i, 1); else if (!d.ok) { const m = document.getElementById('lj-msg'); if (m) m.textContent = `${d.name} ne peut pas partir aujourd'hui (${d.why}).`; return; }
+            else if (S.ids.length >= S.n) { const m = document.getElementById('lj-msg'); if (m) m.textContent = `La liste est pleine (${S.n} chiens) : décochez un chien, ou augmentez le nombre.`; return; }
+            else S.ids.push(id);
+            if (LJ.mode === 'free') listeSave(); else saveCareer(); renderListe(); }
+        function listeAuto() { const S = listeState();
+            if (LJ.mode === 'car') S.ids = carRoster(CAREER.data, S.n, true).map(d => d.id);
+            else { const sc = d => ['nez', 'sag', 'cre', 'voix'].reduce((t, k) => t + (d.j[k] ?? 0.55), 0) - 0.3 * (d.def || []).length + Math.random() * 0.4;
+                S.ids = MR.dogs.filter(d => d.pick !== false).map(d => [d, sc(d)]).sort((a, b) => b[1] - a[1]).slice(0, S.n).map(x => x[0].id); }
+            if (LJ.mode === 'free') listeSave(); else saveCareer(); renderListe(); }
+        function listeClear() { const S = listeState(); S.ids = []; if (LJ.mode === 'free') listeSave(); else saveCareer(); renderListe(); }
+        function closeListe() { document.getElementById('liste-jour').style.display = 'none'; if (LJ.mode === 'car') { if (CAREER.data) careerScreen(); } else { renderPackPick && renderPackPick(); } }
         const mrFreeOn = () => !inCareer() && PACK_CHOICE[selectedAnimal] === 'MAMEUTE' && MR.dogs.length > 0;
-        function mrFreeRoster() {   // en chasse libre : les chiens cochés (au plus la meute de l'animal), sinon tirés au sort
-            if (!mrFreeOn()) return null; const type = GAME_TYPES[selectedAnimal], ref = new Date(), n = Math.max(type.pack || 12, type.packRange ? type.packRange[1] : 0);
-            let L = MR.dogs.filter(d => d.pick !== false); if (L.length < 4) L = MR.dogs.slice();
-            L = L.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(L.length, Math.max(n, 6), 40));
+        // LA LISTE DU JOUR : avant chaque chasse, le maître d'équipage fait sa liste — de 15 à 30 chiens, cochés un à un ou tirés d'office
+        const LISTE_MIN = 15, LISTE_MAX = 30;
+        const LISTE = (() => { try { const o = JSON.parse(localStorage.getItem('venerie-liste') || 'null'); if (o && o.n) return { n: o.n, ids: Array.isArray(o.ids) ? o.ids : [] }; } catch (e) {} return { n: 20, ids: [] }; })();
+        function listeSave() { try { localStorage.setItem('venerie-liste', JSON.stringify(LISTE)); } catch (e) {} }
+        const listeClamp = n => Math.max(LISTE_MIN, Math.min(LISTE_MAX, Math.round(+n || 20)));
+        function mrFreeList() {   // les chiens de ma meute pour la chasse libre : la liste cochée, complétée par les chiens retenus dans « Ma meute » (tirés au sort)
+            const n = listeClamp(LISTE.n), byId = {}; for (const d of MR.dogs) byId[d.id] = d;
+            const L = LISTE.ids.map(id => byId[id]).filter(Boolean).slice(0, n), got = new Set(L.map(d => d.id));
+            let pool = MR.dogs.filter(d => !got.has(d.id) && d.pick !== false); if (pool.length + L.length < Math.min(n, MR.dogs.length)) pool = MR.dogs.filter(d => !got.has(d.id));
+            return L.concat(pool.sort(() => Math.random() - 0.5).slice(0, Math.max(0, n - L.length)));
+        }
+        function mrFreeRoster() {   // en chasse libre : la liste du jour
+            if (!mrFreeOn()) return null; const ref = new Date();
+            const L = mrFreeList();
             return L.map(dg => { const d = mrKennelDog(dg, ref, null); for (const an in GAME_TYPES) if (an !== 'LIEVRE') d.cre[an] = an === selectedAnimal ? 0.45 : 0.3; return d; });
         }
-        function mrApplyCareer(C0) {   // la carrière « Mon équipage » prend les vrais chiens (et oublie les chiens inventés)
+        function mrApplyCareer(C0) {   // la carrière prend les vrais chiens (et oublie les chiens inventés) ; reprise : les chiens déjà au chenil gardent leur forme, leurs chasses, leurs progrès
             const C = C0 || CAREER.data; if (!C || !MR.dogs.length) return false;
-            const ref = carDateObj(C), out = MR.dogs.map(dg => mrKennelDog(dg, ref, C)), byN = {}; for (const d of out) byN[mrKey(d.name)] = d;
-            C.sb = {}; for (const d of out) { const s = d.parents && byN[mrKey(d.parents[0])], m = d.parents && byN[mrKey(d.parents[1])]; if (s) d.sire = s.id; if (m) d.dam = m.id; }
-            for (const d of out) sbAdd(C, d); C.kennel = out; C.breed = MR.breed; C.mrPack = true; return true;
+            const ref = carDateObj(C), old = {}; if (C.mrPack) for (const d of C.kennel) if (d.mr) old[d.mr] = d;
+            const out = MR.dogs.map(dg => { const o = old[dg.id]; if (!o) return mrKennelDog(dg, ref, C);
+                const n = mrKennelDog(dg, ref, C); Object.assign(o, { name: n.name, sex: n.sex, parents: n.parents, lignee: n.lignee, origine: n.origine, role: n.role, defs: n.defs, breed: n.breed }); o.isOld = true; return o; });
+            const byN = {}; for (const d of out) byN[mrKey(d.name)] = d;
+            if (!C.mrPack) C.sb = {};
+            for (const d of out) { const s = d.parents && byN[mrKey(d.parents[0])], m = d.parents && byN[mrKey(d.parents[1])]; if (s) d.sire = s.id; if (m) d.dam = m.id; }
+            for (const d of out) { if (!d.isOld) sbAdd(C, d); delete d.isOld; }
+            C.kennel = out; C.breed = MR.breed; C.mrPack = true; if (C.liste) C.liste.ids = (C.liste.ids || []).filter(id => out.some(d => d.id === id)); return true;
         }
-        function mrApplyCareerBtn() { const C = CAREER.data; if (!C || !carReal(C)) { alert('Ouvrez d\'abord la carrière « Mon équipage : Vallée de la Seudre ».'); return; }
-            if (!confirm(`Remplacer les ${C.kennel.length} chiens du chenil par les ${MR.dogs.length} chiens de votre meute ?`)) return; mrApplyCareer(); saveCareer(); mrMsg('✔ Le chenil de la carrière est maintenant votre meute.'); }
+        async function mrApplyCareerBtn() {
+            if (!MR.dogs.length) { alert('Importez d\'abord votre meute.'); return; }
+            if (!CAREER.data) { try { const id = slotActive(); const r = id ? await slotGet(id) : null; const d = r ? JSON.parse(r.json) : loadCareer(); if (d && d.v === 1) CAREER.data = d; } catch (e) {} }   // la dernière carrière jouée
+            const C = CAREER.data; if (!C || !C.kennel) { alert('Aucune carrière en cours : fondez-en une (menu Carrière), puis revenez ici — ou, dans la carrière, onglet Chenil, « Prendre ma meute ».'); return; }
+            if (!confirm(`Carrière « ${C.equipage} » : ${C.mrPack ? `mettre à jour le chenil (${C.kennel.length} chiens) avec les ${MR.dogs.length} chiens de votre meute ? Les chiens déjà là gardent leur forme et leurs chasses.` : `remplacer les ${C.kennel.length} chiens du chenil par les ${MR.dogs.length} chiens de votre meute ?`}`)) return;
+            mrApplyCareer(C); saveCareer(); mrMsg(`✔ Le chenil de « ${C.equipage} » est maintenant votre meute (${C.kennel.length} chiens). Avant chaque chasse : onglet « Journée de chasse », « 📋 Faire la liste du jour ».`); }
+        function carTakeMeute() { const C = CAREER.data; if (!C || !MR.dogs.length) return;
+            if (!confirm(`${C.mrPack ? `Mettre à jour le chenil avec les ${MR.dogs.length} chiens de votre meute ? Les chiens déjà là gardent leur forme et leurs chasses.` : `Remplacer les ${C.kennel.length} chiens du chenil par les ${MR.dogs.length} chiens de votre meute (écran « Ma meute ») ?`}`)) return;
+            mrApplyCareer(C); saveCareer(); careerScreen(); }
         // --- en chasse : le chien qui se récrie, annoncé avec sa photo ---
         function mrDogOf(h) { return h.mr ? MR.dogs.find(d => d.id === h.mr) : null; }
         function mrVerdict(h) { const D = h.defs || [], j = h.nez != null ? (h.nez + h.sag) / 2 : 0.5;
@@ -8844,7 +8963,9 @@
             sel.innerHTML = (MR.dogs.length ? `<option value="MAMEUTE"${cur === 'MAMEUTE' ? ' selected' : ''}>🐕 Ma meute (${MR.dogs.length} chiens, ${BREEDS[MR.breed] ? BREEDS[MR.breed].name : ''})</option>` : '') + `<option value="AUTO"${cur === 'AUTO' ? ' selected' : ''}>🎲 Au hasard, une race ${du}</option>
                 <optgroup label="Les races ${du}">${pool.map(b => `<option value="${b}"${cur === b ? ' selected' : ''}>${BREEDS[b].name}</option>`).join('')}</optgroup>
                 <optgroup label="Autres races (moins faites pour ${an})">${others.map(b => `<option value="${b}"${cur === b ? ' selected' : ''}>${BREEDS[b].name}</option>`).join('')}</optgroup>`;
-            if (cur === 'MAMEUTE' && MR.dogs.length) { if (card) { const k = MR.dogs.filter(d => d.pick !== false).length; card.innerHTML = `<b>Ma meute</b> — ${k >= 4 ? `${k} chiens cochés` : 'tirés au sort'} dans l'écran « 🐕 Ma meute » ; chacun avec sa robe, sa voix enregistrée s'il en a une, et votre jugement.`; } return; }
+            if (cur === 'MAMEUTE' && MR.dogs.length) { if (card) { const n = listeClamp(LISTE.n), k = LISTE.ids.filter(id => MR.dogs.some(d => d.id === id)).length;
+                card.innerHTML = `<b>Ma meute</b> — ${MR.dogs.length} chiens au chenil ; on en découple <b>${n}</b> : ${k ? `${Math.min(k, n)} choisi${k > 1 ? 's' : ''} sur la liste${k < n ? `, ${n - k} tiré${n - k > 1 ? 's' : ''} au sort` : ''}` : 'tirés au sort (faites la liste pour les choisir)'}. Chacun avec sa robe, sa voix enregistrée s'il en a une, et votre jugement.
+                    <div style="margin-top:6px"><button class="btn btn-small" onclick="openListe('free')">📋 La liste du jour (${n} chiens)</button></div>`; } return; }
             const B = cur === 'AUTO' || cur === 'MAMEUTE' ? null : BREEDS[cur];
             if (card) card.innerHTML = B ? `<b>${B.name}</b> — ${B.qual || ''}${B.def ? `<br><span style="color:#d8b080">${B.def}</span>` : ''}${pool.includes(cur) ? '' : `<br><span style="color:#ff9a7a">⚠ Peu employée pour ${an} : elle chassera, mais moins bien qu'une race de cet animal.</span>`}`
                 : `Une des races traditionnelles ${du}, tirée au sort à chaque journée : ${pool.map(b => BREEDS[b].name).join(', ')}.`;
@@ -13277,8 +13398,8 @@
             CAREER.on = true;
             careerShell(`<h1 style="color:#ffaa00;margin-top:0">🗂 Mes carrières</h1><p class="car-note">Un instant…</p>`);
             let list;
-            try { list = await slotsSync(); }
-            catch (e) {   // pas de base locale (navigation privée…) : une seule carrière, comme avant
+            try { list = await slotsSync(); if (!CAREER.on) return; }   // revenu à l'accueil entre-temps
+            catch (e) { if (!CAREER.on) return;   // pas de base locale (navigation privée…) : une seule carrière, comme avant
                 SLOTS.ok = false; CAREER.data = loadCareer(); if (!CAREER.data) { careerCreateScreen(); return; } CAREER.ui = { tab: 'jour' }; careerScreen(); return;
             }
             if (!list.length) { CAREER.pendingSlot = null; CAREER.data = null; careerCreateScreen(); return; }
@@ -13326,11 +13447,15 @@
         function loadCareer() { try { const d = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); if (d && d.v === 1) return d; } catch (e) {} return null; }
 
         // --- les chiens découplés : les plus frais d'abord, puis les meilleurs ---
-        function carRoster(C, n) {
+        const carDogOk = d => !d.rest && !d.injury && d.fat < 85;
+        function carPackN(C, type) { return C.liste && C.liste.n ? C.liste.n : type.pack; }   // le nombre de chiens découplés : celui de la liste, sinon la meute ordinaire de l'animal
+        function carRoster(C, n, auto) {
             // valeur du chien aujourd'hui ; on met volontiers les jeunes en meute pour qu'ils apprennent
             const score = d => d.nez + d.sag + 3 * (d.vit * houndAgeSpeed(d.age) - 1) + (d.fond - 1) + (d.age <= 2 ? 0.35 : 0) + Math.random() * 0.05;
-            return C.kennel.filter(d => !d.rest && !d.injury && d.fat < 85).map(d => ({ d, b: Math.floor(d.fat / 15), s: score(d) }))
-                .sort((a, b) => (a.b - b.b) || (b.s - a.s)).slice(0, n).map(o => o.d);
+            const byId = {}; for (const d of C.kennel) byId[d.id] = d;
+            const mine = auto || !C.liste ? [] : (C.liste.ids || []).map(id => byId[id]).filter(d => d && carDogOk(d)).slice(0, n), got = new Set(mine.map(d => d.id));   // les chiens cochés d'abord
+            return mine.concat(C.kennel.filter(d => !got.has(d.id) && carDogOk(d)).map(d => ({ d, b: Math.floor(d.fat / 15), s: score(d) }))
+                .sort((a, b) => (a.b - b.b) || (b.s - a.s)).slice(0, Math.max(0, n - mine.length)).map(o => o.d));
         }
         function carFreshestHorse(C) { return C.horses.filter(h => !horseOut(h)).sort((a, b) => a.fat - b.fat)[0]; }
         const injTxt = o => o && o.injury ? `🩹 ${o.injury.why} (${o.injury.days} j)` : '';
@@ -13405,7 +13530,7 @@
         // =====================================================================
         function careerShell(html) {
             const s = document.getElementById('start-screen');
-            s.classList.add('career'); s.style.display = 'block'; s.innerHTML = html;
+            s.classList.add('career'); s.style.display = 'block'; s.innerHTML = `<button id="car-home" class="btn btn-small" onclick="carQuit()" title="Quitter la carrière (elle reste sauvegardée) et revenir à l'écran d'accueil">🏠 Accueil</button>` + html;
         }
         function mbar(v, cls) { return `<span class="mbar"><i class="${cls || ''}" style="width:${Math.round(clamp01(v) * 100)}%"></i></span>`; }
         function openCareer() {
@@ -13495,7 +13620,7 @@
             if (!tabs.some(t => t[0] === U.tab)) U.tab = 'jour';
             const body = { jour: carTabJour, cal: carTabCal, gens: carTabGens, fil: carTabFil, chenil: carTabChenil, ecurie: carTabEcurie, piqueux: carTabPiqueux, maison: carTabMaison, trophees: carTabTrophees, carnet: carTabCarnet }[U.tab](C, U);
             careerShell(careerHead(C) + `<div class="car-tabs">${tabs.map(([k, l]) => `<div class="car-tab ${U.tab === k ? 'on' : ''}" onclick="carTab('${k}')">${l}</div>`).join('')}</div>` + body +
-                `<div class="btn-row" style="margin-top:16px"><button class="btn btn-small" onclick="careerSlotsScreen()">🗂 Mes carrières</button><button class="btn btn-small" onclick="carQuit()">Chasse libre</button><button class="btn btn-small" onclick="carExport()">💾 Exporter la sauvegarde</button><button class="btn btn-small" onclick="carImport()">📂 Importer une sauvegarde</button><button class="btn btn-small" onclick="carReset()">Nouvelle carrière…</button></div>
+                `<div class="btn-row" style="margin-top:16px"><button class="btn btn-small" onclick="careerSlotsScreen()">🗂 Mes carrières</button><button class="btn btn-small" onclick="carQuit()">🏠 Accueil (chasse libre)</button><button class="btn btn-small" onclick="carExport()">💾 Exporter la sauvegarde</button><button class="btn btn-small" onclick="carImport()">📂 Importer une sauvegarde</button><button class="btn btn-small" onclick="carReset()">Nouvelle carrière…</button></div>
                 <p class="car-note">Chaque carrière est gardée dans ce navigateur, sur cet ordinateur (« Mes carrières » : jusqu'à ${SLOTS.max} de front). Pour la reprendre sur un autre ordinateur (par exemple via OneDrive), exportez-la dans votre dossier OneDrive, puis importez-la sur l'autre ordinateur.</p>`);
         }
         function carTab(t) { CAREER.ui.tab = t; careerScreen(); }
@@ -13532,7 +13657,7 @@
             pre += careListHtml(C);
             if (C.caisse < 0) pre += `<div class="car-card" style="border-color:#f55;margin-bottom:10px"><b class="car-bad">L'équipage est endetté (${C.caisse.toLocaleString('fr-FR')} €).</b> Les boutons s'inquiètent : la réputation baisse à chaque journée. Réformez des chiens ou vendez un cheval.</div>`;
             pre += `<div class="car-note" style="margin-bottom:8px">Entretien : ${perDay.toLocaleString('fr-FR')} € par jour (${C.kennel.length} chiens, ${C.horses.length} chevaux) — ${carVoie(C) ? `${C.boutonsN} boutons, ` : ''}cotisations : ${carCotisation(C)} € par journée${C.staff ? ` — salaires : ${carSalaries(C)} € par jour` : ''}.${C.ledger ? ` Dernier bilan : +${C.ledger.boutons} € de cotisations, −${C.ledger.cost} € d'entretien${C.ledger.vet ? `, −${C.ledger.vet} € de vétérinaire` : ''}.` : ''}</div>`;
-            const roster = carRoster(C, type.pack);
+            const packN = carPackN(C, type), roster = carRoster(C, packN), nList = C.liste ? (C.liste.ids || []).length : 0;
             const avg = (f) => roster.length ? roster.reduce((s, d) => s + f(d), 0) / roster.length : 0;
             const nYoung = roster.filter(d => d.age <= 2).length, nOld = roster.filter(d => d.age >= 8).length;
             let html = pre + (carVoie(C) ? `<div class="car-card sel" style="margin-bottom:12px"><h3>${CAR.icon[C.voie]} ${C.equipage}, équipage de ${GAME_TYPES[C.voie].name.toLowerCase()}</h3>
@@ -13548,12 +13673,14 @@
                   : carMeute(C) === 'LIEVRE' && !invL ? `<div class="mount-row" style="margin:0 0 12px">${mounted ? "🐎 Équipage à cheval : on suit le lièvre à cheval." : "🥾 Équipage à pied : on suit aux jambes, en coupant au court — chaque prise compte davantage (renommée ×1,4, boutons ×1,2)."} <span class="car-note">(on en change en fin de saison)</span></div>`
                   : `<div class="mount-row" style="margin:0 0 12px">Le lièvre : <button class="btn lvl ${!mounted ? 'sel' : ''}" onclick="carHareMount('PIED')">🥾 à pied</button><button class="btn lvl ${mounted ? 'sel' : ''}" onclick="carHareMount('CHEVAL')">🐎 à cheval</button> <span class="car-note">${invL ? "invité : à pied ou à cheval, selon l'équipage qui vous reçoit" : 'à pied, avec les petits chiens : la vénerie du lièvre la plus fine — une prise compte davantage (renommée ×1,4, boutons ×1,2)'}</span></div>`) + `
                 <div class="car-cards"><div class="car-card"><h3>🐕 La meute découplée</h3>
-                <div class="car-row"><span>Chiens</span><b class="${roster.length < type.pack ? 'car-bad' : ''}">${roster.length} / ${type.pack}</b></div>
+                <div class="car-row"><span>Chiens</span><b class="${roster.length < packN ? 'car-bad' : ''}">${roster.length} / ${packN}</b></div>
+                <div class="car-row"><span>La liste</span><span>${nList ? `${Math.min(nList, packN)} chien${nList > 1 ? 's' : ''} choisi${nList > 1 ? 's' : ''}${nList < packN ? `, ${packN - nList} pris d'office` : ''}` : 'faite d\'office (les plus frais)'}</span></div>
+                <div class="btn-row" style="margin:6px 0"><button class="btn btn-small" onclick="openListe('car')">📋 Faire la liste du jour (${packN} chiens)</button></div>
                 <div class="car-row"><span>Forme moyenne</span><span>${mbar(1 - avg(d => d.fat) / 100)} ${Math.round(100 - avg(d => d.fat))}%</span></div>
                 <div class="car-row"><span>Nez moyen</span><span>${mbar(avg(d => d.nez))} ${pc0(avg(d => d.nez))}</span></div>
                 <div class="car-row"><span>Sagesse au change</span><span>${mbar(avg(d => d.sag))} ${pc0(avg(d => d.sag))}</span></div>
                 <div class="car-row"><span>Jeunes (≤ 2 ans) / vieux (≥ 8 ans)</span><span>${nYoung} / ${nOld}</span></div>
-                ${roster.length < type.pack ? '<div class="car-note car-bad">Pas assez de chiens frais : la meute sera réduite.</div>' : ''}
+                ${roster.length < packN ? '<div class="car-note car-bad">Pas assez de chiens frais : la meute sera réduite.</div>' : ''}
                 <div class="car-note">Les chiens les plus frais partent d'abord. Gardez-en au chenil dans l'onglet Chenil.</div></div>`;
             const P = C.piqueux;
             html += `<div class="car-card"><h3>🎺 ${esc(P.name)}, piqueux</h3>
@@ -13602,7 +13729,9 @@
                     <td><input type="checkbox" ${d.rest ? 'checked' : ''} onchange="carToggleRest(${d.id})" title="Garder au chenil"></td>
                     <td><button class="btn lvl" onclick="carReform(${d.id})" title="Réformer (donner à un autre équipage)">✕</button></td></tr>`;
             }).join('');
-            return careListHtml(C) + carPackSummary(C) + carSailliesHtml(C) + `<div class="car-note" style="margin-bottom:6px">Cliquez sur un chien pour sa fiche généalogique. Le <b>nez</b> et la <b>sagesse</b> (ne pas prendre le change, ne pas faire riot) viennent avec l'âge et les chasses justes. La <b>vitesse</b> baisse après 7 ans. Cochez « repos » pour garder un chien au chenil. Chaque chien coûte ${CAR.upkeep.hound} € par jour : réformez ceux qui ne servent plus. Les jeunes portent la lettre de leur année de naissance (2026 : B, 2027 : C…).</div>
+            const mine = MR.dogs.length ? `<div class="car-card" style="margin-bottom:10px;border-color:#c9a040"><h3>🐕 Ma meute (le carnet)</h3><div class="car-note">${C.mrPack ? `Le chenil est votre meute importée. Après un nouvel import du carnet, mettez-le à jour : les chiens déjà là gardent leur forme et leurs chasses ; ceux qui ont quitté la meute s'en vont.` : `${MR.dogs.length} chiens importés dans l'écran « Ma meute » : ils peuvent remplacer les chiens de ce chenil.`}</div>
+                <div class="btn-row"><button class="btn btn-small" onclick="carTakeMeute()">🐕 ${C.mrPack ? 'Mettre à jour avec ma meute' : 'Prendre ma meute'} (${MR.dogs.length} chiens)</button><button class="btn btn-small" onclick="openListe('car')">📋 La liste du jour</button></div></div>` : '';
+            return mine + careListHtml(C) + carPackSummary(C) + carSailliesHtml(C) + `<div class="car-note" style="margin-bottom:6px">Cliquez sur un chien pour sa fiche généalogique. Le <b>nez</b> et la <b>sagesse</b> (ne pas prendre le change, ne pas faire riot) viennent avec l'âge et les chasses justes. La <b>vitesse</b> baisse après 7 ans. Cochez « repos » pour garder un chien au chenil. Chaque chien coûte ${CAR.upkeep.hound} € par jour : réformez ceux qui ne servent plus. Les jeunes portent la lettre de leur année de naissance (2026 : B, 2027 : C…).</div>
                 <div class="car-scroll"><table class="car-table"><thead><tr><th>Chien</th><th>Âge</th><th title="La lignée : le nez et la sagesse que ses parents lui ont transmis, qui se révèlent avec l'âge">Lignée</th><th>Nez</th><th>Sagesse</th><th>Vitesse</th><th>Fond</th><th>Eau</th><th title="La créance : il ne connaît que la voie de son animal">Créance</th><th title="La gorge">Voix</th><th>Forme</th><th>Chasses / prises</th><th>Repos</th><th>Réformer</th></tr></thead><tbody>${rows}</tbody></table></div>` + carOffersHtml(C);
         }
         // la meute, d'un coup d'œil : sa créance, sa consanguinité
@@ -14142,7 +14271,7 @@
         }
         function carStart() {
             const C = CAREER.data, U = CAREER.ui, type = GAME_TYPES[U.animal];
-            const roster = carRoster(C, type.pack);
+            const roster = carRoster(C, carPackN(C, type));
             if (roster.length < Math.min(6, type.pack)) return;
             if (U.animal === 'LIEVRE') hareMount = (U.invite && C.invite) || carMeute(C) !== 'LIEVRE' ? U.hareMount || 'PIED' : carMonte(C);
             chosenMap = U.map && MAPS[U.map] ? U.map : 'AUTO';
@@ -14417,7 +14546,7 @@
         const SECOND_MAX_MIN = { LAPIN: 25, LIEVRE: 45, RENARD: 50, CHEVREUIL: 60 };
         function carSecondOk(R, win, mins) { return win && R && !R.second && SECOND_MAX_MIN[R.animal] && mins <= SECOND_MAX_MIN[R.animal]; }
         function carSecond(an) { const C = CAREER.data, U = CAREER.ui, type = GAME_TYPES[an]; U.animal = an; U.second = true;
-            const roster = carRoster(C, type.pack);
+            const roster = carRoster(C, carPackN(C, type));
             if (roster.length < Math.min(6, type.pack)) { U.second = false; alert('Pas assez de chiens frais pour découpler une seconde fois aujourd’hui.'); return; }
             carStart(); }
         // La chasse au loup continue : une seule nuit de repos pour tout le monde
@@ -14556,7 +14685,7 @@
         }
         // une journée menée par le premier valet (ou le valet de chiens) : on en lit le compte rendu
         function carDelegHunt(C, slot, j, inv) {
-            const an = inv ? inv.animal : carVoie(C) || (CAREER.ui.animal && CAREER.ui.animal !== 'LOUP' ? CAREER.ui.animal : 'LIEVRE'), T = GAME_TYPES[an], roster = carRoster(C, T.pack), LD = carLeader(C), who = leaderWho(C, LD);
+            const an = inv ? inv.animal : carVoie(C) || (CAREER.ui.animal && CAREER.ui.animal !== 'LOUP' ? CAREER.ui.animal : 'LIEVRE'), T = GAME_TYPES[an], roster = carRoster(C, carPackN(C, T)), LD = carLeader(C), who = leaderWho(C, LD);
             const date = calLbl(slot.d), key = calKey(slot.d);
             if (roster.length < Math.min(6, T.pack)) { C.history.push({ season: C.season, date, key, relache: true }); return `🐕 ${date} : ${who} n'a pas assez de chiens en état de chasser — relâche.`; }
             const avg = f => roster.reduce((t, d) => t + f(d), 0) / roster.length;

@@ -13,6 +13,10 @@ sont ignorés à l'import.
   Le bouton « Modèle CSV » télécharge un modèle vide.
 
 Réimporter met à jour les chiens (reconnus par leur nom) sans effacer les jugements déjà saisis dans le jeu.
+Une **sauvegarde complète du carnet** s'importe aussi telle quelle : les chiens morts (`death_date`), cédés (`exit_date`), retraités ou inactifs
+(`meute_status`, `is_active`), les ancêtres et chiens extérieurs (`is_external_ancestor`) sont écartés, et les chiens qui ont quitté la meute
+depuis le dernier import sont retirés de la liste. Les parents donnés par identifiant (`father_id`, `mother_id`) sont retrouvés, les qualités
+cochées sur la fiche (`qualities` : nez, voie froide, sagace, finesse, voix, vitesse, endurance) donnent le jugement.
 
 ## Les champs reconnus (majuscules, accents et tirets indifférents)
 
@@ -27,7 +31,7 @@ Réimporter met à jour les chiens (reconnus par leur nom) sans effacer les juge
 | origine | `origine`, `elevage`, `equipage`, `affixe` | texte (le nom de l'équipage ou de l'élevage, pas d'une personne) |
 | race | `race` | « Ariégeois », « Beagle-harrier »… (sinon la race choisie dans l'écran) |
 | statut | `statut`, `etat`, `actif` | `mort`, `réformé`, `vendu`, `donné`, `retraité`, `non`, `false` : le chien n'est pas importé |
-| photo | `photo`, `image` | une image en `data:image/…;base64,…` (sinon : bouton Photos) |
+| photo | `photo`, `photos`, `image`, `photoUrl` | une image en `data:image/…;base64,…`, une liste de photos (`[{ "data": … }]`, la première est prise), une adresse web, ou du base64 (sinon : bouton Photos) |
 | jugement | `nez`, `sagesse`, `creance`, `voix`, `train` (ou `vitesse`), `fond`, `eau` | 1 à 5, 0 à 10, 0 à 1, ou un mot : excellent, très bon, bon, assez bon, moyen, faible, mauvais |
 | emploi | `role`, `emploi` | chien de tête, rapprocheur, requêteur, sûr au change, chien de meute |
 | défauts | `defauts`, `tares`, `notes` | texte libre : babillard, menteur, prend le change, part sur le chevreuil (riot), trop vite / passe la voie, manque de fond, pieds fragiles |
@@ -40,7 +44,7 @@ La robe écrite est peinte sur le modèle du chien. Mots compris : `blanc et noi
 
 ## Photos et voix
 
-Nommez chaque fichier comme le chien, puis chargez-les tous d'un coup (boutons Photos, Voix) :
+Nommez chaque fichier comme le chien (le nom peut être n'importe où : « 2021 Fanfaro profil.jpg »), puis chargez-les tous d'un coup (boutons Photos, Voix). Les photos HEIC d'iPhone ne sont pas lisibles par le navigateur : convertissez-les en JPEG.
 
 - `Fanfaro.jpg`
 - `Fanfaro recri.m4a` (le récri sur la voie chaude ; un fichier sans mot de type compte comme récri)
