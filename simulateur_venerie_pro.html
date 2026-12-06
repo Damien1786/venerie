@@ -233,6 +233,12 @@
         .level-opt.selected { border-color: #ffaa00; opacity: 1; background: #3a2e1c; }
         .animal-sub { font-size: 0.7rem; color: #aaa; margin-top: 3px; }
         .btn-small { font-size: 0.9rem; padding: 10px 18px; }
+        #meute-lib { display: none; z-index: 60; max-height: 92vh; width: min(1320px, 96vw); max-width: 96vw; overflow: auto; text-align: left; }
+        .mr-def { display: inline-block; font-size: 0.66rem; padding: 0 4px; margin: 1px; border: 1px solid #444; border-radius: 8px; cursor: pointer; color: #999; user-select: none; } .mr-def.on { background: #5a2a1a; border-color: #d0704a; color: #ffd0b0; }
+        .mr-tab { border-collapse: collapse; font-size: 0.75rem; } .mr-tab th, .mr-tab td { border-bottom: 1px solid #333; padding: 2px 4px; vertical-align: middle; } .mr-tab th { color: #ffcc66; position: sticky; top: 0; background: #1b1b1b; }
+        .mr-ph { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; display: block; } .mr-ph0 { opacity: 0.4; } .mr-small { font-size: 0.7rem; color: #ccc; max-width: 190px; min-width: 90px; } .mr-sel { font-size: 0.75rem; background: #222; color: #eee; border: 1px solid #555; }
+        #mr-card { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(15,15,15,0.82); border: 1px solid #c9a040; border-radius: 10px; padding: 6px 12px 6px 6px; color: #fff; font-size: 0.95rem; z-index: 40; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+        #mr-card img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; }
         #sound-lib { display: none; z-index: 60; max-height: 85vh; overflow-y: auto; text-align: left; }
         #models-lib { display: none; z-index: 60; max-height: 88vh; overflow-y: auto; text-align: left; max-width: 820px; }
         #models-lib table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -4569,7 +4575,7 @@
             <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
         </div>
         <div class="mount-row" onclick="event.stopPropagation()">🖥️ Graphismes : <button class="btn lvl gfx-btn" data-g="BAS" onclick="setGfx('BAS')">Bas</button><button class="btn lvl gfx-btn" data-g="MOYEN" onclick="setGfx('MOYEN')">Moyen</button><button class="btn lvl gfx-btn" data-g="ELEVE" onclick="setGfx('ELEVE')">Élevé</button> <span id="gfx-note" style="font-size:0.75rem;color:#aaa"></span></div>
-        <div><button class="btn btn-small" onclick="openSoundLib()">🎵 Sons réels (fanfares, récris, pibole)…</button> <button class="btn btn-small" onclick="openModelsLib()">🦌 Modèles 3D…</button></div>
+        <div><button class="btn btn-small" onclick="openSoundLib()">🎵 Sons réels (fanfares, récris, pibole)…</button> <button class="btn btn-small" onclick="openModelsLib()">🦌 Modèles 3D…</button> <button class="btn btn-small" onclick="openMeute()">🐕 Ma meute (carnet)…</button></div>
         <p style="font-size:0.8rem; color:#777; margin-top: 10px;">Portez un casque pour l'immersion audio.</p>
     </div>
 
@@ -4584,6 +4590,24 @@
         <div id="sound-lib-msg" style="font-size:0.85rem; color:#ffcc66; min-height:1.2em; margin:4px 0; user-select:text; white-space:pre-wrap;"></div>
         <div id="sound-lib-body"></div>
         <div class="btn-row"><button class="btn btn-small" onclick="clearSoundLib()">Tout effacer</button><button class="btn btn-small" onclick="closeSoundLib()">Fermer</button></div>
+    </div>
+
+    <!-- MA MEUTE -->
+    <div id="meute-lib" class="overlay-screen">
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute</h2>
+        <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
+        <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
+        <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg », « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
+        <div class="btn-row" style="flex-wrap:wrap">
+            <label class="btn btn-small" style="cursor:pointer">📄 Importer le carnet (JSON / CSV)<input type="file" accept=".json,.csv,.txt,application/json,text/csv" style="display:none" onchange="mrImportFile(this.files); this.value=''"></label>
+            <label class="btn btn-small" style="cursor:pointer">📷 Photos<input type="file" accept="image/*" multiple style="display:none" onchange="mrImportPhotos(this.files); this.value=''"></label>
+            <label class="btn btn-small" style="cursor:pointer">🎙️ Voix<input type="file" accept="audio/*,.m4a,.wav,.mp3,.ogg,.flac,.opus" multiple style="display:none" onchange="mrImportVoices(this.files); this.value=''"></label>
+            <button class="btn btn-small" onclick="mrTemplate()">Modèle CSV</button><button class="btn btn-small" onclick="mrExport()">💾 Exporter (avec mes jugements)</button>
+            <button class="btn btn-small" onclick="mrApplyCareerBtn()">🏰 Mettre ma meute dans la carrière en cours</button>
+        </div>
+        <div id="meute-msg" style="font-size:0.85rem; color:#ffcc66; min-height:1.2em; margin:4px 0; user-select:text; white-space:pre-wrap;"></div>
+        <div id="meute-body"></div>
+        <div class="btn-row"><button class="btn btn-small" onclick="mrClearAll()">Tout effacer</button><button class="btn btn-small" onclick="closeMeute()">Fermer</button></div>
     </div>
 
     <!-- MODÈLES 3D -->
@@ -5278,6 +5302,254 @@
         }
         function closeSoundLib() { document.getElementById('sound-lib').style.display = 'none'; }
         function clearSoundLib() { dbClear(); for (const k in customSounds) delete customSounds[k]; customHoundVoices.length = 0; for (const k in builtinBuf) customSounds[k] = builtinBuf[k]; renderSoundLib(); }
+
+        // =====================================================================
+        // --- MA MEUTE : les vrais chiens de l'équipage, importés du carnet ---
+        // Tout reste dans ce navigateur (IndexedDB « venerie-meute ») : la liste, les photos, les voix. Rien n'est écrit dans le fichier du jeu.
+        // L'import accepte un export JSON (n'importe quelle forme : on y cherche la liste des chiens) ou un tableau CSV (séparé par ; , ou tabulation).
+        // Les champs de personnes (propriétaire, naisseur, éleveur, contact…) sont ignorés.
+        // =====================================================================
+        const MR = { breed: 'ARIEGEOIS', dogs: [] }, MRP = {}, MRV = {};   // la meute ; les photos (URL locales) ; les voix (AudioBuffer par type)
+        const MR_KINDS = { RECRI: 'récri (voie chaude)', MENEE: 'menée', VUE: 'à vue', HURLE: 'hurlement (perdu, attache)', BALANCE: 'balance (défaut)', ABOIS: 'abois' };
+        const MR_JUG = [['nez', 'Nez'], ['sag', 'Sagesse'], ['cre', 'Créance lièvre'], ['voix', 'Voix'], ['vit', 'Train'], ['fond', 'Fond'], ['eau', 'Eau']];
+        const MR_ROLES = { '': '—', TETE: 'chien de tête', RAPP: 'rapprocheur', REQ: 'bon requêteur', CHANGE_SUR: 'sûr au change', MEUTE: 'chien de meute' };
+        const MR_DEFS = { BABILLARD: 'babillard (voix sans voie)', MENTEUR: 'menteur (récri à faux)', CHANGE: 'prend le change', RIOT: 'part sur le chevreuil / autre gibier', DEVANT: 'mène trop vite, passe la voie', TRAINE: 'manque de fond', FRAGILE: 'pieds fragiles' };
+        let mrDB = null;
+        const mrNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const mrKey = s => mrNorm(s).replace(/ /g, '');
+        function mrOpen() { return new Promise(res => { if (mrDB) return res(mrDB); try { const q = indexedDB.open('venerie-meute', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => { mrDB = q.result; res(mrDB); }; q.onerror = () => res(null); } catch (e) { res(null); } }); }
+        function mrPut(k, v) { try { if (mrDB) mrDB.transaction('m', 'readwrite').objectStore('m').put(v, k); } catch (e) {} }
+        function mrDel(k) { try { if (mrDB) mrDB.transaction('m', 'readwrite').objectStore('m').delete(k); } catch (e) {} }
+        function mrSave() { mrPut('data', JSON.parse(JSON.stringify({ breed: MR.breed, dogs: MR.dogs }))); }
+        async function mrLoad() {
+            await mrOpen(); if (!mrDB) return;
+            try { const st = mrDB.transaction('m', 'readonly').objectStore('m'), kq = st.getAllKeys(), vq = st.getAll();
+                await new Promise(r => { vq.onsuccess = r; vq.onerror = r; });
+                const K = kq.result || [], V = vq.result || [];
+                for (let i = 0; i < K.length; i++) { const k = String(K[i]);
+                    if (k === 'data' && V[i] && V[i].dogs) { MR.breed = V[i].breed || 'ARIEGEOIS'; MR.dogs = V[i].dogs; } }
+                for (let i = 0; i < K.length; i++) { const k = String(K[i]);
+                    if (k.startsWith('p:')) { try { MRP[k.slice(2)] = URL.createObjectURL(V[i]); } catch (e) {} }
+                    else if (k.startsWith('v:')) { const [, id, kind] = k.split(':'); const b = await decode(V[i]); if (b) ((MRV[id] = MRV[id] || {})[kind] = MRV[id][kind] || []).push(b); } }
+            } catch (e) {}
+            renderPackPick && renderPackPick();
+        }
+        mrLoad();
+        // --- lire l'export ---
+        const MR_ALIAS = {
+            name: ['nom', 'name', 'nomchien', 'nomduchien', 'chien', 'appel', 'nomdappel'], sex: ['sexe', 'sex', 'genre'],
+            born: ['naissance', 'datenaissance', 'datedenaissance', 'ne', 'nele', 'nee', 'birth', 'birthdate', 'dob', 'datenais', 'annee', 'anneenaissance', 'anneedenaissance', 'millesime'],
+            robe: ['robe', 'couleur', 'pelage', 'coat', 'color', 'colour'], sire: ['pere', 'sire', 'father', 'papa', 'geniteur'], dam: ['mere', 'dam', 'mother', 'maman', 'genitrice'],
+            lignee: ['lignee', 'lignage', 'ligne', 'souche', 'lineage', 'lignees'], origine: ['origine', 'elevage', 'equipage', 'equipagedorigine', 'elevagedorigine', 'provenance', 'affixe'],
+            photo: ['photo', 'image', 'img', 'photos', 'portrait', 'picture'], race: ['race', 'breed'], statut: ['statut', 'etat', 'status', 'situation', 'actif'],
+            nez: ['nez', 'nose'], sag: ['sagesse', 'sag'], cre: ['creance', 'creancelievre', 'creancelievres'], voix: ['voix', 'gorge', 'voice'], vit: ['train', 'vitesse', 'pied'], fond: ['fond', 'endurance'], eau: ['eau', 'nage'],
+            role: ['role', 'emploi', 'poste'], defauts: ['defauts', 'defaut', 'tares', 'vices'], qualites: ['qualites', 'qualite'], notes: ['notes', 'remarques', 'observations', 'commentaire', 'commentaires']
+        };
+        const MR_PERSON = /proprio|proprietaire|naisseur|eleveur|owner|breeder|contact|telephone|tel$|mail|adresse|responsable|maitre|conducteur/;
+        function mrField(o) {   // les clés de l'objet → nos champs (les champs de personnes sont ignorés)
+            const out = {}; for (const k0 in o) { const k = mrKey(k0); if (MR_PERSON.test(k)) continue;
+                for (const f in MR_ALIAS) if (out[f] == null && MR_ALIAS[f].includes(k)) out[f] = o[k0]; }
+            return out;
+        }
+        function mrFindList(x, depth) {   // la plus longue liste d'objets qui ont un nom
+            if (depth > 6 || !x || typeof x !== 'object') return null;
+            if (Array.isArray(x)) { const ok = x.filter(o => o && typeof o === 'object' && !Array.isArray(o) && mrField(o).name != null);
+                let best = ok.length >= Math.max(1, x.length * 0.5) ? x : null; for (const o of x) { const r = mrFindList(o, depth + 1); if (r && (!best || r.length > best.length)) best = r; } return best; }
+            let best = null; for (const k in x) { const r = mrFindList(x[k], depth + 1); if (r && (!best || r.length > best.length)) best = r; } return best;
+        }
+        function mrCSV(txt) {
+            const L0 = txt.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()); if (!L0.length) return [];
+            const sep = [';', '\t', ','].map(s => [s, (L0[0].match(new RegExp(s === '\t' ? '\t' : '\\' + s, 'g')) || []).length]).sort((a, b) => b[1] - a[1])[0][0];
+            const split = l => { const r = []; let cur = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; } else if (ch === '"') q = true; else if (ch === sep) { r.push(cur); cur = ''; } else cur += ch; } r.push(cur); return r.map(s => s.trim()); };
+            const H = split(L0[0]); return L0.slice(1).map(l => { const v = split(l), o = {}; H.forEach((h, i) => { o[h] = v[i] ?? ''; }); return o; });
+        }
+        function mrSexe(v) { const s = mrNorm(v); if (!s) return null; if (/^(f|femelle|lice|chienne|female|fem)/.test(s)) return 'F'; if (/^(m|male|chien|male|masc|c)/.test(s)) return 'M'; return null; }
+        function mrDate(v) {   // « 2021 », « 12/03/2021 », « 2021-03-12 », un horodatage
+            if (v == null || v === '') return null; if (typeof v === 'number') { if (v > 1900 && v < 2100) return { y: v }; const d = new Date(v); return isNaN(d) ? null : { y: d.getFullYear(), d: d.toISOString().slice(0, 10) }; }
+            const s = String(v).trim(); let m;
+            if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return { y: +m[1], d: `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` };
+            if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/.exec(s))) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return { y, d: `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` }; }
+            if ((m = /(19|20)\d{2}/.exec(s))) return { y: +m[0] };
+            return null;
+        }
+        function mrNote(v) {   // une note : 1-5, 0-10, 0-1, 0-100, ou un mot
+            if (v == null || v === '') return null; if (typeof v === 'number' || /^\s*\d+([.,]\d+)?\s*$/.test(v)) { const x = parseFloat(String(v).replace(',', '.')); if (isNaN(x)) return null;
+                return clamp01(x === 0 ? 0 : x < 1 ? x : x <= 5 ? (x - 1) / 4 : x <= 10 ? x / 10 : x / 100); }   // 1 à 5 (1 = le plus faible) ; 0,7 = sur 1
+            const s = mrNorm(v); const W = [['exceptionnel', 1], ['excellent', 0.95], ['tres bon', 0.85], ['tres bonne', 0.85], ['bon', 0.7], ['bonne', 0.7], ['assez bon', 0.55], ['assez bonne', 0.55], ['moyen', 0.45], ['moyenne', 0.45], ['passable', 0.4], ['faible', 0.25], ['insuffisant', 0.2], ['mauvais', 0.1], ['mauvaise', 0.1], ['nul', 0.05]];
+            let r = null; for (const [w, n] of W) if (s === w || s.startsWith(w + ' ')) { r = n; } return r;
+        }
+        function mrDefs(v, notes) {   // les défauts, écrits en toutes lettres ou en liste
+            const s = mrNorm([].concat(v || []).join(' ') + ' ' + (notes || '')), D = [];
+            if (/babil/.test(s)) D.push('BABILLARD'); if (/menteu|ment |recri a faux|faux recri/.test(s)) D.push('MENTEUR'); if (/change/.test(s) && !/sur au change|ne prend pas le change/.test(s)) D.push('CHANGE');
+            if (/riot|chevreuil|lapin|renard|sanglier|autre gibier/.test(s)) D.push('RIOT'); if (/trop vite|devant|passe la voie|forlong/.test(s)) D.push('DEVANT'); if (/manque de fond|sans fond|traine|fond court/.test(s)) D.push('TRAINE');
+            if (/fragile|pieds|blesse/.test(s)) D.push('FRAGILE'); return D;
+        }
+        function mrRole(v) { const s = mrNorm(v); if (!s) return ''; if (/tete/.test(s)) return 'TETE'; if (/rapproch/.test(s)) return 'RAPP'; if (/requet|defaut/.test(s)) return 'REQ'; if (/change/.test(s)) return 'CHANGE_SUR'; if (/meute/.test(s)) return 'MEUTE'; return ''; }
+        function mrDataURLBlob(u) { try { const m = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(u); if (!m) return null; const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), a = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i); return new Blob([a], { type: m[1] }); } catch (e) { return null; } }
+        function mrImportRows(rows) {
+            let nNew = 0, nUpd = 0, nSkip = 0, nPh = 0; const seen = new Set();
+            for (const o of rows) { const F = mrField(o); const name = String(F.name || '').trim(); if (!name) { nSkip++; continue; }
+                const st = mrNorm(F.statut); if (/mort|decede|reforme|vendu|donne|perdu|retraite|inactif|^non$|^false$/.test(st)) { nSkip++; continue; }   // la meute actuelle seulement
+                const k = mrKey(name); if (seen.has(k)) continue; seen.add(k);
+                let d = MR.dogs.find(x => mrKey(x.name) === k); if (!d) { d = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, j: {}, def: [], role: '', pick: true }; MR.dogs.push(d); nNew++; } else nUpd++;
+                const dt = mrDate(F.born); if (dt) { d.year = dt.y; d.born = dt.d || null; }
+                const sx = mrSexe(F.sex); if (sx) d.sex = sx;
+                for (const f of ['robe', 'sire', 'dam', 'lignee', 'origine']) if (F[f] != null && F[f] !== '') d[f] = typeof F[f] === 'object' ? (F[f].nom || F[f].name || '') : String(F[f]).trim();
+                if (F.race) { const r = mrNorm(F.race); const b = Object.keys(BREEDS).find(b => mrNorm(BREEDS[b].name) === r || r.includes(mrNorm(BREEDS[b].name))); if (b) d.breed = b; }
+                for (const [f] of MR_JUG) { const n = mrNote(F[f]); if (n != null) d.j[f] = n; }
+                const df = mrDefs(F.defauts, F.notes); if (df.length || F.defauts != null) d.def = Array.from(new Set((d.def || []).concat(df)));
+                const rl = mrRole(F.role || F.qualites); if (rl) d.role = rl;
+                const ph = F.photo, pu = Array.isArray(ph) ? ph[0] : ph; if (typeof pu === 'string' && pu.startsWith('data:image')) { const b = mrDataURLBlob(pu); if (b) { mrPut('p:' + d.id, b); try { if (MRP[d.id]) URL.revokeObjectURL(MRP[d.id]); MRP[d.id] = URL.createObjectURL(b); } catch (e) {} nPh++; } }
+            }
+            mrSave(); return { nNew, nUpd, nSkip, nPh };
+        }
+        async function mrImportFile(files) {
+            const f = files && files[0]; if (!f) return; mrMsg(`Lecture de ${f.name}…`); await mrOpen();
+            const txt = await f.text(); let rows = null;
+            try { const J = JSON.parse(txt); rows = mrFindList(J, 0); } catch (e) { rows = mrCSV(txt); }
+            if (!rows || !rows.length) { mrMsg(`✘ Aucun chien trouvé dans ${f.name} : il faut une liste avec au moins un nom par chien (JSON ou CSV).`); return; }
+            const r = mrImportRows(rows); renderMeute(); renderPackPick && renderPackPick();
+            mrMsg(`✔ ${f.name} : ${r.nNew} chien${r.nNew > 1 ? 's' : ''} ajouté${r.nNew > 1 ? 's' : ''}, ${r.nUpd} mis à jour${r.nSkip ? `, ${r.nSkip} ignoré${r.nSkip > 1 ? 's' : ''} (sans nom, ou plus dans la meute)` : ''}${r.nPh ? `, ${r.nPh} photo${r.nPh > 1 ? 's' : ''}` : ''}.`);
+        }
+        function mrMatch(fname) {   // « Fanfaro_recri 2.m4a » → Fanfaro ; le nom le plus long qui commence le nom du fichier
+            const base = mrNorm(fname.replace(/\.[a-z0-9]+$/i, '')); let best = null;
+            for (const d of MR.dogs) { const n = mrNorm(d.name); if ((base === n || base.startsWith(n + ' ')) && (!best || n.length > mrNorm(best.name).length)) best = d; }
+            return best ? { d: best, rest: base.slice(mrNorm(best.name).length).trim() } : null;
+        }
+        async function mrImportPhotos(files) {
+            const FL = Array.from(files || []); await mrOpen(); let ok = 0; const miss = [];   // (la liste des fichiers se vide dès que le champ est remis à zéro : on la copie d'abord)
+            for (const f of FL) { const m = mrMatch(f.name); if (!m || !/^image\//.test(f.type || 'image/')) { miss.push(f.name); continue; }
+                mrPut('p:' + m.d.id, f); try { if (MRP[m.d.id]) URL.revokeObjectURL(MRP[m.d.id]); MRP[m.d.id] = URL.createObjectURL(f); } catch (e) {} ok++; }
+            renderMeute(); mrMsg(`${ok ? `✔ ${ok} photo${ok > 1 ? 's' : ''} rangée${ok > 1 ? 's' : ''}. ` : ''}${miss.length ? `✘ Pas de chien à ce nom : ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''} (nommez le fichier comme le chien : « Fanfaro.jpg »).` : ''}`);
+        }
+        function mrKindOf(rest) { const s = rest || ''; return /vue/.test(s) ? 'VUE' : /hurl|perdu|attache|nuit/.test(s) ? 'HURLE' : /balanc|defaut|hesit/.test(s) ? 'BALANCE' : /abois|ferme/.test(s) ? 'ABOIS' : /menee|mene|chasse/.test(s) ? 'MENEE' : 'RECRI'; }
+        async function mrImportVoices(files) {
+            const FL = Array.from(files || []); await mrOpen(); let ok = 0; const miss = [], bad = [];
+            for (const f of FL) { const m = mrMatch(f.name); if (!m) { miss.push(f.name); continue; }
+                const ab = await f.arrayBuffer(), r = await decodeAny(ab, f.name); if (!r.buf) { bad.push(f.name); continue; }
+                const kind = mrKindOf(m.rest); mrPut(`v:${m.d.id}:${kind}:${Date.now()}${Math.random().toString(36).slice(2, 5)}`, r.store);
+                ((MRV[m.d.id] = MRV[m.d.id] || {})[kind] = MRV[m.d.id][kind] || []).push(r.buf); ok++; }
+            renderMeute(); mrMsg(`${ok ? `✔ ${ok} voix rangée${ok > 1 ? 's' : ''}. ` : ''}${miss.length ? `✘ Pas de chien à ce nom : ${miss.slice(0, 8).join(', ')}. ` : ''}${bad.length ? `✘ Illisible : ${bad.join(', ')} (convertissez en MP3 ou WAV).` : ''}`);
+        }
+        async function mrClearVoices(id) { await mrOpen(); const st = mrDB.transaction('m', 'readonly').objectStore('m'), kq = st.getAllKeys(); await new Promise(r => { kq.onsuccess = r; kq.onerror = r; }); for (const k of kq.result || []) if (String(k).startsWith('v:' + id + ':')) mrDel(k); delete MRV[id]; renderMeute(); }
+        function mrPlay(id) { const V = MRV[id]; if (!V) return; const all = [].concat(...Object.values(V)); const b = all[Math.floor(Math.random() * all.length)]; if (!b) return; if (audioCtx.state !== 'running') audioCtx.resume();
+            const s = audioCtx.createBufferSource(), g = audioCtx.createGain(); s.buffer = b; g.gain.value = soundGain(b, 'HOUNDS', 0.22) * VOLUME.hounds; s.connect(g); g.connect(masterGain); s.start(); }
+        function mrClearAll() { if (!confirm('Effacer toute la meute importée (liste, jugements, photos, voix) de ce navigateur ?')) return; try { mrDB && mrDB.transaction('m', 'readwrite').objectStore('m').clear(); } catch (e) {} MR.dogs = []; for (const k in MRP) { try { URL.revokeObjectURL(MRP[k]); } catch (e) {} delete MRP[k]; } for (const k in MRV) delete MRV[k]; renderMeute(); renderPackPick && renderPackPick(); }
+        function mrExport() {   // la meute avec vos jugements, pour la garder ou la recharger ailleurs (sans les photos ni les voix)
+            const J = { format: 'meute-venerie-1', race: BREEDS[MR.breed] ? BREEDS[MR.breed].name : MR.breed, chiens: MR.dogs.map(d => ({ nom: d.name, sexe: d.sex === 'F' ? 'F' : d.sex === 'M' ? 'M' : '', naissance: d.born || d.year || '', robe: d.robe || '', pere: d.sire || '', mere: d.dam || '', lignee: d.lignee || '', origine: d.origine || '',
+                nez: mrN5(d.j.nez), sagesse: mrN5(d.j.sag), creance: mrN5(d.j.cre), voix: mrN5(d.j.voix), train: mrN5(d.j.vit), fond: mrN5(d.j.fond), eau: mrN5(d.j.eau), role: MR_ROLES[d.role || ''] === '—' ? '' : MR_ROLES[d.role || ''], defauts: (d.def || []).map(k => MR_DEFS[k]).join(', ') })) };
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(J, null, 1)], { type: 'application/json' })); a.download = 'ma_meute.json'; a.click();
+        }
+        function mrTemplate() {
+            const H = 'nom;sexe;naissance;robe;pere;mere;lignee;origine;nez;sagesse;creance;voix;train;fond;eau;role;defauts\n', ex = 'Exemple;M;2021-03-12;blanc et noir, tête noire, feu pâle aux joues;Pere;Mere;lignée de …;équipage de …;4;5;4;3;4;4;3;chien de tête;\n';
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + H + ex], { type: 'text/csv' })); a.download = 'modele_meute.csv'; a.click();
+        }
+        const mrN5 = v => v == null ? '' : Math.round(1 + 4 * v);
+        function mrMsg(t) { const e = document.getElementById('meute-msg'); if (e) e.textContent = t; }
+        function mrAge(d, ref) {   // l'âge à une date (années pleines) ; sans date : 4 ans
+            const R = ref || new Date(); if (d.born) { const b = new Date(d.born); if (!isNaN(b)) { let a = R.getFullYear() - b.getFullYear(); if (R.getMonth() < b.getMonth() || (R.getMonth() === b.getMonth() && R.getDate() < b.getDate())) a--; return Math.max(0, a); } }
+            return d.year ? Math.max(0, R.getFullYear() - d.year - (R.getMonth() < 6 ? 1 : 0)) : 4;
+        }
+        function mrSet(id, f, v) { const d = MR.dogs.find(x => x.id === id); if (!d) return;
+            if (f === 'def') { const s = new Set(d.def || []); if (s.has(v)) s.delete(v); else s.add(v); d.def = [...s]; }
+            else if (f === 'role') d.role = v; else if (f === 'pick') d.pick = !!v; else if (f === 'sex') d.sex = v || null;
+            else if (f === 'breed') MR.breed = v;
+            else d.j[f] = v === '' ? null : (+v - 1) / 4;
+            mrSave(); if (f === 'breed') { renderMeute(); renderPackPick && renderPackPick(); } }
+        // --- la robe écrite (« blanc et noir, tête noire, feu pâle aux joues, moucheté ») → la robe peinte sur le modèle ---
+        function mrCoat(robe, breed) {
+            const B = BREEDS[breed] || BREEDS.ARIEGEOIS, C = JSON.parse(JSON.stringify(B.coat)), s = mrNorm(robe); if (!s) return null;
+            const BL = 0x161616, has = re => re.test(s);
+            if (has(/tricolore|tricolor/)) { Object.assign(C, { base: 0xf1ece2, mantle: 0x1b1815, mantleK: 0.95, tan: 0xad6428, headTan: 1, headBlack: 0, cheekTan: 0 }); C.spots = null; }
+            if (has(/blanc et orange|orange|citron|blanc et fauve|blanc fauve/)) { const col = has(/citron/) ? 0xe2c07c : 0xd38a4a; Object.assign(C, { base: 0xf4f0e8, tan: col, headTan: 1, headBlack: 0, mantle: 0, mantleK: 0, cheekTan: 0 }); C.spots = [col, 4, 0.05]; }
+            if (has(/bleu/)) { C.base = 0xb0b6bc; C.ticks = 1; }
+            if (has(/gris/)) C.base = 0x9a9690;
+            if (has(/noir et blanc|blanc et noir|blanc noir|noir blanc|blanc-noir/) && !has(/tricolore/)) { C.spots = [BL, C.spots ? C.spots[1] : 3, C.spots ? C.spots[2] : 0.04]; }
+            if (has(/tres marque|tres charge|beaucoup de noir|largement marque|tres tache|fortement marque/)) C.spots = [C.spots ? C.spots[0] : BL, 7, 0.05];
+            else if (has(/peu marque|tres blanc|presque blanc|blanc pur|peu de noir|peu tache|legerement marque/)) C.spots = [C.spots ? C.spots[0] : BL, 1, 0.03];
+            else if (has(/marque|tache|panache/) && C.spots) C.spots[1] = Math.max(C.spots[1], 4);
+            if (has(/grandes taches|grosses taches|plaques/) && C.spots) C.spots[2] = 0.065; if (has(/petites taches/) && C.spots) C.spots[2] = 0.03;
+            if (has(/manteau|selle|dos noir/)) { C.mantle = C.mantle || BL; C.mantleK = has(/grand manteau|dos noir/) ? 1.05 : 0.6; }
+            if (has(/mouchet|tiquet|truite|piquet|grivel|pointill/)) C.ticks = has(/tres|fortement|beaucoup/) ? 1.1 : 0.8;
+            if (has(/tete noire|tete marquee de noir|tete marquee noir|oreilles noires/)) { C.headBlack = 1; }
+            if (has(/tete fauve|tete feu|tete orange|tete marquee feu/)) { C.headBlack = 0; C.headTan = 1; }
+            if (has(/sans feu|pas de feu/)) { C.cheekTan = 0; C.brow = 0; C.headTan = Math.min(C.headTan || 0, 0.3); }
+            else if (has(/feu|fauve|marques feu/)) { C.cheekTan = 1; C.brow = 1; C.tan = has(/feu pale|feu clair|pale/) ? 0xe2c08e : has(/feu vif|feu fonce|vif|fonce/) ? 0xb4602a : C.tan; }
+            if (has(/liste/)) { C.blazeW = 0.1; C.blazeY = 0.76; }
+            return C;
+        }
+        // --- l'écran de la meute ---
+        function openMeute() { document.getElementById('meute-lib').style.display = 'block'; mrOpen().then(renderMeute); }
+        function closeMeute() { document.getElementById('meute-lib').style.display = 'none'; renderPackPick && renderPackPick(); }
+        function renderMeute() {
+            const el = document.getElementById('meute-body'); if (!el) return;
+            const ref = new Date(), sel = (id, f, v) => `<select class="mr-sel" onchange="mrSet('${id}','${f}',this.value)"><option value="">·</option>${[1, 2, 3, 4, 5].map(n => `<option${v != null && mrN5(v) === n ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+            const L = MR.dogs.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+            const nV = L.filter(d => MRV[d.id]).length, nP = L.filter(d => MRP[d.id]).length, nPick = L.filter(d => d.pick !== false).length;
+            el.innerHTML = `<div class="car-note" style="margin:4px 0">${L.length} chien${L.length > 1 ? 's' : ''} — ${nP} photo${nP > 1 ? 's' : ''}, ${nV} avec leur voix — ${nPick} coché${nPick > 1 ? 's' : ''} pour la chasse libre.
+                Race : <select class="car-input" style="width:auto" onchange="mrSet(null,'breed',this.value)">${Object.keys(BREEDS).filter(b => !BREEDS[b].terrier && !BREEDS[b].hidden).map(b => `<option value="${b}"${MR.breed === b ? ' selected' : ''}>${BREEDS[b].name}</option>`).join('')}</select></div>
+                ${L.length ? `<table class="mr-tab"><tr><th>🎯</th><th></th><th>Chien</th><th>Âge</th><th>Robe</th><th>Père × mère · lignée · origine</th>${MR_JUG.map(([, n]) => `<th title="1 à 5">${n}</th>`).join('')}<th>Emploi</th><th>Défauts</th><th>Voix</th></tr>
+                ${L.map(d => `<tr><td><input type="checkbox" ${d.pick !== false ? 'checked' : ''} onchange="mrSet('${d.id}','pick',this.checked)" title="À découpler en chasse libre"></td>
+                <td>${MRP[d.id] ? `<img src="${MRP[d.id]}" class="mr-ph">` : '<span class="mr-ph0">📷</span>'}</td>
+                <td><b>${esc(d.name)}</b> ${d.sex === 'F' ? '♀' : d.sex === 'M' ? '♂' : ''}</td><td>${mrAge(d, ref)} an${mrAge(d, ref) > 1 ? 's' : ''}</td><td class="mr-small">${esc(d.robe || '')}</td>
+                <td class="mr-small">${d.sire || d.dam ? esc((d.sire || '?') + ' × ' + (d.dam || '?')) : ''}${d.lignee ? `<br>${esc(d.lignee)}` : ''}${d.origine ? `<br><i>${esc(d.origine)}</i>` : ''}</td>
+                ${MR_JUG.map(([f]) => `<td>${sel(d.id, f, d.j[f])}</td>`).join('')}
+                <td><select class="mr-sel" onchange="mrSet('${d.id}','role',this.value)">${Object.keys(MR_ROLES).map(k => `<option value="${k}"${(d.role || '') === k ? ' selected' : ''}>${MR_ROLES[k]}</option>`).join('')}</select></td>
+                <td class="mr-small" style="min-width:200px">${Object.keys(MR_DEFS).map(k => `<span class="mr-def${(d.def || []).includes(k) ? ' on' : ''}" title="${MR_DEFS[k]}" onclick="mrSet('${d.id}','def','${k}'); this.classList.toggle('on')">${MR_DEFS[k].split(' (')[0]}</span>`).join('')}</td>
+                <td class="mr-small">${MRV[d.id] ? `${Object.keys(MRV[d.id]).map(k => `${MR_KINDS[k].split(' (')[0]} ×${MRV[d.id][k].length}`).join('<br>')}<br><button class="mr-sel" style="cursor:pointer" onclick="mrPlay('${d.id}')" title="Écouter">▶</button> <button class="mr-sel" style="cursor:pointer" onclick="mrClearVoices('${d.id}')" title="Effacer ses voix">✕</button>` : '—'}</td></tr>`).join('')}</table>` : '<p class="car-note">Aucun chien : importez l\'export de votre carnet (JSON ou CSV).</p>'}`;
+        }
+        // --- la meute importée, en chasse : le chien de carrière (mêmes champs que carNewHound) ---
+        function mrKennelDog(dg, ref, C) {
+            const age = mrAge(dg, ref), J = dg.j || {}, D = dg.def || [], cl = clamp01, nx = (v, a, b) => v == null ? null : a + (b - a) * v;
+            const nez = nx(J.nez, 0.3, 0.95) ?? cl(0.36 + 0.035 * (age - 1) + rr(0, 0.08)), sag = nx(J.sag, 0.15, 0.92) ?? cl(0.15 + 0.075 * (age - 1) + rr(0, 0.06));
+            const d = { id: C ? carNextId(C) : 'mr' + dg.id, mr: dg.id, name: dg.name, born: dg.year || (ref.getFullYear() - age), sex: dg.sex || (Math.random() < 0.5 ? 'M' : 'F'), age,
+                nez, sag, nezG: cl(nez + 0.05), sagG: cl(sag + 0.12), creG: J.cre ?? 0.6, voix: J.voix ?? 0.55,
+                vit: nx(J.vit, 0.93, 1.07) ?? rr(0.96, 1.04), fond: nx(J.fond, 0.82, 1.2) ?? rr(0.92, 1.1), eau: J.eau ?? 0.55,
+                fat: 0, hunts: Math.max(0, Math.round((age - 1) * 16)), prises: Math.round(Math.max(0, (age - 1) * 16) * 0.45), rest: false,
+                car: { BABILLARD: D.includes('BABILLARD') || D.includes('MENTEUR') ? 2 : 0, CHANGEUR: D.includes('CHANGE') ? 2 : 0, FRAGILE: D.includes('FRAGILE') ? 2 : 0 },
+                cre: { LIEVRE: J.cre ?? cl(0.35 + 0.07 * age) }, parents: dg.sire || dg.dam ? [dg.sire || '?', dg.dam || '?'] : null, lignee: dg.lignee || '', origine: dg.origine || '',
+                role: dg.role || '', defs: D.slice(), breed: dg.breed || MR.breed };
+            if (D.includes('TRAINE')) d.fond = Math.min(d.fond, 0.9);
+            return d;
+        }
+        const mrFreeOn = () => !inCareer() && PACK_CHOICE[selectedAnimal] === 'MAMEUTE' && MR.dogs.length > 0;
+        function mrFreeRoster() {   // en chasse libre : les chiens cochés (au plus la meute de l'animal), sinon tirés au sort
+            if (!mrFreeOn()) return null; const type = GAME_TYPES[selectedAnimal], ref = new Date(), n = Math.max(type.pack || 12, type.packRange ? type.packRange[1] : 0);
+            let L = MR.dogs.filter(d => d.pick !== false); if (L.length < 4) L = MR.dogs.slice();
+            L = L.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(L.length, Math.max(n, 6), 40));
+            return L.map(dg => { const d = mrKennelDog(dg, ref, null); for (const an in GAME_TYPES) if (an !== 'LIEVRE') d.cre[an] = an === selectedAnimal ? 0.45 : 0.3; return d; });
+        }
+        function mrApplyCareer(C0) {   // la carrière « Mon équipage » prend les vrais chiens (et oublie les chiens inventés)
+            const C = C0 || CAREER.data; if (!C || !MR.dogs.length) return false;
+            const ref = carDateObj(C), out = MR.dogs.map(dg => mrKennelDog(dg, ref, C)), byN = {}; for (const d of out) byN[mrKey(d.name)] = d;
+            C.sb = {}; for (const d of out) { const s = d.parents && byN[mrKey(d.parents[0])], m = d.parents && byN[mrKey(d.parents[1])]; if (s) d.sire = s.id; if (m) d.dam = m.id; }
+            for (const d of out) sbAdd(C, d); C.kennel = out; C.breed = MR.breed; C.mrPack = true; return true;
+        }
+        function mrApplyCareerBtn() { const C = CAREER.data; if (!C || !carReal(C)) { alert('Ouvrez d\'abord la carrière « Mon équipage : Vallée de la Seudre ».'); return; }
+            if (!confirm(`Remplacer les ${C.kennel.length} chiens du chenil par les ${MR.dogs.length} chiens de votre meute ?`)) return; mrApplyCareer(); saveCareer(); mrMsg('✔ Le chenil de la carrière est maintenant votre meute.'); }
+        // --- en chasse : le chien qui se récrie, annoncé avec sa photo ---
+        function mrDogOf(h) { return h.mr ? MR.dogs.find(d => d.id === h.mr) : null; }
+        function mrVerdict(h) { const D = h.defs || [], j = h.nez != null ? (h.nez + h.sag) / 2 : 0.5;
+            if (D.includes('MENTEUR')) return ['⚠ menteur : récri à faux', '#ff9a7a']; if (D.includes('BABILLARD')) return ['⚠ babillard : méfiance', '#ff9a7a'];
+            if (D.includes('CHANGE') || D.includes('RIOT')) return ['⚠ prend volontiers le change', '#ffb070'];
+            if (h.young) return ['jeune chien : à confirmer', '#ffd890'];
+            return j > 0.7 ? ['chien sûr : on peut s\'y fier', '#9eff9e'] : j > 0.5 ? ['bon chien', '#d0ffb0'] : ['chien moyen', '#ddd']; }
+        let mrCardT = null;
+        function mrRecriCard(h, prey, babil) {
+            const L = LVL(); if (!h.mr || !(L.recriInfo || selectedLevel === 'INTERMEDIAIRE')) return false;
+            let el = document.getElementById('mr-card'); if (!el) { el = document.createElement('div'); el.id = 'mr-card'; document.body.appendChild(el); }
+            const ph = MRP[h.mr], [v, col] = mrVerdict(h), full = !!L.recriInfo;   // Débutant : le jugement ; Intermédiaire : le nom et la photo, à vous de juger
+            el.innerHTML = `${ph ? `<img src="${ph}">` : '<div class="mr-ph0" style="font-size:2rem">🐕</div>'}<div><b>${esc(h.name)}</b> se récrie${full && babil ? ' — <span style="color:#ff9a7a">sans voie !</span>' : full && prey ? (prey.identified ? (prey.same ? ' — <span style="color:#ffb070">sur le change !</span>' : ' — <span style="color:#ff9a7a">riot !</span>') : '') : ''}${full ? `<br><span style="color:${col}">${v}</span>` : ''}</div>`;
+            el.style.opacity = 1; clearTimeout(mrCardT); mrCardT = setTimeout(() => { el.style.opacity = 0; }, 2800); feedPush(`🐕 ${h.name} se récrie`); return true;
+        }
+        // le babillard : il se récrie sans voie, en quête ou au défaut — et les jeunes chiens accourent à sa voix
+        function babilTick(h) {
+            if (!h.babil || Math.random() > 0.006) return;
+            playHoundVoice(h.mesh.position, h.voice, 1, false, true); h.recriT = 0.45; { const G = h.mesh.userData.gltf; if (G) G.headUp = 2.2; }
+            state.babilN = (state.babilN || 0) + 1;
+            if (recriInfoCd <= 0) { recriInfoCd = 4; if (!mrRecriCard(h, null, true) && LVL().recriInfo) showBanner(`🐕 ${h.name} se récrie… sans voie : c'est un babillard`, 2.5); }
+            const p = h.mesh.position; for (const o of pack) if (o !== h && (o.mode === 'QUETE' || o.mode === 'DEFAUT') && o.sag < 0.45 && o.mesh.position.distanceTo(p) < 60) { o.mode = 'QUETE'; o.anchor = { x: p.x, z: p.z, until: state.elapsed + 12, r: 15 }; o.retargetTimer = 0; }
+        }
         function playBuffer(buf, pos, range, rate, dest) {
             const ch = spatialChain(pos, range, dest || AUDIO_OUT);
             if (ch.fall < 0.004) return 0;
@@ -5559,7 +5831,7 @@
             // FROID : un coup de gueule bref et sourd sur une voie vieille ; BALANCE : le petit récri hésitant du chien qui balance au défaut ; CHANGE : la voix aiguë et hachée des jeunes chiens qui s'emballent sur le change
             const froid = kind === 'FROID', bal = kind === 'BALANCE', chg = kind === 'CHANGE';
             if (audioCtx.state !== 'running') return false;
-            if (!customHoundVoices.length && PACKLOOP.act > 0.05 && PACKLOOP.pos && Math.hypot(pos.x - PACKLOOP.pos.x, pos.z - PACKLOOP.pos.z) < 90) return true;   // la meute enregistrée chante pour eux
+            if (!v.own && !customHoundVoices.length && PACKLOOP.act > 0.05 && PACKLOOP.pos && Math.hypot(pos.x - PACKLOOP.pos.x, pos.z - PACKLOOP.pos.z) < 90) return true;   // la meute enregistrée chante pour eux
             const now = audioCtx.currentTime;
             voiceSlots = voiceSlots.filter(t => t > now);
             const c = camera.position, d = Math.hypot(pos.x - c.x, pos.z - c.z);
@@ -5573,6 +5845,16 @@
             const out = audioCtx.createGain(); out.gain.value = (0.5 + 0.5 * Math.min(1, intensity)) * (muffled ? 0.45 : 1) * (vue ? 2.3 : hot ? 1.8 : howl ? 1.1 : froid ? 0.75 : bal ? 0.55 : chg ? 1.05 : 1);
             out.connect(ch.input);
             let t = now + 0.01;
+            if (v.own) {   // un chien de ma meute, avec sa vraie voix : le bon enregistrement pour ce qu'il fait
+                const O = v.own, pick = (...ks) => { for (const k of ks) if (O[k] && O[k].length) return O[k][Math.floor(Math.random() * O[k].length)]; return null; };
+                const buf = howl ? pick('HURLE', 'ABOIS', 'RECRI', 'MENEE') : vue ? pick('VUE', 'RECRI', 'MENEE') : bal ? pick('BALANCE', 'MENEE', 'RECRI') : froid ? pick('MENEE', 'RECRI') : recri || hot ? pick('RECRI', 'MENEE', 'VUE') : kind === 'ABOIS' ? pick('ABOIS', 'RECRI') : pick('MENEE', 'RECRI', 'VUE');
+                if (buf) { out.gain.value *= soundGain(buf, 'HOUNDS', 0.22);
+                    const s = audioCtx.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.97 + Math.random() * 0.06;   // sa voix à lui : on n'en change pas la hauteur
+                    if (muffled) { const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; s.connect(lp); lp.connect(out); } else s.connect(out);
+                    const dur = buf.duration / s.playbackRate.value, cut = bal ? Math.min(dur, 0.5) : froid ? Math.min(dur, 0.9) : Math.min(dur, 4);
+                    s.start(t); if (cut < dur) { out.gain.setValueAtTime(out.gain.value, t + cut * 0.75); out.gain.linearRampToValueAtTime(0.0001, t + cut); s.stop(t + cut + 0.02); } voiceSlots.push(t + cut);
+                    return true; }
+            }
             if (customHoundVoices.length) {
                 const buf = customHoundVoices[v.bufIdx % customHoundVoices.length];
                 out.gain.value *= soundGain(buf, 'HOUNDS', 0.22);
@@ -8559,15 +8841,16 @@
             const sel = document.getElementById('pack-breed'), card = document.getElementById('pack-card'); if (!sel) return;
             const pool = (BREED_POOL[selectedAnimal] || []).filter(b => BREEDS[b]), others = Object.keys(BREEDS).filter(b => !pool.includes(b) && !BREEDS[b].terrier);
             const cur = PACK_CHOICE[selectedAnimal] || 'AUTO', an = GAME_TYPES[selectedAnimal] ? GAME_TYPES[selectedAnimal].le : '', du = an.replace(/^le /, 'du ');
-            sel.innerHTML = `<option value="AUTO"${cur === 'AUTO' ? ' selected' : ''}>🎲 Au hasard, une race ${du}</option>
+            sel.innerHTML = (MR.dogs.length ? `<option value="MAMEUTE"${cur === 'MAMEUTE' ? ' selected' : ''}>🐕 Ma meute (${MR.dogs.length} chiens, ${BREEDS[MR.breed] ? BREEDS[MR.breed].name : ''})</option>` : '') + `<option value="AUTO"${cur === 'AUTO' ? ' selected' : ''}>🎲 Au hasard, une race ${du}</option>
                 <optgroup label="Les races ${du}">${pool.map(b => `<option value="${b}"${cur === b ? ' selected' : ''}>${BREEDS[b].name}</option>`).join('')}</optgroup>
                 <optgroup label="Autres races (moins faites pour ${an})">${others.map(b => `<option value="${b}"${cur === b ? ' selected' : ''}>${BREEDS[b].name}</option>`).join('')}</optgroup>`;
-            const B = cur === 'AUTO' ? null : BREEDS[cur];
+            if (cur === 'MAMEUTE' && MR.dogs.length) { if (card) { const k = MR.dogs.filter(d => d.pick !== false).length; card.innerHTML = `<b>Ma meute</b> — ${k >= 4 ? `${k} chiens cochés` : 'tirés au sort'} dans l'écran « 🐕 Ma meute » ; chacun avec sa robe, sa voix enregistrée s'il en a une, et votre jugement.`; } return; }
+            const B = cur === 'AUTO' || cur === 'MAMEUTE' ? null : BREEDS[cur];
             if (card) card.innerHTML = B ? `<b>${B.name}</b> — ${B.qual || ''}${B.def ? `<br><span style="color:#d8b080">${B.def}</span>` : ''}${pool.includes(cur) ? '' : `<br><span style="color:#ff9a7a">⚠ Peu employée pour ${an} : elle chassera, mais moins bien qu'une race de cet animal.</span>`}`
                 : `Une des races traditionnelles ${du}, tirée au sort à chaque journée : ${pool.map(b => BREEDS[b].name).join(', ')}.`;
         }
         function freeBreed() {
-            const ch = PACK_CHOICE[selectedAnimal]; if (ch && ch !== 'AUTO' && BREEDS[ch]) return ch;
+            const ch = PACK_CHOICE[selectedAnimal]; if (ch === 'MAMEUTE' && MR.dogs.length) return BREEDS[MR.breed] ? MR.breed : 'ARIEGEOIS'; if (ch && ch !== 'AUTO' && BREEDS[ch]) return ch;
             const k = selectedAnimal + '|' + FREE_HUNT_N;
             if (FREE_BREED.key !== k) { const L = (BREED_POOL[selectedAnimal] || [BREED_FOR[selectedAnimal] || 'ANGLO_TRI']).filter(b => BREEDS[b]); FREE_BREED = { key: k, b: L[Math.floor(Math.random() * L.length)] || 'ANGLO_TRI' }; }
             return FREE_BREED.b;
@@ -8583,7 +8866,7 @@
                 const tpl = MODELS.CHIEN, { wrap, root } = instModel(tpl);
                 if (tpl.cfg && tpl.cfg.hound) { let eg = null; try { eg = houndEarGeo(tpl, breedKey); } catch (e) { console.warn('oreilles', e); } if (eg) root.traverse(o => { if (o.isSkinnedMesh) o.geometry = eg; }); }
                 HOUND_COLLAR = opts.collar || (CAREER.on && CAREER.data ? (TENUES[CAREER.data.tenue] || TENUES.ROUGE).coat : 0x8e1a17);   // le collier aux couleurs de l'équipage
-                const variant = Math.floor(rnd() * 3); if (tpl.cfg && tpl.cfg.hound) { const tex = houndTexture(tpl, breedKey, variant); if (tex) root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { m.map = tex; m.color.setHex(0xffffff); m.needsUpdate = true; } }); }
+                const variant = Math.floor(rnd() * 3); if (tpl.cfg && tpl.cfg.hound) { const tex = houndTexture(tpl, breedKey, variant, opts.coat, opts.coatKey); if (tex) root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { m.map = tex; m.color.setHex(0xffffff); m.needsUpdate = true; } }); }
                 const SH = tpl.cfg && tpl.cfg.hound ? (BREED_SHAPE[breedKey] || BREED_SHAPE.ANGLO_TRI) : null;
                 let sc = (opts.scale || 1) * (tpl.imported ? 1 : B.size);
                 if (SH) {   // les proportions de la race : membres, dos, encolure, tête, fouet — réappliquées après chaque image d'animation
@@ -8888,12 +9171,12 @@
             const l = (a, b, t) => a + (b - a) * t;
             return l(l(l(h(0, 0, 0), h(1, 0, 0), u), l(h(0, 1, 0), h(1, 1, 0), u), v), l(l(h(0, 0, 1), h(1, 0, 1), u), l(h(0, 1, 1), h(1, 1, 1), u), v), w);
         }
-        function houndTexture(tpl, breedKey, variant) {
-            const key = breedKey + ':' + variant + ':' + HOUND_COLLAR; if (HOUND_TEX[key] !== undefined) return HOUND_TEX[key];
+        function houndTexture(tpl, breedKey, variant, coat, coatKey) {   // coat : la robe d'un chien précis (ma meute), coatKey pour la garder
+            const key = breedKey + ':' + variant + ':' + HOUND_COLLAR + (coat ? ':' + coatKey : ''); if (HOUND_TEX[key] !== undefined) return HOUND_TEX[key];
             let mesh = null; tpl.scene.traverse(o => { if (!mesh && o.isSkinnedMesh) mesh = o; });
             const mat = mesh && [].concat(mesh.material)[0], img = mat && mat.map && mat.map.image;
             if (!img || !img.width) return (HOUND_TEX[key] = null);
-            const B = BREEDS[breedKey] || BREEDS.ANGLO_TRI, C = (B.alts && B.alts[variant]) || B.coat, W = img.width, H = img.height;
+            const B = BREEDS[breedKey] || BREEDS.ANGLO_TRI, C = coat || (B.alts && B.alts[variant]) || B.coat, W = img.width, H = img.height;
             const g = mesh.geometry, P = g.userData.origPos || g.attributes.position, U = g.attributes.uv, I = g.index;   // la robe se peint sur la forme d'origine
             const nk = a => !a.normalized ? 1 : a.array instanceof Uint16Array ? 65535 : a.array instanceof Int16Array ? 32767 : a.array instanceof Uint8Array ? 255 : a.array instanceof Int8Array ? 127 : 1;
             const pk = nk(P), uk = nk(U), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
@@ -13166,6 +13449,7 @@
                 piqueux: { name: pq, age: 27, ent: 0.3, forme: 100, km: 0, hunts: 0, prog: 'REPOS' },
                 kennel: [], horses: [], offers: [], history: [], stats: { hunts: 0, prises: 0, byAnimal: {} }, seasons: [], promotions: [], fails: 0 };
             if (voie) { C.kennel = carBuildKennel(C, CAR_KENNEL[voie], C.breed); if (BIGV(voie)) C.caisse = 8000; else if (voie !== 'LAPIN') C.caisse = 3000; carHouseInit(C); }
+            if (C.real && MR.dogs.length) mrApplyCareer(C);   // « Mon équipage » : les vrais chiens, s'ils sont importés
             else { const W = [[1, 6], [2, 7], [3, 7], [4, 7], [5, 6], [6, 5], [7, 4], [8, 4], [9, 2], [10, 2]]; for (const [a, n] of W) for (let i = 0; i < n; i++) C.kennel.push(carNewHound(C, a, null, 2026 - a)); }
             carSeasonSetup(C);
             const b = carNewHorse(C, 'JEUNE'); b.name = 'Bayard'; b.age = 4; b.fougue = 0.85; b.metier = { eau: 0.3, fosse: 0.35, haie: 0.25 }; b.dressage = { chiens: 0.3, trompe: 0.2, fouet: 0.25 }; C.horses.push(b);
@@ -13312,8 +13596,8 @@
             const rows = C.kennel.slice().sort((a, b) => (b.nez + b.sag) - (a.nez + a.sag)).map(d => {
                 const tag = d.age <= 2 ? '<span class="tag y">jeune</span>' : d.age >= 8 ? '<span class="tag o">vieux</span>' : '';
                 const T = taresOf(d), cv = carVoie(C) || CAREER.ui.animal || 'LIEVRE';
-                return `<tr class="${d.rest || d.injury ? 'rest' : ''}"><td>${d.sex === 'M' ? '♂' : '♀'} <b style="cursor:pointer;text-decoration:underline dotted" onclick="carHoundSheet(${d.id})" title="La fiche généalogique">${esc(d.name)}</b> ${tag}${T.length ? ` <span class="tag o" title="${T.map(t => TARES[t].d).join(' ; ')}">${T.map(t => TARES[t].n).join(', ')}</span>` : ''}${d.injury ? ` <span class="car-bad" title="${esc(d.injury.why)}">🩹 ${d.injury.days} j${d.injury.care === 'VET' ? ' 🩺' : ''}</span>` : ''}${d.sequelle ? ` <span class="tag o" title="Séquelle : ${esc(d.sequelle)}">séquelle</span>` : ''}</td><td>${d.age} an${d.age > 1 ? 's' : ''}</td>
-                    <td title="${d.parents ? 'De ' + esc(d.parents[0]) + ' × ' + esc(d.parents[1]) + ' — ' : ''}lignée : jusqu'où son nez et sa sagesse peuvent monter avec l'âge" style="color:#ffcc66">${lignee(d)}</td><td>${mbar(d.nez)}</td><td>${mbar(d.sag)}</td><td>${mbar((d.vit * houndAgeSpeed(d.age) - 0.86) / 0.22)}</td><td>${mbar((d.fond - 0.8) / 0.45)}</td><td>${mbar(d.eau)}</td><td title="Créance ${GAME_TYPES[cv] ? GAME_TYPES[cv].le : ''}">${mbar(creOf(d, cv))}</td><td>${mbar(d.voix ?? 0.5)}</td>
+                return `<tr class="${d.rest || d.injury ? 'rest' : ''}"><td>${d.mr && MRP[d.mr] ? `<img src="${MRP[d.mr]}" style="width:30px;height:30px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:3px">` : ''}${d.sex === 'M' ? '♂' : '♀'} <b style="cursor:pointer;text-decoration:underline dotted" onclick="carHoundSheet(${d.id})" title="La fiche généalogique">${esc(d.name)}</b> ${tag}${T.length ? ` <span class="tag o" title="${T.map(t => TARES[t].d).join(' ; ')}">${T.map(t => TARES[t].n).join(', ')}</span>` : ''}${d.injury ? ` <span class="car-bad" title="${esc(d.injury.why)}">🩹 ${d.injury.days} j${d.injury.care === 'VET' ? ' 🩺' : ''}</span>` : ''}${d.sequelle ? ` <span class="tag o" title="Séquelle : ${esc(d.sequelle)}">séquelle</span>` : ''}</td><td>${d.age} an${d.age > 1 ? 's' : ''}</td>
+                    <td title="${d.parents ? 'De ' + esc(d.parents[0]) + ' × ' + esc(d.parents[1]) + ' — ' : ''}${d.lignee ? esc(d.lignee) + ' — ' : ''}${d.origine ? esc(d.origine) + ' — ' : ''}lignée : jusqu'où son nez et sa sagesse peuvent monter avec l'âge" style="color:#ffcc66">${lignee(d)}</td><td>${mbar(d.nez)}</td><td>${mbar(d.sag)}</td><td>${mbar((d.vit * houndAgeSpeed(d.age) - 0.86) / 0.22)}</td><td>${mbar((d.fond - 0.8) / 0.45)}</td><td>${mbar(d.eau)}</td><td title="Créance ${GAME_TYPES[cv] ? GAME_TYPES[cv].le : ''}">${mbar(creOf(d, cv))}</td><td>${mbar(d.voix ?? 0.5)}</td>
                     <td>${mbar(1 - d.fat / 100, d.fat > 50 ? 'low' : '')} ${Math.round(100 - d.fat)}%</td><td>${d.hunts} / ${d.prises}</td>
                     <td><input type="checkbox" ${d.rest ? 'checked' : ''} onchange="carToggleRest(${d.id})" title="Garder au chenil"></td>
                     <td><button class="btn lvl" onclick="carReform(${d.id})" title="Réformer (donner à un autre équipage)">✕</button></td></tr>`;
@@ -19340,7 +19624,7 @@
         let houndFatigueRate = 0.15;
 
         function initPack() {
-            const type = GAME_TYPES[selectedAnimal], roster = CAREER.run ? CAREER.run.roster : null, n = roster ? roster.length : type.packRange ? type.packRange[0] + Math.floor(Math.random() * (type.packRange[1] - type.packRange[0] + 1)) : type.pack;   // (au lièvre : 15 à 20 chiens)
+            const type = GAME_TYPES[selectedAnimal], roster = CAREER.run ? CAREER.run.roster : mrFreeRoster(), n = roster ? roster.length : type.packRange ? type.packRange[0] + Math.floor(Math.random() * (type.packRange[1] - type.packRange[0] + 1)) : type.pack;   // (au lièvre : 15 à 20 chiens)
             houndFatigueRate = 100 / (Math.max(type.timeLimit, 1800) * 2.2);  // une meute de chiens courants tient plus d'une heure à pleine menée : bien plus que son animal
             const grid = document.getElementById('pack-grid'); grid.innerHTML = '';
             const nYoung = Math.max(1, Math.round(n * CONFIG.youngShare));
@@ -19348,7 +19632,8 @@
                 const dd = roster ? roster[i] : null;
                 const young = dd ? (dd.age <= 2 && dd.sag < 0.45) : i >= n - nYoung;
                 const age = dd ? dd.age : young ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 8);
-                const mesh = buildHoundMesh({ scale: young ? 0.92 : 0.95 + Math.random() * 0.1 });
+                const dg = dd && dd.mr ? MR.dogs.find(x => x.id === dd.mr) : null, coat = dg ? mrCoat(dg.robe, dg.breed || MR.breed) : null;   // un chien de ma meute : sa robe
+                const mesh = buildHoundMesh({ scale: young ? 0.92 : 0.95 + Math.random() * 0.1, coat, coatKey: coat ? dg.id + ':' + mrKey(dg.robe) : null });
                 const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * (5 + n * 0.25);
                 mesh.position.set(camera.position.x + Math.cos(a)*r, 0, camera.position.z + Math.sin(a)*r);
                 mesh.position.y = groundHeight(mesh.position.x, mesh.position.z);
@@ -19361,7 +19646,9 @@
                     voice: makeVoice(age), barkTimer: Math.random() * 2, phase: Math.random(), speedNow: 0, q: 0,
                     sex: dd ? dd.sex : null, stamina: 100, staminaMax: 100, fatigueMul: 1, temptCooldown: 0, dartTimer: 0
                 });
-                if (dd) { const hp = pack[pack.length - 1]; Object.assign(hp, carHoundRun(dd)); hp.stamina = hp.staminaMax = Math.max(40, 100 - dd.fat); }
+                if (dd) { const hp = pack[pack.length - 1]; Object.assign(hp, carHoundRun(dd)); hp.stamina = hp.staminaMax = Math.max(40, 100 - dd.fat);
+                    hp.babil = taresOf(dd).includes('BABILLARD'); hp.defs = dd.defs || taresOf(dd).map(t => t === 'CHANGEUR' ? 'CHANGE' : t); hp.role = dd.role || '';
+                    if (dd.mr) { hp.mr = dd.mr; if (MRV[dd.mr]) hp.voice.own = MRV[dd.mr]; if ((dd.defs || []).includes('RIOT')) hp.riotK = Math.min(1.2, (hp.riotK || 0.6) * 1.6); } }
                 else { const BT = BREEDS[huntBreed()].traits, hp = pack[pack.length - 1]; hp.vigor *= 1 + (BT.vit - 1) * 0.5; hp.fondK = 1 / (1 + (BT.fond - 1) * 0.5); }   // la race, en chasse libre
                 const chip = document.createElement('div');
                 chip.className = 'hchip' + (young ? ' young' : ''); chip.id = 'hchip-' + i;
@@ -19447,7 +19734,8 @@
             if (!quiet && was !== 'VOIE' && was !== 'ABOIS') {
                 const heard = playHoundVoice(h.mesh.position, h.voice, 1, false, true);
                 h.barkTimer = 0.4 + Math.random() * 0.6;
-                if (heard && LVL().recriInfo && recriInfoCd <= 0) {
+                if (heard && h.mr && recriInfoCd <= 0 && mrRecriCard(h, prey, false)) recriInfoCd = 4;
+                else if (heard && LVL().recriInfo && recriInfoCd <= 0) {
                     recriInfoCd = 4;
                     showBanner(`🐕 ${h.name} (${h.young ? 'jeune' : h.age >= 7 ? 'vieux chien' : 'chien fait'}) se récrie${prey ? (prey.identified ? (prey.same ? ' — sur le change !' : ' — riot !') : '') : ''}`, 2.5);                }
             }
@@ -20527,6 +20815,7 @@
                 const search = h.searchTimer <= 0;
                 if (search) h.searchTimer = 0.3 + Math.random() * 0.1;
                 if (h.mode !== 'PERDU') perduCheck(h, dt);
+                if (search && h.babil && (h.mode === 'QUETE' || h.mode === 'DEFAUT')) babilTick(h);   // le babillard se récrie sans voie
 
                 if (houndToWater(h, dt)) {
                     // il l'entend battre l'eau : il y va

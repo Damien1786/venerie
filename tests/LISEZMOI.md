@@ -59,5 +59,6 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `sabots.js` | les sabots selon le sol et l'allure, rendus hors ligne ; écrit `captures/sabots.wav` | 1 min |
 | `perdu.js` | le chien perdu : hurlements, voix et pibole, la recherche du soir en camion (`MATIN=1` : et du lendemain) | 4 min |
 | `botte.js` | la meute à la botte (Maj+R) : rompre la menée, contourner une maison au trot puis au galop (aucun chien dans un bâtiment), V à la brisée, R pour rallier, Maj+R pour découpler | 3 min |
+| `mameute.js` | ma meute : import d'un export de carnet (meute fictive, JSON imbriqué, un chien réformé ignoré, champs de personnes écartés), photos et voix appariées par nom, rechargement, chasse libre avec « Ma meute » (voix enregistrées, babillard, récri annoncé avec photo), carrière « Mon équipage » | 5 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.

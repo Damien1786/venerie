@@ -1,0 +1,62 @@
+# Ma meute : le format d'import
+
+L'écran **🐕 Ma meute (carnet)…** du menu importe les vrais chiens de l'équipage depuis un export du carnet de chasse.
+**Tout reste dans le navigateur** (IndexedDB `venerie-meute`) : la liste, les jugements, les photos, les voix. Rien n'est écrit
+dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact, téléphone, adresse…)
+sont ignorés à l'import.
+
+## Le fichier
+
+- **JSON**, de n'importe quelle forme : le jeu cherche dans le fichier la plus longue liste d'objets qui ont un nom.
+  Un export complet de l'application convient donc tel quel (`{ "chenil": { "chiens": [ … ] } }`, `[ … ]`, etc.).
+- **CSV** : une ligne par chien, la première ligne donne les colonnes ; séparateur `;`, `,` ou tabulation.
+  Le bouton « Modèle CSV » télécharge un modèle vide.
+
+Réimporter met à jour les chiens (reconnus par leur nom) sans effacer les jugements déjà saisis dans le jeu.
+
+## Les champs reconnus (majuscules, accents et tirets indifférents)
+
+| Champ | Noms de colonne acceptés | Valeurs |
+|---|---|---|
+| nom (obligatoire) | `nom`, `name`, `nomChien`, `chien`, `appel` | texte |
+| sexe | `sexe`, `sex`, `genre` | `M`, `mâle`, `chien` / `F`, `femelle`, `lice`, `chienne` |
+| naissance | `naissance`, `dateNaissance`, `né`, `birth`, `année` | `2021-03-12`, `12/03/2021`, `2021` |
+| robe | `robe`, `couleur`, `pelage` | texte libre (voir plus bas) |
+| père, mère | `pere`, `mere` (ou `sire`, `dam`) | le nom du chien (ou un objet `{ "nom": … }`) |
+| lignée | `lignee`, `lignage`, `souche` | texte |
+| origine | `origine`, `elevage`, `equipage`, `affixe` | texte (le nom de l'équipage ou de l'élevage, pas d'une personne) |
+| race | `race` | « Ariégeois », « Beagle-harrier »… (sinon la race choisie dans l'écran) |
+| statut | `statut`, `etat`, `actif` | `mort`, `réformé`, `vendu`, `donné`, `retraité`, `non`, `false` : le chien n'est pas importé |
+| photo | `photo`, `image` | une image en `data:image/…;base64,…` (sinon : bouton Photos) |
+| jugement | `nez`, `sagesse`, `creance`, `voix`, `train` (ou `vitesse`), `fond`, `eau` | 1 à 5, 0 à 10, 0 à 1, ou un mot : excellent, très bon, bon, assez bon, moyen, faible, mauvais |
+| emploi | `role`, `emploi` | chien de tête, rapprocheur, requêteur, sûr au change, chien de meute |
+| défauts | `defauts`, `tares`, `notes` | texte libre : babillard, menteur, prend le change, part sur le chevreuil (riot), trop vite / passe la voie, manque de fond, pieds fragiles |
+
+## La robe
+
+La robe écrite est peinte sur le modèle du chien. Mots compris : `blanc et noir`, `tricolore`, `blanc et orange`, `citron`, `bleu`,
+`gris`, `très marqué` / `peu marqué` / `presque blanc`, `grandes taches` / `petites taches`, `manteau`, `moucheté` (`tiqueté`,
+`truité`), `tête noire`, `tête marquée feu`, `feu pâle` / `feu vif`, `sans feu`, `liste`.
+
+## Photos et voix
+
+Nommez chaque fichier comme le chien, puis chargez-les tous d'un coup (boutons Photos, Voix) :
+
+- `Fanfaro.jpg`
+- `Fanfaro recri.m4a` (le récri sur la voie chaude ; un fichier sans mot de type compte comme récri)
+- `Fanfaro menee 2.wav`, `Fanfaro vue.mp3`, `Fanfaro hurle.m4a` (au perdu, à l'attache), `Fanfaro balance.wav` (au défaut), `Fanfaro abois.wav`
+
+Quelques secondes où le chien est seul à donner de la voix suffisent. En chasse, chaque chien joue sa voix selon ce qu'il fait ;
+un chien sans enregistrement garde une voix de synthèse.
+
+## Exemple (JSON)
+
+```json
+{ "chiens": [
+  { "nom": "Exemple", "sexe": "M", "naissance": "2021-03-12", "robe": "blanc et noir, tête noire, feu pâle aux joues",
+    "pere": "Père", "mere": "Mère", "lignee": "lignée de …", "origine": "équipage de …",
+    "nez": 4, "sagesse": 5, "creance": 4, "voix": 3, "train": 4, "fond": 4, "eau": 3, "role": "chien de tête", "defauts": "" }
+] }
+```
+
+Le test `tests/mameute.js` importe une meute fictive (`tests/donnees_meute_fictive/`).
