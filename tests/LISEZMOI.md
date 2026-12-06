@@ -52,6 +52,11 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `reel_carriere.js` | la carrière « mon équipage » (calendrier réel de la Vallée de la Seudre) : création, deux journées sur la vraie carte, invitation et relation avec l'équipage ami | 5 min |
 | `meteo.js` | la lumière d'un matin d'automne : brume du matin qui se lève, soleil bas, gelée blanche qui fond (variables METEO, SAISON, MAP, ANIMAL) ; captures `meteo_<METEO>_<heure>_<soleil ou dos>.png` | 2 min |
 | `boue.js` | les pieds de l'animal dans la boue : nombre d'empreintes imprimées, vue du pré et à la loupe (ANIMAL, METEO, MAP, DUREE) | 2 min |
-| `grace.js` | l'animal réfugié près des maisons : la fenêtre (gracier, repartir, attendre, servir) et ses conséquences en carrière (CHOIX) | 4 min |
+| `grace.js` | l'animal réfugié près des maisons, joué en jeu : le serre, rompre, aller voir les gens, relancer, attendre, gracier, servir — et ses conséquences en carrière (CHOIX) | 5 min |
+| `batiments.js` | les bâtiments ne se traversent pas : l'animal lancé droit sur des maisons, la meute derrière (`ESSAIS`) | 2 min |
+| `cartes.js` | les cartes M et Maj+K : molette, glisser, ＋/−, recentrer, Plan IGN en lieu réel (`MAP=BOCAGE` pour un pays inventé) | 3 min |
+| `contre.js` | le contre-pied : probabilité selon l'angle et le vent, puis des chasses entières (`CHASSES`) | 10 min |
+| `sabots.js` | les sabots selon le sol et l'allure, rendus hors ligne ; écrit `captures/sabots.wav` | 1 min |
+| `perdu.js` | le chien perdu : hurlements, voix et pibole, la recherche du soir en camion (`MATIN=1` : et du lendemain) | 4 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.
