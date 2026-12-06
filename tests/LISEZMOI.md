@@ -58,5 +58,6 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `contre.js` | le contre-pied : probabilité selon l'angle et le vent, puis des chasses entières (`CHASSES`) | 10 min |
 | `sabots.js` | les sabots selon le sol et l'allure, rendus hors ligne ; écrit `captures/sabots.wav` | 1 min |
 | `perdu.js` | le chien perdu : hurlements, voix et pibole, la recherche du soir en camion (`MATIN=1` : et du lendemain) | 4 min |
+| `botte.js` | la meute à la botte (Maj+R) : rompre la menée, contourner une maison au trot puis au galop (aucun chien dans un bâtiment), V à la brisée, R pour rallier, Maj+R pour découpler | 3 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.
