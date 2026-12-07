@@ -7052,7 +7052,7 @@
             BLE:      defLand('BLE',      { name: "Blé",                color: [196, 168, 78], factor: 0.9,  speed: 0.85, horse: 0.85, anim: 1.0,  hound: 0.95, cover: 0.35, open: true }),
             MAIS:     defLand('MAIS',     { name: "Maïs",               color: [96, 120, 44],  factor: 0.8,  speed: 0.55, horse: 0.45, anim: 0.9,  hound: 0.8, cover: 0.9, fog: 0.06 }),
             LABOUR:   defLand('LABOUR',   { name: "Labour frais",       color: [98, 74, 56],   factor: 0.6,  speed: 0.75, horse: 0.8,  anim: 0.95, hound: 0.9,  open: true }),
-            VIGNE:    defLand('VIGNE',      { name: "Vigne",            color: [112, 98, 66],  factor: 0.8,  speed: 0.75, horse: 0.6,  anim: 0.95, hound: 0.9,  cover: 0.25, open: true }),
+            VIGNE:    defLand('VIGNE',      { name: "Vigne",            color: [112, 98, 66],  factor: 0.8,  speed: 0.75, horse: 0.75, anim: 0.95, hound: 0.9,  cover: 0.25, open: true }),
             JACHERE:  defLand('JACHERE',  { name: "Jachère",            color: [150, 138, 70], factor: 1.15, speed: 0.85, horse: 0.9,  anim: 1.0,  hound: 0.95, cover: 0.4, open: true }),
             EPANDAGE: defLand('EPANDAGE', { name: "Épandage de fumier", color: [74, 58, 36],   factor: 0.1, speed: 0.85, horse: 0.85, anim: 1.0,  hound: 0.9,  open: true }),
             PATURE:   defLand('PATURE',   { name: "Pâture (bétail)",    color: [96, 140, 66],  factor: 0.55, speed: 1.0,  horse: 1.0,  anim: 1.0,  hound: 1.0,  open: true }),
@@ -7095,7 +7095,7 @@
           for (const k in N) TERRAINS[k].note = N[k];
           TERRAINS.BLE.name = "Blé d'hiver levé"; TERRAINS.BLE.color = [116, 110, 64]; TERRAINS.BLE.veg = true; TERRAINS.BLE.degats = 1; TERRAINS.BLE.rows = [0.45, 0.4, 1, 1]; TERRAINS.BLE.rowCol = [92, 132, 58];
           TERRAINS.PRAIRIE.veg = TERRAINS.JACHERE.veg = true; TERRAINS.LABOUR.bare = true;
-          TERRAINS.LABOUR.rows = [1.1, 0.5, 0.78, 1.08]; TERRAINS.VIGNE.rows = [2.2, 0.6, 0.65, 1.1]; TERRAINS.MAIS.rows = [0.8, 0.35, 0.8, 1.05];
+          TERRAINS.LABOUR.rows = [1.1, 0.5, 0.78, 1.08]; TERRAINS.VIGNE.rows = [2.6, 0.3, 0.72, 1.05]; TERRAINS.MAIS.rows = [0.8, 0.35, 0.8, 1.05];
           TERRAINS.BETTERAVE.rows = [0.45, 0.45, 1, 1]; TERRAINS.BETTERAVE.rowCol = [70, 104, 44]; TERRAINS.COLZA.rows = [0.45, 0.5, 0.92, 1.05];
           if (CIPAN_GEL) for (const k of ['MOUTARDE', 'PHACELIE']) Object.assign(TERRAINS[k], { name: TERRAINS[k].name + ' (gelé, couché)', color: [104, 92, 64], factor: 0.55, speed: 0.85, horse: 0.85, hound: 0.88, cover: 0.2, fog: 0,
               note: "le couvert gelé et couché garde un peu la voie, son odeur s'est éteinte" }); })();
@@ -8283,7 +8283,14 @@
             for (const t of ts) for (const v of vs) addObs(x + ux * t + px * v, z + uz * t + pz * v, r);
         }
         function addObs(x, z, r) { const o = { x, z, r }; obs.push(o); const k = ((x + GOFF) / 8 | 0) * 4096 + ((z + GOFF) / 8 | 0); let c = obsGrid.get(k); if (!c) obsGrid.set(k, c = []); c.push(o); }
-        const V = { leafy: [], conifer: [], young: [], bush: [], bramble: [], wheat: [], maize: [], vine: [], posts: [], wires: [], trunk: [], grass: [],
+        // --- LA VIGNE : des rangs palissés (ceps, piquets tous les 5 m, fil porteur et fils releveurs), une culée à chaque bout (piquet de tête incliné et fil d'ancrage oblique),
+        //     une tournière au bout des rangs ; à cheval on ne passe pas d'un rang à l'autre ; chiens et gibier passent dessous (et s'y prennent parfois) ---
+        const VINE = { across: 2.6, panel: 5, tour: 4.5, W: 0.5 };
+        const VINES = new Map();   // parcelle → { mx, mz, ca, sa, Rr, across, runs: Map(rang → [[u0, u1], …]) }
+        // fils releveurs : après les vendanges on les décroche ; l'hiver, jusqu'à la taille et au relevage, ils traînent au ras du sol
+        const VINE_LOW = SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER';
+        const VINE_LEAF = SEASON_KEY === 'AUTOMNE_DEBUT' ? 1 : SEASON_KEY === 'AUTOMNE' ? 0.7 : SEASON_KEY === 'HIVER' ? 0.35 : 0.15;   // ce qui freine en travers : feuillage, sarments
+        const V = { leafy: [], conifer: [], young: [], bush: [], bramble: [], wheat: [], maize: [], vine: [], culee: [], posts: [], wires: [], trunk: [], grass: [],
                     wheatStub: [], maizeStub: [], colza: [], bett: [], mout: [], phac: [], tourn: [], poplar: [], genet: [], ajonc: [], heather: [] };
         for (let z = -HALF + 1.5; z < HALF; z += 3) for (let x = -HALF + 1.5; x < HALF; x += 3) {
             const jx = x + (Math.random() - 0.5) * 2.6, jz = z + (Math.random() - 0.5) * 2.6;
@@ -8305,23 +8312,27 @@
         // cultures : épis de blé, rangs de maïs et de vigne (orientés selon la parcelle)
         // [en travers, le long, liste, éparpillement]
         const CROPS = new Map([[T_.BLE, [1.85, 1.85, V.wheat, 1.6]], [T_.CHAUME_BLE, [1.85, 1.85, V.wheatStub, 1.6]], [T_.MAIS, [0.9, 5, V.maize, 0]], [T_.CHAUME_MAIS, [0.9, 5, V.maizeStub, 0]],
-            [T_.VIGNE, [2.2, 4, V.vine, 0]], [T_.COLZA, [1.5, 1.5, V.colza, 1.0]], [T_.BETTERAVE, [0.9, 1.5, V.bett, 0.3]], [T_.MOUTARDE, [1.5, 1.5, V.mout, 1.2]], [T_.PHACELIE, [1.5, 1.5, V.phac, 1.2]],
+            [T_.VIGNE, [VINE.across, VINE.panel, V.vine, 0]], [T_.COLZA, [1.5, 1.5, V.colza, 1.0]], [T_.BETTERAVE, [0.9, 1.5, V.bett, 0.3]], [T_.MOUTARDE, [1.5, 1.5, V.mout, 1.2]], [T_.PHACELIE, [1.5, 1.5, V.phac, 1.2]],
             [T_.TOURNESOL, [0.75, 5, V.tourn, 0]], [T_.PEUPLERAIE, [7, 7, V.poplar, 0.4]]]);
         for (const b of blocks) {
             const CR = CROPS.get(b.type); if (!CR || !b.n) continue;
             const [across, alongStep, LIST, jit] = CR;
             const ca = Math.cos(b.ang), sa = Math.sin(b.ang), mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2, Rr = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) / 2 + 5;
-            const ROWY = LIST === V.maize || LIST === V.maizeStub || LIST === V.vine || LIST === V.tourn, GW = LIST === V.vine ? 4 : 5.2;   // les rangs faits de longs panneaux
+            const ROWY = LIST === V.maize || LIST === V.maizeStub || LIST === V.vine || LIST === V.tourn, VIN = LIST === V.vine, GW = VIN ? VINE.panel : 5.2;   // les rangs faits de longs panneaux
             const inF = (x, z) => Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1 && smoothTerrain(x, z) === b.type && parcelMap[smoothCell(x, z)] === b.id;
-            for (let u = -Rr; u < Rr; u += alongStep) for (let v = -Rr; v < Rr; v += across) {   // u : le long des rangs, v : en travers
+            // la vigne : les rangs tombent au milieu de la bande de terre nue peinte au sol (même pas, même phase)
+            const v0 = VIN ? (() => { const P = across, off = -mx * sa + mz * ca, c = P * TERRAINS.VIGNE.rows[1] / 2; return -Rr + ((((c - (-Rr + off)) % P) + P) % P); })() : -Rr;
+            const VS = VIN ? { mx, mz, ca, sa, Rr: -v0, across, runs: new Map() } : null; if (VS) VINES.set(b.id, VS);
+            for (let u = -Rr; u < Rr; u += alongStep) for (let v = v0; v < Rr; v += across) {   // u : le long des rangs, v : en travers
                 let x = mx + u * ca - v * sa, z = mz + u * sa + v * ca;
-                if (ROWY) {   // le bout du rang s'arrête sur la limite même de la parcelle (en biais le long d'un chemin en biais), à 0,3 m du bord
-                    const h = alongStep / 2, ok = q => inF(x + ca * q, z + sa * q); let lo = null, hi = null, bl = 0, bh = 0;
+                if (ROWY) {   // le bout du rang s'arrête sur la limite même de la parcelle (en biais le long d'un chemin en biais), à 0,3 m du bord — la vigne, elle, laisse sa tournière
+                    const h = alongStep / 2, T = VIN ? VINE.tour : 0, ok = T ? q => inF(x + ca * q, z + sa * q) && inF(x + ca * (q + T), z + sa * (q + T)) && inF(x + ca * (q - T), z + sa * (q - T)) : q => inF(x + ca * q, z + sa * q); let lo = null, hi = null, bl = 0, bh = 0;
                     for (let q = -h, r0 = null; q <= h + 1e-6; q += 0.25) { if (ok(q)) { if (r0 === null) r0 = q; if (q - r0 >= bh - bl) { bl = r0; bh = q; lo = r0; hi = q; } } else r0 = null; }
                     if (lo === null) continue;
                     const edge = (qi, qo) => { for (let it = 0; it < 6; it++) { const m = (qi + qo) / 2; if (ok(m)) qi = m; else qo = m; } return qi; };
                     const cutL = lo > -h + 1e-6, cutH = hi < h - 1e-6; if (cutL) lo = edge(lo, lo - 0.25) + 0.3; if (cutH) hi = edge(hi, hi + 0.25) - 0.3;
                     if (hi - lo < 0.5) continue;
+                    if (VS) { const k = Math.round((v + VS.Rr) / across); let R = VS.runs.get(k); if (!R) VS.runs.set(k, R = []); R.push([u + lo, u + hi]); }   // le rang k, de u0 à u1
                     if (!cutL && !cutH) { LIST.push([x, z, b.ang]); continue; }
                     const m = (lo + hi) / 2; LIST.push([x + ca * m, z + sa * m, b.ang, (hi - lo) / GW]); continue; }
                 if (jit) { x += (Math.random() - 0.5) * jit; z += (Math.random() - 0.5) * jit; }
@@ -8332,6 +8343,11 @@
                 LIST.push([x, z, b.ang]);
             }
         }
+        for (const S of VINES.values()) for (const [k, R] of S.runs) {   // les rangs : bouts de panneaux jointifs fondus ; à chaque bout, la culée
+            R.sort((a, b) => a[0] - b[0]); const M = []; for (const r of R) { const l = M[M.length - 1]; if (l && r[0] <= l[1] + 0.6) l[1] = Math.max(l[1], r[1]); else M.push(r.slice()); } S.runs.set(k, M);
+            const vk = -S.Rr + k * S.across;
+            for (const [a, b] of M) { if (b - a < 3) continue;
+                for (const [u, dir] of [[a, -1], [b, 1]]) V.culee.push([S.mx + u * S.ca - vk * S.sa, S.mz + u * S.sa + vk * S.ca, Math.atan2(S.sa * dir, S.ca * dir)]); } }
         for (const f of fenceSegs) if (LT[getLandId(f.x, f.z)] === T_.PATURE) { V.posts.push([f.x, f.z, 0]); V.wires.push([f.x, f.z, f.ang]); }
         // les fermes et les hameaux
         function buildBuildings() {   // appelée plus bas, une fois les matériaux prêts
@@ -8393,7 +8409,7 @@
             const g = (V.hi ? V.geo : V.geoLow).clone(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(V.cx, groundHeight(V.cx, V.cz), V.cz), V.r);
             const mesh = new THREE.InstancedMesh(g, V.mat, V.items.length);
             mesh.frustumCulled = true;   // désactivé par défaut sur les objets instanciés dans cette version de Three.js
-            V.items.forEach((it, i) => { V.place(vegDM, it); vegDM.updateMatrix(); mesh.setMatrixAt(i, vegDM.matrix); if (V.colorOf) mesh.setColorAt(i, V.colorOf(it)); });
+            V.items.forEach((it, i) => { if (V.place(vegDM, it) !== true) vegDM.updateMatrix(); mesh.setMatrixAt(i, vegDM.matrix); if (V.colorOf) mesh.setColorAt(i, V.colorOf(it)); });
             if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
             if (V.mat.alphaTest > 0 && !V.mat.alphaToCoverage) V.mat.alphaToCoverage = true;
             mesh.castShadow = !!V.cast && GFX.shadows >= V.cast && V.hi; mesh.receiveShadow = GFX.shadows >= 2; if (V.depthMat) mesh.customDepthMaterial = V.depthMat;
@@ -8947,7 +8963,80 @@
         })();
         instanced(V.maize, new THREE.PlaneGeometry(5.2, 2.4), new THREE.MeshStandardMaterial({ map: maizeTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }),
             (d, [x, z, a, L]) => { d.position.set(x, groundHeight(x, z) + 1.15, z); d.scale.set(L || 1, 0.9 + Math.random() * 0.2, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), 2.6 * (L || 1))); });
-        instanced(V.vine, new THREE.BoxGeometry(4, 1.2, 0.45), new THREE.MeshStandardMaterial({ color: SEASON.vine, flatShading: true }), (d, [x, z, a, L]) => { d.position.set(x, groundHeight(x, z) + 0.6, z); d.scale.set(L || 1, 1, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), 2 * (L || 1))); });
+        buildVines();
+        // les rangs de vigne : un panneau de 5 m entre deux piquets — 4 ceps (souche tortueuse, cordon couché sur le fil porteur), le piquet, les fils ;
+        // par-dessus, deux plans de feuillage (ou de sarments, l'hiver) peints selon la saison ; au bout de chaque rang, la culée
+        function buildVines() {
+            if (!V.vine.length) return;
+            const colGeo = (g, hex) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, c = new THREE.Color(hex), a = new Float32Array(n * 3);
+                for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+            const merge = L => { let n = 0; for (const g of L) n += g.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
+                for (const g of L) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
+                const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeBoundingSphere(); return geo; };
+            const bx = (w, h, d, x, y, z, hex, rz, rx) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y, z); return colGeo(g, hex); };
+            const cyl = (r1, r0, h, x, y, z, hex, rz, n) => { const g = new THREE.CylinderGeometry(r1, r0, h, n || 6); if (rz) g.rotateZ(rz); g.rotateY(rz * 3); g.translate(x, y, z); return colGeo(g, hex); };
+            const wire = (x0, y0, x1, y1, z, hex, th) => { const L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0), t = th || 0.013, out = [];   // un fil : deux rubans croisés de 13 mm (vu de côté comme d'en haut)
+                for (const flat of [0, 1]) { const g = new THREE.PlaneGeometry(L, t); if (flat) g.rotateX(Math.PI / 2); g.rotateZ(a); g.translate((x0 + x1) / 2, (y0 + y1) / 2, z); out.push(colGeo(g, hex)); } return out; };
+            const H = VINE.panel / 2, POST = 0x6f665a, WIRE = 0x9ea4aa, WOOD = 0x3e3026, CORD = 0x46372a, R = (i, k) => hsh(i * 7.3, k * 3.1, 61);
+            const hiL = [], loL = [];
+            for (const L of [hiL, loL]) { L.push(bx(0.075, 1.85, 0.075, -H, 0.875, 0, POST)); L.push(bx(VINE.panel, 0.05, 0.055, 0, 0.885, 0, CORD)); }   // le piquet (enfoncé de 10 cm), le cordon couché le long du fil porteur
+            for (let i = 0; i < 4; i++) { const xi = -H + VINE.panel * (i + 0.5) / 4, lean = (R(i, 1) - 0.5) * 0.3, zz = (R(i, 2) - 0.5) * 0.06;   // les ceps : une souche tortueuse, une tête noueuse
+                hiL.push(cyl(0.05, 0.042, 0.48, xi - 0.03, 0.22, zz, WOOD, lean, 7), cyl(0.04, 0.034, 0.44, xi + 0.02, 0.63, zz, WOOD, -lean * 0.8, 7), cyl(0.065, 0.05, 0.12, xi, 0.86, zz, WOOD, 0.5, 6));   // souche ronde, effilée, tordue ; la tête noueuse
+                loL.push(bx(0.07, 0.46, 0.07, xi - 0.03, 0.23, zz, WOOD, lean), bx(0.06, 0.42, 0.06, xi + 0.02, 0.64, zz, WOOD, -lean * 0.8)); }
+            hiL.push(...wire(-H, 0.86, H, 0.86, 0, WIRE));   // le fil porteur
+            if (VINE_LOW) { for (const zz of [-0.32, 0.3]) { hiL.push(...wire(-H, 0.03, 0, 0.07, zz, WIRE)); hiL.push(...wire(0, 0.07, H, 0.025, zz * 1.1, WIRE)); } }   // les releveurs décrochés, au ras du sol
+            else for (const y of [1.22, 1.58]) for (const zz of [-0.11, 0.11]) hiL.push(...wire(-H, y, H, y, zz, WIRE));   // les releveurs, par paires de part et d'autre du feuillage
+            hiL.push(...wire(-H, 1.8, H, 1.8, 0, WIRE));   // le fil de tête
+            const structMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85, metalness: 0.05 });
+            // le cisaillement : le rang suit la pente, les piquets restent d'aplomb
+            const placeRow = (d, [x, z, a, L]) => { const l = L || 1, ca = Math.cos(a), sa = Math.sin(a), hh = H * l, k = (groundHeight(x + ca * hh, z + sa * hh) - groundHeight(x - ca * hh, z - sa * hh)) / (2 * hh);
+                d.matrix.set(ca * l, 0, -sa, x, k * l, 1, 0, groundHeight(x, z), sa * l, 0, ca, z, 0, 0, 0, 1); return true; };
+            instanced(V.vine, merge(hiL), structMat, placeRow, it => { const k = 0.85 + hsh(it[0], it[1], 63) * 0.3; return new THREE.Color(k, k, k); }, { low: merge(loL), lodD: 110, maxD: 520, keepFar: true });
+            // le feuillage (ou les sarments) : deux plans le long du rang, peints selon la saison
+            const S = SEASON_KEY, Hc = S === 'FIN_HIVER' ? 0.42 : S === 'HIVER' ? 1.0 : S === 'AUTOMNE' ? 1.05 : 1.12, y0 = 0.8;
+            const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const x = cv.getContext('2d'), W = 512, Hp = 128, rnd = Math.random; x.scale(2, 2);   // (dessinée en demi-pixels : 2 px par unité)
+            const pxm = W / VINE.panel, pym = Hp / Hc;   // pixels par mètre
+            const cane = (bxp, len, bend, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(bxp, Hp); const tx = bxp + bend, ty = Hp - len; x.quadraticCurveTo(bxp + bend * 0.2, Hp - len * 0.6, tx, ty); x.stroke(); return [tx, ty]; };
+            const shade = (col, k) => { const n = parseInt(col.slice(1), 16); return `rgb(${Math.round((n >> 16) * k)},${Math.round(((n >> 8) & 255) * k)},${Math.round((n & 255) * k)})`; };
+            const leaf = (cx, cy, r, col, k) => {   // une feuille de vigne : cinq lobes pointus, dentée, les sinus creusés, les nervures plus claires
+                const a0 = (rnd() - 0.5) * 0.9, sq = 0.75 + rnd() * 0.3; x.fillStyle = shade(col, k || 1); x.beginPath();
+                for (let i = 0; i <= 40; i++) { const t = i / 40 * 6.283, lob = Math.pow(Math.abs(Math.cos(t * 2.5 + 0.3)), 0.6), sin = t > 4.25 && t < 5.15 ? 0.45 : 1;   // le sinus pétiolaire, en bas
+                    const rr = r * (0.48 + 0.52 * lob) * sin * (i % 2 ? 0.93 : 1), an = t + a0; const px = cx + Math.cos(an) * rr, py = cy + Math.sin(an) * rr * sq; i ? x.lineTo(px, py) : x.moveTo(px, py); }
+                x.fill(); if (k) return;
+                x.strokeStyle = shade(col, 1.25); x.lineWidth = 0.35; x.beginPath();
+                for (let j = 0; j < 5; j++) { const an = a0 + 1.885 + j * 1.257 - 0.3 / 2.5; x.moveTo(cx, cy); x.lineTo(cx + Math.cos(an) * r * 0.85, cy + Math.sin(an) * r * 0.85 * sq); } x.stroke();
+                x.strokeStyle = shade(col, 0.6); x.lineWidth = 0.5; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + (rnd() - 0.5) * r, cy + r * 1.1); x.stroke(); };   // le pétiole
+            const baseX = [0, 1, 2, 3].map(i => (i + 0.5) / 4 * W);
+            if (S === 'FIN_HIVER') {   // taillée : sur chaque cep, deux ou trois coursons (deux yeux) et la baguette arquée, liée au fil porteur
+                for (const b of baseX) { for (let j = 0; j < 2 + (rnd() < 0.5); j++) cane(b + (j - 1) * 14 + (rnd() - 0.5) * 6, (0.1 + rnd() * 0.1) * pym, (rnd() - 0.5) * 6, '#4b3727', 3);
+                    x.strokeStyle = '#5a4130'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(b, Hp - 4); x.quadraticCurveTo(b + 30, Hp - 0.32 * pym, b + 70, Hp - 6); x.stroke(); } }
+            else {
+                const nC = S === 'HIVER' ? 11 : 8;   // les sarments de l'année, montés entre les releveurs (l'hiver, ils attendent la taille)
+                for (const b of baseX) for (let j = 0; j < nC; j++) { const [tx, ty] = cane(b + (rnd() - 0.5) * 50, (0.55 + rnd() * 0.45) * Hp, (rnd() - 0.5) * 50, rnd() < 0.5 ? '#4e3a2a' : '#5e4632', 1.6 + rnd());
+                    if (S === 'HIVER' && rnd() < 0.5) { x.lineWidth = 1; x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx + (rnd() - 0.5) * 30, ty + 10 + rnd() * 20); x.stroke(); } }   // un entre-cœur, une vrille sèche
+                if (S !== 'HIVER') {
+                    const pal = S === 'AUTOMNE_DEBUT' ? ['#3f6a2a', '#4a7630', '#567f2f', '#62883a', '#6e8a34', '#8a9a3a'] : ['#c89a2a', '#d4a83a', '#b8742a', '#9a5a22', '#a88a30', '#c06a28', '#7a7a30', '#8a4a20'];
+                    const n = S === 'AUTOMNE_DEBUT' ? 1900 : 900;
+                    for (const back of [1, 0]) for (let i = 0; i < n * (back ? 0.7 : 1); i++) { const cy = Hp * (0.12 + 0.85 * Math.pow(rnd(), 0.8)), cx = rnd() * W; if (S === 'AUTOMNE' && rnd() < 0.3 * (1 - cy / Hp)) continue;   // l'automne, le haut se dégarnit d'abord
+                        leaf(cx, cy, 4 + rnd() * 3.2, pal[(rnd() * pal.length) | 0], back ? 0.55 + rnd() * 0.15 : 0); }   // une couche sombre au fond (le feuillage a de l'épaisseur), puis les feuilles éclairées
+                    if (S === 'AUTOMNE_DEBUT') for (const b of baseX) for (let j = 0; j < 3; j++) { const gx = b + (rnd() - 0.5) * 70, gy = Hp - (0.08 + rnd() * 0.12) * pym;   // quelques grappes d'ugni blanc oubliées après les vendanges
+                        for (let q = 0; q < 16; q++) { const bxq = gx + (rnd() - 0.5) * 7 * (1 - q / 18), byq = gy + q * 0.9;   // une grappe conique, grain par grain : le grain doré, son ombre, son reflet
+                            x.fillStyle = '#5e5a2a'; x.beginPath(); x.arc(bxq + 0.3, byq + 0.3, 1.45, 0, 6.283); x.fill();
+                            x.fillStyle = rnd() < 0.5 ? '#bdb662' : '#a9a44e'; x.beginPath(); x.arc(bxq, byq, 1.25, 0, 6.283); x.fill();
+                            x.fillStyle = 'rgba(240,236,190,0.7)'; x.beginPath(); x.arc(bxq - 0.4, byq - 0.4, 0.35, 0, 6.283); x.fill(); } }
+                } else for (let i = 0; i < 40; i++) leaf(rnd() * W, Hp * (0.3 + 0.7 * rnd()), 3.5, rnd() < 0.5 ? '#6a4a2a' : '#7a5a32');   // quelques feuilles sèches restées
+            }
+            const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
+            const cardMat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.92 });
+            const cards = []; for (const zz of [-0.1, 0.1]) { const g = new THREE.PlaneGeometry(VINE.panel, Hc); g.translate(0, y0 + Hc / 2, zz); cards.push(g); }
+            if (S === 'AUTOMNE_DEBUT' || S === 'AUTOMNE') { const g = new THREE.PlaneGeometry(VINE.panel, 0.34); g.rotateX(-Math.PI / 2); g.translate(0, y0 + Hc * 0.82, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 0.6 + uv.getY(i) * 0.35); cards.push(g); }   // (le haut de la texture seulement : des feuilles, pas les pieds des sarments)   // le dessus du rang, vu de la selle
+            instanced(V.vine, mergeGeos(cards).setAttribute('uv', (() => { const L = cards.map(g => g.toNonIndexed().attributes.uv.array); const n = L.reduce((s, a) => s + a.length, 0), U = new Float32Array(n); let o = 0; for (const a of L) { U.set(a, o); o += a.length; } return new THREE.BufferAttribute(U, 2); })()),
+                cardMat, placeRow, it => { const k = 0.86 + hsh(it[0], it[1], 64) * 0.28; return new THREE.Color(k, k * (0.96 + hsh(it[0], it[1], 65) * 0.08), k); }, { maxD: 520, keepFar: true, cast: 2 });
+            // la culée : le piquet de tête, plus fort, incliné vers l'extérieur, et le fil d'ancrage tendu en oblique jusqu'à l'ancre plantée dans la tournière
+            const cul = [bx(0.13, 1.95, 0.13, 0, 0.88, 0, 0x5e564a)]; cul[0].rotateZ(-0.19); cul.push(...wire(0.34, 1.72, 1.65, 0.02, 0, 0x8a9096, 0.02)); cul.push(bx(0.05, 0.06, 0.05, 1.65, 0.01, 0, 0x3a3632), bx(0.09, 0.012, 0.09, 1.65, 0.0, 0, 0x4a4038));   // l'ancre est enterrée : on n'en voit que l'œillet, dans un peu de terre remuée
+            for (const g of cul) if (!g.attributes.color) colGeo(g, 0x5e564a);
+            instanced(V.culee, merge(cul), structMat, (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(1, 1, 1); d.rotation.set(0, -a, 0); }, it => { const k = 0.85 + hsh(it[0], it[1], 66) * 0.3; return new THREE.Color(k, k, k); }, { maxD: 300 });   // (avec une couleur par instance, comme les rangs : même matériau)
+        }
         (function buildFieldVeg() {
         // --- LES AUTRES CULTURES : colza, betteraves, couverts de moutarde et de phacélie, chaumes de tournesol ---
         // une touffe : deux plans croisés et un plan couché en dessus (on voit le feuillage de côté comme d'en haut)
@@ -12979,6 +13068,52 @@
                 } else showBanner('Vous glissez sur la neige durcie… et vous vous rattrapez.', 2.5);
             }
         }
+        // --- LA VIGNE ET LE MOUVEMENT ---
+        function vineSysAt(x, z) { if (!VINES.size) return null; const S = VINES.get(parcelMap[cellIdx(x, z)]); return S || null; }
+        function vineLoc(S, x, z) { const dx = x - S.mx, dz = z - S.mz; return [dx * S.ca + dz * S.sa, -dx * S.sa + dz * S.ca]; }
+        // passer d'un inter-rang à l'autre : à travers le rang (fils, ceps), ou au bout, à travers la culée — ou par la tournière, librement
+        function vineCross(S, x0, z0, x1, z1) {
+            const [u0, v0] = vineLoc(S, x0, z0), [u1, v1] = vineLoc(S, x1, z1), c0 = Math.floor((v0 + S.Rr) / S.across), c1 = Math.floor((v1 + S.Rr) / S.across);
+            if (c0 === c1) return null;
+            const k = Math.max(c0, c1), vk = -S.Rr + k * S.across, f = Math.max(0, Math.min(1, (vk - v0) / ((v1 - v0) || 1e-9))), u = u0 + (u1 - u0) * f, R = S.runs.get(k); if (!R) return null;
+            let e = 99; for (const [a, b] of R) { if (u >= a - 0.1 && u <= b + 0.1) return { k, run: true }; e = Math.min(e, u < a ? a - u : u - b); }
+            return e < 1.75 ? { k, culee: true } : null;
+        }
+        // à cheval : le pas qui entrerait dans un rang est ramené le long du rang (il le longe) ; s'il pousse droit dessus, il le longe vers le bout le plus proche
+        function vineHorse(cx, cz, nx, nz) {
+            const S = vineSysAt(nx, nz) || vineSysAt(cx, cz); if (!S) return null;
+            const W = VINE.W, [u0, v0] = vineLoc(S, cx, cz), [u1, v1] = vineLoc(S, nx, nz), k = Math.round((v1 + S.Rr) / S.across), vk = -S.Rr + k * S.across, R = S.runs.get(k);
+            let res = null;
+            if (R && Math.abs(v1 - vk) < W && Math.abs(v0 - vk) >= W - 0.02) {
+                let inR = null; for (const [a, b] of R) if (u1 >= a - 0.3 && u1 <= b + 0.3) inR = [a, b];
+                if (inR) { const side = Math.sign(v0 - vk) || 1, vc = vk + side * W, st = Math.hypot(u1 - u0, v1 - v0); let uu = u1;
+                    if (Math.abs(u1 - u0) < 0.35 * st) uu = u0 + (u0 > (inR[0] + inR[1]) / 2 ? 1 : -1) * st * 0.8;   // poussé droit dessus : il longe vers le bout le plus proche (choisi d'après le milieu du rang : il le dépasse, sans hésiter au bout)
+                    res = { x: S.mx + uu * S.ca - vc * S.sa, z: S.mz + uu * S.sa + vc * S.ca, S, dir: Math.sign(uu - u0) || 1, blocked: true }; } }
+            const cr = vineCross(S, cx, cz, res ? res.x : nx, res ? res.z : nz);
+            if (cr && cr.run) { const [ua] = vineLoc(S, cx, cz); res = { x: cx, z: cz, S, dir: 1, blocked: true }; }   // (au cas où : jamais au travers)
+            if (cr && cr.culee) (res || (res = { x: nx, z: nz, S })).culee = true;
+            return res;
+        }
+        // la culée : le fil d'ancrage oblique, dans l'axe du rang, au-delà du piquet de tête ; au pas le cheval l'enjambe, au galop il s'y prend les pieds
+        function vineCuleeHorse(v) {
+            const G = state.vineG || (state.vineG = { t: -9 }); if (state.elapsed - G.t < 1.5) return; G.t = state.elapsed;
+            const R = state.horseRide, nm = R ? R.name : 'Votre cheval', p = v < 2.2 ? 0.04 : v < 5 ? 0.22 : 0.5;
+            if (Math.random() > p) { if (v >= 2.2 && !isTrad()) showBanner(`🐎 ${nm} frôle une culée — le fil d'ancrage du bout de rang. Passez les bouts de rang au large !`, 3); return; }
+            if (R) R.stats.culees = (R.stats.culees || 0) + 1;
+            if (v > 5 && Math.random() < (0.25 + v / 40) * (1.45 - riderTech())) { startFall('CULEE'); return; }
+            state.spd *= 0.3; state.landDip = 0.25; playThud(0.7);
+            showBanner(`🐎 ${nm} s'est pris un pied dans le fil d'une culée : il trébuche${v > 5 ? ' et se rattrape de justesse' : ', s’arrête et se dégage'}. Passez les bouts de rang au large !`, 5);
+        }
+        // chiens et gibier passent sous le rang ; ils s'y prennent parfois : les releveurs qui traînent au sol l'hiver, le fil d'une culée
+        function vineHoundStep(h, x0, z0) {
+            const p = h.mesh.position, S = vineSysAt(p.x, p.z) || vineSysAt(x0, z0); if (!S) return;
+            const cr = vineCross(S, x0, z0, p.x, p.z); if (!cr) return;
+            const pr = cr.culee ? 0.05 : VINE_LOW ? 0.006 : 0.0012; if (Math.random() > pr) return;
+            h.wireT = 5 + Math.random() * 20; h.wireWhy = cr.culee ? "le fil d'une culée" : VINE_LOW ? 'les fils releveurs couchés au sol' : 'les fils du rang';
+            if (Math.random() < 0.12) { h.wireT = 0; injureHound(h, `coupé par ${h.wireWhy}`, 2 + Math.random() * 4); return; }
+            if (state.elapsed - (state.vineHoundSaid || -99) > 25 && !isTrad()) { state.vineHoundSaid = state.elapsed; showBanner(`🐕 ${h.name} s'est pris dans ${h.wireWhy} : il se débat… allez le dégager à pied, ou il s'en sortira seul.`, 5); }
+        }
+        const VINE_CROSS = { LIEVRE: 0.15, LAPIN: 0.1, RENARD: 0.15, CHEVREUIL: 0.3, CERF: 0.45, SANGLIER: 0.25, LOUP: 0.25 };   // ce que coûte un rang passé en travers
         // la chute : on roule à terre, le cheval s'échappe un peu plus loin
         function startFall(kind) {
             const R = state.horseRide, L = selectedLevel, c = camera.position, yaw = camera.rotation.y;
@@ -12998,7 +13133,7 @@
             }
             const B = horseBolt(fwd.x, fwd.z, 1);   // le cheval, libéré : il s'arrête à quelques foulées, ou il s'emballe
             playSound('flush'); playThud(1.2);
-            showAlert(kind === 'GLISSADE' ? `${R ? R.name.toUpperCase() : 'LE CHEVAL'} A GLISSÉ SUR LA NEIGE DURCIE : VOUS ÊTES À TERRE !${extra}` : kind ? `CHUTE DANS ${JUMP_LBL[kind]}${state.landSlip ? ' : IL A GLISSÉ À LA RÉCEPTION' : ''} !${extra}` : `${R ? R.name.toUpperCase() : 'LE CHEVAL'} A FAIT UN ÉCART : VOUS ÊTES À TERRE !${extra}`); state.landSlip = false; setTimeout(() => horseBoltNews(B), 1800);
+            showAlert(kind === 'CULEE' ? `${R ? R.name.toUpperCase() : 'LE CHEVAL'} S'EST PRIS LES PIEDS DANS UNE CULÉE : VOUS ÊTES À TERRE !${extra}` : kind === 'GLISSADE' ? `${R ? R.name.toUpperCase() : 'LE CHEVAL'} A GLISSÉ SUR LA NEIGE DURCIE : VOUS ÊTES À TERRE !${extra}` : kind ? `CHUTE DANS ${JUMP_LBL[kind]}${state.landSlip ? ' : IL A GLISSÉ À LA RÉCEPTION' : ''} !${extra}` : `${R ? R.name.toUpperCase() : 'LE CHEVAL'} A FAIT UN ÉCART : VOUS ÊTES À TERRE !${extra}`); state.landSlip = false; setTimeout(() => horseBoltNews(B), 1800);
         }
         // Le cheval fait (métier, dressage, âge) s'arrête à quelques foulées et revient au sifflet. Le jeune cheval vert et fougueux s'emballe,
         // parfois à plusieurs centaines de mètres : on le voit sur la carte, il faut courir le rattraper ; il entend mal le sifflet de loin, n'y vient pas toujours,
@@ -13402,6 +13537,9 @@
             const fjOn = !mounted && FJ.jump && FJ.jump.t >= 0;
             if (fjOn) { move.set(FJ.jump.dx, 0, FJ.jump.dz); speed = FJ.jump.sp; }
             let nx = cx + move.x * speed * dt, nz = cz + move.z * speed * dt;
+            if (mounted && !(state.jumpT > 0) && VINES.size) { const r = vineHorse(cx, cz, nx, nz); if (r) { nx = r.x; nz = r.z;   // la vigne : on suit les rangs
+                if (r.blocked) { if (!isTrad()) state.hint = 'Vigne : à cheval, on ne traverse pas les rangs — suivez-les jusqu’à la tournière'; const ang = Math.atan2(-r.S.ca * r.dir, -r.S.sa * r.dir); state.hd += Math.max(-1.6 * dt, Math.min(1.6 * dt, wrapAngle(ang - state.hd))); state.spd = Math.min(state.spd, 7); }
+                if (r.culee) vineCuleeHorse(speed); } }
             if (state.jumpT > 0 || fjOn) { cx = nx; cz = nz; }   // en l'air (ou à cheval sur la barrière) : il passe
             else [cx, cz] = slideMove(cx, cz, nx, nz, P.radius2);
             if (state.shove) {   // l'écart, la dérobade : le cheval se jette de côté, en pivotant, sur une fraction de seconde
@@ -18562,7 +18700,13 @@
         }
         // un pas de l'animal vers un but (direction ux, uz ; à la distance d) : au bois, il contourne les troncs
         function animStep(ux, uz, d, step) {
-            const a = animalGroup.position; obsMove(state.avA || (state.avA = {}), a, a.x + ux * d, a.z + uz * d, step, AN_R);
+            const a = animalGroup.position, S = VINES.size ? vineSysAt(a.x, a.z) : null;
+            if (S) { if (state.elapsed < (state.animWireT || 0)) return;   // pris dans une culée : il se dégage
+                step *= 1 - (VINE_CROSS[selectedAnimal] ?? 0.2) * VINE_LEAF * Math.abs(-ux * S.sa + uz * S.ca); }
+            const x0 = a.x, z0 = a.z; obsMove(state.avA || (state.avA = {}), a, a.x + ux * d, a.z + uz * d, step, AN_R);
+            if (S) { const cr = vineCross(S, x0, z0, a.x, a.z);
+                if (cr && Math.random() < (cr.culee ? 0.04 : VINE_LOW ? 0.003 : 0.0005) * (selectedAnimal === 'CERF' ? 2.5 : 1)) { state.animWireT = state.elapsed + 1.5 + Math.random() * (selectedAnimal === 'CERF' ? 6 : 2.5); bstat('vigne:pris-dans-les-fils');
+                    if (LVL().hudModes && state.elapsed - (state.vineAnimSaid || -99) > 30) { state.vineAnimSaid = state.elapsed; showBanner(`L'animal s'est pris dans ${cr.culee ? "le fil d'une culée" : 'les fils de la vigne'} : il se débat et perd du terrain !`, 4); } } }
         }
         function updateDouble(dt, type) {
             const d = state.dbl, a = animalGroup.position;
@@ -20418,8 +20562,14 @@
             if (dg < 0.05) return d;
             if (h.sniffT > 0 && (h.mode === 'QUETE' || h.mode === 'DEFAUT') && !h.percer && !(h.dartTimer > 0)) speed = Math.min(speed, CONFIG.sniffSpeed);
             if (h.windT > 0 && h.mode === 'DEFAUT' && !h.percer) { h.speedNow = 0; return d; }   // il prend le vent : il ne bouge pas   // il travaille un bout de voie : au pas, le nez à terre
-            const step = Math.min(dg, speed * (h.fatigueMul || 1) * (h.stunT > 0 ? 0.35 : 1) * LT[getLandId(p.x, p.z)].hound * dt);
+            if (h.wireT > 0) { h.wireT -= dt; const c = camera.position;   // pris dans les fils de la vigne : il se débat sur place
+                if (!isMounted() && Math.hypot(c.x - p.x, c.z - p.z) < 3) { h.wireT = 0; showBanner(`Vous dégagez ${h.name} des fils de la vigne.`, 3); }
+                else { h.speedNow = 0; if (h.wireT <= 0 && !isTrad() && Math.hypot(c.x - p.x, c.z - p.z) < 120) showBanner(`🐕 ${h.name} s'est dégagé des fils.`, 2); return d; } }
+            let step = Math.min(dg, speed * (h.fatigueMul || 1) * (h.stunT > 0 ? 0.35 : 1) * LT[getLandId(p.x, p.z)].hound * dt);
+            const VS0 = VINES.size ? vineSysAt(p.x, p.z) : null, x0 = p.x, z0 = p.z;
+            if (VS0) step *= 1 - 0.3 * VINE_LEAF * Math.abs(-dx * VS0.sa + dz * VS0.ca) / dg;   // en travers des rangs, il passe dessous, un peu ralenti ; le long, il file
             const L = CONFIG.mapLimit, u = obsMove(h.av || (h.av = {}), p, tx, tz, step, PR_DOG);   // au bois, il contourne les troncs
+            if (VINES.size) vineHoundStep(h, x0, z0);
             p.x = Math.max(-L, Math.min(L, p.x));
             p.z = Math.max(-L, Math.min(L, p.z));
             lookFlat(h.mesh, p.x + u.x, p.z + u.z);
