@@ -20777,9 +20777,11 @@
         }
         function toDefaut(h) {
             const lg = houndLog(h), pt = lg[h.idx];
-            h.mode = 'DEFAUT'; h.defautTimer = 0; h.lastIdx = h.idx; h.loseTimer = 0; h.dir = 1; h.percer = null; h.field = null; h.fine = false;
-            if (!(h.windCd > state.elapsed) && Math.random() < (h.young ? 0.15 : 0.35)) { h.windT = 1 + Math.random() * 1.5; h.windCd = state.elapsed + 25; }   // au défaut, il s'arrête, lève le nez et prend le vent avant de requêter (pas à chaque fois)
-            h.castX = pt ? pt.x : h.mesh.position.x; h.castZ = pt ? pt.z : h.mesh.position.z;
+            const v0 = h.mode === 'VOIE' ? (h.lastSpeed || 0) : 0;   // l'élan qu'il avait sur la voie
+            h.mode = 'DEFAUT'; h.defautTimer = 0; h.lastIdx = h.idx; h.loseTimer = 0; h.dir = 1; h.percer = null; h.field = null; h.fine = false; h.surall = null;
+            const wind = !(h.windCd > state.elapsed) && Math.random() < (h.young ? 0.15 : 0.35);   // au défaut, il s'arrête, lève le nez et prend le vent avant de requêter (pas à chaque fois)
+            if (wind) { h.windT = 1 + Math.random() * 1.5; h.windCd = state.elapsed + 25; }
+            h.castX = (pt ? pt.x : h.mesh.position.x) + (Math.random() - 0.5) * 3; h.castZ = (pt ? pt.z : h.mesh.position.z) + (Math.random() - 0.5) * 3;   // (chacun requête autour de son point à lui)
             h.castAngle = Math.random() * Math.PI * 2;
             // la voie s'arrête au bord de l'eau ?
             h.water = null;
@@ -20817,6 +20819,16 @@
                         }
                         h.fieldLost = true;
                     } else if (!h.water && Math.random() < exp) h.percer = { fx: hx, fz: hz, len: 50 + Math.random() * 90, d: 0 };
+                    // LA SURALLÉE : lancé sur la voie, il ne s'arrête pas net où elle cesse — son élan le porte encore dix, vingt, trente mètres (le jeune plus loin,
+                    // le vieux moins) ; puis il revient sur ses pas (surtout sur une double : l'animal est revenu sur sa voie avant de se jeter de côté),
+                    // ou bien il prend ses ronds devant, là où l'élan l'a mené. Il ne lève le nez au vent qu'une fois arrêté.
+                    if (!h.water && !h.field && !h.percer && v0 > 3.5) {
+                        const sag = h.sag ?? (h.young ? 0.2 : h.age >= 6 ? 0.75 : 0.5), dbl = lg.slice(Math.max(0, h.idx - 40), h.idx + 1).some(q => q && q.dbl) || state.animalState === 'DOUBLE';
+                        const an = Math.atan2(hz, hx) + (Math.random() - 0.5) * 0.7, len = (6 + Math.random() * 14 + 16 * (1 - sag)) * Math.min(1.4, v0 / 9);
+                        h.surall = { fx: Math.cos(an), fz: Math.sin(an), len, d: 0, v0, back: Math.random() < (dbl ? 0.8 : 0.35 + 0.3 * sag) };
+                        if (h.windT > 0) { h.surall.wind = h.windT; h.windT = 0; }
+                        bstat(dbl ? 'chien-suralle-double' : 'chien-suralle');
+                    }
                 }
             }
         }
@@ -20850,6 +20862,38 @@
         function aboisCenter() {
             if (state.animalState === 'TERRE' && state.terrierTarget) return new THREE.Vector3(state.terrierTarget.hx, 0, state.terrierTarget.hz);
             return animalGroup.position;
+        }
+        // la taille de l'animal, vue des chiens : le rayon de son corps (aucun chien ne passe au travers)
+        const ANIM_BODY_R = { SANGLIER: 0.95, CERF: 1.1, LOUP: 0.75, CHEVREUIL: 0.7, RENARD: 0.45, LIEVRE: 0.38, LAPIN: 0.28 };
+        // la place d'un chien dans l'arc des abois : l'arc fait face à l'animal (devant lui, de part et d'autre, jusqu'aux épaules),
+        // les chiens rangés selon l'endroit d'où ils viennent (ils ne se croisent pas) ; au-delà de dix, un second rang ; chacun avance et recule
+        function bayArcSlot(h, c, dt) {
+            const A = state.bayArc || (state.bayArc = { t: -1, ang: 0, list: [] });
+            if (A.t !== state.elapsed) {   // une fois par image : l'axe de l'arc et l'ordre des chiens
+                const L = pack.filter(k => k.mode === 'ABOIS'); let sx = 0, sz = 0; for (const k of L) { const kp = k.mesh.position, d = Math.hypot(kp.x - c.x, kp.z - c.z) || 1; sx += (kp.x - c.x) / d; sz += (kp.z - c.z) / d; }
+                const want = state.inAbois && state.aboisYaw != null ? state.aboisYaw : Math.atan2(sx, sz);
+                if (A.t < 0 || state.elapsed - A.t > 2) A.ang = want; else A.ang += wrapAngle(want - A.ang) * Math.min(1, dt * 0.6);
+                A.t = state.elapsed; A.list = L.map(k => [k, wrapAngle(Math.atan2(k.mesh.position.x - c.x, k.mesh.position.z - c.z) - A.ang)]).sort((u, v) => u[1] - v[1]).map(u => u[0]); }
+            const n = A.list.length, j = Math.max(0, A.list.indexOf(h)), row = n > 10 ? j % 2 : 0, nr = row ? Math.floor(n / 2) : n > 10 ? Math.ceil(n / 2) : n, jr = n > 10 ? Math.floor(j / 2) : j;
+            const spread = Math.min(1.45, 0.5 + 0.11 * nr), s = nr > 1 ? (jr / (nr - 1)) * 2 - 1 : 0;   // de ±30° (trois chiens) à ±83° (la meute)
+            h.bayPh = (h.bayPh ?? Math.random() * 6.3) + dt * (1.6 + (h.age || 4) * 0.05);
+            const rA = ANIM_BODY_R[selectedAnimal] || 0.8, R = rA + 2.6 + row * 1.6 + 0.9 * Math.sin(h.bayPh) + (h.young ? 0.6 : 0), an = A.ang + s * spread;
+            const x = c.x + Math.sin(an) * R, z = c.z + Math.cos(an) * R, hp = h.mesh.position;
+            return { x, z, d: Math.hypot(x - hp.x, z - hp.z) };
+        }
+        // LES CHIENS NE SE FONDENT PAS : ni les uns dans les autres (au défaut, aux abois, sur la voie, ils se bousculent mais restent côte à côte),
+        // ni dans l'animal (sur ses talons, ils le serrent sans passer au travers). Une poussée douce, une fois par image, après leurs pas.
+        function packSeparate() {
+            const L = []; for (const h of pack) if (h.mesh.visible && !['CAMION', 'PRISE', 'TENU', 'BOTTE'].includes(h.mode) && !h.hj) L.push(h);
+            const D = 0.82;
+            for (let i = 0; i < L.length; i++) { const p = L[i].mesh.position;
+                for (let j = i + 1; j < L.length; j++) { const q = L[j].mesh.position; let dx = q.x - p.x, dz = q.z - p.z; const d2 = dx * dx + dz * dz; if (d2 >= D * D) continue;
+                    let d = Math.sqrt(d2); if (d < 1e-3) { const a = (i * 7 + j * 13) % 63 / 10; dx = Math.cos(a); dz = Math.sin(a); d = 1; } else { dx /= d; dz /= d; }
+                    const k = (D - Math.min(d, D)) * 0.5; p.x -= dx * k; p.z -= dz * k; q.x += dx * k; q.z += dz * k; } }
+            const a = animalGroup.position, rA = (ANIM_BODY_R[selectedAnimal] || 0.6) + PR_DOG + 0.08;
+            if (animalGroup.visible && !state.prise && state.animalState !== 'TERRE') for (const h of L) { const p = h.mesh.position, dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz);
+                if (d < rA) { const ux = d > 1e-3 ? dx / d : Math.sin(h.mesh.rotation.y + Math.PI), uz = d > 1e-3 ? dz / d : Math.cos(h.mesh.rotation.y + Math.PI); p.x = a.x + ux * rA; p.z = a.z + uz * rA; } }
+            for (const h of L) obsPush(h.mesh.position, PR_DOG);
         }
         function setHoundAbois(h) {
             const c = aboisCenter();
@@ -21657,6 +21701,9 @@
                     if (Math.hypot(b.x - a.x, b.z - a.z) > CONFIG.trailGap) { toDefaut(h); return; }
                     h.idx++;
                 }
+                // au bout de la voie, et l'animal n'est pas là : il ne reste pas planté sur le dernier point — c'est un défaut (avec sa surallée)
+                if (h.idx >= log.length - 1 && reached(h.idx) && !h.prey && state.animalState !== 'TERRE' && state.animalState !== 'REFUGE' && animalGroup.position.distanceTo(hp) > 25) { h.endT = (h.endT || 0) + dt; if (h.endT > 0.6) { h.endT = 0; toDefaut(h); return; } }
+                else h.endT = 0;
             } else {
                 while (h.idx > 0 && reached(h.idx)) h.idx--;
                 h.contreTimer -= dt;
@@ -21820,7 +21867,7 @@
                     setHud('hchip-' + i, 'background', '#444'); continue;
                 }
                 if (h.mode === 'PRISE') { counts.ABOIS++; continue; }   // la prise mène ces chiens-là (priseStep)
-                h.speedNow = 0;
+                h.lastSpeed = h.speedNow || 0; h.speedNow = 0;   // (l'élan de l'image d'avant : pour la surallée)
                 h.fatigueMul = 0.82 + 0.18 * h.stamina / 100;   // fatigué, un chien courant ralentit un peu, mais reste plus vite qu'un animal sur ses fins
                 h.barkTimer -= dt / (state.timeK || 1); h.searchTimer -= dt;   // la voix des chiens reste au rythme réel
                 h.temptCooldown -= dt; h.airCd = (h.airCd || 0) - dt; h.graceT = (h.graceT || 0) - dt; h.stunT = (h.stunT || 0) - dt;
@@ -21930,7 +21977,15 @@
                     }
                     if (h.mode === 'DEFAUT' && h.water && w.t > 75) h.water = null;   // il abandonne : défaut ordinaire
                 } else if (h.mode === 'DEFAUT') {
-                    if (h.percer) {   // il perce, droit devant, en zigzaguant un peu
+                    if (h.surall) {   // emporté par son élan, au-delà du bout de la voie ; il ralentit, puis se retourne
+                        const S = h.surall, k = Math.min(1, S.d / Math.max(1, S.len)), v = Math.max(2.2, S.v0 * (1 - 0.75 * k));
+                        S.d += v * dt; h.defautTimer += dt * 0.2;
+                        moveDog(h, hp.x + S.fx * 6, hp.z + S.fz * 6, v, dt);
+                        if (S.d >= S.len) { h.surall = null;
+                            if (S.back) { h.castAngle = Math.atan2(hp.z - h.castZ, hp.x - h.castX); }   // il revient sur ses pas : ses ronds se font autour du dernier point de voie
+                            else { h.castX = hp.x - S.fx * 4; h.castZ = hp.z - S.fz * 4; h.castAngle = Math.atan2(S.fz, S.fx); }   // il prend ses ronds devant, là où il s'est arrêté
+                            if (S.wind) h.windT = S.wind; }
+                    } else if (h.percer) {   // il perce, droit devant, en zigzaguant un peu
                         const P = h.percer; P.d += CONFIG.houndCastSpeed * h.vigor * 1.1 * dt;
                         const zig = Math.sin(P.d * 0.15) * 5;
                         moveDog(h, h.castX + P.fx * P.d - P.fz * zig, h.castZ + P.fz * P.d + P.fx * zig, CONFIG.houndCastSpeed * h.vigor * 1.1, dt);
@@ -21938,7 +21993,7 @@
                         if (P.d > P.len || LT[getLandId(hp.x, hp.z)].water === 2) { h.castX = hp.x; h.castZ = hp.z; h.percer = null; }
                     } else {
                         h.defautTimer += dt;
-                        const radius = Math.min(35, 3 + h.defautTimer * 1.2);   // puis des cercles de plus en plus larges
+                        const radius = Math.min(35, 3 + h.defautTimer * 1.2);   // puis des cercles de plus en plus larges (après la surallée, il revient d'abord vers le point)
                         h.castAngle += dt * CONFIG.houndCastSpeed * CONFIG.castPace / radius;
                         moveDog(h, h.castX + Math.cos(h.castAngle) * radius, h.castZ + Math.sin(h.castAngle) * radius, CONFIG.houndCastSpeed * CONFIG.castPace * h.vigor, dt);
                     }
@@ -21961,16 +22016,19 @@
                 } else if (h.mode === 'REPOS') {
                     if (h.stamina > CONFIG.houndRestUntil && !h.injured) h.mode = 'RALLIE';
                 } else if (h.mode === 'ABOIS') {
-                    const c = aboisCenter(), R = h.ringR || 5.5;
-                    if (h.dartTimer > 0) {
-                        h.dartTimer -= dt;
-                        const dx = hp.x - c.x, dz = hp.z - c.z, d = Math.hypot(dx, dz) || 1;
-                        moveDog(h, c.x + dx / d * 2.2, c.z + dz / d * 2.2, 14, dt);
+                    const c = aboisCenter();
+                    if (state.animalState === 'TERRE') {   // au terrier : en rond autour de la gueule, à gratter et à se récrier
+                        const R = h.ringR || 4; h.castAngle += dt * (0.3 + (i % 5) * 0.08);
+                        if (h.dartTimer > 0) { h.dartTimer -= dt; const dx = hp.x - c.x, dz = hp.z - c.z, d = Math.hypot(dx, dz) || 1; moveDog(h, c.x + dx / d * 2.2, c.z + dz / d * 2.2, 14, dt); }
+                        else moveDog(h, c.x + Math.cos(h.castAngle) * R, c.z + Math.sin(h.castAngle) * R, CONFIG.houndSightSpeed, dt);
                     } else {
-                        h.castAngle += dt * (0.3 + (i % 5) * 0.08);
-                        moveDog(h, c.x + Math.cos(h.castAngle) * R, c.z + Math.sin(h.castAngle) * R, CONFIG.houndSightSpeed, dt);
+                        // LES ABOIS : la meute en arc de cercle devant l'animal qui tient tête, à quelques mètres ; chacun avance, gueule, recule ;
+                        // un chien se jette à son tour (le « coup de dent »), puis revient à sa place. Personne derrière lui : il a le cul au fourré.
+                        const B = bayArcSlot(h, c, dt), rA = ANIM_BODY_R[selectedAnimal] || 0.8;
+                        if (h.dartTimer > 0) { h.dartTimer -= dt; const dx = hp.x - c.x, dz = hp.z - c.z, d = Math.hypot(dx, dz) || 1, k = rA + 0.9; moveDog(h, c.x + dx / d * k, c.z + dz / d * k, 13, dt); }
+                        else moveDog(h, B.x, B.z, Math.min(CONFIG.houndSightSpeed, 2.5 + B.d * 1.5), dt);
                     }
-                    if (h.mesh.position.distanceTo(c) < 9) lookFlat(h.mesh, c.x, c.z);
+                    if (h.mesh.position.distanceTo(c) < 12) lookFlat(h.mesh, c.x, c.z);
                 }
 
                 counts[h.mode]++;
@@ -22051,6 +22109,7 @@
                 setHud('hchip-' + i, 'background', L.hudModes ? color : '#777');
                 if (L.hudModes) { const el = hudEls['hchip-' + i] || document.getElementById('hchip-' + i); if (el && el._l !== label) { el._l = label; el.title = `${h.name} (${h.young ? 'jeune' : h.age >= 7 ? 'vieux' : 'fait'}) — ${label} — ${Math.round(h.stamina)}%`; } }
             }
+            packSeparate();
             if (L.hudModes) {
                 setHud('pack-count', 'text', `${counts.VOIE + counts.ABOIS}/${pack.length} à la voie`);
                 const nH = pack.filter(h => h.mode === 'VOIE' && !h.prey && h.haut).length, nT = pack.filter(h => h.mode === 'VOIE' && !h.prey && !h.haut).length;
