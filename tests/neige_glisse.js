@@ -104,7 +104,7 @@ fs.mkdirSync(CAPT, { recursive: true });
 
   // une glissade, vue de la selle
   await p.evaluate(() => { state.wx.snowQ = { cold: 1, fresh: 0 }; weatherTick(); const c = camera.position; if (!isMounted()) { parkedHorse.position.set(c.x, 0, c.z); remount(); }
-    state.grip.e = 0.5; state.grip.cd = 0; state.horseApt = { pied: 50, solide: 1 }; state.spd = 13; snowGrip(1 / 30, true, 13, { x: Math.sin(state.hd), z: Math.cos(state.hd) }); state.isPaused = true; renderWorld(); });
+    state.grip.e = 0.5; state.grip.cd = 0; state.horseApt = { pied: 50, solide: 1 }; state.spd = 13; snowGrip(1 / 30, true, 13, { x: Math.sin(state.hd), z: Math.cos(state.hd) }); state.isPaused = true; for (const id of ['pause-screen', 'context-prompt']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } renderWorld(); });
   await p.waitForTimeout(400); await p.screenshot({ path: CAPT + 'neige_glisse.png' });
   fs.writeFileSync(CAPT + 'neige_glisse.json', JSON.stringify(out, null, 1));
   console.log('erreurs', errs.slice(0, 5)); chk(!errs.length, 'pas d\'erreur'); console.log(ok ? 'OK' : 'ÉCHEC'); await b.close(); process.exit(ok ? 0 : 1);
