@@ -244,6 +244,9 @@
         .lj-dog b { font-size: 0.82rem; color: #fff; } .lj-dog small { display: block; font-size: 0.66rem; color: #bbb; line-height: 1.25; }
         .lj-n { font-size: 1.3rem; color: #ffaa00; font-weight: bold; min-width: 2.2em; text-align: center; display: inline-block; }
         #car-home { position: sticky; top: 0; float: right; z-index: 5; margin: -8px -10px 0 8px; }
+        #robe-ed { display: none; z-index: 62; max-height: 94vh; width: min(1240px, 96vw); max-width: 96vw; overflow: auto; text-align: left; }
+        .re-view { font-size: 0.8rem; color: #ddd; } .re-cv { max-width: 340px; max-height: 300px; cursor: crosshair; border: 1px solid #555; border-radius: 6px; margin: 3px 0; }
+        .mr-pc { width: 96px; cursor: pointer; image-rendering: pixelated; background: #2a2a2a; border-radius: 4px; display: block; }
         .mr-ph { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; display: block; } .mr-ph0 { opacity: 0.4; } .mr-small { font-size: 0.7rem; color: #ccc; max-width: 190px; min-width: 90px; } .mr-sel { font-size: 0.75rem; background: #222; color: #eee; border: 1px solid #555; }
         #mr-card { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(15,15,15,0.82); border: 1px solid #c9a040; border-radius: 10px; padding: 6px 12px 6px 6px; color: #fff; font-size: 0.95rem; z-index: 40; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
         #mr-card img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; }
@@ -4606,7 +4609,7 @@
         <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute</h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
-        <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg », « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
+        <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
         <div class="btn-row" style="flex-wrap:wrap">
             <label class="btn btn-small" style="cursor:pointer">📄 Importer le carnet (JSON / CSV)<input type="file" accept=".json,.csv,.txt,application/json,text/csv" style="display:none" onchange="mrImportFile(this.files); this.value=''"></label>
             <label class="btn btn-small" style="cursor:pointer">📷 Photos<input type="file" accept="image/*" multiple style="display:none" onchange="mrImportPhotos(this.files); this.value=''"></label>
@@ -4614,11 +4617,13 @@
             <button class="btn btn-small" onclick="mrTemplate()">Modèle CSV</button><button class="btn btn-small" onclick="mrExport()">💾 Exporter (avec mes jugements)</button>
             <button class="btn btn-small" onclick="mrApplyCareerBtn()">🏰 Mettre ma meute dans la carrière en cours</button>
             <button class="btn btn-small" onclick="openListe('free')">📋 La liste du jour (chasse libre)</button>
+            <button class="btn btn-small" onclick="mrPaintRobesBtn()" title="Lire la robe de chaque chien sur ses photos de profil (gauche, droit) et de face">🎨 Robes d'après les photos</button>
         </div>
         <div id="meute-msg" style="font-size:0.85rem; color:#ffcc66; min-height:1.2em; margin:4px 0; user-select:text; white-space:pre-wrap;"></div>
         <div id="meute-body"></div>
         <div class="btn-row"><button class="btn btn-small" onclick="mrClearAll()">Tout effacer</button><button class="btn btn-small" onclick="closeMeute()">Fermer</button></div>
     </div>
+    <div id="robe-ed" class="overlay-screen"><div id="robe-body"></div></div>
 
     <!-- MODÈLES 3D -->
     <div id="models-lib" class="overlay-screen">
@@ -5319,7 +5324,7 @@
         // L'import accepte un export JSON (n'importe quelle forme : on y cherche la liste des chiens) ou un tableau CSV (séparé par ; , ou tabulation).
         // Les champs de personnes (propriétaire, naisseur, éleveur, contact…) sont ignorés.
         // =====================================================================
-        const MR = { breed: 'ARIEGEOIS', dogs: [] }, MRP = {}, MRV = {};   // la meute ; les photos (URL locales) ; les voix (AudioBuffer par type)
+        const MR = { breed: 'ARIEGEOIS', dogs: [] }, MRP = {}, MRV = {}, MRPV = {};   // la meute ; les photos (URL locales) ; les voix (AudioBuffer par type) ; les vues (G profil gauche, D profil droit, F face)
         const MR_KINDS = { RECRI: 'récri (voie chaude)', MENEE: 'menée', VUE: 'à vue', HURLE: 'hurlement (perdu, attache)', BALANCE: 'balance (défaut)', ABOIS: 'abois' };
         const MR_JUG = [['nez', 'Nez'], ['sag', 'Sagesse'], ['cre', 'Créance lièvre'], ['voix', 'Voix'], ['vit', 'Train'], ['fond', 'Fond'], ['eau', 'Eau']];
         const MR_ROLES = { '': '—', TETE: 'chien de tête', RAPP: 'rapprocheur', REQ: 'bon requêteur', CHANGE_SUR: 'sûr au change', MEUTE: 'chien de meute' };
@@ -5340,6 +5345,7 @@
                     if (k === 'data' && V[i] && V[i].dogs) { MR.breed = V[i].breed || 'ARIEGEOIS'; MR.dogs = V[i].dogs; } }
                 for (let i = 0; i < K.length; i++) { const k = String(K[i]);
                     if (k.startsWith('p:')) { try { MRP[k.slice(2)] = URL.createObjectURL(V[i]); } catch (e) {} }
+                    else if (k.startsWith('pv:')) { const [, id, vw] = k.split(':'); try { (MRPV[id] = MRPV[id] || {})[vw] = URL.createObjectURL(V[i]); } catch (e) {} }
                     else if (k.startsWith('v:')) { const [, id, kind] = k.split(':'); const b = await decode(V[i]); if (b) ((MRV[id] = MRV[id] || {})[kind] = MRV[id][kind] || []).push(b); } }
             } catch (e) {}
             renderPackPick && renderPackPick();
@@ -5405,6 +5411,19 @@
                 if (v.length > 400 && /^[A-Za-z0-9+/=\s]+$/.test(v)) return { u: 'data:image/jpeg;base64,' + v.replace(/\s+/g, '') }; }
             return null;
         }
+        function mrViewKey(t) {   // « Profil gauche » → G, « Profil droit » → D, « Face » → F (les autres vues ne servent pas à la robe)
+            const n = mrNorm(t); if (!n) return null;
+            if (/gauche|^g$|^pg$|^g \d$|^g\d$|left/.test(n)) return 'G'; if (/droit|^d$|^pd$|^d \d$|^d\d$|right/.test(n)) return 'D';
+            if (/^(face|f|f1|f 1|de face|face 1|front)$/.test(n)) return 'F'; return null;
+        }
+        function mrViewsOf(o) {   // les photos légendées du carnet : photos: [{ data, label: 'Profil gauche' }, …], ou des champs photo_gauche, photoProfilDroit…
+            const V = {};
+            for (const k0 in o) { const k = mrKey(k0); if (!(MR_PHOTO_K.test(k) || /^photo/.test(k))) continue;
+                for (const it of [].concat(o[k0] || [])) if (it && typeof it === 'object') { const vk = mrViewKey(it.label ?? it.legende ?? it.titre ?? it.title ?? it.vue ?? it.view ?? it.type ?? it.caption ?? it.name ?? it.nom);
+                    const src = [it.data, it.dataUrl, it.data_url, it.src, it.url, it.base64].find(x => typeof x === 'string' && x); if (vk && src && !V[vk]) V[vk] = src.trim(); }
+                const m = /^(photo|image|img)(.+)$/.exec(k); if (m && typeof o[k0] === 'string' && o[k0]) { const vk = mrViewKey(m[2].replace(/^profil/, '')); if (vk && !V[vk]) V[vk] = o[k0].trim(); } }
+            return V;
+        }
         function mrGone(o, F) {   // le chien n'est plus dans la meute : mort, réformé, cédé, retraité, inactif, chien extérieur (champs écrits en clair ou ceux du carnet)
             const st = mrNorm(F.statut); if (/mort|decede|reforme|vendu|donne|perdu|retraite|inactif|^non$|^false$/.test(st)) return true;
             if (/^[A-Z]\s+(Chien(ne)?|M(â|a)le|Galante|Femelle)\b/i.test(String(F.name || ''))) return true;   // chiots d'autres élevages, nommés d'office
@@ -5417,7 +5436,7 @@
         }
         const MR_QUAL = { nez: [['nez', 'voie_froide'], 'nez'], sag: [['sagace', 'finesse'], 'sag'], voix: [['voix'], 'voix'], vit: [['vitesse'], 'vit'], fond: [['endurance'], 'fond'] };
         function mrImportRows(rows) {
-            let nNew = 0, nUpd = 0, nSkip = 0, nPh = 0, nOut = 0; const seen = new Set(), gone = new Set(), pend = [], byId = {};
+            let nNew = 0, nUpd = 0, nSkip = 0, nPh = 0, nOut = 0, nPv = 0; const seen = new Set(), gone = new Set(), pend = [], byId = {};
             for (const o of rows) if (o && o.id != null) { const F = mrField(o); if (F.name) byId[String(o.id)] = String(F.name).trim(); }   // pour les parents donnés par leur identifiant (father_id, mother_id)
             for (const o of rows) { const F = mrField(o); const name = String(F.name || '').trim(); if (!name) { nSkip++; continue; }
                 if (mrGone(o, F)) { nSkip++; gone.add(mrKey(name)); continue; }   // la meute actuelle seulement
@@ -5435,13 +5454,16 @@
                 const df = mrDefs(F.defauts, F.notes); if (df.length || F.defauts != null) d.def = Array.from(new Set((d.def || []).concat(df)));
                 const rl = mrRole(F.role || F.qualites); if (rl) d.role = rl;
                 const ph = mrPhotoOf(o); if (ph && ph.u) { const b = mrDataURLBlob(ph.u); if (b && b.size > 100) { mrSetPhoto(d.id, b); nPh++; } } else if (ph && ph.url) pend.push([d, ph.url]);
+                const PV = mrViewsOf(o); for (const v in PV) { const t = PV[v], u = /^data:/.test(t) ? t.replace(/^data:(?!image\/)[^;,]*/, 'data:image/jpeg') : t.length > 400 && /^[A-Za-z0-9+/=\s]+$/.test(t) ? 'data:image/jpeg;base64,' + t.replace(/\s+/g, '') : null;   // les trois vues : la robe se lit dessus
+                    if (u) { const b = mrDataURLBlob(u); if (b && b.size > 100) { mrSetView(d.id, v, b); nPv++; if (!MRP[d.id]) { mrSetPhoto(d.id, b); nPh++; } } } else if (/^https?:\/\//.test(t)) pend.push([d, t, v]); }
             }
             for (const k of gone) if (!seen.has(k)) { const i = MR.dogs.findIndex(x => mrKey(x.name) === k); if (i >= 0) { mrForget(MR.dogs[i].id); MR.dogs.splice(i, 1); nOut++; } }   // réimport : ceux qui ont quitté la meute s'en vont
-            mrSave(); return { nNew, nUpd, nSkip, nPh, nOut, pend, seen, gone, nRows: rows.length };
+            mrSave(); return { nNew, nUpd, nSkip, nPh, nOut, nPv, pend, seen, gone, nRows: rows.length };
         }
         function mrSetPhoto(id, b) { mrPut('p:' + id, b); try { if (MRP[id]) URL.revokeObjectURL(MRP[id]); MRP[id] = URL.createObjectURL(b); } catch (e) {} }
-        function mrForget(id) { mrDel('p:' + id); try { if (MRP[id]) URL.revokeObjectURL(MRP[id]); } catch (e) {} delete MRP[id]; delete MRV[id];
-            try { const st = mrDB.transaction('m', 'readwrite').objectStore('m'), kq = st.getAllKeys(); kq.onsuccess = () => { for (const k of kq.result || []) if (String(k).startsWith('v:' + id + ':')) st.delete(k); }; } catch (e) {} }
+        function mrSetView(id, v, b) { mrPut('pv:' + id + ':' + v, b); const M = MRPV[id] = MRPV[id] || {}; try { if (M[v]) URL.revokeObjectURL(M[v]); M[v] = URL.createObjectURL(b); } catch (e) {} }
+        function mrForget(id) { mrDel('p:' + id); try { if (MRP[id]) URL.revokeObjectURL(MRP[id]); for (const v in MRPV[id] || {}) URL.revokeObjectURL(MRPV[id][v]); } catch (e) {} delete MRP[id]; delete MRV[id]; delete MRPV[id];
+            try { const st = mrDB.transaction('m', 'readwrite').objectStore('m'), kq = st.getAllKeys(); kq.onsuccess = () => { for (const k of kq.result || []) if (String(k).startsWith('v:' + id + ':') || String(k).startsWith('pv:' + id + ':')) st.delete(k); }; } catch (e) {} }
         async function mrImportFile(files) {
             const f = files && files[0]; if (!f) return; mrMsg(`Lecture de ${f.name}…`); await mrOpen();
             const txt = await f.text(); let rows = null;
@@ -5449,7 +5471,7 @@
             if (!rows || !rows.length) { mrMsg(`✘ Aucun chien trouvé dans ${f.name} : il faut une liste avec au moins un nom par chien (JSON ou CSV).`); return; }
             const r = mrImportRows(rows); renderMeute(); renderPackPick && renderPackPick();
             if (r.pend.length) { mrMsg(`Téléchargement de ${r.pend.length} photo${r.pend.length > 1 ? 's' : ''}…`); let bad = 0;   // des photos données par leur adresse web
-                for (const [d, url] of r.pend) { try { const rs = await fetch(url); const b = rs.ok ? await rs.blob() : null; if (b && b.size > 100 && /^image\//.test(b.type || 'image/')) { mrSetPhoto(d.id, b); r.nPh++; } else bad++; } catch (e) { bad++; } }
+                for (const [d, url, v] of r.pend) { try { const rs = await fetch(url); const b = rs.ok ? await rs.blob() : null; if (b && b.size > 100 && /^image\//.test(b.type || 'image/')) { if (v) { mrSetView(d.id, v, b); r.nPv++; if (!MRP[d.id]) mrSetPhoto(d.id, b); } else { mrSetPhoto(d.id, b); r.nPh++; } } else bad++; } catch (e) { bad++; } }
                 r.badUrl = bad; renderMeute(); }
             const absent = MR.dogs.filter(d => !r.seen.has(mrKey(d.name)) && !r.gone.has(mrKey(d.name)));   // venus d'un ancien import, inconnus de ce fichier
             if (absent.length && r.nRows >= 10 && confirm(`${absent.length} chien${absent.length > 1 ? 's' : ''} de « Ma meute » ne ${absent.length > 1 ? 'sont' : 'est'} pas dans ce fichier (${absent.slice(0, 12).map(d => d.name).join(', ')}${absent.length > 12 ? '…' : ''}) : sans doute un ancien import.\n\nLe${absent.length > 1 ? 's' : ''} retirer, pour que ma meute soit exactement celle du carnet ?`)) {
@@ -5457,7 +5479,10 @@
             const nb = MR.dogs.length, nJ = MR.dogs.filter(d => mrTooYoung(d)).length;
             mrMsg(`✔ ${f.name} : ${r.nNew} chien${r.nNew > 1 ? 's' : ''} ajouté${r.nNew > 1 ? 's' : ''}, ${r.nUpd} mis à jour${r.nSkip ? `, ${r.nSkip} écarté${r.nSkip > 1 ? 's' : ''} (morts, cédés, retraités, inactifs, chiens extérieurs ou sans nom)` : ''}${r.nOut ? `, ${r.nOut} retiré${r.nOut > 1 ? 's' : ''} de la liste (plus dans la meute)` : ''} — ${nb} chien${nb > 1 ? 's' : ''} dans ma meute${nJ ? `, dont ${nJ} chiot${nJ > 1 ? 's' : ''} de moins de ${MR_JEUNE_MOIS} mois (au chenil, pas découplé${nJ > 1 ? 's' : ''})` : ''}. `
                 + (r.nPh ? `📷 ${r.nPh} photo${r.nPh > 1 ? 's' : ''}.` : `📷 Aucune photo dans ce fichier : à l'export du carnet, cochez « Inclure les photos », ou chargez-les avec le bouton Photos (fichiers nommés comme le chien).`)
+                + (r.nPv ? ` 📐 ${r.nPv} vue${r.nPv > 1 ? 's' : ''} (face, profils gauche et droit).` : '')
                 + (r.badUrl ? ` ✘ ${r.badUrl} photo${r.badUrl > 1 ? 's' : ''} en ligne non téléchargée${r.badUrl > 1 ? 's' : ''} (adresse refusée hors connexion au carnet).` : ''));
+            if (r.nPv) { const m0 = document.getElementById('meute-msg').textContent, pr = await mrPaintRobes(false);   // la robe de chacun, lue sur ses profils
+                mrMsg(m0 + ` 🎨 ${pr.ok} robe${pr.ok > 1 ? 's' : ''} lue${pr.ok > 1 ? 's' : ''} sur les photos de profil : cliquez sur une vignette « Robe 3D » pour la vérifier.`); }
         }
         function mrMatch(fname) {   // « Fanfaro_recri 2.m4a » → Fanfaro ; le nom le plus long qui commence le nom du fichier
             const base = mrNorm(fname.replace(/\.[a-z0-9]+$/i, '')); let best = null;
@@ -5468,12 +5493,15 @@
             return best ? { d: best, rest: w.replace(' ' + mrNorm(best.name) + ' ', ' ').trim() } : null;
         }
         async function mrImportPhotos(files) {
-            const FL = Array.from(files || []); await mrOpen(); let ok = 0; const miss = [];   // (la liste des fichiers se vide dès que le champ est remis à zéro : on la copie d'abord)
+            const FL = Array.from(files || []); await mrOpen(); let ok = 0, nv = 0; const miss = [], touched = new Set();   // (la liste des fichiers se vide dès que le champ est remis à zéro : on la copie d'abord)
             const heic = [];
             for (const f of FL) { if (/\.(heic|heif)$/i.test(f.name) || /hei[cf]/.test(f.type || '')) { heic.push(f.name); continue; }   // photos d'iPhone : illisibles par le navigateur
                 const m = mrMatch(f.name); if (!m || !/^image\//.test(f.type || 'image/')) { miss.push(f.name); continue; }
-                mrSetPhoto(m.d.id, f); ok++; }
-            renderMeute(); mrMsg(`${ok ? `✔ ${ok} photo${ok > 1 ? 's' : ''} rangée${ok > 1 ? 's' : ''}. ` : '✘ Aucune photo rangée. '}${miss.length ? `✘ Pas de chien à ce nom : ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''} (le nom du chien doit figurer dans le nom du fichier : « Fanfaro.jpg »). ` : ''}${heic.length ? `✘ ${heic.length} photo${heic.length > 1 ? 's' : ''} HEIC (iPhone) : convertissez-les en JPEG (ou exportez-les du carnet, qui les réduit en JPEG).` : ''}`);
+                const vk = mrViewKey(m.rest); ok++;
+                if (vk) { mrSetView(m.d.id, vk, f); nv++; touched.add(m.d.id); if (vk === 'F' || !MRP[m.d.id]) mrSetPhoto(m.d.id, f); }   // une vue : face, profil gauche ou droit
+                else if (!(m.rest && /^(f ?\d|a|autre|\d+)$/.test(m.rest) && MRP[m.d.id])) mrSetPhoto(m.d.id, f); }
+            renderMeute(); mrMsg(`${ok ? `✔ ${ok} photo${ok > 1 ? 's' : ''} rangée${ok > 1 ? 's' : ''}${nv ? ` (${nv} vue${nv > 1 ? 's' : ''} de face ou de profil)` : ''}. ` : '✘ Aucune photo rangée. '}${miss.length ? `✘ Pas de chien à ce nom : ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''} (le nom du chien doit figurer dans le nom du fichier : « Fanfaro.jpg »). ` : ''}${heic.length ? `✘ ${heic.length} photo${heic.length > 1 ? 's' : ''} HEIC (iPhone) : convertissez-les en JPEG (ou exportez-les du carnet, qui les réduit en JPEG).` : ''}`);
+            if (touched.size) { const m0 = document.getElementById('meute-msg').textContent, pr = await mrPaintRobes(false, [...touched]); mrMsg(m0 + ` 🎨 ${pr.ok} robe${pr.ok > 1 ? 's' : ''} lue${pr.ok > 1 ? 's' : ''} sur les profils.`); }
         }
         function mrKindOf(rest) { const s = rest || ''; return /vue/.test(s) ? 'VUE' : /hurl|perdu|attache|nuit/.test(s) ? 'HURLE' : /balanc|defaut|hesit/.test(s) ? 'BALANCE' : /abois|ferme/.test(s) ? 'ABOIS' : /menee|mene|chasse/.test(s) ? 'MENEE' : 'RECRI'; }
         async function mrImportVoices(files) {
@@ -5487,7 +5515,7 @@
         async function mrClearVoices(id) { await mrOpen(); const st = mrDB.transaction('m', 'readonly').objectStore('m'), kq = st.getAllKeys(); await new Promise(r => { kq.onsuccess = r; kq.onerror = r; }); for (const k of kq.result || []) if (String(k).startsWith('v:' + id + ':')) mrDel(k); delete MRV[id]; renderMeute(); }
         function mrPlay(id) { const V = MRV[id]; if (!V) return; const all = [].concat(...Object.values(V)); const b = all[Math.floor(Math.random() * all.length)]; if (!b) return; if (audioCtx.state !== 'running') audioCtx.resume();
             const s = audioCtx.createBufferSource(), g = audioCtx.createGain(); s.buffer = b; g.gain.value = soundGain(b, 'HOUNDS', 0.22) * VOLUME.hounds; s.connect(g); g.connect(masterGain); s.start(); }
-        function mrClearAll() { if (!confirm('Effacer toute la meute importée (liste, jugements, photos, voix) de ce navigateur ?')) return; try { mrDB && mrDB.transaction('m', 'readwrite').objectStore('m').clear(); } catch (e) {} MR.dogs = []; for (const k in MRP) { try { URL.revokeObjectURL(MRP[k]); } catch (e) {} delete MRP[k]; } for (const k in MRV) delete MRV[k]; renderMeute(); renderPackPick && renderPackPick(); }
+        function mrClearAll() { if (!confirm('Effacer toute la meute importée (liste, jugements, photos, voix) de ce navigateur ?')) return; try { mrDB && mrDB.transaction('m', 'readwrite').objectStore('m').clear(); } catch (e) {} MR.dogs = []; for (const k in MRP) { try { URL.revokeObjectURL(MRP[k]); } catch (e) {} delete MRP[k]; } for (const k in MRV) delete MRV[k]; for (const k in MRPV) delete MRPV[k]; renderMeute(); renderPackPick && renderPackPick(); }
         function mrExport() {   // la meute avec vos jugements, pour la garder ou la recharger ailleurs (sans les photos ni les voix)
             const J = { format: 'meute-venerie-1', race: BREEDS[MR.breed] ? BREEDS[MR.breed].name : MR.breed, chiens: MR.dogs.map(d => ({ nom: d.name, sexe: d.sex === 'F' ? 'F' : d.sex === 'M' ? 'M' : '', naissance: d.born || d.year || '', robe: d.robe || '', pere: d.sire || '', mere: d.dam || '', lignee: d.lignee || '', origine: d.origine || '',
                 nez: mrN5(d.j.nez), sagesse: mrN5(d.j.sag), creance: mrN5(d.j.cre), voix: mrN5(d.j.voix), train: mrN5(d.j.vit), fond: mrN5(d.j.fond), eau: mrN5(d.j.eau), role: MR_ROLES[d.role || ''] === '—' ? '' : MR_ROLES[d.role || ''], defauts: (d.def || []).map(k => MR_DEFS[k]).join(', ') })) };
@@ -5537,20 +5565,275 @@
             if (has(/liste/)) { C.blazeW = 0.1; C.blazeY = 0.76; }
             return C;
         }
+        // =====================================================================
+        // --- LA ROBE D'APRÈS LES PHOTOS : profil gauche, profil droit, face ---
+        // Chaque profil est détouré (le fond est appris sur les bords de la photo, ou autour du cadre tracé à la main), la queue écartée,
+        // puis le chien est posé sur le patron du modèle : de l'arrière des cuisses (Z 0,19) au bout du nez (Z 1), du sol (Y 0) au sommet du crâne (Y 1),
+        // la ligne du dos de la photo calée sur celle du modèle. Chaque case du patron prend la couleur qui domine : blanc, noir, feu, ou moucheté (gris bleu).
+        // Le profil gauche peint le flanc gauche du chien, le profil droit le flanc droit ; la face donne la liste (le blanc du chanfrein) et les sourcils feu.
+        // =====================================================================
+        const PC_Z0 = 0.19, PC_W = 48, PC_H = 32, PC_DEF = { k: 30, w: 58, t: 15 };   // le patron ; les seuils : L* du noir, L* du blanc, saturation du feu
+        const PC_CL = 'WKTB';   // blanc, noir, feu, moucheté
+        const MR_TOPZ = [[0.19, 0.72], [0.25, 0.75], [0.3, 0.79], [0.35, 0.81], [0.5, 0.81], [0.65, 0.79], [0.7, 0.81], [0.75, 0.9], [0.8, 0.98], [0.85, 1], [0.9, 0.98], [0.95, 0.88], [1, 0.85]];   // la ligne du dessus du modèle (dos, encolure, crâne)
+        function mrTopAt(z) { const T = MR_TOPZ; if (z <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (z <= T[i][0]) { const [z0, y0] = T[i - 1], [z1, y1] = T[i]; return y0 + (y1 - y0) * (z - z0) / (z1 - z0); } return T[T.length - 1][1]; }
+        const PC_LIN = Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+        function pcLab(r, g, b) {
+            r = PC_LIN[r]; g = PC_LIN[g]; b = PC_LIN[b];
+            const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+            const fx = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), fy = f(0.2126 * r + 0.7152 * g + 0.0722 * b), fz = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+            return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+        }
+        function mrImg(url) { return new Promise(res => { if (!url) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url; }); }
+        function pcPixels(img, max) {   // la photo réduite, en couleurs d'écran et en Lab
+            const k = Math.min(1, (max || 360) / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)), w = Math.max(8, Math.round((img.naturalWidth || img.width) * k)), h = Math.max(8, Math.round((img.naturalHeight || img.height) * k));
+            const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+            const rgb = x.getImageData(0, 0, w, h).data, n = w * h, L = new Float32Array(n), A = new Float32Array(n), B = new Float32Array(n);
+            for (let i = 0; i < n; i++) { const c = pcLab(rgb[i * 4], rgb[i * 4 + 1], rgb[i * 4 + 2]); L[i] = c[0]; A[i] = c[1]; B[i] = c[2]; }
+            return { w, h, rgb, L, A, B, cv };
+        }
+        function pcKmeans(S, k, it) {
+            if (S.length <= k) return S.map(s => s.slice());
+            const C = []; for (let j = 0; j < k; j++) C.push(S[Math.floor((j + 0.5) * S.length / k)].slice());
+            for (let t = 0; t < it; t++) { const sm = C.map(() => [0, 0, 0, 0]);
+                for (const s of S) { let bj = 0, bd = 1e18; for (let j = 0; j < k; j++) { const d = (s[0] - C[j][0]) ** 2 + (s[1] - C[j][1]) ** 2 + (s[2] - C[j][2]) ** 2; if (d < bd) { bd = d; bj = j; } } const m = sm[bj]; m[0] += s[0]; m[1] += s[1]; m[2] += s[2]; m[3]++; }
+                for (let j = 0; j < k; j++) if (sm[j][3]) C[j] = [sm[j][0] / sm[j][3], sm[j][1] / sm[j][3], sm[j][2] / sm[j][3]]; }
+            return C;
+        }
+        function pcMorph(M, w, h, grow) {   // dilatation (grow) ou érosion 3×3
+            const O = new Uint8Array(w * h);
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = grow ? 0 : 1;
+                for (let dy = -1; dy <= 1 && (grow ? !v : v); dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; const m = X >= 0 && Y >= 0 && X < w && Y < h ? M[Y * w + X] : 0; if (grow ? m : !m) { v = grow ? 1 : 0; break; } }
+                O[y * w + x] = v; }
+            return O;
+        }
+        function pcSegment(P, box) {   // le masque du chien : ce qui ne ressemble pas au fond
+            const { w, h, L, A, B } = P, n = w * h, ins = new Uint8Array(n), S = [], step = Math.max(1, Math.floor(Math.sqrt(n / 7000)));
+            const bx = box ? [Math.round(box[0] * w), Math.round(box[1] * h), Math.round(box[2] * w), Math.round(box[3] * h)] : null;
+            if (bx) { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (x >= bx[0] && x <= bx[2] && y >= bx[1] && y <= bx[3]) ins[i] = 1; else if (x % step === 0 && y % step === 0) S.push(i); } }
+            if (!bx || S.length < 40) { S.length = 0; const bw = Math.max(3, Math.round(w * 0.05)), bh = Math.max(3, Math.round(h * 0.05));
+                for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, edge = x < bw || x >= w - bw || y < bh || y >= h - bh; if (edge) { if ((x + y) % step === 0) S.push(i); } else if (!bx) ins[i] = 1; } }
+            const C = pcKmeans(S.map(i => [L[i] * 0.6, A[i], B[i]]), 7, 9);
+            const dist = i => { let bd = 1e18; for (const c of C) { const d = (L[i] * 0.6 - c[0]) ** 2 + (A[i] - c[1]) ** 2 + (B[i] - c[2]) ** 2; if (d < bd) bd = d; } return Math.sqrt(bd); };
+            const ds = S.map(dist).sort((a, b) => a - b), T = Math.max(13, (ds[Math.floor(ds.length * 0.9)] || 10) * 1.3);
+            let M = new Uint8Array(n); for (let i = 0; i < n; i++) M[i] = ins[i] && dist(i) > T ? 1 : 0;
+            M = pcMorph(pcMorph(M, w, h, 0), w, h, 1);   // les points isolés s'en vont
+            M = pcMorph(pcMorph(pcMorph(pcMorph(M, w, h, 1), w, h, 1), w, h, 0), w, h, 0);   // les fentes se ferment
+            // la plus grande tache, près du centre (du cadre)
+            const lab = new Int32Array(n).fill(-1), st = new Int32Array(n), cx = bx ? (bx[0] + bx[2]) / 2 : w / 2, cy = bx ? (bx[1] + bx[3]) / 2 : h / 2, dg = Math.hypot(w, h) / 2;
+            let best = -1, bs = 0, nl = 0;
+            for (let s0 = 0; s0 < n; s0++) { if (!M[s0] || lab[s0] >= 0) continue; let sp = 0, ar = 0, sx = 0, sy = 0; st[sp++] = s0; lab[s0] = nl;
+                while (sp) { const i = st[--sp], x = i % w, y = (i - x) / w; ar++; sx += x; sy += y;
+                    if (x > 0 && M[i - 1] && lab[i - 1] < 0) { lab[i - 1] = nl; st[sp++] = i - 1; } if (x < w - 1 && M[i + 1] && lab[i + 1] < 0) { lab[i + 1] = nl; st[sp++] = i + 1; }
+                    if (y > 0 && M[i - w] && lab[i - w] < 0) { lab[i - w] = nl; st[sp++] = i - w; } if (y < h - 1 && M[i + w] && lab[i + w] < 0) { lab[i + w] = nl; st[sp++] = i + w; } }
+                const sc = ar * (1 - 0.75 * Math.min(1, Math.hypot(sx / ar - cx, sy / ar - cy) / dg)); if (sc > bs) { bs = sc; best = nl; } nl++; }
+            for (let i = 0; i < n; i++) M[i] = lab[i] === best ? 1 : 0;
+            // les trous (blanc sur mur blanc, noir dans l'ombre) se bouchent
+            const out = new Uint8Array(n); let sp = 0;
+            for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { const i = y * w + x; if (!M[i] && !out[i]) { out[i] = 1; st[sp++] = i; } }
+            for (let y = 0; y < h; y++) for (const x of [0, w - 1]) { const i = y * w + x; if (!M[i] && !out[i]) { out[i] = 1; st[sp++] = i; } }
+            while (sp) { const i = st[--sp], x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !M[j] && !out[j]) { out[j] = 1; st[sp++] = j; } }
+            for (let i = 0; i < n; i++) if (!out[i]) M[i] = 1;
+            return M;
+        }
+        function pcBalance(P, M) {   // la balance des blancs et l'exposition, sur le blanc du chien
+            const { w, h, rgb, L, A, B } = P, cand = [];
+            for (let i = 0; i < w * h; i++) if (M[i] && Math.hypot(A[i], B[i]) < 22 && L[i] > 45) cand.push(i);
+            if (cand.length < 30) return [1, 1, 1];
+            cand.sort((a, b) => L[b] - L[a]); const top = cand.slice(0, Math.max(20, Math.floor(cand.length * 0.25)));
+            let r = 0, g = 0, b = 0; for (const i of top) { r += rgb[i * 4]; g += rgb[i * 4 + 1]; b += rgb[i * 4 + 2]; } r /= top.length; g /= top.length; b /= top.length;
+            const m = (r + g + b) / 3, ex = Math.max(0.9, Math.min(1.7, 228 / Math.max(1, m))), cl = v => Math.max(0.75, Math.min(1.35, v));
+            return [cl(m / Math.max(1, r)) * ex, cl(m / Math.max(1, g)) * ex, cl(m / Math.max(1, b)) * ex];
+        }
+        function pcClass(L, a, b, th) {   // 0 blanc, 1 noir, 2 feu, 3 moucheté (gris bleu)
+            const C = Math.hypot(a, b), hu = Math.atan2(b, a) * 57.3;   // le feu d'abord : même à l'ombre il reste coloré, le noir luisant ne l'est pas
+            if (hu > 20 && hu < 105 && L > 12 && L < 90 && (C > th.t * Math.max(0.75, 1.3 - L / 60) || (C > th.t * 0.6 && L > 45 && L < 80))) return 2;
+            if (L < th.k) return 1; return L > th.w ? 0 : th.b ? 3 : L > (th.k + th.w) / 2 ? 0 : 1;
+        }
+        function pcHeadGuess(M, w, h) {   // la tête est le bout le plus haut (la queue est plus mince)
+            let x0 = w, x1 = -1; for (let i = 0; i < w * h; i++) if (M[i]) { const x = i % w; if (x < x0) x0 = x; if (x > x1) x1 = x; }
+            if (x1 - x0 < 10) return null; const span = x1 - x0, mass = (a, b) => { let top = h, c = 0; for (let x = a; x <= b; x++) for (let y = 0; y < h; y++) if (M[y * w + x]) { c++; if (y < top) top = y; break; } return [top, c]; };
+            const [tl] = mass(x0, x0 + Math.floor(span * 0.22)), [tr] = mass(x1 - Math.floor(span * 0.22), x1);
+            return Math.abs(tl - tr) > h * 0.08 ? (tl < tr ? 'L' : 'R') : null;
+        }
+        function pcSide(P, M, head, th, wantCls) {   // un profil → le patron d'un flanc
+            const { w, h, rgb } = P, cnt = new Int32Array(w), top = new Int32Array(w).fill(-1), bot = new Int32Array(w).fill(-1); let x0 = w, x1 = -1, y0 = h, y1 = -1;
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M[y * w + x]) { cnt[x]++; if (top[x] < 0) top[x] = y; bot[x] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            if (x1 - x0 < 12 || y1 - y0 < 8) return null;
+            const G = pcBalance(P, M), mx = Math.max(...cnt), rear0 = head === 'L' ? x1 : x0, sg = head === 'L' ? -1 : 1;
+            let xr = rear0; for (let k = 0; k < Math.round((x1 - x0) * 0.3); k++) { const x = rear0 + sg * k; if (cnt[x] === 0 || (cnt[x] < 0.3 * mx && bot[x] < y1 - 0.2 * (y1 - y0))) xr = x + sg; else break; }   // la queue (mince, et qui ne touche pas terre) est écartée
+            const xn = head === 'L' ? x0 : x1, lo = Math.min(xr, xn), hi = Math.max(xr, xn); let yt = h; for (let x = lo; x <= hi; x++) if (top[x] >= 0 && top[x] < yt) yt = top[x];
+            const yb = y1, H = Math.max(1, yb - yt), ht = new Float32Array(w);
+            for (let x = lo; x <= hi; x++) { let t = h; for (let k = -2; k <= 2; k++) { const X = x + k; if (X >= lo && X <= hi && top[X] >= 0 && top[X] < t) t = top[X]; } ht[x] = Math.max(0.15, (yb - t) / H); }
+            const V = new Float32Array(PC_W * PC_H * 4), pal = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], cls = wantCls ? new Uint8Array(w * h).fill(255) : null;
+            for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (!M[i]) continue;
+                if (x < lo || x > hi) { if (cls) cls[i] = 254; continue; }   // la queue
+                const r = Math.min(255, Math.round(rgb[i * 4] * G[0])), g = Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), b = Math.min(255, Math.round(rgb[i * 4 + 2] * G[2])), c = pcLab(r, g, b), k = pcClass(c[0], c[1], c[2], th);
+                if (cls) cls[i] = k; const p = pal[k]; p[0] += r; p[1] += g; p[2] += b; p[3]++;
+                const u = (x - xr) / (xn - xr || 1), Z = PC_Z0 + (1 - PC_Z0) * u, Y = Math.min(0.999, Math.max(0, (yb - y) / H * mrTopAt(Z) / ht[x]));
+                const cz = Math.min(PC_W - 1, Math.max(0, Math.floor((Z - PC_Z0) / (1 - PC_Z0) * PC_W))), cy = Math.min(PC_H - 1, Math.floor(Y * PC_H)); V[(cy * PC_W + cz) * 4 + k] += c[0] > 40 ? 1 : 0.25; }   // l'ombre (pattes du côté opposé, dessous) compte moins que le poil éclairé
+            let g = new Array(PC_W * PC_H).fill('.');
+            for (let c = 0; c < PC_W * PC_H; c++) { const v = [V[c * 4], V[c * 4 + 1], V[c * 4 + 2], V[c * 4 + 3]], t = v[0] + v[1] + v[2] + v[3]; if (!t) continue;
+                let k = v.indexOf(Math.max(...v)); if (th.b && k === 0 && v[1] / t > 0.14 && v[1] / t < 0.5) k = 3;   // blanc semé de noir : moucheté
+                g[c] = PC_CL[k]; }
+            const g2 = g.slice(); for (let cy = 0; cy < PC_H; cy++) for (let cz = 0; cz < PC_W; cz++) { if (g[cy * PC_W + cz] === '.') continue; const n = {};   // le bruit des cases isolées
+                for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const Y = cy + dy, X = cz + dx; if (Y < 0 || X < 0 || Y >= PC_H || X >= PC_W) continue; const ch = g[Y * PC_W + X]; if (ch !== '.') n[ch] = (n[ch] || 0) + 1; }
+                const own = n[g[cy * PC_W + cz]] || 0, bestc = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; if (own <= 2 && n[bestc] >= 5) g2[cy * PC_W + cz] = bestc; }
+            g = g2; let q = []; for (let c = 0; c < g.length; c++) if (g[c] !== '.') q.push(c);   // les cases vides prennent la couleur de la plus proche
+            while (q.length) { const nq = []; for (const c of q) { const cz = c % PC_W, cy = (c - cz) / PC_W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cz + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= PC_W || Y >= PC_H) continue; const j = Y * PC_W + X; if (g[j] === '.') { g[j] = g[c]; nq.push(j); } } } q = nq; }
+            const mode = (za, zb, ya, yb2) => { const n = {}; for (let cy = Math.floor(ya * PC_H); cy < Math.ceil(yb2 * PC_H); cy++) for (let cz = Math.floor((za - PC_Z0) / (1 - PC_Z0) * PC_W); cz < Math.ceil((zb - PC_Z0) / (1 - PC_Z0) * PC_W); cz++) { const ch = g[cy * PC_W + cz]; if (ch) n[ch] = (n[ch] || 0) + 1; } return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'W'; };
+            return { g: g.join(''), ear: mode(0.8, 0.9, 0.56, 0.86), tail: mode(0.19, 0.3, 0.6, 0.8), pal: pal.map(p => p[3] ? [p[0], p[1], p[2], p[3]] : null), cls, box: [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h], cut: [lo / w, hi / w] };
+        }
+        function pcFace(P, M, th) {   // la face : la liste (blanc du chanfrein entre les yeux), les sourcils feu
+            const { w, h, rgb } = P; let x0 = w, x1 = -1, y0 = h, y1 = -1; for (let i = 0; i < w * h; i++) if (M[i]) { const x = i % w, y = (i - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            if (x1 - x0 < 12) return null; const G = pcBalance(P, M), H = y1 - y0, kOf = i => { const c = pcLab(Math.min(255, Math.round(rgb[i * 4] * G[0])), Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), Math.min(255, Math.round(rgb[i * 4 + 2] * G[2]))); return pcClass(c[0], c[1], c[2], th); };
+            const half = [], tanN = [0, 0]; let rows = 0;
+            for (let y = Math.round(y0 + H * 0.04); y < y0 + H * 0.5; y++) { let a = -1, b = -1, sx = 0, n = 0; for (let x = x0; x <= x1; x++) if (M[y * w + x]) { if (a < 0) a = x; b = x; sx += x; n++; }
+                if (n < 6) continue; const cx = Math.round(sx / n), hw = (b - a) / 2; if (hw < 4) continue; rows++;
+                const wc = [-0.04, 0, 0.04].filter(f => kOf(y * w + Math.round(cx + f * hw)) === 0).length >= 2, side = [-0.5, 0.5].filter(f => kOf(y * w + Math.round(cx + f * hw)) !== 0).length === 2;
+                if (wc && side) { let L = 0; while (cx - L - 1 > a && kOf(y * w + cx - L - 1) === 0) L++; let R = 0; while (cx + R + 1 < b && kOf(y * w + cx + R + 1) === 0) R++; half.push((L + R) / 2 / hw); }   // blanc au milieu, couleur sur les côtés : la liste
+                for (const x of [cx - hw * 0.3, cx + hw * 0.3]) { tanN[1]++; if (kOf(y * w + Math.round(x)) === 2) tanN[0]++; } }
+            half.sort((a, b) => a - b); const md = half.length ? half[Math.floor(half.length / 2)] : 0;
+            return { blaze: rows && half.length >= Math.max(3, rows * 0.2) ? Math.max(0.025, Math.min(0.12, 0.2 * md + 0.01)) : 0, brow: tanN[1] && tanN[0] / tanN[1] > 0.15 ? 1 : 0, box: [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h] };
+        }
+        function pcPalette(list) {   // la palette du chien, d'après ses profils
+            const S = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; for (const p of list) if (p) p.forEach((c, k) => { if (c) for (let j = 0; j < 4; j++) S[k][j] += c[j]; });
+            const avg = (k, d) => S[k][3] > 20 ? [S[k][0] / S[k][3], S[k][1] / S[k][3], S[k][2] / S[k][3]] : d, sc = (c, f) => c.map(v => Math.max(0, Math.min(255, Math.round(v * f))));
+            let W = avg(0, [240, 235, 226]); W = sc(W, 238 / Math.max(...W));   // le blanc, éclairci
+            let K = avg(1, [26, 24, 22]); K = sc(K, Math.min(1, 40 / Math.max(1, ...K)));   // le noir, sans le reflet
+            let T = avg(2, [192, 128, 60]); const tl = Math.max(...T); if (tl > 228) T = sc(T, 228 / tl); if (tl < 190) T = sc(T, 190 / tl);   // le feu, pris à la lumière
+            let Bc = avg(3, null); Bc = Bc ? sc(Bc, Math.min(1.25, 175 / Math.max(1, ...Bc))) : W.map((v, j) => Math.round(v * 0.62 + K[j] * 0.38 + (j === 2 ? 8 : 0)));
+            return { W, K, T, B: Bc };
+        }
+        async function mrPhotoRobe(d, opt) {   // les photos du chien → d.pc (le patron de ses deux flancs, sa palette, sa face)
+            opt = opt || {}; const V = MRPV[d.id] || {}, old = d.pc || {}, th = Object.assign({ b: mrTicked(d) }, PC_DEF, old.th || {}, opt.th || {}), pc = { v: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), on: true, man: !!opt.man, th }, keep = {};
+            for (const v of ['G', 'D']) { if (!V[v]) continue; const img = await mrImg(V[v]); if (!img) continue;
+                const o = (opt.side && opt.side[v]) || old[v] || {}, P = pcPixels(img, 360), M = pcSegment(P, o.ub || null);
+                let head = o.hd || (v === 'G' ? 'L' : 'R'); if (!o.hd) { const gs = pcHeadGuess(M, P.w, P.h); if (gs && gs !== head && opt.guess !== false) head = gs; }   // la photo retournée : la tête est du côté le plus haut
+                const R = pcSide(P, M, head, th, !!opt.cls); if (!R) continue;
+                pc[v] = { g: R.g, ear: R.ear, tail: R.tail, head, hd: o.hd || null, ub: o.ub || null, box: R.box }; keep[v] = { P, M, R }; }
+            if (V.F) { const img = await mrImg(V.F); if (img) { const o = old.F || {}, P = pcPixels(img, 300), M = pcSegment(P, (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null), R = pcFace(P, M, th); if (R) { pc.F = Object.assign(R, { ub: (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null }); keep.F = { P, M, R }; } } }
+            if (!pc.G && !pc.D) return null;
+            pc.pal = pcPalette([keep.G && keep.G.R.pal, keep.D && keep.D.R.pal]);
+            return opt.cls ? { pc, keep } : pc;
+        }
+        function mrTicked(d) {   // moucheté, bleu, grivelé : d'après la robe écrite, ou la race (gascons bleus)
+            if (/mouchet|tiquet|truite|grivel|bleu|gris|pointill|charbonn|tache de noir sur fond/.test(mrNorm(d.robe))) return true; const B = BREEDS[d.breed || MR.breed]; return !!(B && B.coat && B.coat.ticks >= 0.8);
+        }
+        function mrDogCoat(dg) {   // la robe peinte d'un chien de ma meute (photos, sinon la robe écrite) et sa clé
+            const br = dg.breed || MR.breed, pcOn = dg.pc && dg.pc.on && (dg.pc.G || dg.pc.D);
+            let coat = mrCoat(dg.robe, br); if (!coat && pcOn) coat = JSON.parse(JSON.stringify((BREEDS[br] || BREEDS.ARIEGEOIS).coat));
+            if (!coat) return { coat: null, key: null };
+            if (pcOn) { coat.pc = dg.pc; if (dg.pc.F) coat.brow = dg.pc.F.brow ? 1 : 0; }
+            return { coat, key: dg.id + ':' + mrKey(dg.robe || '') + (pcOn ? ':pc' + dg.pc.v : '') };
+        }
+        function pcCompile(pc) {   // pour houndTexture : chaque flanc, la palette en tableaux
+            const P = pc.pal || pcPalette([]), col = ch => P[ch] || P.W;
+            const side = s => s && s.g && s.g.length === PC_W * PC_H ? { g: s.g, ear: col(s.ear), tail: col(s.tail) } : null;
+            const G = side(pc.G), D = side(pc.D);
+            return { L: G || D, R: D || G, W: P.W, B: P.B, col, blaze: pc.F ? pc.F.blaze : 0, hasB: /B/.test((pc.G && pc.G.g || '') + (pc.D && pc.D.g || '')) };
+        }
+        function pcThumb(pc) {   // la vignette : le flanc droit (ou le gauche), tête à droite, dans la silhouette du modèle
+            const s = pc.D || pc.G, P = pc.pal; if (!s || !P) return ''; const cv = document.createElement('canvas'), k = 2; cv.width = PC_W * k; cv.height = PC_H * k; const x = cv.getContext('2d');
+            for (let cy = 0; cy < PC_H; cy++) for (let cz = 0; cz < PC_W; cz++) { const Z = PC_Z0 + (cz + 0.5) / PC_W * (1 - PC_Z0), Y = (cy + 0.5) / PC_H;
+                const leg = (Z > 0.19 && Z < 0.33) || (Z > 0.68 && Z < 0.8), inside = Y < mrTopAt(Z) && (Y > 0.44 || leg) && !(Z > 0.86 && Y < 0.7) && !(Z > 0.8 && Y < 0.5);
+                if (!inside) continue; const c = P[s.g[cy * PC_W + cz]] || P.W; x.fillStyle = `rgb(${c})`; x.fillRect(cz * k, (PC_H - 1 - cy) * k, k, k); }
+            return cv.toDataURL();
+        }
+        async function mrPaintRobes(force, ids) {   // toutes les robes d'après les photos (celles réglées à la main sont gardées)
+            const L = MR.dogs.filter(d => (!ids || ids.includes(d.id)) && MRPV[d.id] && (MRPV[d.id].G || MRPV[d.id].D) && (force || !(d.pc && d.pc.man)));
+            let ok = 0, i = 0;
+            for (const d of L) { i++; if (i % 4 === 1) { mrMsg(`🎨 Les robes d'après les photos : ${i} / ${L.length}…`); await new Promise(r => setTimeout(r, 0)); }
+                try { const pc = await mrPhotoRobe(d); if (pc) { if (d.pc && d.pc.on === false && !force) pc.on = false; d.pc = pc; ok++; } } catch (e) { console.warn('robe', d.name, e); } }
+            mrSave(); renderMeute(); return { ok, n: L.length };
+        }
+        async function mrPaintRobesBtn() { const r = await mrPaintRobes(false); mrMsg(r.n ? `🎨 ${r.ok} robe${r.ok > 1 ? 's' : ''} lue${r.ok > 1 ? 's' : ''} sur les photos de profil (${r.n - r.ok ? (r.n - r.ok) + ' photo' + (r.n - r.ok > 1 ? 's' : '') + ' illisible' + (r.n - r.ok > 1 ? 's' : '') + ', ' : ''}les robes réglées à la main sont gardées). Vérifiez-les d'un clic sur la vignette.` : '🎨 Aucun chien n\'a de photo de profil (« Profil gauche », « Profil droit » dans le carnet, ou fichiers « Fanfaro_G.jpg », « Fanfaro_D.jpg »).'); }
+        // --- l'éditeur de la robe d'un chien ---
+        const RE = { id: null, side: {}, th: null, res: null, drag: null, prev: null, key: null };
+        async function openRobe(id) {
+            const d = MR.dogs.find(x => x.id === id); if (!d) return; RE.id = id; RE.side = {}; RE.th = Object.assign({ b: mrTicked(d) }, PC_DEF, (d.pc && d.pc.th) || {});
+            for (const v of ['G', 'D', 'F']) if (d.pc && d.pc[v]) RE.side[v] = { ub: d.pc[v].ub || null, hd: d.pc[v].hd || null };
+            document.getElementById('robe-ed').style.display = 'block'; await robeCompute();
+        }
+        async function robeCompute() {
+            const d = MR.dogs.find(x => x.id === RE.id); if (!d) return; const el = document.getElementById('robe-body'); if (el && !RE.res) el.innerHTML = '<p class="car-note">Lecture des photos…</p>';
+            RE.res = await mrPhotoRobe(d, { th: RE.th, side: RE.side, cls: true, man: true, guess: false }); renderRobe(); robePreview();
+        }
+        const PC_SHOW = [[245, 245, 245], [20, 20, 20], [215, 120, 40], [120, 140, 170]];
+        function renderRobe() {
+            const d = MR.dogs.find(x => x.id === RE.id), el = document.getElementById('robe-body'); if (!d || !el) return; const V = MRPV[d.id] || {}, R = RE.res, pc = R && R.pc;
+            const lbl = { G: 'Profil gauche', D: 'Profil droit', F: 'Face' }, th = RE.th;
+            el.innerHTML = `<h2 style="color:#ffaa00;margin-top:0">🎨 La robe de ${esc(d.name)} <span style="font-size:0.85rem;color:#ccc">${esc(d.robe || '')}</span></h2>
+                <p class="car-note" style="color:#ccc;font-size:0.82rem">Le jeu détoure le chien sur chaque photo et reporte sa robe sur le chien 3D : le profil gauche peint le flanc gauche, le profil droit le flanc droit, la face donne la liste et les sourcils feu. Les couleurs lues sont posées sur la photo (blanc, <b style="color:#888">noir</b>, <b style="color:#d78a3a">feu</b>, <b style="color:#89a">moucheté</b>) ; la queue, écartée, est hachurée.
+                Si le détourage déborde (une personne, un autre chien, un mur), <b>tracez un cadre autour du chien</b> à la souris. Si la tête est du mauvais côté, retournez-la.</p>
+                <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
+                ${['G', 'D', 'F'].map(v => V[v] ? `<div class="re-view"><b>${lbl[v]}</b>${pc && pc[v] ? '' : ' <span style="color:#ff7a5a">— chien non trouvé</span>'}<br><canvas id="re-cv-${v}" class="re-cv" data-v="${v}"></canvas><br>
+                    ${v !== 'F' && pc && pc[v] ? `<button class="btn btn-small" onclick="robeFlip('${v}')">⇆ Tête ${pc[v].head === 'L' ? 'à gauche' : 'à droite'}</button>` : ''}
+                    <button class="btn btn-small" onclick="robeAuto('${v}')" title="Oublier le cadre tracé à la main">⟲ Cadre auto</button></div>` : `<div class="re-view" style="opacity:0.5"><b>${lbl[v]}</b><br><span class="car-note">pas de photo</span></div>`).join('')}
+                <div class="re-view"><b>Le chien 3D</b><br><canvas id="re-prev" width="300" height="220" style="width:300px;height:220px;border:1px solid #555;border-radius:6px;background:#c8d0d4"></canvas>
+                    ${pc ? `<br><img src="${pcThumb(pc)}" style="width:192px;image-rendering:pixelated;background:#2a2a2a;border-radius:4px;margin-top:4px" title="Le patron du flanc droit">` : ''}</div></div>
+                <div class="btn-row" style="flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-start;font-size:0.8rem">
+                    <label>Noir jusqu'à <input type="range" min="15" max="50" value="${th.k}" onchange="robeTh('k',this.value)"> ${th.k}</label>
+                    <label>Blanc dès <input type="range" min="42" max="82" value="${th.w}" onchange="robeTh('w',this.value)"> ${th.w}</label>
+                    <label>Feu dès <input type="range" min="6" max="32" value="${th.t}" onchange="robeTh('t',this.value)"> ${th.t}</label>
+                    <label title="Robe mouchetée, bleue, grivelée : le gris de la photo devient du moucheté (sinon : du blanc à l'ombre ou du noir luisant)"><input type="checkbox" ${th.b ? 'checked' : ''} onchange="robeTh('b',this.checked)"> moucheté (bleu, grivelé)</label>
+                    ${pc && pc.F ? `<span class="car-note">Face : ${pc.F.blaze ? 'liste blanche' : 'pas de liste'}${pc.F.brow ? ', sourcils feu' : ''}</span>` : ''}</div>
+                <div class="btn-row"><button class="btn btn-small" ${pc ? '' : 'disabled'} onclick="robeKeep()">✔ Garder cette robe</button><button class="btn btn-small" onclick="robeWritten()">✎ Robe écrite seulement</button><button class="btn btn-small" onclick="closeRobe()">Fermer</button></div>`;
+            for (const v of ['G', 'D', 'F']) { const cv = document.getElementById('re-cv-' + v); if (!cv) continue; const K = R && R.keep[v]; robeDraw(cv, v, K);
+                cv.onmousedown = e => { const b = cv.getBoundingClientRect(); RE.drag = { v, cv, x0: (e.clientX - b.left) / b.width, y0: (e.clientY - b.top) / b.height, x1: null, y1: null }; e.preventDefault(); };
+                cv.onmousemove = e => { if (!RE.drag || RE.drag.v !== v) return; const b = cv.getBoundingClientRect(); RE.drag.x1 = (e.clientX - b.left) / b.width; RE.drag.y1 = (e.clientY - b.top) / b.height; robeDraw(cv, v, K, RE.drag); };
+                cv.onmouseup = cv.onmouseleave = e => { const D = RE.drag; if (!D || D.v !== v) return; RE.drag = null; if (D.x1 == null || Math.abs(D.x1 - D.x0) < 0.08 || Math.abs(D.y1 - D.y0) < 0.08) { robeDraw(cv, v, K); return; }
+                    const c = x => Math.max(0, Math.min(1, x)); (RE.side[v] = RE.side[v] || {}).ub = [c(Math.min(D.x0, D.x1)), c(Math.min(D.y0, D.y1)), c(Math.max(D.x0, D.x1)), c(Math.max(D.y0, D.y1))]; robeCompute(); }; }
+        }
+        function robeDraw(cv, v, K, drag) {   // la photo, les couleurs lues par-dessus, le cadre
+            const d = MR.dogs.find(x => x.id === RE.id), url = (MRPV[d.id] || {})[v]; if (!K) { mrImg(url).then(im => { if (!im) return; const k = Math.min(1, 340 / Math.max(im.width, im.height)); cv.width = im.width * k; cv.height = im.height * k; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); }); return; }
+            const { P, M, R } = K, x = cv.getContext('2d'); cv.width = P.w; cv.height = P.h; x.drawImage(P.cv, 0, 0);
+            const im = x.getImageData(0, 0, P.w, P.h), a = im.data;
+            for (let i = 0; i < P.w * P.h; i++) { if (!M[i]) { a[i * 4] *= 0.45; a[i * 4 + 1] *= 0.45; a[i * 4 + 2] *= 0.45; continue; }
+                const k = R.cls ? R.cls[i] : 255; if (k === 254) { if (((i % P.w) + Math.floor(i / P.w)) % 6 < 2) { a[i * 4] = 255; a[i * 4 + 1] = 60; a[i * 4 + 2] = 60; } continue; }
+                if (k < 4) { const c = PC_SHOW[k]; for (let j = 0; j < 3; j++) a[i * 4 + j] = a[i * 4 + j] * 0.35 + c[j] * 0.65; } }
+            x.putImageData(im, 0, 0);
+            const sd = RE.side[v], ub = drag && drag.x1 != null ? [Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.max(drag.x0, drag.x1), Math.max(drag.y0, drag.y1)] : sd && sd.ub;
+            if (ub) { x.strokeStyle = '#ffcc00'; x.lineWidth = 2; x.setLineDash([6, 4]); x.strokeRect(ub[0] * P.w, ub[1] * P.h, (ub[2] - ub[0]) * P.w, (ub[3] - ub[1]) * P.h); x.setLineDash([]); }
+            if (R.cut) { x.strokeStyle = 'rgba(255,170,0,0.8)'; x.lineWidth = 1; for (const c of R.cut) { x.beginPath(); x.moveTo(c * P.w, 0); x.lineTo(c * P.w, P.h); x.stroke(); } }
+        }
+        function robeFlip(v) { const d = MR.dogs.find(x => x.id === RE.id), cur = RE.res && RE.res.pc[v] ? RE.res.pc[v].head : (v === 'G' ? 'L' : 'R'); (RE.side[v] = RE.side[v] || {}).hd = cur === 'L' ? 'R' : 'L'; robeCompute(); }
+        function robeAuto(v) { if (RE.side[v]) RE.side[v].ub = null; robeCompute(); }
+        function robeTh(k, v) { RE.th[k] = typeof v === 'boolean' ? v : +v; robeCompute(); }
+        function robeKeep() { const d = MR.dogs.find(x => x.id === RE.id); if (!d || !RE.res) return; d.pc = RE.res.pc; d.pc.man = true; d.pc.on = true; mrSave(); closeRobe(); renderMeute(); mrMsg(`🎨 La robe de ${d.name} est gardée : elle sera peinte sur son chien 3D.`); }
+        function robeWritten() { const d = MR.dogs.find(x => x.id === RE.id); if (!d) return; if (d.pc) { d.pc.on = false; d.pc.man = true; } mrSave(); closeRobe(); renderMeute(); mrMsg(`✎ ${d.name} : la robe écrite seulement (${d.robe || 'celle de la race'}).`); }
+        function closeRobe() { document.getElementById('robe-ed').style.display = 'none'; if (RE.prev) { cancelAnimationFrame(RE.prev.raf); RE.prev.stop = true; } robeDropTex(); RE.res = null; }
+        function robeDropTex() { if (RE.key) { for (const k in HOUND_TEX) if (k.endsWith(RE.key)) { try { HOUND_TEX[k] && HOUND_TEX[k].dispose(); } catch (e) {} delete HOUND_TEX[k]; } RE.key = null; } }
+        function robePreview() {   // le chien 3D qui tourne, avec cette robe
+            const d = MR.dogs.find(x => x.id === RE.id), cv = document.getElementById('re-prev'); if (!d || !cv || !RE.res) return;
+            if (RE.prev) { cancelAnimationFrame(RE.prev.raf); RE.prev.stop = true; } robeDropTex();
+            const dg = Object.assign({}, d, { pc: RE.res.pc }), { coat, key } = mrDogCoat(dg); RE.key = key ? ':' + key : null;
+            const R = RE.renderer || (RE.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true })); R.setSize(300, 220, false);
+            const S = new THREE.Scene(); S.background = new THREE.Color(0xc8d0d4);
+            S.add(new THREE.HemisphereLight(0xe0e8f0, 0x4a4a32, 0.8)); S.add(new THREE.AmbientLight(0xffffff, 0.25)); const L = new THREE.DirectionalLight(0xfff0d8, 0.8); L.position.set(3, 6, 5); S.add(L);
+            const gr = new THREE.Mesh(new THREE.CircleGeometry(3, 32), new THREE.MeshLambertMaterial({ color: 0x8a9a6a })); gr.rotation.x = -Math.PI / 2; S.add(gr);
+            const m = buildHoundMesh({ breed: d.breed || MR.breed, coat, coatKey: key }); S.add(m);
+            const cam = new THREE.PerspectiveCamera(30, 300 / 220, 0.05, 50); cam.position.set(0, 0.62, 2.7); cam.lookAt(0, 0.36, 0);
+            const P = RE.prev = { raf: 0, stop: false, t: 0 }; let last = performance.now();
+            const loop = () => { if (P.stop) return; const now = performance.now(); P.t += Math.min(0.05, (now - last) / 1000); last = now; m.rotation.y = Math.PI / 2 + P.t * 0.45; R.render(S, cam); P.raf = requestAnimationFrame(loop); };
+            loop();
+        }
         // --- l'écran de la meute ---
+        const PC_THUMB = {};
         function openMeute() { document.getElementById('meute-lib').style.display = 'block'; mrOpen().then(renderMeute); }
         function closeMeute() { document.getElementById('meute-lib').style.display = 'none'; renderPackPick && renderPackPick(); }
         function renderMeute() {
             const el = document.getElementById('meute-body'); if (!el) return;
             const ref = new Date(), sel = (id, f, v) => `<select class="mr-sel" onchange="mrSet('${id}','${f}',this.value)"><option value="">·</option>${[1, 2, 3, 4, 5].map(n => `<option${v != null && mrN5(v) === n ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
             const L = MR.dogs.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-            const nV = L.filter(d => MRV[d.id]).length, nP = L.filter(d => MRP[d.id]).length, nPick = L.filter(d => d.pick !== false).length;
-            el.innerHTML = `<div class="car-note" style="margin:4px 0">${L.length} chien${L.length > 1 ? 's' : ''} — ${nP} photo${nP > 1 ? 's' : ''}, ${nV} avec leur voix — ${nPick} coché${nPick > 1 ? 's' : ''} pour la chasse libre.
+            const nV = L.filter(d => MRV[d.id]).length, nP = L.filter(d => MRP[d.id]).length, nPick = L.filter(d => d.pick !== false).length, nR = L.filter(d => d.pc && d.pc.on && (d.pc.G || d.pc.D)).length;
+            el.innerHTML = `<div class="car-note" style="margin:4px 0">${L.length} chien${L.length > 1 ? 's' : ''} — ${nP} photo${nP > 1 ? 's' : ''}, ${nR} robe${nR > 1 ? 's' : ''} lue${nR > 1 ? 's' : ''} sur les profils, ${nV} avec leur voix — ${nPick} coché${nPick > 1 ? 's' : ''} pour la chasse libre.
                 Race : <select class="car-input" style="width:auto" onchange="mrSet(null,'breed',this.value)">${Object.keys(BREEDS).filter(b => !BREEDS[b].terrier && !BREEDS[b].hidden).map(b => `<option value="${b}"${MR.breed === b ? ' selected' : ''}>${BREEDS[b].name}</option>`).join('')}</select></div>
-                ${L.length ? `<table class="mr-tab"><tr><th>🎯</th><th></th><th>Chien</th><th>Âge</th><th>Robe</th><th>Père × mère · lignée · origine</th>${MR_JUG.map(([, n]) => `<th title="1 à 5">${n}</th>`).join('')}<th>Emploi</th><th>Défauts</th><th>Voix</th></tr>
+                ${L.length ? `<table class="mr-tab"><tr><th>🎯</th><th></th><th>Chien</th><th>Âge</th><th>Robe</th><th title="Lue sur les photos de profil">Robe 3D</th><th>Père × mère · lignée · origine</th>${MR_JUG.map(([, n]) => `<th title="1 à 5">${n}</th>`).join('')}<th>Emploi</th><th>Défauts</th><th>Voix</th></tr>
                 ${L.map(d => `<tr><td><input type="checkbox" ${d.pick !== false ? 'checked' : ''} onchange="mrSet('${d.id}','pick',this.checked)" title="À découpler en chasse libre"></td>
                 <td>${MRP[d.id] ? `<img src="${MRP[d.id]}" class="mr-ph">` : '<span class="mr-ph0">📷</span>'}</td>
                 <td><b>${esc(d.name)}</b> ${d.sex === 'F' ? '♀' : d.sex === 'M' ? '♂' : ''}</td><td>${mrTooYoung(d, ref) ? `<span title="Trop jeune pour être découplé" style="color:#ffcc66">${Math.max(0, mrMonths(d, ref))} mois</span>` : `${mrAge(d, ref)} an${mrAge(d, ref) > 1 ? 's' : ''}`}</td><td class="mr-small">${esc(d.robe || '')}</td>
+                <td>${d.pc && d.pc.on && (d.pc.G || d.pc.D) ? `<img src="${PC_THUMB[d.pc.v] || (PC_THUMB[d.pc.v] = pcThumb(d.pc))}" class="mr-pc" onclick="openRobe('${d.id}')" title="La robe lue sur ses photos : cliquez pour la vérifier">` : MRPV[d.id] && (MRPV[d.id].G || MRPV[d.id].D) ? `<button class="mr-sel" style="cursor:pointer" onclick="openRobe('${d.id}')" title="Lire la robe sur ses photos de profil">🎨 ${d.pc && d.pc.on === false ? 'écrite' : 'lire'}</button>` : '<span class="mr-small" title="Pas de photo de profil : la robe écrite est peinte">écrite</span>'}
+                    <div class="mr-small" style="min-width:0">${['G', 'D', 'F'].filter(v => MRPV[d.id] && MRPV[d.id][v]).map(v => ({ G: 'gauche', D: 'droit', F: 'face' })[v]).join(' · ')}</div></td>
                 <td class="mr-small">${d.sire || d.dam ? esc((d.sire || '?') + ' × ' + (d.dam || '?')) : ''}${d.lignee ? `<br>${esc(d.lignee)}` : ''}${d.origine ? `<br><i>${esc(d.origine)}</i>` : ''}</td>
                 ${MR_JUG.map(([f]) => `<td>${sel(d.id, f, d.j[f])}</td>`).join('')}
                 <td><select class="mr-sel" onchange="mrSet('${d.id}','role',this.value)">${Object.keys(MR_ROLES).map(k => `<option value="${k}"${(d.role || '') === k ? ' selected' : ''}>${MR_ROLES[k]}</option>`).join('')}</select></td>
@@ -9317,11 +9600,17 @@
             const base = hexRGB(C.base), tan = hexRGB(C.tan), black = hexRGB(C.mantle || 0x161412), spotC = C.spots ? hexRGB(C.spots[0]) : null;
             const headC = C.headBlack ? black : C.headTan >= 0.9 ? tan : C.headTan ? tan : base, earC = C.headBlack || C.earBlack ? black : C.headTan >= 0.9 ? tan : C.mantle ? black : tan;
             // X : en travers (0,5 = l'axe) ; Y : 0 au sol, 1 au sommet ; Z : 0 au bout de la queue, 1 au bout du nez
-            const collarC = hexRGB(HOUND_COLLAR);
+            const collarC = hexRGB(HOUND_COLLAR), PCC = C.pc ? pcCompile(C.pc) : null;   // la robe lue sur les photos de ce chien
             const colorAt = (X, Y, Z) => {
                 const side = Math.abs(X - 0.5);
                 if (Z > 0.764 && Z < 0.796 && Y > 0.56 && Y < 0.86) return collarC;                                                     // le collier
-                if (C.brow && Math.abs(Y - 0.955) < 0.02 && Math.abs(Z - 0.93) < 0.013 && side > 0.08 && side < 0.2) return tan;      // « quatre-œillé » : le feu au-dessus des yeux
+                if (C.brow && Math.abs(Y - 0.955) < 0.02 && Math.abs(Z - 0.93) < 0.013 && side > 0.08 && side < 0.2) return PCC ? PCC.col('T') : tan;      // « quatre-œillé » : le feu au-dessus des yeux
+                if (PCC) { const S = X > 0.5 ? PCC.L : PCC.R;   // X > 0,5 : le flanc gauche du chien (profil gauche)
+                    if (Z < PC_Z0 && Y > 0.45) return Z < 0.05 ? PCC.W : S.tail;                                          // la queue, au bout blanc
+                    if (PCC.blaze && Z > 0.84 && Y > 0.8 && side < PCC.blaze) return PCC.W;                                // la liste
+                    if (Z > 0.8 && Z < 0.92 && Y > 0.84 && side > 0.2) return S.ear;                                       // les oreilles
+                    const cz = Math.min(PC_W - 1, Math.max(0, Math.floor((Z - PC_Z0) / (1 - PC_Z0) * PC_W))), cy = Math.min(PC_H - 1, Math.max(0, Math.floor(Y * PC_H)));
+                    return PCC.col(S.g[cy * PC_W + cz]); }
                 if (Z > 0.8 && Z < 0.92 && Y > 0.84 && side > 0.2) return C.earBlack && Y > 0.93 && side < 0.3 ? tan : earC;   // les oreilles (fauves à l'attache chez les « fauve à manteau »)
                 if (C.skullBlack && Z > 0.8 && Z < 0.885 && Y > 0.92 && side < 0.2) return black;                     // le noir qui coiffe le crâne, derrière la liste
                 if (C.cheekTan && Y > 0.76 && Y < 0.86 && Z > 0.89 && Z < 0.97 && side > 0.12) return tan;                                // le feu des joues                                       // les oreilles (pas les côtés de l'encolure)
@@ -9348,20 +9637,25 @@
             // chaque triangle est découpé en 16 : la couleur est prise au centre de chaque morceau, les limites des taches suivent le corps
             const N = 6, fillTri = (a, b, c, col) => { x.fillStyle = x.strokeStyle = col; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(c[0], c[1]); x.closePath(); x.fill(); x.stroke(); };
             x.lineWidth = 2.5; x.lineJoin = 'round';
+            const mk = PCC && PCC.hasB ? document.createElement('canvas') : null, mx2 = mk && (mk.width = W, mk.height = H, mk.getContext('2d'));   // où semer les mouchetures
+            const mkTri = (a, b, c) => { mx2.fillStyle = '#fff'; mx2.beginPath(); mx2.moveTo(a[0], a[1]); mx2.lineTo(b[0], b[1]); mx2.lineTo(c[0], c[1]); mx2.closePath(); mx2.fill(); };
             for (let t = 0; t < nT; t++) {
                 const V = [0, 1, 2].map(k => { const i = vi(t, k); return { p: [(P.getX(i) - mn[0]) / (mx[0] - mn[0]), (P.getY(i) - mn[1]) / (mx[1] - mn[1]), (P.getZ(i) - mn[2]) / (mx[2] - mn[2])], u: [U.getX(i) / uk * W, U.getY(i) / uk * H] }; });
                 const at = (s1, s2) => { const s0 = 1 - s1 - s2, f = q => [0, 1].map(j => V[0][q][j] * s0 + V[1][q][j] * s1 + V[2][q][j] * s2).concat(q === 'p' ? [V[0].p[2] * s0 + V[1].p[2] * s1 + V[2].p[2] * s2] : []); return { p: f('p'), u: f('u') }; };
                 for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) {
                     const A = at(i / N, j / N), Bq = at((i + 1) / N, j / N), Cq = at(i / N, (j + 1) / N), m = at((i + 1 / 3) / N, (j + 1 / 3) / N), c = colorAt(m.p[0], m.p[1], m.p[2]);
-                    fillTri(A.u, Bq.u, Cq.u, `rgb(${c})`);
-                    if (i + j < N - 1) { const D = at((i + 1) / N, (j + 1) / N), m2 = at((i + 2 / 3) / N, (j + 2 / 3) / N), c2 = colorAt(m2.p[0], m2.p[1], m2.p[2]); fillTri(Bq.u, D.u, Cq.u, `rgb(${c2})`); }
+                    fillTri(A.u, Bq.u, Cq.u, `rgb(${c})`); if (mk && c === PCC.B) mkTri(A.u, Bq.u, Cq.u);
+                    if (i + j < N - 1) { const D = at((i + 1) / N, (j + 1) / N), m2 = at((i + 2 / 3) / N, (j + 2 / 3) / N), c2 = colorAt(m2.p[0], m2.p[1], m2.p[2]); fillTri(Bq.u, D.u, Cq.u, `rgb(${c2})`); if (mk && c2 === PCC.B) mkTri(Bq.u, D.u, Cq.u); }
                 }
             }
             // le grain du pelage d'origine, éclairci, multiplié par la robe ; bords des taches adoucis
             const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
             o.filter = 'blur(' + (W >= 1024 ? 5 : 3.5) + 'px)'; o.drawImage(pat, 0, 0); o.filter = 'grayscale(1) brightness(1.55) contrast(1.15)'; o.globalCompositeOperation = 'multiply'; o.drawImage(img, 0, 0);
             o.globalCompositeOperation = 'source-over'; o.filter = 'none';
-            if (C.ticks || C.charb) {   // mouchetures (le reflet bleu ardoisé du gascon) ; poil charbonné, plus sombre à la pointe (griffon)
+            if (mk) {   // le moucheté lu sur les photos : semé seulement là où la photo est mouchetée
+                const md = mx2.getImageData(0, 0, W, H).data, r2 = mulberry32(W + 77); o.fillStyle = 'rgba(18,18,22,0.6)';
+                for (let k = 0; k < 30000; k++) { const px = r2() * W, py = r2() * H, rd = 0.6 + r2() * 1.2; if (md[((py | 0) * W + (px | 0)) * 4 + 3] < 128) continue; o.beginPath(); o.arc(px, py, rd, 0, 6.283); o.fill(); } }
+            else if (C.ticks || C.charb) {   // mouchetures (le reflet bleu ardoisé du gascon) ; poil charbonné, plus sombre à la pointe (griffon)
                 const r2 = mulberry32(breedKey.length * 31 + variant * 7), nT2 = (C.ticks ? 9000 * C.ticks : 0) + (C.charb ? 14000 : 0);
                 for (let k = 0; k < nT2; k++) { const px = r2() * W, py = r2() * H;
                     if (C.charb) { o.strokeStyle = r2() < 0.55 ? 'rgba(28,24,20,0.35)' : 'rgba(205,195,175,0.25)'; o.lineWidth = 1; o.beginPath(); o.moveTo(px, py); o.lineTo(px + (r2() - 0.5) * 5, py + 2 + r2() * 5); o.stroke(); }
@@ -19772,8 +20066,8 @@
                 const dd = roster ? roster[i] : null;
                 const young = dd ? (dd.age <= 2 && dd.sag < 0.45) : i >= n - nYoung;
                 const age = dd ? dd.age : young ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 8);
-                const dg = dd && dd.mr ? MR.dogs.find(x => x.id === dd.mr) : null, coat = dg ? mrCoat(dg.robe, dg.breed || MR.breed) : null;   // un chien de ma meute : sa robe
-                const mesh = buildHoundMesh({ scale: young ? 0.92 : 0.95 + Math.random() * 0.1, coat, coatKey: coat ? dg.id + ':' + mrKey(dg.robe) : null });
+                const dg = dd && dd.mr ? MR.dogs.find(x => x.id === dd.mr) : null, dc = dg ? mrDogCoat(dg) : { coat: null, key: null };   // un chien de ma meute : sa robe (lue sur ses photos, sinon écrite)
+                const mesh = buildHoundMesh({ scale: young ? 0.92 : 0.95 + Math.random() * 0.1, coat: dc.coat, coatKey: dc.key });
                 const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * (5 + n * 0.25);
                 mesh.position.set(camera.position.x + Math.cos(a)*r, 0, camera.position.z + Math.sin(a)*r);
                 mesh.position.y = groundHeight(mesh.position.x, mesh.position.z);

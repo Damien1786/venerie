@@ -42,6 +42,14 @@ La robe écrite est peinte sur le modèle du chien. Mots compris : `blanc et noi
 `gris`, `très marqué` / `peu marqué` / `presque blanc`, `grandes taches` / `petites taches`, `manteau`, `moucheté` (`tiqueté`,
 `truité`), `tête noire`, `tête marquée feu`, `feu pâle` / `feu vif`, `sans feu`, `liste`.
 
+## La robe d'après les photos
+
+Avec une photo de **profil gauche** et une de **profil droit** (et de **face**), le jeu lit la robe du chien et la peint sur son modèle 3D, flanc par flanc :
+le profil gauche peint le flanc gauche, le profil droit le flanc droit, la face donne la liste et les sourcils feu. Dans la sauvegarde du carnet, ce sont les photos
+de la galerie légendées « Profil gauche », « Profil droit », « Face » ; en fichiers, `Fanfaro_G.jpg`, `Fanfaro_D.jpg`, `Fanfaro_F.jpg` (ou « Fanfaro profil gauche.jpg »).
+Le chien debout, de profil, entier dans la photo, sur un fond qui tranche (pré, gravier) : c'est ce qui se lit le mieux. Chaque robe se vérifie dans « Ma meute »
+(clic sur la vignette « Robe 3D ») : tracer un cadre autour du chien si une personne ou un autre chien gêne, retourner la tête, régler les seuils, ou garder la robe écrite.
+
 ## Photos et voix
 
 Nommez chaque fichier comme le chien (le nom peut être n'importe où : « 2021 Fanfaro profil.jpg »), puis chargez-les tous d'un coup (boutons Photos, Voix). Les photos HEIC d'iPhone ne sont pas lisibles par le navigateur : convertissez-les en JPEG.
