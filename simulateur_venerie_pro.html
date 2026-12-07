@@ -21140,9 +21140,10 @@
             moveDog(h, tx, tz, speed, dt);
         }
 
-        // LE SAUT DU CHIEN : il franchit le fossé d'un bond, saute la haie basse et la barrière (les petits chiens — beagle, basset — passent sous la haie)
-        // L'ANIMAL CHASSÉ saute lui aussi : la haie d'un bond (le cerf, le chevreuil, le loup très haut ; le lièvre et le renard aussi), le fossé, la barrière.
-        // Le sanglier force la haie au lieu de la sauter ; le lapin passe dessous.
+        // LE SAUT DU CHIEN : il franchit le fossé d'un bond, saute la haie basse et la barrière. Les petits chiens (beagle, basset) ne sautent ni l'une ni l'autre :
+        // ils passent par la coulée au pied de la haie, sous la lisse de la barrière ; les chiens moyens (beagle-harrier, anglo de petite vénerie) le font souvent aussi.
+        // L'ANIMAL CHASSÉ saute lui aussi : la haie d'un bond (le cerf, le chevreuil, le loup très haut), le fossé, la barrière. Le lièvre et le renard ne sont pas obligés
+        // de sauter : le plus souvent ils passent dans la haie par leur coulée, sous la barrière ; ils sautent parfois. Le sanglier force la haie ; le lapin passe dessous.
         // L'INCLINAISON DANS LES COURBES : en virage, le corps se penche vers l'intérieur comme une moto — tan(angle) = v·ω / g (v la vitesse, ω la vitesse de rotation du cap,
         // soit v²/R) ; lissée, au plus 0,5 rad (29°). Posée sur la racine du modèle (rotation.z), dans le sens qui abaisse le côté intérieur (sens mesuré une fois par modèle).
         function bankSign(wrap, root) {
@@ -21173,12 +21174,14 @@
             const u = (k - 0.62) / 0.38; return { y: 0.96 * (1 - u * u), p: 0.15 + 0.75 * Math.sin(Math.PI / 2 * u) };
         }
         const ANIM_JUMP_H = { CERF: 1.7, CHEVREUIL: 1.5, LOUP: 1.35, LIEVRE: 1.15, RENARD: 1.1, SANGLIER: 0, LAPIN: 0 };
+        const ANIM_UNDER = { LIEVRE: { haie: 0.85, barriere: 0.9 }, RENARD: { haie: 0.8, barriere: 0.7 } };   // la part des haies et barrières passées dessous, par la coulée
         function animalJump(a, dt) {
             const S = state.aj || (state.aj = { x: a.x, z: a.z, j: null, cd: 0 }), dx = a.x - S.x, dz = a.z - S.z, mv = Math.hypot(dx, dz); S.x = a.x; S.z = a.z; S.cd = Math.max(0, S.cd - dt);
             const mesh = animObj.mesh, root = mesh && mesh.children[0], sp = state.animSpeed || 0;
             if (!S.j && mv > 0.01 && mv < 4 && sp > 2.5 && S.cd <= 0 && !state.dbl && !jumpKindAt(a.x, a.z)) {
                 const ux = dx / mv, uz = dz / mv, Hh = ANIM_JUMP_H[selectedAnimal] ?? 1;
                 for (let d = 0.6; d <= 2.4; d += 0.2) { const k = jumpKindAt(a.x + ux * d, a.z + uz * d); if (!k || k === 'eau1' || ((k === 'haie' || k === 'barriere') && !Hh)) continue;
+                    if ((k === 'haie' || k === 'barriere') && Math.random() < ((ANIM_UNDER[selectedAnimal] || {})[k] || 0)) { S.cd = (d + 1.6) / Math.max(sp, 3); break; }   // il passe dessous : pas de saut pour cet obstacle
                     const big = selectedAnimal === 'CERF' || selectedAnimal === 'CHEVREUIL';
                     S.j = { t: -Math.max(0, d - 0.8) / Math.max(sp, 3), dur: k === 'fosse' ? 0.45 : big ? 0.85 : 0.65, hgt: k === 'fosse' ? (selectedAnimal === 'SANGLIER' ? 0.35 : 0.45) : k === 'haie' ? Hh : Hh * 0.8 }; break; }
             }
@@ -21201,8 +21204,9 @@
             const root = h.mesh.children[0], G = h.mesh.userData.gltf, B = G && G.pg && G.pg.b;
             h.hjCd = Math.max(0, (h.hjCd || 0) - dt);
             if (!h.hj && mv > 0.02 && mv < 3 && h.speedNow > 2.2 && h.hjCd <= 0 && h.mode !== 'REPOS' && !jumpKindAt(hp.x, hp.z)) {
-                const ux = dx / mv, uz = dz / mv, small = (BREEDS[h.mesh.userData.breed] || {}).size < 0.65;
-                for (let d = 0.6; d <= 2.0; d += 0.2) { const k = jumpKindAt(hp.x + ux * d, hp.z + uz * d); if (!k || k === 'eau1' || (k === 'haie' && small)) continue;
+                const ux = dx / mv, uz = dz / mv, sz = (BREEDS[h.mesh.userData.breed] || {}).size || 1, small = sz < 0.65, mid = sz < 0.8;
+                for (let d = 0.6; d <= 2.0; d += 0.2) { const k = jumpKindAt(hp.x + ux * d, hp.z + uz * d); if (!k || k === 'eau1') continue;
+                    if ((k === 'haie' || k === 'barriere') && (small || (mid && Math.random() < 0.6))) { h.hjCd = (d + 1.4) / Math.max(h.speedNow, 3); break; }   // petit chien : par la coulée, sous la lisse
                     h.hj = { t: -Math.max(0, d - 0.7) / Math.max(h.speedNow, 3), dur: k === 'fosse' ? 0.45 : k === 'haie' ? 0.75 : 0.58, hgt: k === 'fosse' ? 0.32 : k === 'haie' ? 1.4 : 0.8 }; break; }   // la haie : un grand bond par-dessus les ronces et l'épine
             }
             const J = h.hj; if (!J) { if (root && root.rotation.x) root.rotation.x *= Math.max(0, 1 - dt * 10); return 0; }
