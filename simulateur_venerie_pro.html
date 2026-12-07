@@ -234,7 +234,7 @@
         .animal-sub { font-size: 0.7rem; color: #aaa; margin-top: 3px; }
         .btn-small { font-size: 0.9rem; padding: 10px 18px; }
         #meute-lib { display: none; z-index: 60; max-height: 92vh; width: min(1320px, 96vw); max-width: 96vw; overflow: auto; text-align: left; }
-        .mr-def { display: inline-block; font-size: 0.66rem; padding: 0 4px; margin: 1px; border: 1px solid #444; border-radius: 8px; cursor: pointer; color: #999; user-select: none; } .mr-def.on { background: #5a2a1a; border-color: #d0704a; color: #ffd0b0; }
+        .mr-def { display: inline-block; font-size: 0.66rem; padding: 0 4px; margin: 1px; border: 1px solid #444; border-radius: 8px; cursor: pointer; color: #999; user-select: none; } .mr-def.on { background: #5a2a1a; border-color: #d0704a; color: #ffd0b0; } .mr-def.role.on { background: #1f4a24; border-color: #6ac070; color: #d0ffd0; } .mr-pv { width: 30px; height: 30px; object-fit: cover; border-radius: 4px; margin: 2px 2px 0 0; cursor: zoom-in; } .mr-pvb { position: relative; display: inline-block; } .mr-pvb b { position: absolute; left: 1px; bottom: 1px; font-size: 0.55rem; background: rgba(0,0,0,0.65); color: #fff; padding: 0 2px; border-radius: 2px; }
         .mr-tab { border-collapse: collapse; font-size: 0.75rem; } .mr-tab th, .mr-tab td { border-bottom: 1px solid #333; padding: 2px 4px; vertical-align: middle; } .mr-tab th { color: #ffcc66; position: sticky; top: 0; background: #1b1b1b; }
         #liste-jour { display: none; z-index: 61; max-height: 92vh; width: min(1180px, 96vw); max-width: 96vw; overflow: auto; text-align: left; }
         .lj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 8px 0; }
@@ -5355,7 +5355,8 @@
         const MR = { breed: 'ARIEGEOIS', dogs: [] }, MRP = {}, MRV = {}, MRPV = {};   // la meute ; les photos (URL locales) ; les voix (AudioBuffer par type) ; les vues (G profil gauche, D profil droit, F face)
         const MR_KINDS = { RECRI: 'récri (voie chaude)', MENEE: 'menée', VUE: 'à vue', HURLE: 'hurlement (perdu, attache)', BALANCE: 'balance (défaut)', ABOIS: 'abois' };
         const MR_JUG = [['nez', 'Nez'], ['sag', 'Sagesse'], ['cre', 'Créance lièvre'], ['voix', 'Voix'], ['vit', 'Train'], ['fond', 'Fond'], ['eau', 'Eau']];
-        const MR_ROLES = { '': '—', TETE: 'chien de tête', RAPP: 'rapprocheur', REQ: 'bon requêteur', CHANGE_SUR: 'sûr au change', MEUTE: 'chien de meute' };
+        const MR_ROLES = { TETE: 'chien de tête', RAPP: 'rapprocheur', REQ: 'bon requêteur', CHANGE_SUR: 'sûr au change', MEUTE: 'chien de meute' };
+        const MR_JUG_TIP = { nez: 'Le nez : trouver et tenir la voie, même froide', sag: 'La sagesse : ne pas s\'emballer, ne pas se récrier sans voie, rester avec la meute', cre: 'La créance au lièvre : ne chasser que lui, pas un autre gibier', voix: 'La voix : donner de la gorge, se faire entendre de loin', vit: 'Le train : la vitesse en chasse', fond: 'Le fond : tenir toute la journée', eau: 'L\'eau : va-t-il à l\'eau franchement ? 5 = nage droit pour reprendre la voie sur l\'autre rive ; 1 = refuse l\'eau, longe les berges ou fait le tour de l\'étang' };
         const MR_DEFS = { BABILLARD: 'babillard (voix sans voie)', MENTEUR: 'menteur (récri à faux)', CHANGE: 'prend le change', RIOT: 'part sur le chevreuil / autre gibier', DEVANT: 'mène trop vite, passe la voie', TRAINE: 'manque de fond', FRAGILE: 'pieds fragiles' };
         let mrDB = null;
         const mrNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -5363,14 +5364,15 @@
         function mrOpen() { return new Promise(res => { if (mrDB) return res(mrDB); try { const q = indexedDB.open('venerie-meute', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => { mrDB = q.result; res(mrDB); }; q.onerror = () => res(null); } catch (e) { res(null); } }); }
         function mrPut(k, v) { try { if (mrDB) mrDB.transaction('m', 'readwrite').objectStore('m').put(v, k); } catch (e) {} }
         function mrDel(k) { try { if (mrDB) mrDB.transaction('m', 'readwrite').objectStore('m').delete(k); } catch (e) {} }
-        function mrSave() { mrPut('data', JSON.parse(JSON.stringify({ breed: MR.breed, dogs: MR.dogs }))); }
+        function mrSave() { mrPut('data', JSON.parse(JSON.stringify({ breed: MR.breed, dogs: MR.dogs, fix: MR.fix || {} }))); }
         async function mrLoad() {
             await mrOpen(); if (!mrDB) return;
             try { const st = mrDB.transaction('m', 'readonly').objectStore('m'), kq = st.getAllKeys(), vq = st.getAll();
                 await new Promise(r => { vq.onsuccess = r; vq.onerror = r; });
                 const K = kq.result || [], V = vq.result || [];
                 for (let i = 0; i < K.length; i++) { const k = String(K[i]);
-                    if (k === 'data' && V[i] && V[i].dogs) { MR.breed = V[i].breed || 'ARIEGEOIS'; MR.dogs = V[i].dogs; } }
+                    if (k === 'data' && V[i] && V[i].dogs) { MR.breed = V[i].breed || 'ARIEGEOIS'; MR.dogs = V[i].dogs; MR.fix = V[i].fix || {}; } }
+                mrFixOnce();
                 for (let i = 0; i < K.length; i++) { const k = String(K[i]);
                     if (k.startsWith('p:')) { try { MRP[k.slice(2)] = URL.createObjectURL(V[i]); } catch (e) {} }
                     else if (k.startsWith('pv:')) { const [, id, vw] = k.split(':'); try { (MRPV[id] = MRPV[id] || {})[vw] = URL.createObjectURL(V[i]); } catch (e) {} }
@@ -5423,12 +5425,18 @@
             let r = null; for (const [w, n] of W) if (s === w || s.startsWith(w + ' ')) { r = n; } return r;
         }
         function mrDefs(v, notes) {   // les défauts, écrits en toutes lettres ou en liste
-            const s = mrNorm([].concat(v || []).join(' ') + ' ' + (notes || '')), D = [];
-            if (/babil/.test(s)) D.push('BABILLARD'); if (/menteu|ment |recri a faux|faux recri/.test(s)) D.push('MENTEUR'); if (/change/.test(s) && !/sur au change|ne prend pas le change/.test(s)) D.push('CHANGE');
-            if (/riot|chevreuil|lapin|renard|sanglier|autre gibier/.test(s)) D.push('RIOT'); if (/trop vite|devant|passe la voie|forlong/.test(s)) D.push('DEVANT'); if (/manque de fond|sans fond|traine|fond court/.test(s)) D.push('TRAINE');
-            if (/fragile|pieds|blesse/.test(s)) D.push('FRAGILE'); return D;
+            // la colonne des défauts se lit largement ; les notes libres, seulement sur des tournures franches (avant : « comportement », « rapidement »… donnaient « menteur »)
+            const s = mrNorm([].concat(v || []).join(' ')), n = mrNorm(notes), D = [];
+            if (/babil/.test(s) || /babill/.test(n)) D.push('BABILLARD');
+            if (/menteu|(^| )ment( |$)|recri a faux|faux recri/.test(s) || /menteu|recri a faux|faux recri|se recrie a faux/.test(n)) D.push('MENTEUR');
+            if ((/change/.test(s) && !/sur au change|ne prend pas le change/.test(s)) || (/(prend|prenait|tourne|passe) (facilement |volontiers |souvent )?(le |au |sur le )change|changeur/.test(n) && !/ne prend pas le change|sur au change/.test(n))) D.push('CHANGE');
+            if (/riot|chevreuil|lapin|renard|sanglier|autre gibier/.test(s) || /riot|(part|partir|chasse|empaume) (sur |le |les |du )(chevreuil|lapin|renard|sanglier|autre gibier)/.test(n)) D.push('RIOT');
+            if (/trop vite|devant|passe la voie|forlong/.test(s) || /trop vite|passe la voie|mene trop vite/.test(n)) D.push('DEVANT');
+            if (/manque de fond|sans fond|traine|fond court/.test(s) || /manque de fond|sans fond|fond court/.test(n)) D.push('TRAINE');
+            if (/fragile|pieds|blesse/.test(s) || /pieds? (fragiles?|sensibles?|tendres?)|fragile des pieds/.test(n)) D.push('FRAGILE'); return D;
         }
-        function mrRole(v) { const s = mrNorm(v); if (!s) return ''; if (/tete/.test(s)) return 'TETE'; if (/rapproch/.test(s)) return 'RAPP'; if (/requet|defaut/.test(s)) return 'REQ'; if (/change/.test(s)) return 'CHANGE_SUR'; if (/meute/.test(s)) return 'MEUTE'; return ''; }
+        function mrRoles(v) { const s = mrNorm([].concat(v || []).join(' ')), R = []; if (!s) return R; if (/tete/.test(s)) R.push('TETE'); if (/rapproch/.test(s)) R.push('RAPP'); if (/requet|defaut/.test(s)) R.push('REQ'); if (/change/.test(s)) R.push('CHANGE_SUR'); if (/meute/.test(s)) R.push('MEUTE'); return R; }   // un chien peut avoir plusieurs emplois
+        const mrRolesOf = d => d.roles || (d.role ? [d.role] : []);
         function mrDataURLBlob(u) { try { const m = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(u); if (!m) return null; const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), a = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i); return new Blob([a], { type: m[1] }); } catch (e) { return null; } }
         // la photo d'un chien, où qu'elle soit dans la fiche : « photo », « photos » (liste), un objet { data | src | url }, une adresse web, du base64 nu
         const MR_PHOTO_K = /^(photo|photos|image|images|img|portrait|picture|avatar|vignette|thumbnail|photoprincipale|photourl|urlphoto|imageurl)$/;
@@ -5447,7 +5455,7 @@
         function mrViewsOf(o) {   // les photos légendées du carnet : photos: [{ data, label: 'Profil gauche' }, …], ou des champs photo_gauche, photoProfilDroit…
             const V = {};
             for (const k0 in o) { const k = mrKey(k0); if (!(MR_PHOTO_K.test(k) || /^photo/.test(k))) continue;
-                for (const it of [].concat(o[k0] || [])) if (it && typeof it === 'object') { const vk = mrViewKey(it.label ?? it.legende ?? it.titre ?? it.title ?? it.vue ?? it.view ?? it.type ?? it.caption ?? it.name ?? it.nom);
+                for (const it of [].concat(o[k0] || [])) if (it && typeof it === 'object') { const vk = [it.label, it.legende, it.titre, it.title, it.vue, it.view, it.caption, it.type, it.name, it.nom, it.description].map(mrViewKey).find(Boolean);   // la première légende qui dit la vue (une légende vide ne cache plus les autres)
                     const src = [it.data, it.dataUrl, it.data_url, it.src, it.url, it.base64].find(x => typeof x === 'string' && x); if (vk && src && !V[vk]) V[vk] = src.trim(); }
                 const m = /^(photo|image|img)(.+)$/.exec(k); if (m && typeof o[k0] === 'string' && o[k0]) { const vk = mrViewKey(m[2].replace(/^profil/, '')); if (vk && !V[vk]) V[vk] = o[k0].trim(); } }
             return V;
@@ -5480,7 +5488,7 @@
                 if (F.race) { const r = mrNorm(F.race); const b = Object.keys(BREEDS).find(b => mrNorm(BREEDS[b].name) === r || r.includes(mrNorm(BREEDS[b].name))); if (b) d.breed = b; }
                 for (const [f] of MR_JUG) { const n = mrNote(F[f]); if (n != null) d.j[f] = n; }
                 const df = mrDefs(F.defauts, F.notes); if (df.length || F.defauts != null) d.def = Array.from(new Set((d.def || []).concat(df)));
-                const rl = mrRole(F.role || F.qualites); if (rl) d.role = rl;
+                const rl = mrRoles(F.role || F.qualites); if (rl.length) { d.roles = Array.from(new Set(mrRolesOf(d).concat(rl))); d.role = d.roles[0]; }
                 const ph = mrPhotoOf(o); if (ph && ph.u) { const b = mrDataURLBlob(ph.u); if (b && b.size > 100) { mrSetPhoto(d.id, b); nPh++; } } else if (ph && ph.url) pend.push([d, ph.url]);
                 const PV = mrViewsOf(o); for (const v in PV) { const t = PV[v], u = /^data:/.test(t) ? t.replace(/^data:(?!image\/)[^;,]*/, 'data:image/jpeg') : t.length > 400 && /^[A-Za-z0-9+/=\s]+$/.test(t) ? 'data:image/jpeg;base64,' + t.replace(/\s+/g, '') : null;   // les trois vues : la robe se lit dessus
                     if (u) { const b = mrDataURLBlob(u); if (b && b.size > 100) { mrSetView(d.id, v, b); nPv++; if (!MRP[d.id]) { mrSetPhoto(d.id, b); nPh++; } } } else if (/^https?:\/\//.test(t)) pend.push([d, t, v]); }
@@ -5546,7 +5554,7 @@
         function mrClearAll() { if (!confirm('Effacer toute la meute importée (liste, jugements, photos, voix) de ce navigateur ?')) return; try { mrDB && mrDB.transaction('m', 'readwrite').objectStore('m').clear(); } catch (e) {} MR.dogs = []; for (const k in MRP) { try { URL.revokeObjectURL(MRP[k]); } catch (e) {} delete MRP[k]; } for (const k in MRV) delete MRV[k]; for (const k in MRPV) delete MRPV[k]; renderMeute(); renderPackPick && renderPackPick(); }
         function mrExport() {   // la meute avec vos jugements, pour la garder ou la recharger ailleurs (sans les photos ni les voix)
             const J = { format: 'meute-venerie-1', race: BREEDS[MR.breed] ? BREEDS[MR.breed].name : MR.breed, chiens: MR.dogs.map(d => ({ nom: d.name, sexe: d.sex === 'F' ? 'F' : d.sex === 'M' ? 'M' : '', naissance: d.born || d.year || '', robe: d.robe || '', pere: d.sire || '', mere: d.dam || '', lignee: d.lignee || '', origine: d.origine || '',
-                nez: mrN5(d.j.nez), sagesse: mrN5(d.j.sag), creance: mrN5(d.j.cre), voix: mrN5(d.j.voix), train: mrN5(d.j.vit), fond: mrN5(d.j.fond), eau: mrN5(d.j.eau), role: MR_ROLES[d.role || ''] === '—' ? '' : MR_ROLES[d.role || ''], defauts: (d.def || []).map(k => MR_DEFS[k]).join(', ') })) };
+                nez: mrN5(d.j.nez), sagesse: mrN5(d.j.sag), creance: mrN5(d.j.cre), voix: mrN5(d.j.voix), train: mrN5(d.j.vit), fond: mrN5(d.j.fond), eau: mrN5(d.j.eau), role: mrRolesOf(d).map(k => MR_ROLES[k]).join(', '), defauts: (d.def || []).map(k => MR_DEFS[k]).join(', ') })) };
             const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(J, null, 1)], { type: 'application/json' })); a.download = 'ma_meute.json'; a.click();
         }
         function mrTemplate() {
@@ -5565,9 +5573,23 @@
             const R = ref || new Date(); if (d.born) { const b = new Date(d.born); if (!isNaN(b)) { let a = R.getFullYear() - b.getFullYear(); if (R.getMonth() < b.getMonth() || (R.getMonth() === b.getMonth() && R.getDate() < b.getDate())) a--; return Math.max(0, a); } }
             return d.year ? Math.max(0, R.getFullYear() - d.year - (R.getMonth() < 6 ? 1 : 0)) : 4;
         }
+        function mrFixOnce() {   // corrections faites une fois sur la meute déjà importée
+            const F = MR.fix = MR.fix || {}; let ch = false;
+            for (const d of MR.dogs) if (!d.roles) { d.roles = d.role ? [d.role] : []; ch = true; }
+            if (!F.menteur) { F.menteur = 1; ch = true; for (const d of MR.dogs) if ((d.def || []).includes('MENTEUR')) d.def = d.def.filter(k => k !== 'MENTEUR'); }   // v9.41 : les « menteur » cochés à tort (mot « …ment » des notes) sont retirés
+            if (ch && MR.dogs.length) mrSave();
+        }
+        function mrShowPhotos(id) {   // les photos du chien en grand : la principale, les profils gauche et droit, la face
+            const d = MR.dogs.find(x => x.id === id); if (!d) return; const V = MRPV[id] || {};
+            const L = [[MRP[id], 'Photo principale'], [V.G, 'Profil gauche'], [V.D, 'Profil droit'], [V.F, 'Face']].filter(x => x[0]);
+            let el = document.getElementById('mr-photos'); if (!el) { el = document.createElement('div'); el.id = 'mr-photos'; el.onclick = () => el.style.display = 'none'; document.body.appendChild(el); }
+            el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.88);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;padding:24px;overflow:auto;cursor:zoom-out';
+            el.innerHTML = `<div style="width:100%;text-align:center;color:#ffaa00;font-size:1.2rem">${esc(d.name)} <span style="color:#aaa;font-size:0.8rem">— cliquez pour fermer</span></div>` + L.map(([u, t]) => `<figure style="margin:0;text-align:center;color:#ddd;font-size:0.85rem"><img src="${u}" style="max-width:44vw;max-height:40vh;border-radius:8px;display:block"><figcaption>${t}</figcaption></figure>`).join('')
+                + (V.F ? '' : '<div style="width:100%;text-align:center;color:#ffcc66;font-size:0.8rem">Pas de photo légendée « Face » dans le carnet pour ce chien.</div>');
+        }
         function mrSet(id, f, v) { const d = MR.dogs.find(x => x.id === id); if (!d) return;
             if (f === 'def') { const s = new Set(d.def || []); if (s.has(v)) s.delete(v); else s.add(v); d.def = [...s]; }
-            else if (f === 'role') d.role = v; else if (f === 'pick') d.pick = !!v; else if (f === 'sex') d.sex = v || null;
+            else if (f === 'role') { const s = new Set(mrRolesOf(d)); if (s.has(v)) s.delete(v); else s.add(v); d.roles = Object.keys(MR_ROLES).filter(k => s.has(k)); d.role = d.roles[0] || ''; } else if (f === 'pick') d.pick = !!v; else if (f === 'sex') d.sex = v || null;
             else if (f === 'breed') MR.breed = v;
             else d.j[f] = v === '' ? null : (+v - 1) / 4;
             mrSave(); if (f === 'breed') { renderMeute(); renderPackPick && renderPackPick(); } }
@@ -5856,15 +5878,15 @@
             const nV = L.filter(d => MRV[d.id]).length, nP = L.filter(d => MRP[d.id]).length, nPick = L.filter(d => d.pick !== false).length, nR = L.filter(d => d.pc && d.pc.on && (d.pc.G || d.pc.D)).length;
             el.innerHTML = `<div class="car-note" style="margin:4px 0">${L.length} chien${L.length > 1 ? 's' : ''} — ${nP} photo${nP > 1 ? 's' : ''}, ${nR} robe${nR > 1 ? 's' : ''} lue${nR > 1 ? 's' : ''} sur les profils, ${nV} avec leur voix — ${nPick} coché${nPick > 1 ? 's' : ''} pour la chasse libre.
                 Race : <select class="car-input" style="width:auto" onchange="mrSet(null,'breed',this.value)">${Object.keys(BREEDS).filter(b => !BREEDS[b].terrier && !BREEDS[b].hidden).map(b => `<option value="${b}"${MR.breed === b ? ' selected' : ''}>${BREEDS[b].name}</option>`).join('')}</select></div>
-                ${L.length ? `<table class="mr-tab"><tr><th>🎯</th><th></th><th>Chien</th><th>Âge</th><th>Robe</th><th title="Lue sur les photos de profil">Robe 3D</th><th>Père × mère · lignée · origine</th>${MR_JUG.map(([, n]) => `<th title="1 à 5">${n}</th>`).join('')}<th>Emploi</th><th>Défauts</th><th>Voix</th></tr>
+                ${L.length ? `<table class="mr-tab"><tr><th>🎯</th><th></th><th>Chien</th><th>Âge</th><th>Robe</th><th title="Lue sur les photos de profil">Robe 3D</th><th>Père × mère · lignée · origine</th>${MR_JUG.map(([f, n]) => `<th title="${MR_JUG_TIP[f] || ''} (1 à 5)" style="cursor:help">${n}</th>`).join('')}<th>Emploi</th><th>Défauts</th><th>Voix</th></tr>
                 ${L.map(d => `<tr><td><input type="checkbox" ${d.pick !== false ? 'checked' : ''} onchange="mrSet('${d.id}','pick',this.checked)" title="À découpler en chasse libre"></td>
-                <td>${MRP[d.id] ? `<img src="${MRP[d.id]}" class="mr-ph">` : '<span class="mr-ph0">📷</span>'}</td>
+                <td>${MRP[d.id] ? `<img src="${MRP[d.id]}" class="mr-ph" style="cursor:zoom-in" onclick="mrShowPhotos('${d.id}')" title="Voir ses photos en grand">` : '<span class="mr-ph0">📷</span>'}<div style="white-space:nowrap">${['G', 'D', 'F'].filter(v => MRPV[d.id] && MRPV[d.id][v]).map(v => `<span class="mr-pvb"><img src="${MRPV[d.id][v]}" class="mr-pv" onclick="mrShowPhotos('${d.id}')" title="${({ G: 'Profil gauche', D: 'Profil droit', F: 'Face' })[v]}"><b>${v}</b></span>`).join('')}</div></td>
                 <td><b>${esc(d.name)}</b> ${d.sex === 'F' ? '♀' : d.sex === 'M' ? '♂' : ''}</td><td>${mrTooYoung(d, ref) ? `<span title="Trop jeune pour être découplé" style="color:#ffcc66">${Math.max(0, mrMonths(d, ref))} mois</span>` : `${mrAge(d, ref)} an${mrAge(d, ref) > 1 ? 's' : ''}`}</td><td class="mr-small">${esc(d.robe || '')}</td>
                 <td>${d.pc && d.pc.on && (d.pc.G || d.pc.D) ? `<img src="${PC_THUMB[d.pc.v] || (PC_THUMB[d.pc.v] = pcThumb(d.pc))}" class="mr-pc" onclick="openRobe('${d.id}')" title="La robe lue sur ses photos : cliquez pour la vérifier">` : MRPV[d.id] && (MRPV[d.id].G || MRPV[d.id].D) ? `<button class="mr-sel" style="cursor:pointer" onclick="openRobe('${d.id}')" title="Lire la robe sur ses photos de profil">🎨 ${d.pc && d.pc.on === false ? 'écrite' : 'lire'}</button>` : '<span class="mr-small" title="Pas de photo de profil : la robe écrite est peinte">écrite</span>'}
                     <div class="mr-small" style="min-width:0">${['G', 'D', 'F'].filter(v => MRPV[d.id] && MRPV[d.id][v]).map(v => ({ G: 'gauche', D: 'droit', F: 'face' })[v]).join(' · ')}</div></td>
                 <td class="mr-small">${d.sire || d.dam ? esc((d.sire || '?') + ' × ' + (d.dam || '?')) : ''}${d.lignee ? `<br>${esc(d.lignee)}` : ''}${d.origine ? `<br><i>${esc(d.origine)}</i>` : ''}</td>
                 ${MR_JUG.map(([f]) => `<td>${sel(d.id, f, d.j[f])}</td>`).join('')}
-                <td><select class="mr-sel" onchange="mrSet('${d.id}','role',this.value)">${Object.keys(MR_ROLES).map(k => `<option value="${k}"${(d.role || '') === k ? ' selected' : ''}>${MR_ROLES[k]}</option>`).join('')}</select></td>
+                <td class="mr-small" style="min-width:120px">${Object.keys(MR_ROLES).map(k => `<span class="mr-def role${mrRolesOf(d).includes(k) ? ' on' : ''}" title="${MR_ROLES[k]}" onclick="mrSet('${d.id}','role','${k}'); this.classList.toggle('on')">${MR_ROLES[k]}</span>`).join('')}</td>
                 <td class="mr-small" style="min-width:200px">${Object.keys(MR_DEFS).map(k => `<span class="mr-def${(d.def || []).includes(k) ? ' on' : ''}" title="${MR_DEFS[k]}" onclick="mrSet('${d.id}','def','${k}'); this.classList.toggle('on')">${MR_DEFS[k].split(' (')[0]}</span>`).join('')}</td>
                 <td class="mr-small">${MRV[d.id] ? `${Object.keys(MRV[d.id]).map(k => `${MR_KINDS[k].split(' (')[0]} ×${MRV[d.id][k].length}`).join('<br>')}<br><button class="mr-sel" style="cursor:pointer" onclick="mrPlay('${d.id}')" title="Écouter">▶</button> <button class="mr-sel" style="cursor:pointer" onclick="mrClearVoices('${d.id}')" title="Effacer ses voix">✕</button>` : '—'}</td></tr>`).join('')}</table>` : '<p class="car-note">Aucun chien : importez l\'export de votre carnet (JSON ou CSV).</p>'}`;
         }
@@ -5893,7 +5915,7 @@
             if (LJ.mode === 'car') { const C = CAREER.data; return C.kennel.map(d => ({ id: d.id, name: d.name, sex: d.sex, age: d.age, ph: d.mr && MRP[d.mr], ok: carDogOk(d),
                 why: carTooYoung(d) ? 'chiot : trop jeune' : d.injury ? '🩹 blessé' : d.rest ? 'au repos' : d.fat >= 85 ? 'fourbu' : '', note: `nez ${pc0(d.nez)} · sag. ${pc0(d.sag)} · forme ${Math.round(100 - d.fat)} %${taresOf(d).length ? ' · ⚠ ' + taresOf(d).map(t => TARES[t].n || t).join(', ').toLowerCase() : ''}` })); }
             const ref = new Date(); return MR.dogs.map(d => ({ id: d.id, name: d.name, sex: d.sex, age: mrAge(d, ref), ph: MRP[d.id], ok: !mrTooYoung(d, ref), why: mrTooYoung(d, ref) ? `chiot de ${Math.max(0, mrMonths(d, ref))} mois : trop jeune` : '',
-                note: [d.j.nez != null ? 'nez ' + mrN5(d.j.nez) : '', d.j.sag != null ? 'sag. ' + mrN5(d.j.sag) : '', d.role ? MR_ROLES[d.role] : '', (d.def || []).length ? '⚠ ' + d.def.map(k => MR_DEFS[k]).join(', ') : ''].filter(Boolean).join(' · ') }));
+                note: [d.j.nez != null ? 'nez ' + mrN5(d.j.nez) : '', d.j.sag != null ? 'sag. ' + mrN5(d.j.sag) : '', mrRolesOf(d).map(k => MR_ROLES[k]).join(', '), (d.def || []).length ? '⚠ ' + d.def.map(k => MR_DEFS[k]).join(', ') : ''].filter(Boolean).join(' · ') }));
         }
         function renderListe() {
             const el = document.getElementById('liste-jour'); if (!el || el.style.display === 'none') return;

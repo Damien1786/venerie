@@ -33,8 +33,18 @@ cochées sur la fiche (`qualities` : nez, voie froide, sagace, finesse, voix, vi
 | statut | `statut`, `etat`, `actif` | `mort`, `réformé`, `vendu`, `donné`, `retraité`, `non`, `false` : le chien n'est pas importé |
 | photo | `photo`, `photos`, `image`, `photoUrl` | une image en `data:image/…;base64,…`, une liste de photos (`[{ "data": … }]`, la première est prise), une adresse web, ou du base64 (sinon : bouton Photos) |
 | jugement | `nez`, `sagesse`, `creance`, `voix`, `train` (ou `vitesse`), `fond`, `eau` | 1 à 5, 0 à 10, 0 à 1, ou un mot : excellent, très bon, bon, assez bon, moyen, faible, mauvais |
-| emploi | `role`, `emploi` | chien de tête, rapprocheur, requêteur, sûr au change, chien de meute |
-| défauts | `defauts`, `tares`, `notes` | texte libre : babillard, menteur, prend le change, part sur le chevreuil (riot), trop vite / passe la voie, manque de fond, pieds fragiles |
+| emploi | `role`, `emploi` | chien de tête, rapprocheur, requêteur, sûr au change, chien de meute — **plusieurs à la fois** (« chien de tête, rapprocheur ») |
+| défauts | `defauts`, `tares` (et `notes`) | texte libre : babillard, menteur, prend le change, part sur le chevreuil (riot), trop vite / passe la voie, manque de fond, pieds fragiles. Dans les **notes** libres, seules les tournures franches comptent (« menteur », « récri à faux », « prend le change », « part sur le chevreuil », « pieds fragiles »…) |
+
+## Les notes de 1 à 5
+
+- **Nez** : trouver et tenir la voie, même froide. **Sagesse** : ne pas s'emballer, ne pas se récrier sans voie, rester avec la meute.
+- **Créance lièvre** : ne chasser que le lièvre. **Voix** : donner de la gorge, se faire entendre de loin. **Train** : la vitesse en chasse. **Fond** : tenir toute la journée.
+- **Eau** : le chien va-t-il franchement à l'eau ? En chasse, devant un ruisseau, une rivière ou un étang sur la voie, chaque chien choisit de nager droit
+  pour reprendre la voie sur l'autre rive, de longer les berges ou de faire le tour de l'étang : à 5, il nage presque toujours ; à 1, presque jamais.
+
+Dans l'écran « Ma meute », plusieurs **emplois** et plusieurs **défauts** se cochent pour le même chien (un clic allume, un autre éteint).
+La photo principale s'affiche avec, dessous, les vues **G** (profil gauche), **D** (profil droit) et **F** (face) ; un clic les montre en grand.
 
 ## La robe
 
