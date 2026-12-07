@@ -4959,7 +4959,7 @@
         //     l'écoute 45 % plus loin. Le son est placé en trois dimensions autour de la tête (HRTF : devant, derrière, de côté —
         //     au casque surtout) ; un relief entre les chiens et vous les étouffe, comme les bois.
         // =====================================================================
-        const HEAR = { k: 1, mask: 0, listen: 0, held: false, ph: 0, beat: -1, wind: null, bp: null, thumpBuf: null, hrtf: true, hud: null };
+        const HEAR = { k: 1, wx: 1, wxLp: 1, rain: 0, mask: 0, listen: 0, held: false, ph: 0, beat: -1, wind: null, bp: null, thumpBuf: null, hrtf: true, hud: null };
         try { HEAR.hrtf = localStorage.getItem('venerie-son3d') !== '0'; } catch (e) {}
         // le relief entre la source et l'oreille : 0 (à vue) à 1 (une colline entre les deux)
         function reliefOcc(c, pos, d) {
@@ -4981,7 +4981,10 @@
             HEAR.mask += (mask - HEAR.mask) * Math.min(1, dt * 3);
             const want = play && HEAR.held && v < 1.5 ? 1 : 0;
             HEAR.listen += (want - HEAR.listen) * Math.min(1, dt * (want ? 1.8 : 5));
-            HEAR.k = (1 - 0.42 * HEAR.mask) * (1 + 0.45 * HEAR.listen);
+            // le temps : la pluie battante couvre tout (on entend la meute de bien moins loin, et sourdement) ; la neige qui tombe, et celle au sol, étouffent
+            { let rI = 0, sI = 0; try { rI = rainI; sI = SNOWFALL.I || 0; } catch (e) {}
+              HEAR.rain = rI; HEAR.wx = (1 - 0.5 * Math.pow(rI, 1.2)) * (1 - 0.15 * sI) * (SNOW ? 0.94 : 1); HEAR.wxLp = (1 - 0.5 * rI) * (1 - 0.15 * sI) * (SNOW ? 0.88 : 1); }
+            HEAR.k = (1 - 0.42 * HEAR.mask) * (1 + 0.45 * HEAR.listen) * HEAR.wx;
             { const el = HEAR.hud || (HEAR.hud = document.getElementById('ecoute')); if (el) { const on = HEAR.listen > 0.05 || (play && HEAR.held);
                 if (on !== HEAR.hudOn) { HEAR.hudOn = on; el.style.display = on ? 'block' : 'none'; }
                 if (on) { el.style.opacity = (0.35 + 0.65 * HEAR.listen).toFixed(2); el.textContent = HEAR.held && v >= 1.5 ? '👂 Arrêtez-vous pour écouter' : '👂 Vous tendez l’oreille…'; } } }
@@ -4996,6 +4999,15 @@
                 const src = audioCtx.createBufferSource(); src.buffer = b; src.loop = true; const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.5; bp.frequency.value = 400;
                 const g = audioCtx.createGain(); g.gain.value = 0; src.connect(bp); bp.connect(g); g.connect(masterGain); src.start(); HEAR.wind = g; HEAR.bp = bp; }
             const now = audioCtx.currentTime;
+            if (!HEAR.rainG && HEAR.rain > 0.01) { const sr = audioCtx.sampleRate, n = sr * 4, b = audioCtx.createBuffer(2, n, sr);
+                for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let e = 0; for (let i = 0; i < n; i++) { if (Math.random() < 0.0009) e = 0.6 + Math.random(); e *= 0.985; d[i] = (Math.random() * 2 - 1) * (0.22 + e); } }   // le ruissellement, et les gouttes
+                const src = audioCtx.createBufferSource(); src.buffer = b; src.loop = true;
+                const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700; const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500;
+                const g = audioCtx.createGain(); g.gain.value = 0; src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(masterGain);
+                const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.9; const g2 = audioCtx.createGain(); g2.gain.value = 0; src.connect(bp); bp.connect(g2); g2.connect(masterGain);
+                src.start(); HEAR.rainG = g; HEAR.rainLeaf = g2; HEAR.rainLp = lp; }
+            if (HEAR.rainG) { const on = typeof state !== 'undefined' && state.gameStarted && !state.isPaused ? 1 : 0, rI = HEAR.rain * on, wd = woodDensity(camera.position.x, camera.position.z);
+                HEAR.rainG.gain.setTargetAtTime(0.3 * Math.pow(rI, 1.1) * (1 - 0.3 * wd), now, 0.6); HEAR.rainLeaf.gain.setTargetAtTime(0.32 * rI * wd, now, 0.6); HEAR.rainLp.frequency.setTargetAtTime(3500 + 4000 * rI, now, 0.8); }
             HEAR.wind.gain.setTargetAtTime(0.5 * HEAR.mask * HEAR.mask, now, 0.35); HEAR.bp.frequency.setTargetAtTime(350 + 900 * HEAR.mask, now, 0.4);
             // les sabots, sur la cadence même du cheval (state.gaitPhase, qui règle aussi le balancement de la vue) :
             // le pas à quatre temps égaux, le trot à deux temps (les diagonaux, presque ensemble), le galop à trois temps puis le temps de suspension,
@@ -5018,7 +5030,7 @@
             if (t.water || K === 'GUE' || K === 'EAU' || K === 'MARAIS') return t.water || K === 'GUE' || K === 'EAU' ? 'EAU' : 'LABOUR';
             if (K === 'GOUDRON') return 'ROUTE';
             if (K === 'VOIE_FERREE') return 'PIERRE';
-            if (typeof SNOW !== 'undefined' && SNOW) return 'FUTAIE';   // dans la neige : feutré, étouffé
+            if (typeof SNOW !== 'undefined' && SNOW) return snowHardAt(x, z) > 0.55 ? 'NEIGE_DURE' : 'NEIGE';   // dans la neige : feutré ; la croûte gelée crisse
             const gel = typeof DAY !== 'undefined' && DAY.frost > 0.35;   // gelée blanche : la terre sonne dur
             if (K === 'CHEMIN') return 'CHEMIN';
             if (K === 'FUTAIE' || K === 'PEUPLERAIE') return 'FUTAIE';
@@ -5079,6 +5091,20 @@
                     burst('lowpass', 165 * r(), 0, 0.006, 0.15 + 0.05 * vk, 1.05, 0, 0.6);   // lourd : le sabot s'enfonce
                     burst('bandpass', 750 * r(), 3, 0.015, 0.12, 0.22 + 0.1 * vk, 0.07 + 0.03 * Math.random(), 1, 260);   // et s'arrache : la succion
                     break;
+                case 'NEIGE':   // moelleux : un coup sourd, étouffé, et la neige qui se tasse sous le pied (un crissement doux, grave)
+                    burst('lowpass', 135 * r(), 0, 0.008, 0.11 + 0.04 * vk, foot ? 0.6 : 0.8);
+                    for (let i = 0, n = foot ? 3 : 5; i < n; i++) burst('bandpass', 650 + Math.random() * 850, 3, 0.006, 0.03 + Math.random() * 0.03, foot ? 0.1 : 0.13, 0.012 + i * 0.022 + Math.random() * 0.01);
+                    break;
+                case 'NEIGE_DURE':   // la croûte gelée : elle crisse et cède, puis le pied s'enfonce dans la neige dessous — toujours amorti, jamais le claquement d'un chemin
+                    burst('highpass', 2400 * r(), 0.7, 0.0008, 0.018, foot ? 0.12 : 0.2);
+                    for (let i = 0, n = foot ? 4 : 7; i < n; i++) burst('bandpass', 1300 + Math.random() * 2400, 2.5, 0.002, 0.012 + Math.random() * 0.02, foot ? 0.1 : 0.14, 0.004 + i * 0.014 + Math.random() * 0.008);
+                    burst('lowpass', 165 * r(), 0, 0.006, 0.09 + 0.03 * vk, foot ? 0.5 : 0.7, 0.012);
+                    break;
+                case 'GLISSE':   // le fer qui patine sur la neige glacée : un raclement, puis le coup de la reprise
+                    burst('bandpass', 1700 * r(), 1.2, 0.02, 0.32, 0.5, 0, 1, 900);
+                    burst('highpass', 3000, 0.7, 0.03, 0.25, 0.22, 0.02);
+                    burst('lowpass', 200 * r(), 0, 0.004, 0.1, 0.9, 0.3);
+                    break;
                 case 'EAU':
                     burst('lowpass', 300 * r(), 0, 0.003, 0.08, 0.5);
                     burst('bandpass', 1200 * r(), 0.8, 0.005, 0.22, 0.4); burst('highpass', 4000, 0.7, 0.01, 0.15, 0.12, 0.02);   // la gerbe
@@ -5111,7 +5137,7 @@
                 const yaw = camera.rotation.y, rel = reliefOcc(c, pos, d);
                 pan = d > 0.1 ? Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d)) * 0.85 : 0;
                 if (d > 25) { for (let k = 1; k <= 5; k++) occ += woodDensity(c.x + dx * k / 6, c.z + dz * k / 6); occ = Math.min(1, occ / 5 * Math.min(1, d / 150)); }   // les bois entre vous et les chiens
-                lp.frequency.value = (600 + 7000 * fall) * (1 - 0.55 * occ) * (1 + 0.2 * wa) * (1 - 0.6 * rel);   // une colline entre les chiens et vous : on n'en entend que le grave
+                lp.frequency.value = (600 + 7000 * fall) * (1 - 0.55 * occ) * (1 + 0.2 * wa) * (1 - 0.6 * rel) * HEAR.wxLp;   // une colline entre les chiens et vous : on n'en entend que le grave ; sous la pluie, sourdement
                 g.gain.value = fall * (1 - 0.3 * occ) * (1 - 0.45 * rel);
                 const wet = 0.08 + 0.3 * occ + 0.15 * Math.min(1, d / 400) + 0.12 * woodDensity(c.x, c.z) + 0.2 * rel;
                 if (wet > 0.1 && fall > 0.01) { const sg = audioCtx.createGain(); sg.gain.value = Math.min(0.55, wet) * Math.sqrt(fall); g.connect(sg); sg.connect(forestReverb(dest)); }
@@ -6190,7 +6216,7 @@
             range *= (1 + 0.4 * wa) * HEAR.k; let fall = Math.max(0, 1 - d / range); fall *= fall; const rel = reliefOcc(c, pos, d);
             const yaw = camera.rotation.y, pan = d > 0.1 ? Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d)) * 0.8 : 0;
             let occ = 0; if (d > 25) { for (let k = 1; k <= 5; k++) occ += woodDensity(c.x + dx * k / 6, c.z + dz * k / 6); occ = Math.min(1, occ / 5 * Math.min(1, d / 150)); }
-            return { fall: fall * (1 - 0.3 * occ) * (1 - 0.45 * rel), pan, lpf: Math.max(400, (700 + 9000 * fall) * (1 - 0.55 * occ) * (1 + 0.2 * wa) * (1 - 0.6 * rel)) };
+            return { fall: fall * (1 - 0.3 * occ) * (1 - 0.45 * rel), pan, lpf: Math.max(400, (700 + 9000 * fall) * (1 - 0.55 * occ) * (1 + 0.2 * wa) * (1 - 0.6 * rel) * HEAR.wxLp) };
         }
         // une boucle sans raccord : la fin de l'enregistrement se fond dans son début (0,8 s)
         function loopable(B) {
@@ -6986,6 +7012,11 @@
         // LA NEIGE : elle tient parfois l'hiver (une chasse d'hiver sur cinq, une sur douze à la fin de l'hiver ; ou toujours, ou jamais, au choix).
         // Le pays est blanc ; la voie y tient mal (les chiens chassent mal sur la neige), mais le pied se lit partout.
         const SNOW = !!(BOOT && BOOT.snow);
+        // l'état de la neige, réglé par weatherTick : hard 0 (molle, fraîche) à 1 (croûte gelée), fresh (neige fraîche tombée), wet (neige mouillée qui botte)
+        const SNOWQ = { hard: 0.5, fresh: 0, wet: 0, cold: 0.6 };
+        // la neige à un endroit : tassée et glacée sur les chemins, plus molle sous les bois
+        function snowHardAt(x, z) { if (!SNOW) return 0; const t = getTerrainData(x, z), K = t.key || '';
+            return Math.max(0, Math.min(1, SNOWQ.hard + (K === 'CHEMIN' ? 0.25 : 0) - (t.wood ? 0.2 : 0))); }
         let SNOW_PREF = (() => { try { return localStorage.getItem('venerie-neige') || 'HASARD'; } catch (e) { return 'HASARD'; } })();
         function setNeige(k) { SNOW_PREF = k; try { localStorage.setItem('venerie-neige', k); } catch (e) {} document.querySelectorAll('.neige-btn').forEach(b => b.classList.toggle('sel', b.dataset.n === k)); }
         setNeige(SNOW_PREF);
@@ -12877,6 +12908,12 @@
             const pK = state.horseApt ? 1 / (state.horseApt.pied * state.horseApt.pied) : 1;   // un cheval au pied sûr se reçoit mieux
             const risk = base * spK * fK * mK * fgK * aK * pK * ({ haie: 1.2, barriere: 1, fosse: 0.6, ruisseau: 0.5 }[kind]), r = Math.random();
             state.jumpFate = r < risk ? 'CHUTE' : r < risk * 4 ? 'FAUTE' : 'OK';
+            if (SNOW) {   // sur la neige durcie, l'appel peut patiner, et surtout la réception : les antérieurs se posent sur la croûte et partent
+                const c = camera.position, d = state.jumpDir || { x: -Math.sin(state.hd || 0), z: -Math.cos(state.hd || 0) }, lx = c.x + d.x * v * state.jumpDur, lz = c.z + d.z * v * state.jumpDur;
+                const H = Math.max(snowHardAt(c.x, c.z), snowHardAt(lx, lz)), bt = state.botte || 0;
+                if (H > 0.45 || bt > 0.4) { const pS = Math.max(0, H - 0.45) * (0.12 + 0.3 * Math.min(1, v / 14)) * (1.5 - riderTech()) * (timing === 'BIEN' ? 0.6 : 1) * (1 + bt) * (state.horseApt ? 1 / state.horseApt.pied : 1), r2 = Math.random();
+                    if (state.jumpFate === 'OK' && r2 < pS * 0.35) { state.jumpFate = 'CHUTE'; state.landSlip = true; }
+                    else if (state.jumpFate === 'OK' && r2 < pS) { state.jumpFate = 'FAUTE'; state.landSlip = true; } } }
             state.jumpTiming = timing || 'OK';
             playThud(0.25);   // l'appel
         }
@@ -12888,9 +12925,59 @@
             const tm = '';
             state.jumpDir = null; state.jumpVmin = 0;
             state.landT = 0.8; state.landK = fate === 'FAUTE' ? 0.85 : 1;
-            if (fate === 'FAUTE') { state.spd *= 0.85; showBanner(`🐎 Il accroche ${JUMP_LBL[kind].toLowerCase()}… et se rattrape !`, 2.5); }
+            if (fate === 'FAUTE' && state.landSlip) { state.landSlip = false; state.spd *= 0.7; state.landDip = 0.26; if (audioCtx.state === 'running') hoofHit('GLISSE', 0.16, 1, false); if (R) R.stats.glissades = (R.stats.glissades || 0) + 1;
+                showBanner(`🐎 À la réception, il glisse sur la neige durcie… et se rattrape !`, 3); }
+            else if (fate === 'FAUTE') { state.spd *= 0.85; showBanner(`🐎 Il accroche ${JUMP_LBL[kind].toLowerCase()}… et se rattrape !`, 2.5); }
             else if (fate === 'CHUTE') startFall(kind);
             else if (state.jumpTiming === 'BIEN' && Math.random() < 0.4) showBanner(`🐎 ${JUMP_LBL[kind].charAt(0) + JUMP_LBL[kind].slice(1).toLowerCase()} : bien sauté !`, 2);
+        }
+        // --- LA NEIGE DURCIE : le cheval glisse dans les tournants, quand on l'arrête d'un coup, en descente ; la neige mouillée botte sous les fers ---
+        // l'adhérence : ce que le pied tient avant de partir (en m/s²) ; ce qu'on lui demande : virer (ω·v), freiner, descendre vite
+        function snowGrip(dt, mounted, v, move) {
+            const G = state.grip || (state.grip = { e: 0, cd: 0, pv: 0, pd: null, said: {} }), c = camera.position;
+            G.cd = Math.max(0, G.cd - dt);
+            if (state.jumpT > 0 || state.inBoat || state.shove) { G.pv = v; G.pd = null; return; }
+            const t = getTerrainData(c.x, c.z); if (t.water || t === T_.GOUDRON) { G.e = 0; G.pv = v; return; }
+            const H = snowHardAt(c.x, c.z);
+            // la neige mouillée qui botte : des boules de neige se tassent sous les fers ; au pas, à l'arrêt, il les fait tomber
+            if (mounted) { const wet = SNOWQ.wet * (H < 0.55 ? 1 : 0.3);
+                state.botte = Math.max(0, Math.min(1, (state.botte || 0) + (v > 3 ? dt * wet / 200 : 0) - (v < 1.6 ? dt / 25 : H > 0.6 ? dt / 90 : 0)));
+                if (state.botte > 0.5 && !G.said.botte) { G.said.botte = 1; showBanner(`🐎 La neige mouillée botte sous les fers : ${state.horseRide ? state.horseRide.name : 'il'} a des boules de neige sous les pieds et glisse. Mettez-le au pas un moment, il les fera tomber.`, 7); } }
+            const bt = mounted ? state.botte || 0 : 0;
+            const mu = Math.max(0.12, 0.8 - 0.48 * H - 0.25 * bt) * (mounted ? 1 : 0.85);
+            const grip = 9.81 * mu * (mounted ? 1.6 : 1.5);
+            // ce qu'on lui demande : virer (la vitesse angulaire du cap × la vitesse), freiner, descendre vite
+            const hd = Math.atan2(move.x, move.z); let om = 0;
+            if (v > 1 && G.pd != null) { const dh = wrapAngle(hd - G.pd); om = Math.abs(dh) / Math.max(dt, 1e-3); if (dh) G.sg = Math.sign(dh); }
+            G.pd = v > 1 ? hd : null; G.pv = v; G.cap = grip * 1.2;
+            if (!mounted && H < 0.55) { G.e = 0; return; }   // à pied, seule la croûte gelée fait glisser
+            const down = v > 6 ? Math.max(0, (groundHeight(c.x, c.z) - groundHeight(c.x + move.x * 2, c.z + move.z * 2)) / 2) * v * 0.9 : 0;
+            // virer et descendre : contre l'adhérence ; freiner : le cheval glisse sur son élan (voir updatePlayer), on ne compte que l'arrêt brutal
+            let x = Math.max((Math.min(om, mounted ? 1.5 : 1) * v + down) / (grip * (mounted ? 1 : 1.45)), mounted ? (G.req || 0) / (grip * 1.6) : 0); G.req = 0;
+            if (state.autoRide) x *= 0.65;   // mené par la main (I) : le cavalier ralentit de lui-même avant de tourner
+            if (x > 1 && v > (mounted ? 4 : 3.5)) G.e += (x - 1) * dt * (mounted ? 2.2 : 1); else G.e = Math.max(0, G.e - dt * 0.8);
+            if (mounted && H > 0.55 && v > 9 && !G.said.hint && SNOWQ.hard > 0.5) { G.said.hint = 1; if (!isTrad()) showBanner('❄ Neige durcie : au galop, ralentissez avant de tourner.', 4); }
+            if (G.e < 0.12 || G.cd > 0) return;
+            // la glissade : le pied part, il se jette de côté (vers l'extérieur du virage) ; il se rattrape, ou il tombe
+            const sev = Math.min(1, G.e * 2.5); G.e = 0; G.cd = 2.5;
+            const turn = om * v > 2 ? G.sg || 0 : 0;
+            const ox = turn ? -move.z * turn : move.x * 0.3, oz = turn ? move.x * turn : move.z * 0.3;
+            if (audioCtx.state === 'running') hoofHit('GLISSE', mounted ? 0.14 + 0.1 * sev : 0.06 + 0.04 * sev, 1, !mounted);
+            state.landDip = 0.12 + 0.22 * sev;
+            if (mounted) {
+                const R = state.horseRide; if (R) R.stats.glissades = (R.stats.glissades || 0) + 1;
+                horseShove(ox, oz, 0.3 + 1.6 * sev, 0.35 + 0.3 * sev, (Math.random() - 0.5) * 0.4 * sev);
+                const L = selectedLevel, pF = sev * (0.05 + 0.2 * H) * (1.45 - riderTech()) * (1 + 0.6 * bt) * ({ DEBUTANT: 0.5, INTERMEDIAIRE: 1, EXPERT: 1.4, TRADITION: 1.4 }[L] || 1) * (state.horseApt ? 1 / state.horseApt.pied : 1);
+                if (Math.random() < pF) { startFall('GLISSADE'); return; }
+                state.spd *= 1 - 0.4 * sev;
+                showBanner(sev > 0.6 ? `🐎 ${R ? R.name : 'Le cheval'} glisse des quatre pieds… il se rattrape de justesse !` : `🐎 ${R ? R.name : 'Le cheval'} glisse sur la neige ${H > 0.55 ? 'durcie' : 'qui botte'}… et se rattrape.`, 3);
+            } else {   // à pied : on glisse, on se rattrape, parfois on tombe
+                state.spd *= 1 - 0.5 * sev;
+                if (Math.random() < sev * 0.35 * (0.4 + 0.6 * H)) {
+                    const yaw = camera.rotation.y; state.fallAnim = { t: 0, dur: 1.1, from: c.y, dx: -Math.sin(yaw) * Math.min(1.5, v * 0.2), dz: -Math.cos(yaw) * Math.min(1.5, v * 0.2), roll: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.4) };
+                    state.spd = 0; state.body.foot.fond = Math.max(0, state.body.foot.fond - 6); playThud(0.6); showAlert('VOUS AVEZ GLISSÉ SUR LA NEIGE DURCIE : VOUS ÊTES PAR TERRE !');
+                } else showBanner('Vous glissez sur la neige durcie… et vous vous rattrapez.', 2.5);
+            }
         }
         // la chute : on roule à terre, le cheval s'échappe un peu plus loin
         function startFall(kind) {
@@ -12911,7 +12998,7 @@
             }
             const B = horseBolt(fwd.x, fwd.z, 1);   // le cheval, libéré : il s'arrête à quelques foulées, ou il s'emballe
             playSound('flush'); playThud(1.2);
-            showAlert(kind ? `CHUTE DANS ${JUMP_LBL[kind]} !${extra}` : `${R ? R.name.toUpperCase() : 'LE CHEVAL'} A FAIT UN ÉCART : VOUS ÊTES À TERRE !${extra}`); setTimeout(() => horseBoltNews(B), 1800);
+            showAlert(kind === 'GLISSADE' ? `${R ? R.name.toUpperCase() : 'LE CHEVAL'} A GLISSÉ SUR LA NEIGE DURCIE : VOUS ÊTES À TERRE !${extra}` : kind ? `CHUTE DANS ${JUMP_LBL[kind]}${state.landSlip ? ' : IL A GLISSÉ À LA RÉCEPTION' : ''} !${extra}` : `${R ? R.name.toUpperCase() : 'LE CHEVAL'} A FAIT UN ÉCART : VOUS ÊTES À TERRE !${extra}`); state.landSlip = false; setTimeout(() => horseBoltNews(B), 1800);
         }
         // Le cheval fait (métier, dressage, âge) s'arrête à quelques foulées et revient au sifflet. Le jeune cheval vert et fougueux s'emballe,
         // parfois à plusieurs centaines de mètres : on le voit sur la carte, il faut courir le rattraper ; il entend mal le sifflet de loin, n'y vient pas toujours,
@@ -13297,6 +13384,8 @@
             if (mounted) { state.gaitHudT = (state.gaitHudT || 0) - dt; if (state.gaitHudT <= 0) { state.gaitHudT = 0.25; showGait(); } } else if (state.gaitHudT !== undefined) { state.gaitHudT = undefined; showGait(); }
             // le corps ne change pas d'allure instantanément (un cheval surtout)
             state.spd += (want - state.spd) * Math.min(1, dt * (want > state.spd ? (mounted ? 1.1 : 3) : (mounted ? 1.4 : 4)));   // à cheval : il prend et rend son allure peu à peu
+            if (SNOW && mounted && state.grip && state.grip.cap && !(state.jumpT > 0)) { const G = state.grip, dv = (G.pv || 0) - state.spd;   // sur la neige, il ne s'arrête pas où il veut : il glisse sur son élan
+                if (dv > G.cap * dt) { G.req = dv / Math.max(dt, 1e-3); state.spd = (G.pv || 0) - G.cap * dt; } }
             let speed = moving || (mounted && state.spd > 0.4) ? state.spd : 0;   // à cheval, il ne s'arrête pas net
             if (mounted && !moving && state.spd > 0.4 && state.hd != null) move.set(-Math.sin(state.hd), 0, -Math.cos(state.hd));
             if (state.jumpT > 0 && state.jumpDir) {   // en l'air, le cheval garde sa direction et son élan jusqu'à la réception
@@ -13330,6 +13419,8 @@
             camera.position.z = Math.max(-L, Math.min(L, cz));
             const v = Math.hypot(move.x, move.z) * speed;
             state.playerSpeed = v;
+            if (SNOW) snowGrip(dt, mounted, v, move);
+            if (state.fallAnim) return;
             if (isMounted()) state.kmHorse += v * dt; else state.kmFoot += v * dt;
 
             // Allures du cheval : pas (4 temps), trot (2 temps), galop (3 temps, balancier de l'encolure)
@@ -16937,7 +17028,7 @@
             const c = camera.position, now = state.elapsed;
             if (state.taiautT != null && now - state.taiautT < 8) { showAlert("VOUS VENEZ DE CRIER : LAISSEZ-LEUR LE TEMPS"); return; }
             state.taiautT = now; playTaiaut(); showBanner('🗣 « Taïaut ! »', 2.5);
-            const act = pack.filter(h => !['REPOS', 'CAMION', 'TENU', 'BOTTE', 'ABOIS'].includes(h.mode)), heard = h => h.mesh.position.distanceTo(c) < CONFIG.houndHearRange * 0.7;
+            const act = pack.filter(h => !['REPOS', 'CAMION', 'TENU', 'BOTTE', 'ABOIS'].includes(h.mode)), heard = h => h.mesh.position.distanceTo(c) < CONFIG.houndHearRange * HEAR.wx * 0.7;
             const sv = state.lastSeen;
             if (!state.hasLaunched || !sv || now - sv.t > 12 || Math.hypot(sv.x - c.x, sv.z - c.z) > 120) {
                 state.taiautFaux = (state.taiautFaux || 0) + 1; chron('taiautfaux', 'Vous criez « Taïaut ! »… sans l’avoir vu', c.x, c.z);
@@ -17042,7 +17133,7 @@
             tutoEv('sonner');
             const c = camera.position, now = state.elapsed, T = state.sonne || (state.sonne = {});
             if (T[n] && now - T[n] < 20) { showAlert("VOUS VENEZ DE LA SONNER : LAISSEZ-LEUR LE TEMPS"); return; }
-            T[n] = now; const act = pack.filter(h => !['REPOS', 'CAMION', 'TENU', 'BOTTE', 'ABOIS'].includes(h.mode)), heard = h => h.mesh.position.distanceTo(c) < CONFIG.houndHearRange * 0.9;
+            T[n] = now; const act = pack.filter(h => !['REPOS', 'CAMION', 'TENU', 'BOTTE', 'ABOIS'].includes(h.mode)), heard = h => h.mesh.position.distanceTo(c) < CONFIG.houndHearRange * HEAR.wx * 0.9;
             if (n === 4) { callPack(); return; }
             if (n === 1) {   // LA VUE
                 playFanfare('VUE', null, null, true);
@@ -17851,12 +17942,27 @@
                 for (const p of mainLog) if (!p.night && p.t < SF.t0) p.factor *= 0.55;
                 for (const w of wildlife) if (w.log) for (const p of w.log) if (p.t == null || p.t < SF.t0) p.factor *= 0.55;
                 mudCover(SF.t0); }
+            if (SNOW) {   // la neige au sol : croûtée par le gel du matin, ramollie au soleil de midi, regelée le soir ; la neige fraîche est molle ; la neige mouillée botte
+                const Q = W.snowQ || (W.snowQ = { cold: B.cold ?? (0.3 + r() * 0.7), fresh: 0.1 * r() }), h = DAY.h;
+                const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+                const tk = 1 - 0.55 * sm(9.5, 13.5, h) * (1 - sm(15, (DAY.sunset || 17.5) + 0.3, h));   // 1 le matin (et le soir), 0,45 à midi
+                Q.fresh = e.snowing ? Math.max(Q.fresh, e.precip || 0.5) : Math.max(0, Q.fresh - 2 / (1200 + 1800 * Q.cold));   // la neige fraîche se tasse en une demi-heure
+                SNOWQ.cold = Q.cold; SNOWQ.fresh = Q.fresh;
+                SNOWQ.hard = Math.max(0, Math.min(1, Q.cold * (0.3 + 0.75 * tk) - 0.8 * Q.fresh));
+                SNOWQ.wet = Math.max(0, Math.min(1, (1 - Q.cold) * (1.25 - tk) * 1.4 - 0.3 * Q.fresh));
+                if (!e.snowing) { const H = SNOWQ.hard;
+                    if (H > 0.6) { e.name = 'Neige durcie'; note = 'la croûte gelée garde mal la voie ; les chevaux glissent dans les tournants'; }
+                    else if (Q.fresh > 0.35) { e.name = 'Neige fraîche'; note = 'la neige fraîche étouffe tout ; le pied se lit partout'; }
+                    else if (SNOWQ.wet > 0.45) { e.name = 'Neige molle'; note = 'la neige mouillée botte sous les fers'; }
+                    if (H > 0.6) say('neigeDure', '❄ La neige est durcie par le gel : elle crisse sous les pas, et les chevaux glissent. Ralentissez avant de tourner, ne les arrêtez pas d\'un coup, méfiez-vous des réceptions.', 8);
+                    if (W.said.neigeDure && H < 0.4 && !W.said.neigeMolle) say('neigeMolle', '☀️ Le soleil ramollit la neige : on y tient mieux, mais elle botte sous les fers.', 6); } }
             const S = W.shower;
             if (S && f > S.at && !S.t0) { S.t0 = state.elapsed;   // l'averse : la voie déjà passée est lavée
                 for (const p of mainLog) if (!p.night && state.elapsed - p.t > 5) p.factor *= 0.65;
                 for (const w of wildlife) if (w.log) for (const p of w.log) p.factor *= 0.65;
                 say('averse', '🌧 Une averse ! La voie déjà passée est lavée : les chiens qui sont derrière vont peiner.', 7); }
-            if (S && S.t0 && state.elapsed < S.t0 + S.dur) { const I = env(S); e.precip = I; e.key = 'BRUINE'; e.name = I < 0.35 ? 'Petite pluie' : I < 0.7 ? 'Averse' : 'Forte averse'; e.scent = 0.92 - 0.12 * I; e.life = 0.9 - 0.15 * I; e.fog = Math.max(B.fog, 0.018 + 0.016 * I); e.rain = true; note = 'la voie est lavée'; }
+            if (S && S.t0 && state.elapsed < S.t0 + S.dur) { const I = env(S); e.precip = I;
+                if (I > 0.7) say('battante', '🌧 La pluie battante couvre tout : on entend la meute de bien moins loin, et les chiens vous entendent moins. Arrêtez-vous et tendez l\'oreille (T).', 7); e.key = 'BRUINE'; e.name = I < 0.35 ? 'Petite pluie' : I < 0.7 ? 'Averse' : 'Forte averse'; e.scent = 0.92 - 0.12 * I; e.life = 0.9 - 0.15 * I; e.fog = Math.max(B.fog, 0.018 + 0.016 * I); e.rain = true; note = 'la voie est lavée'; }
             else if (S && S.t0 && state.elapsed < S.t0 + S.dur + 900) { e.key = 'COUVERT'; e.name = 'Après l’averse'; e.scent = Math.max(B.scent, 1.0) * 1.12; e.life = 1.2; note = 'terre mouillée : la voie tient bien'; say('apres', "L'averse est passée : la terre mouillée tient bien la voie.", 5); }
             if (W.windShift && f > W.windShift && !W.said.vent) { state.windTarget = state.windAngle + (r() < 0.5 ? 1 : -1) * (1.7 + r() * 0.8); state.windTimer = 90; say('vent', '🌬 Le vent tourne franchement : le sentiment porte maintenant d’un autre côté.', 5); }
             if (e.rain && e.precip == null) e.precip = 0.2;   // la bruine : de fines gouttes
@@ -20394,7 +20500,7 @@
         // Un chien qui entend ses compagnons chasser juste va les rejoindre (il « rallie à la meute »)
         function tryRallyToPack(h) {
             if (Math.random() > (h.young ? 0.12 : 0.25)) return false;
-            let best = null, bd = CONFIG.houndHearRange;
+            let best = null, bd = CONFIG.houndHearRange * HEAR.wx;
             for (const o of pack) {
                 if (o === h || !onTrueVoie(o) || o.dir < 0 || o.q < 0.3) continue;
                 const d = o.mesh.position.distanceTo(h.mesh.position); if (d < bd) { bd = d; best = o; }
@@ -20954,7 +21060,7 @@
                     v.seenT = state.elapsed; v.cnt.vue++; playFanfare('VUE', new THREE.Vector3(v.x, groundHeight(v.x, v.z), v.z), v.name);
                     { v.pointAt = { x: a.x, y: a.y + 0.5, z: a.z }; v.pointT = state.elapsed + 4; const P = v.persons || (v.persons = personsOf(v.mesh)); if (P[0]) lifeGesture(P[0], 'SONNE', null, 4); }   // il sonne la vue, la trompe à la bouche
                     const idx = findTrailNear(mainLog, a.x, a.z, 20, 0, 0.02); let n = 0;
-                    if (idx >= 0) for (const h of pack) { if (['REPOS', 'CAMION', 'TENU', 'BOTTE', 'ABOIS'].includes(h.mode) || h.mesh.position.distanceTo(vp) > CONFIG.houndHearRange * 0.8) continue;
+                    if (idx >= 0) for (const h of pack) { if (['REPOS', 'CAMION', 'TENU', 'BOTTE', 'ABOIS'].includes(h.mode) || h.mesh.position.distanceTo(vp) > CONFIG.houndHearRange * HEAR.wx * 0.8) continue;
                         if (onTrueVoie(h) && h.idx >= idx - 10) continue; startVoie(h, idx, null, false, n > 2); h.graceT = 6; n++; }
                     state.hotUntil = state.elapsed + 25;
                     showBanner(`🎺 ${v.name}, posté au passage, a vu l'animal : il sonne la vue${n ? ` — ${n} chien${n > 1 ? 's' : ''} rallient la voie chaude` : ''}.`, 5);
@@ -21260,7 +21366,7 @@
             if (!h.prey && h.dir > 0 && state.hasLaunched && state.packLead - h.idx > 30) {
                 h.rallyCk = (h.rallyCk || 0) - dt;
                 if (h.rallyCk <= 0) { h.rallyCk = 1 + Math.random() * 1.5; const L = state.packLeadHound;
-                    if (L && L !== h && onTrueVoie(L) && L.q > 0.25 && Math.random() < 0.5 + 0.4 * (h.sag ?? (h.young ? 0.2 : 0.6))) { const d = L.mesh.position.distanceTo(hp); if (d > 30 && d < CONFIG.houndHearRange) { h.mode = 'RALLIE'; h.rallyTo = L; return; } } }
+                    if (L && L !== h && onTrueVoie(L) && L.q > 0.25 && Math.random() < 0.5 + 0.4 * (h.sag ?? (h.young ? 0.2 : 0.6))) { const d = L.mesh.position.distanceTo(hp); if (d > 30 && d < CONFIG.houndHearRange * HEAR.wx) { h.mode = 'RALLIE'; h.rallyTo = L; return; } } }
             }
             // en file indienne au fourré ; ailleurs, les chiens d'expérience chassent sur les côtés de la voie
             if (h.flankK === undefined) { h.flankK = h.sag != null ? h.sag : h.young ? 0.15 : h.age >= 5 ? 0.7 : 0.45; h.flankSide = Math.random() < 0.5 ? -1 : 1; h.cutT = Math.random(); }
@@ -21495,7 +21601,7 @@
                     if (d < 8) { h.rallyTo = null; startVoie(h, R.idx, null, false, true); }
                 } else if (h.mode === 'RALLIE' && h.rallyTo) {
                     // celui qu'il ralliait a perdu la voie : il rallie un autre chien qui chasse, ou quête là où la menée s'est tue
-                    let o = null, bd = CONFIG.houndHearRange; for (const q of pack) { if (q === h || !onTrueVoie(q) || q.dir < 0) continue; const d = q.mesh.position.distanceTo(hp); if (d < bd) { bd = d; o = q; } }
+                    let o = null, bd = CONFIG.houndHearRange * HEAR.wx; for (const q of pack) { if (q === h || !onTrueVoie(q) || q.dir < 0) continue; const d = q.mesh.position.distanceTo(hp); if (d < bd) { bd = d; o = q; } }
                     if (o) h.rallyTo = o; else { const rp = h.rallyTo.mesh.position; h.rallyTo = null; h.mode = 'QUETE'; h.anchor = { x: rp.x, z: rp.z, until: state.elapsed + 45 }; h.retargetTimer = 0; }
                 } else if (h.mode === 'ARRETE') {   // arrêté par un suiveur au change : il attend près de lui ; vous arrivez à 30 m, ou 3 minutes ont passé : il vous rallie
                     const f = h.holder, ang = i * 2.4, rr = 2 + (i % 4);
