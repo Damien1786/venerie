@@ -1,5 +1,6 @@
 // v9.40 : le rendu des terrains — cultures, ronciers, landes, marais.
-// (1) les touffes à deux faces (moutarde, phacélie, colza…) ne sortent plus noires de dos : vues des quatre côtés, presque aucun pixel noir ;
+// (1) les touffes à deux faces (moutarde, phacélie, colza…) ne sortent plus noires de dos : vues des quatre côtés, presque aucun pixel noir, et le côté à contre-jour guère plus sombre que les autres
+//     (ce contrôle-là distingue mal l'ancienne version : seule sa phacélie y échoue, 0,80) ;
 // (2) l'hiver, par gelée peinte au sol, les billons des chaumes et des labours ne sortent plus en « boudins » blancs : leur teinte reste celle du sol ;
 // (3) le marais a sa roselière (roseaux de 2,3 m) et ses joncs ; les ronciers ont leurs cannes ; l'hiver, les arbustes (hors houx) sont nus.
 // Lancer : node tests/terrains.js   (deux chargements : VALLEE_MARAIS en automne, FOURRES en hiver ; sortie : captures/terrains.json, captures/terrains_*.png)
@@ -40,13 +41,13 @@ async function boot(b, map, season) {
   // ---------- automne, vallée et marais : les couverts, la roselière ----------
   let p = await boot(b, 'VALLEE_MARAIS', 'AUTOMNE');
   for (const T of ['MOUTARDE', 'COLZA', 'PHACELIE']) {
-    const r = await p.evaluate(T => { const s = __spot(T, 20); if (!s) return null; const res = [];
+    const r = await p.evaluate(T => { const s = __spot(T, 20); if (!s) return null; const res = [], moy = [];
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; __look([s.x - Math.cos(a) * 6, s.z - Math.sin(a) * 6, 1.6], [s.x + Math.cos(a) * 10, s.z + Math.sin(a) * 10, 0]);
-        const d = __pix(); let black = 0, n = 0; for (let y = 100; y < 200; y++) for (let x = 0; x < 320; x++) { const k = (y * 320 + x) * 4, l = 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2]; n++; if (l < 22) black++; }
-        res.push(+(black / n * 100).toFixed(2)); }
-      return { x: Math.round(s.x), z: Math.round(s.z), noirPct: res }; }, T);
+        const d = __pix(); let black = 0, n = 0, sl = 0; for (let y = 100; y < 200; y++) for (let x = 0; x < 320; x++) { const k = (y * 320 + x) * 4, l = 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2]; n++; sl += l; if (l < 22) black++; }
+        res.push(+(black / n * 100).toFixed(2)); moy.push(Math.round(sl / n)); }
+      return { x: Math.round(s.x), z: Math.round(s.z), noirPct: res, lumMoy: moy }; }, T);
     out[T] = r; if (!r) { console.log('  (pas de ' + T + ' sur cette carte)'); continue; } console.log('  ', T, JSON.stringify(r));
-    chk(Math.max(...r.noirPct) < 1.5, `${T} vu des quatre côtés : presque aucun pixel noir (au plus ${Math.max(...r.noirPct)} % du bas de l'image)`);
+    chk(Math.max(...r.noirPct) < 1.5 && Math.min(...r.lumMoy) / Math.max(...r.lumMoy) >= 0.88, `${T} vu des quatre côtés : pas de touffes noires de dos (au plus ${Math.max(...r.noirPct)} % de pixels noirs ; côté le plus sombre / le plus clair ${(Math.min(...r.lumMoy) / Math.max(...r.lumMoy)).toFixed(2)}, au moins 0,88)`);
     if (T === 'MOUTARDE') await p.screenshot({ path: CAPT + 'terrains_moutarde.png' });
   }
   const mar = await p.evaluate(() => { const s = __spot('MARAIS', 12); if (!s) return null; __look([s.x - 6, s.z - 3, 1.8], [s.x + 20, s.z + 8, 1.0]);

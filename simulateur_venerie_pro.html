@@ -23101,6 +23101,15 @@
             setHud('assemblee-text', 'text', `${msg.replace(/\s*\(Pris\)\s*$/, '')} — Derrière l'animal, le valet de chiens tient la meute à distance en agitant la flotte de son fouet.`);
             hornStop(); hornBusyUntil = 0; hornPriority = 0;
         }
+        // des chiens tournés vers un même point (l'animal à l'hallali, la curée, le valet) : épaule contre épaule, oui (lat) ; l'un dans l'autre, non (rad, la longueur d'un chien)
+        function ringSep(ms, a, lat = 0.42, rad = 0.85) {
+            for (let it = 0; it < 2; it++) for (let i = 0; i < ms.length; i++) { const p = ms[i].position, ur = Math.hypot(p.x - a.x, p.z - a.z) || 1, ux = (p.x - a.x) / ur, uz = (p.z - a.z) / ur;
+                for (let j = i + 1; j < ms.length; j++) { const q = ms[j].position, dx = q.x - p.x, dz = q.z - p.z, dr = dx * ux + dz * uz, dl = Math.hypot(dx - dr * ux, dz - dr * uz), e = Math.hypot(dr / rad, dl / lat);
+                    if (e >= 1) continue; let mx = dx, mz = dz, k;
+                    if (e < 1e-3) { mx = -uz; mz = ux; k = lat / 2; } else k = (1 / e - 1) * 0.5;
+                    p.x -= mx * k; p.z -= mz * k; q.x += mx * k; q.z += mz * k; } }
+            for (const m of ms) m.position.y = groundHeight(m.position.x, m.position.z) + (m.userData.bobY || 0);
+        }
         function hallaliStep(dt) {
             if (HAL.cur) { cureeStep(dt); return; }
             const H = HAL, a = H.a, gy = groundHeight(a.x, a.z); H.t += dt;
@@ -23118,11 +23127,12 @@
                 const hx = a.x + Math.cos(o.an) * (o.r - o.push), hz = a.z + Math.sin(o.an) * (o.r - o.push), dTip = Math.hypot(hx - tip.x, hz - tip.z);
                 o.push = dTip < 1.1 ? Math.max(-0.3, o.push - dt * 2.4) : Math.min(1.0, o.push + dt * (0.22 + 0.12 * Math.sin(H.t * 0.7 + o.ph)));   // la flotte passe devant son nez : il recule
                 const r = o.r - o.push, x = a.x + Math.cos(o.an) * r, z = a.z + Math.sin(o.an) * r, m = o.h.mesh;
-                m.position.set(x, groundHeight(x, z) + Math.abs(Math.sin(H.t * 5 + o.ph)) * 0.03, z); lookFlat(m, a.x, a.z);
+                m.userData.bobY = Math.abs(Math.sin(H.t * 5 + o.ph)) * 0.03; m.position.set(x, groundHeight(x, z) + m.userData.bobY, z); lookFlat(m, a.x, a.z);
                 const G = m.userData.gltf; if (G) gltfGait(G, Math.min(3, Math.abs(o.push - prev) / Math.max(dt, 1e-3)), dt);
                 o.bay = Math.max(0, (o.bay || 0) - dt * 2.2); setJaw(o.h, Math.max(0.12 + 0.18 * Math.max(0, Math.sin(H.t * 4 + o.ph)), o.bay));
             }
             H.barkT -= dt;
+            ringSep(H.hounds.map(o => o.h.mesh), a); for (const o of H.hounds) lookFlat(o.h.mesh, a.x, a.z);   // les rangs qui poussent ne se rentrent pas dedans
             if (H.barkT <= 0 && H.hounds.length) { H.barkT = 0.2 + Math.random() * 0.6; const o = H.hounds[Math.floor(Math.random() * H.hounds.length)]; o.bay = 1; if (o.h.voice) playHoundVoice(o.h.mesh.position, o.h.voice, 0.9, false, false, 'HURLE'); }
             // les fanfares : l'hallali par terre, puis les honneurs
             if (H.step === 0 && H.t > 1.2) { H.step = 1; H.next = H.t + (playFanfare('HALLALI_TERRE', null, null, true) || 6) + 1.2; H.sonneUntil = H.next - 1.2; }
@@ -23933,13 +23943,17 @@
                     const ma = o.broke && C.st === 'TENIR' ? o.an : o.ma, rr = C.hr + 0.48 + (o.row || 0) * 0.55, tx = a.x + Math.cos(ma) * rr, tz = a.z + Math.sin(ma) * rr;
                     const P = m.position, d = Math.hypot(tx - P.x, tz - P.z), st = Math.min(d, 8 * dt); x = P.x + (tx - P.x) / (d || 1) * st; z = P.z + (tz - P.z) / (d || 1) * st; sp = st / dt; eat = d < 0.35;
                 }
-                m.position.set(x, groundHeight(x, z), z); lookFlat(m, look.x, look.z);
+                m.userData.bobY = 0; m.position.set(x, groundHeight(x, z), z); lookFlat(m, look.x, look.z);
                 if (eat) { m.rotateX(0.3); m.rotateY(Math.sin(C.t * 7 + o.ph) * 0.08); }
                 else if (ens && sp < 0.5) m.rotateX(-0.15);
                 const G = m.userData.gltf; if (G) gltfGait(G, sp, dt);
                 o.bay = Math.max(0, (o.bay || 0) - dt * 2.2);
                 setJaw(o.h, eat ? 0.25 + 0.45 * Math.max(0, Math.sin(C.t * 9 + o.ph)) : Math.max(0.1 + 0.15 * Math.max(0, Math.sin(C.t * 4 + o.ph)), o.bay));
             }
+            // tenus à la nappe : côte à côte, pas l'un dans l'autre ; à la curée, serrés la tête dedans (mais pas deux chiens à la même place) ; « Ensemble ! », autour du valet
+            if (C.st === 'TENIR') ringSep(H.hounds.filter(o => !o.broke).map(o => o.h.mesh), a);
+            else if (ens) ringSep(H.hounds.map(o => o.h.mesh), C.ensAt);
+            else ringSep(H.hounds.map(o => o.h.mesh), a, 0.3, 0.6);
             // les voix : récris à la nappe, grondements à la curée
             H.barkT -= dt;
             if (H.barkT <= 0) { H.barkT = C.st === 'MANGE' ? 0.5 + Math.random() * 0.9 : ens ? 0.6 + Math.random() * 1.2 : 0.25 + Math.random() * 0.6;
