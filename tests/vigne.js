@@ -28,6 +28,8 @@ async function boot(b, season) {
     window.__thru = (x0, z0, x1, z1) => { const [u0, v0] = __L(x0, z0), [u1, v1] = __L(x1, z1), c0 = Math.floor((v0 + S.Rr) / S.across), c1 = Math.floor((v1 + S.Rr) / S.across); if (c0 === c1) return null;
       const k = Math.max(c0, c1), vk = -S.Rr + k * S.across, f = (vk - v0) / ((v1 - v0) || 1e-9), u = u0 + (u1 - u0) * f, R = S.runs.get(k) || []; for (const [a, b] of R) if (u > a + 0.05 && u < b - 0.05) return { k, u: +u.toFixed(1) }; return null; };
     state.horseRide = state.horseRide || { name: 'Gamin', age: 8, fougue: 0.3, metier: { haie: 0.8, fosse: 0.8, eau: 0.8 }, dressage: { chiens: 0.8, trompe: 0.8, fouet: 0.8 }, stats: { chutes: 0, passed: {} } };
+    window.__HC = state.body.horse.C;   // le cheval sain (une chute peut le laisser boiteux : chaque essai repart d'un cheval sain)
+    window.__sain = () => { state.body.horse.C = __HC; const R = state.horseRide; if (R) { R.stats.horseInjury = null; R.stats.piqInjury = null; } };
     window.__up = () => { const c = camera.position; state.fallAnim = null; camera.rotation.z = 0; if (!isMounted()) { parkedHorse.position.set(c.x, 0, c.z); parkedHorse.visible = true; remount(); } state.horseMove = null; state.shove = null; };
   });
   return p;
@@ -47,7 +49,7 @@ async function boot(b, season) {
 
   // --- 1. à cheval dans la vigne : poussé en travers, en lacets, le long — jamais au travers d'un rang
   const ride = (mode, secs, gait) => p.evaluate(([mode, secs, gait]) => {
-    const B = __B, S = B.S, c = camera.position, vk = -S.Rr + B.k * S.across, um = (B.a + B.bb) / 2, R = state.horseRide; R.stats.culees = 0; R.stats.chutes = 0;
+    const B = __B, S = B.S, c = camera.position, vk = -S.Rr + B.k * S.across, um = (B.a + B.bb) / 2, R = state.horseRide; R.stats.culees = 0; R.stats.chutes = 0; __sain();
     const home = () => { const u = mode === 'travers' ? (Math.random() < 0.5 ? B.a + 5 + Math.random() * 15 : B.bb - 5 - Math.random() * 15) : um + (Math.random() - 0.5) * (B.bb - B.a) * 0.6, [x, z] = __P(u, vk + S.across / 2); c.x = x; c.z = z; __up();   // (en travers : à 5–20 m d'un bout de rang)
      
       const along = Math.atan2(-S.ca, -S.sa), across = Math.atan2(S.sa, -S.ca); state.hd = mode === 'long' ? along : across + (mode === 'travers' ? (Math.random() - 0.5) * 0.3 : 0); camera.rotation.y = state.hd; state.spd = 0; };
@@ -78,7 +80,7 @@ async function boot(b, season) {
   // --- 2. la culée : couper au ras du bout de rang (à travers le fil d'ancrage), ou tourner au large
   const cul = (gap, gait, n) => p.evaluate(([gap, gait, n]) => {
     const B = __B, S = B.S, c = camera.position, vk = -S.Rr + B.k * S.across, R = state.horseRide, across = Math.atan2(S.sa, -S.ca); let trips = 0, falls = 0, slow = 0, said = 0;
-    for (let t = 0; t < n; t++) { R.stats.culees = 0; R.stats.chutes = 0; __up(); state.vineG = null;
+    for (let t = 0; t < n; t++) { R.stats.culees = 0; R.stats.chutes = 0; __up(); __sain(); state.vineG = null;
       const [x, z] = __P(B.bb + gap, vk - 1.2); c.x = x; c.z = z; state.hd = across; camera.rotation.y = across; state.gait = gait; state.spd = gait === 3 ? 12 : gait === 1 ? 1.6 : 6; keys.w = true;
       for (let i = 0; i < 30 * 3; i++) { camera.rotation.y = state.hd = across; simStep(1 / 30); state.timeRemaining = Math.max(state.timeRemaining, 3000); state.isPaused = false; if (!isMounted() || state.fallAnim || __L(c.x, c.z)[1] > vk + 1) break; }   // (jusqu'à ce que la ligne de ce rang-là soit passée : pas les culées des rangs voisins)
       trips += R.stats.culees ? 1 : 0; falls += R.stats.chutes ? 1 : 0; }
