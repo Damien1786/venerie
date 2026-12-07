@@ -20885,15 +20885,17 @@
         // ni dans l'animal (sur ses talons, ils le serrent sans passer au travers). Une poussée douce, une fois par image, après leurs pas.
         function packSeparate() {
             const L = []; for (const h of pack) if (h.mesh.visible && !['CAMION', 'PRISE', 'TENU', 'BOTTE'].includes(h.mode) && !h.hj) L.push(h);
-            const D = 0.82;
-            for (let i = 0; i < L.length; i++) { const p = L[i].mesh.position;
+            const D = 0.82, sep = () => { for (let i = 0; i < L.length; i++) { const p = L[i].mesh.position;
                 for (let j = i + 1; j < L.length; j++) { const q = L[j].mesh.position; let dx = q.x - p.x, dz = q.z - p.z; const d2 = dx * dx + dz * dz; if (d2 >= D * D) continue;
                     let d = Math.sqrt(d2); if (d < 1e-3) { const a = (i * 7 + j * 13) % 63 / 10; dx = Math.cos(a); dz = Math.sin(a); d = 1; } else { dx /= d; dz /= d; }
-                    const k = (D - Math.min(d, D)) * 0.5; p.x -= dx * k; p.z -= dz * k; q.x += dx * k; q.z += dz * k; } }
+                    const k = (D - Math.min(d, D)) * 0.5; p.x -= dx * k; p.z -= dz * k; q.x += dx * k; q.z += dz * k; } } };
+            sep(); sep();   // deux passes : un chien écarté d'un autre ne retombe pas sur un troisième
             const a = animalGroup.position, rA = (ANIM_BODY_R[selectedAnimal] || 0.6) + PR_DOG + 0.08;
-            if (animalGroup.visible && !state.prise && state.animalState !== 'TERRE') for (const h of L) { const p = h.mesh.position, dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz);
-                if (d < rA) { const ux = d > 1e-3 ? dx / d : Math.sin(h.mesh.rotation.y + Math.PI), uz = d > 1e-3 ? dz / d : Math.cos(h.mesh.rotation.y + Math.PI); p.x = a.x + ux * rA; p.z = a.z + uz * rA; } }
+            const out = () => { if (animalGroup.visible && !state.prise && state.animalState !== 'TERRE') for (const h of L) { const p = h.mesh.position, dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz);
+                if (d < rA) { const ux = d > 1e-3 ? dx / d : Math.sin(h.mesh.rotation.y + Math.PI), uz = d > 1e-3 ? dz / d : Math.cos(h.mesh.rotation.y + Math.PI); p.x = a.x + ux * rA; p.z = a.z + uz * rA; } } };
+            out();
             for (const h of L) obsPush(h.mesh.position, PR_DOG);
+            sep(); out(); for (const h of L) obsPush(h.mesh.position, PR_DOG);   // repoussés contre un tronc, ils se recollaient : on les écarte encore, le long de l'obstacle
         }
         function setHoundAbois(h) {
             const c = aboisCenter();
