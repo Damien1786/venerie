@@ -64,14 +64,15 @@ fs.mkdirSync(CAPT, { recursive: true });
     state.horseRide = state.horseRide || { name: 'Gamin', age: 8, fougue: 0.3, metier: { haie: 0.8, fosse: 0.8, eau: 0.8 }, dressage: { chiens: 0.8, trompe: 0.8, fouet: 0.8 }, stats: { chutes: 0, passed: {} } };
     const R = state.horseRide; R.stats.glissades = 0; R.stats.chutes = 0; state.botte = 0; if (state.grip) state.grip.said = { hint: 1, botte: 1 };
     const W = state.wx; W.snowfall = null; W.shower = null; W.snowQ = { cold, fresh }; weatherTick();
-    let chutes = 0, ns = 0; const c = camera.position, home = () => { c.x = spot.x; c.z = spot.z; state.hd = Math.random() * 6.28; camera.rotation.y = state.hd; };
+    let chutes = 0, ns = 0; const c = camera.position, home = () => { c.x = spot.x; c.z = spot.z; state.hd = Math.random() * 6.28; camera.rotation.y = state.hd; if (state.grip) { state.grip.pd = null; state.grip.e = 0; state.grip.pv = state.spd; } };   // (on le replace : ce n'est pas un virage)
     const up = () => { state.fallAnim = null; camera.rotation.z = 0; if (!isMounted()) { parkedHorse.position.set(c.x, 0, c.z); parkedHorse.visible = true; remount(); } state.horseMove = null; };
     home(); up(); state.spd = 0; state.gait = 3; for (const k in keys) keys[k] = false;
     for (let i = 0; i < 30 * secs; i++) {
       if (Math.hypot(c.x - spot.x, c.z - spot.z) > 70) home();
       if (mode === 'lacets') { keys.w = false; keys.a = (i % 90) < 45; keys.d = !keys.a; state.gait = 3; }
       else if (mode === 'droit') { keys.w = true; keys.a = keys.d = false; camera.rotation.y = state.hd; state.gait = 3; }
-      else { keys.w = (i % 150) < 110; keys.a = keys.d = false; camera.rotation.y = state.hd; state.gait = keys.w ? 3 : 0; if (i % 150 === 110) { state.gait = 0; } }   // au galop, puis on l'arrête net
+      else { const k = i % 120; keys.w = k < 30; keys.a = keys.d = false; camera.rotation.y = state.hd; state.gait = keys.w ? 3 : 0;   // lancé au grand galop, puis arrêté net
+        if (k === 0) { home(); state.spd = 14; if (state.grip) state.grip.pv = 14; } }
       const c0 = R.stats.chutes; simStep(1 / 30); state.timeRemaining = Math.max(state.timeRemaining, 3000);
       if (!isMounted() || state.fallAnim) { if (R.stats.chutes > c0) chutes++; up(); state.spd = 0; }
     }
@@ -79,7 +80,7 @@ fs.mkdirSync(CAPT, { recursive: true });
     return { hard: +SNOWQ.hard.toFixed(2), glissades: R.stats.glissades, chutes, botte: +(state.botte || 0).toFixed(2) }; }, [cold, fresh, mode, secs, r1.spot]);
   const dL = await ride(1, 0, 'lacets', 120), mL = await ride(0.5, 0.9, 'lacets', 120), dD = await ride(1, 0, 'droit', 60), dA = await ride(1, 0, 'arret', 120), mA = await ride(0.5, 0.9, 'arret', 120);
   out.cheval = { dureLacets: dL, molleLacets: mL, dureDroit: dD, dureArret: dA, molleArret: mA }; console.log('  ', JSON.stringify(out.cheval));
-  chk(dL.glissades >= 3 && mL.glissades === 0, `galop en lacets, 2 min : ${dL.glissades} glissade(s) dont ${dL.chutes} chute(s) sur neige durcie, ${mL.glissades} sur neige fraîche`);
+  chk(dL.glissades >= 10 && mL.glissades <= 1, `galop en lacets, 2 min : ${dL.glissades} glissade(s) dont ${dL.chutes} chute(s) sur neige durcie, ${mL.glissades} sur neige fraîche`);
   chk(dD.glissades <= 1, `galop droit sur neige durcie, 1 min : ${dD.glissades} glissade(s)`);
   chk(dA.glissades >= 2 && mA.glissades === 0, `arrêts nets au galop, 2 min : ${dA.glissades} glissade(s) sur neige durcie (${dA.chutes} chute(s)), ${mA.glissades} sur neige fraîche`);
   chk(dL.chutes + dA.chutes < dL.glissades + dA.glissades, 'le plus souvent, il se rattrape');

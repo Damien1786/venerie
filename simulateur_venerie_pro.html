@@ -12953,7 +12953,7 @@
             if (!mounted && H < 0.55) { G.e = 0; return; }   // à pied, seule la croûte gelée fait glisser
             const down = v > 6 ? Math.max(0, (groundHeight(c.x, c.z) - groundHeight(c.x + move.x * 2, c.z + move.z * 2)) / 2) * v * 0.9 : 0;
             // virer et descendre : contre l'adhérence ; freiner : le cheval glisse sur son élan (voir updatePlayer), on ne compte que l'arrêt brutal
-            let x = Math.max((Math.min(om, mounted ? 1.5 : 1) * v + down) / (grip * (mounted ? 1 : 1.45)), mounted ? (G.req || 0) / (grip * 1.6) : 0); G.req = 0;
+            let x = Math.max((Math.min(om, mounted ? 1.5 : 1) * v + down) / (grip * (mounted ? 1 : 1.45)), mounted && H > 0.4 ? (G.req || 0) / (grip * 1.6) : 0); G.req = 0;   // (la neige molle freine d'elle-même : on n'y patine pas à l'arrêt)
             if (state.autoRide) x *= 0.65;   // mené par la main (I) : le cavalier ralentit de lui-même avant de tourner
             if (x > 1 && v > (mounted ? 4 : 3.5)) G.e += (x - 1) * dt * (mounted ? 2.2 : 1); else G.e = Math.max(0, G.e - dt * 0.8);
             if (mounted && H > 0.55 && v > 9 && !G.said.hint && SNOWQ.hard > 0.5) { G.said.hint = 1; if (!isTrad()) showBanner('❄ Neige durcie : au galop, ralentissez avant de tourner.', 4); }
