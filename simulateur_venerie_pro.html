@@ -7693,9 +7693,35 @@
             }
             return h;
         }
+        // Le relief n'a qu'un sommet tous les 4 m : creuser l'eau et les fossés sommet par sommet donnait des rives en escalier de 4 m (la rive suivait
+        // la grille) et des fossés en pointillés. On creuse plutôt selon la distance (signée, au mètre près) au bord de l'eau : au sommet, le sol est
+        // à 0,35 m sous la berge à la limite exacte de l'eau, et la pente est droite sur 4 m de part et d'autre : entre deux sommets, la rive (là où le sol
+        // passe sous le niveau de l'eau) tombe sur la vraie limite, en biais s'il le faut. Les fossés : un creux continu, plus fort au fil du fossé.
+        const CARVE = (() => { const B = 4, nb = Math.ceil(MAPN / B), wb = new Uint8Array(nb * nb);   // les blocs de 4 m où il y a de l'eau (1) ou un fossé (2)
+            for (let k = 0; k < landMap.length; k++) { const t = LT[landMap[k]], f = t.water ? 1 : t.ditch ? 2 : 0; if (f) { const i = (k % MAPN) / B | 0, j = (k / MAPN | 0) / B | 0; wb[j * nb + i] |= f; } }
+            const near = new Uint8Array(nb * nb);   // élargis de deux blocs
+            for (let j = 0; j < nb; j++) for (let i = 0; i < nb; i++) { const f = wb[j * nb + i]; if (!f) continue;
+                for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < nb && b < nb) near[b * nb + a] |= f; } }
+            return { B, nb, near }; })();
+        function carveAt(x, z) {
+            const gx = Math.round(x + HALF), gz = Math.round(z + HALF), C = CARVE, f = C.near[Math.min(C.nb - 1, Math.max(0, gz / C.B | 0)) * C.nb + Math.min(C.nb - 1, Math.max(0, gx / C.B | 0))];
+            if (!f) return null;
+            const R = 6; let dW = 99, dL = 99, dD = 99, deep = 0;   // distance au plus proche carré d'eau, de terre, de fossé
+            for (let cj = gz - R; cj < gz + R; cj++) { if (cj < 0 || cj >= MAPN) continue; const ez = Math.max(cj - gz, 0, gz - cj - 1);
+                for (let ci = gx - R; ci < gx + R; ci++) { if (ci < 0 || ci >= MAPN) continue; const ex = Math.max(ci - gx, 0, gx - ci - 1), d = ex * ex + ez * ez, t = LT[landMap[cj * MAPN + ci]];
+                    if (t.water) { if (d < dW) dW = d; if (d === 0 && t.water > deep) deep = t.water; } else if (d < dL) dL = d;
+                    if (t.ditch && d < dD) dD = d; } }
+            dW = Math.sqrt(dW); dL = Math.sqrt(dL); dD = Math.sqrt(dD);
+            return { sw: dW < 9 ? (dW === 0 ? Math.min(dL, R) : -Math.min(dW, R)) : null, deep, dD };
+        }
         function getHeight(x, z) {
             const t = LT[landMap[cellIdx(x, z)]];   // sous le pont, le lit de la rivière
-            return baseH(x, z) - (t.water === 2 ? 1.9 : t.water === 1 ? 0.75 : t === T_.MARAIS ? 0.2 : t.ditch ? 0.45 : 0);
+            const c = carveAt(x, z); let off = t === T_.MARAIS ? -0.2 : 0;
+            if (c && c.sw != null) { const d = c.sw;   // > 0 : dans l'eau, à d m du bord ; < 0 : à terre
+                off = Math.min(off, d >= 0 ? -0.35 - 0.0875 * Math.min(d, 4) - (d > 4 ? ((c.deep === 2 ? 1.9 : 0.75) - 0.7) * Math.min(1, (d - 4) / 2) : 0)
+                                       : Math.min(0, -0.35 - 0.0875 * d)); }
+            if (c && c.dD < 9) off = Math.min(off, -0.45 * Math.max(0, 1 - c.dD / 3));   // le fossé
+            return baseH(x, z) + off;
         }
         function waterLevel(x, z) { return baseH(x, z) - 0.35; }
 
@@ -8254,8 +8280,19 @@
             const CR = CROPS.get(b.type); if (!CR || !b.n) continue;
             const [across, alongStep, LIST, jit] = CR;
             const ca = Math.cos(b.ang), sa = Math.sin(b.ang), mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2, Rr = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) / 2 + 5;
+            const ROWY = LIST === V.maize || LIST === V.maizeStub || LIST === V.vine || LIST === V.tourn, GW = LIST === V.vine ? 4 : 5.2;   // les rangs faits de longs panneaux
+            const inF = (x, z) => Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1 && smoothTerrain(x, z) === b.type && parcelMap[smoothCell(x, z)] === b.id;
             for (let u = -Rr; u < Rr; u += alongStep) for (let v = -Rr; v < Rr; v += across) {   // u : le long des rangs, v : en travers
                 let x = mx + u * ca - v * sa, z = mz + u * sa + v * ca;
+                if (ROWY) {   // le bout du rang s'arrête sur la limite même de la parcelle (en biais le long d'un chemin en biais), à 0,3 m du bord
+                    const h = alongStep / 2, ok = q => inF(x + ca * q, z + sa * q); let lo = null, hi = null, bl = 0, bh = 0;
+                    for (let q = -h, r0 = null; q <= h + 1e-6; q += 0.25) { if (ok(q)) { if (r0 === null) r0 = q; if (q - r0 >= bh - bl) { bl = r0; bh = q; lo = r0; hi = q; } } else r0 = null; }
+                    if (lo === null) continue;
+                    const edge = (qi, qo) => { for (let it = 0; it < 6; it++) { const m = (qi + qo) / 2; if (ok(m)) qi = m; else qo = m; } return qi; };
+                    const cutL = lo > -h + 1e-6, cutH = hi < h - 1e-6; if (cutL) lo = edge(lo, lo - 0.25) + 0.3; if (cutH) hi = edge(hi, hi + 0.25) - 0.3;
+                    if (hi - lo < 0.5) continue;
+                    if (!cutL && !cutH) { LIST.push([x, z, b.ang]); continue; }
+                    const m = (lo + hi) / 2; LIST.push([x + ca * m, z + sa * m, b.ang, (hi - lo) / GW]); continue; }
                 if (jit) { x += (Math.random() - 0.5) * jit; z += (Math.random() - 0.5) * jit; }
                 if (Math.abs(x) > HALF - 1 || Math.abs(z) > HALF - 1 || smoothTerrain(x, z) !== b.type || parcelMap[smoothCell(x, z)] !== b.id) continue;
                 { let off = false; const h = alongStep / 2 + 0.4; for (let u = -h; u <= h + 1e-6 && !off; u += 0.5) { const id = getLandId(x + ca * u, z + sa * u); if (LT[id] !== b.type) off = true; }   // le rang (de vigne, de maïs…) s'arrête au bout de sa parcelle : jamais sur la route ni dans le fossé
@@ -8353,6 +8390,8 @@
         // La végétation est découpée en tuiles de 125 m : seules les tuiles devant la caméra sont dessinées
         // (le monde fait 3 ou 6 km : on ne construit que les tuiles proches du piqueux, et on lâche les lointaines)
         const VEG_TILES = [], vegDM = new THREE.Object3D();
+        // la pente le long d'un élément allongé (rang, fil, rail) : posé à plat, chaque tronçon faisait une marche sur le coteau ; incliné, le rang suit le sol
+        const rollAlong = (x, z, ux, uz, half, hf) => Math.atan2((hf || groundHeight)(x + ux * half, z + uz * half) - (hf || groundHeight)(x - ux * half, z - uz * half), 2 * half);
         function instanced(list, geo, mat, place, colorOf, opts) {
             opts = opts || {}; if (opts.filter) list = list.filter(opts.filter); colorOf = colorOf || opts.color || null;
             if (!list.length) return null;
@@ -8863,7 +8902,7 @@
                 }
                 return new THREE.CanvasTexture(c); })();
             instanced(V.maizeStub, new THREE.PlaneGeometry(5.2, 0.32), new THREE.MeshStandardMaterial({ map: stubTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }),
-                (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) + 0.13, z); d.scale.set(1, 0.8 + Math.random() * 0.4, 1); d.rotation.set(0, -a, 0); });
+                (d, [x, z, a, L]) => { d.position.set(x, groundHeight(x, z) + 0.13, z); d.scale.set(L || 1, 0.8 + Math.random() * 0.4, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), 2.6 * (L || 1))); });
             const resTex = (() => {
                 const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
                 for (let i = 0; i < 70; i++) { const px = Math.random() * 128, py = Math.random() * 128, a = Math.random() * 6.3, L = 8 + Math.random() * 22;
@@ -8876,8 +8915,8 @@
         }
         })();
         instanced(V.maize, new THREE.PlaneGeometry(5.2, 2.4), new THREE.MeshStandardMaterial({ map: maizeTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }),
-            (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) + 1.15, z); d.scale.set(1, 0.9 + Math.random() * 0.2, 1); d.rotation.set(0, -a, 0); });
-        instanced(V.vine, new THREE.BoxGeometry(0.45, 1.2, 4), new THREE.MeshStandardMaterial({ color: SEASON.vine, flatShading: true }), (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) + 0.6, z); d.scale.set(1, 1, 1); d.rotation.set(0, Math.PI / 2 - a, 0); });
+            (d, [x, z, a, L]) => { d.position.set(x, groundHeight(x, z) + 1.15, z); d.scale.set(L || 1, 0.9 + Math.random() * 0.2, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), 2.6 * (L || 1))); });
+        instanced(V.vine, new THREE.BoxGeometry(4, 1.2, 0.45), new THREE.MeshStandardMaterial({ color: SEASON.vine, flatShading: true }), (d, [x, z, a, L]) => { d.position.set(x, groundHeight(x, z) + 0.6, z); d.scale.set(L || 1, 1, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), 2 * (L || 1))); });
         (function buildFieldVeg() {
         // --- LES AUTRES CULTURES : colza, betteraves, couverts de moutarde et de phacélie, chaumes de tournesol ---
         // une touffe : deux plans croisés et un plan couché en dessus (on voit le feuillage de côté comme d'en haut)
@@ -8915,7 +8954,7 @@
         const tournTex = leafTex(256, 64, (x) => { for (let i = 0; i < 7; i++) { if (Math.random() < 0.25) continue; const bx = 12 + i * 36 + Math.random() * 14, h = 14 + Math.random() * 26, lean = (Math.random() - 0.5) * 22, sh = 0.8 + Math.random() * 0.4;
             x.strokeStyle = `rgb(${Math.round(88 * sh)},${Math.round(76 * sh)},${Math.round(62 * sh)})`; x.lineWidth = 2.6; x.beginPath(); x.moveTo(bx, 64); x.lineTo(bx + lean, 64 - h); x.stroke();
             if (Math.random() < 0.4) { x.lineWidth = 3; x.beginPath(); x.moveTo(bx + lean, 64 - h); x.lineTo(bx + lean + 12, 64 - h + 10); x.stroke(); } } });
-        instanced(V.tourn, new THREE.PlaneGeometry(5.2, 0.75), cropMat(tournTex), (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) + 0.33, z); d.scale.set(1, 0.85 + hsh(x, z, 53) * 0.3, 1); d.rotation.set(0, -a, 0); }, null, { maxD: 300 });
+        instanced(V.tourn, new THREE.PlaneGeometry(5.2, 0.75), cropMat(tournTex), (d, [x, z, a, L]) => { d.position.set(x, groundHeight(x, z) + 0.33, z); d.scale.set(L || 1, 0.85 + hsh(x, z, 53) * 0.3, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), 2.6 * (L || 1))); }, null, { maxD: 300 });
         // le silo de betteraves, au bord de chaque pièce arrachée : un long tas clair
         { const beetTex = leafTex(128, 64, (x) => { x.fillStyle = '#8a7a5c'; x.fillRect(0, 0, 128, 64); for (let i = 0; i < 220; i++) { const cx = Math.random() * 128, cy = Math.random() * 64, sh = 0.8 + Math.random() * 0.3;
                 blob(x, cx, cy, 4 + Math.random() * 2, 3 + Math.random() * 2, Math.random() * 3, `rgb(${Math.round(222 * sh)},${Math.round(206 * sh)},${Math.round(170 * sh)})`); if (Math.random() < 0.4) blob(x, cx - 2, cy - 1, 2, 1.5, 0, '#a86a5a'); } });
@@ -8961,10 +9000,15 @@
           const bankPal = SEASON.bare >= 1 ? [0x7a6a44, 0x6e6040, 0x84724a] : [0x6a7a3e, 0x5e6e38, 0x748244];   // des talus de terre claire, bien visibles
           instanced(banks, bankGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }),
               (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) - 0.06, z); d.scale.set(1, 0.85 + hsh(x, z, 50) * 0.3, 1); d.rotation.set(0, a, 0); }, it => pickCol(bankPal, it[0], it[1], 51), { maxD: 320 });
-          const water = D.filter(p => hsh(p.x, p.z, 52) < (SEASON.bare >= 1 ? 0.85 : 0.55)).map(p => [p.x, p.z, p.a]);   // de l'eau au fond, surtout l'hiver
-          const wGeo = new THREE.PlaneGeometry(0.75, 2.3); wGeo.rotateX(-Math.PI / 2);
-          instanced(water, wGeo, new THREE.MeshStandardMaterial({ color: 0x1c2a30, roughness: 0.1, metalness: 0.3 }),
-              (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) + 0.03, z); d.scale.set(1, 1, 1); d.rotation.set(0, a, 0); }, null, { maxD: 260 });
+          // de l'eau au fond, surtout l'hiver : par longues flaques continues (un bruit lent le long du fossé), pas des plaques semées au hasard ;
+          // chaque flaque a les bords et les bouts fondus et chevauche ses voisines : on voit un filet d'eau qui suit le fossé, en biais s'il le faut
+          const water = D.filter(p => gvn(p.x * 0.035 + 11, p.z * 0.035 + 5) < (SEASON.bare >= 1 ? 0.72 : 0.45)).map(p => [p.x, p.z, p.a]);
+          const wTex = (() => { const c = document.createElement('canvas'); c.width = 32; c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(16, 64, 2, 16, 64, 64);
+              g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.7, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+              x.setTransform(0.25, 0, 0, 1, 12, 0); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+          const wGeo = new THREE.PlaneGeometry(0.8, 3.4); wGeo.rotateX(-Math.PI / 2);
+          instanced(water, wGeo, new THREE.MeshStandardMaterial({ color: 0x1c2a30, roughness: 0.1, metalness: 0.3, alphaMap: wTex, transparent: true, depthWrite: false }),
+              (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) + 0.03, z); d.scale.set(0.85 + hsh(x, z, 52) * 0.3, 1, 1); d.rotation.set(0, a, 0); }, null, { maxD: 260 });
           const rush = D.filter(p => hsh(p.x, p.z, 53) < 0.45).map(p => [p.x + (hsh(p.x, p.z, 54) - 0.5) * 0.8, p.z + (hsh(p.x, p.z, 55) - 0.5) * 0.8, 0.9 + hsh(p.x, p.z, 56) * 0.6]);
           instanced(rush, grassGeo, new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, color: 0xffffff }),
               (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.05, z); d.scale.set(s * 0.8, s * 1.6, s * 0.8); d.rotation.set(0, hsh(x, z, 57) * 6.283, 0); },
@@ -8987,10 +9031,10 @@
             const railY = (x, z) => groundHeight(x, z) + (bridgeMap[cellIdx(x, z)] ? 0.05 : 0);
             instanced(sleepers, new THREE.BoxGeometry(2.5, 0.13, 0.24), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }),
                 (d, [x, z, a]) => { d.position.set(x, railY(x, z) + 0.05, z); d.scale.set(1, 1, 1); d.rotation.set(0, a + (hsh(x, z, 83) - 0.5) * 0.08, 0); }, it => pickCol([0x3a2e24, 0x4a3a2c, 0x30261e], it[0], it[1], 84), { maxD: 320 });
-            instanced(rails, new THREE.BoxGeometry(0.07, 0.13, 3.05), new THREE.MeshStandardMaterial({ color: 0x6a4630, roughness: 0.6, metalness: 0.45 }),
-                (d, [x, z, a]) => { d.position.set(x, railY(x, z) + 0.17, z); d.scale.set(1, 1, 1); d.rotation.set(0, a, 0); }, null, { maxD: 420 });
+            instanced(rails, new THREE.BoxGeometry(3.05, 0.13, 0.07), new THREE.MeshStandardMaterial({ color: 0x6a4630, roughness: 0.6, metalness: 0.45 }),
+                (d, [x, z, a]) => { d.position.set(x, railY(x, z) + 0.17, z); d.scale.set(1, 1, 1); d.rotation.set(0, a - Math.PI / 2, rollAlong(x, z, Math.sin(a), Math.cos(a), 1.525, railY)); }, null, { maxD: 420 });
         }
-        instanced(V.wires, new THREE.BoxGeometry(0.03, 0.4, 4), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0.7 }), (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) + 0.9, z); d.scale.set(1, 1, 1); d.rotation.set(0, Math.PI / 2 - a, 0); });
+        instanced(V.wires, new THREE.BoxGeometry(4, 0.4, 0.03), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0.7 }), (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) + 0.9, z); d.scale.set(1, 1, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), 2)); });
         // ponts
         // Ponts de pierre : tablier, parapets et piles dans la rivière
         for (const br of bridges) {
@@ -16529,22 +16573,31 @@
         // la neige fraîche : les pieds marqués avant qu'elle tombe disparaissent
         function mudCover(t0) { const M = new THREE.Matrix4().makeScale(0, 0, 0);
             for (const S of MUD.sets) { for (let i = 0; i < Math.min(S.n, MUD.N); i++) { const P = S.pts[i]; if (P && P.t < t0) { S.mesh.setMatrixAt(i, M); S.pts[i] = null; } } S.mesh.instanceMatrix.needsUpdate = true; } }
-        // les flocons, autour du piqueux, quand il neige
-        const SNOWFALL = { pts: null, n: 3600, R: 20, H: 13 };
+        // les flocons, autour du piqueux, quand il neige : deux couches — les fins flocons, nombreux, et les gros flocons qui tombent lentement en
+        // tournoyant ; leur nombre et leur taille suivent l'intensité (quelques flocons → il neige dru, à gros flocons)
+        const SNOWFALL = { L: null, I: 0, R: 20, H: 13 };
         function snowTick(dt) {
-            const on = SNOW && state.weather && state.weather.snowing && !state.phase;
-            if (!SNOWFALL.pts) { if (!on) return;
-                const g = new THREE.BufferGeometry(), p = new Float32Array(SNOWFALL.n * 3); for (let i = 0; i < SNOWFALL.n; i++) { p[i * 3] = (Math.random() * 2 - 1) * SNOWFALL.R; p[i * 3 + 1] = Math.random() * SNOWFALL.H; p[i * 3 + 2] = (Math.random() * 2 - 1) * SNOWFALL.R; }
-                g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-                SNOWFALL.pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.13, map: airSprite, transparent: true, opacity: 0.95, depthWrite: false }));
-                SNOWFALL.pts.frustumCulled = false; scene.add(SNOWFALL.pts); }
-            SNOWFALL.pts.visible = !!on; if (!on) return;
-            const c = camera.position, A = SNOWFALL.pts.geometry.attributes.position, p = A.array, R = SNOWFALL.R, wa = state.windAngle || 0, ws = 0.4 + 0.25 * (state.weather.wind || 1), t = performance.now() / 1000;
-            SNOWFALL.pts.position.set(Math.round(c.x / 4) * 4, groundHeight(c.x, c.z) - 2, Math.round(c.z / 4) * 4);
-            for (let i = 0; i < SNOWFALL.n; i++) { const o = i * 3;
-                p[o + 1] -= dt * (0.9 + (i % 7) * 0.08); p[o] += dt * (Math.sin(wa) * ws + Math.sin(t * 0.9 + i) * 0.25); p[o + 2] += dt * (Math.cos(wa) * ws + Math.cos(t * 0.7 + i * 1.3) * 0.25);
-                if (p[o + 1] < 0) p[o + 1] += SNOWFALL.H; if (p[o] > R) p[o] -= 2 * R; else if (p[o] < -R) p[o] += 2 * R; if (p[o + 2] > R) p[o + 2] -= 2 * R; else if (p[o + 2] < -R) p[o + 2] += 2 * R; }
-            A.needsUpdate = true; }
+            const W = state.weather, on = SNOW && W && W.snowing && !state.phase, target = on ? (W.precip ?? 0.5) : 0;
+            SNOWFALL.I += (target - SNOWFALL.I) * Math.min(1, dt * 0.5);   // pas de saut : la neige forcit ou faiblit en quelques secondes
+            if (!SNOWFALL.L) { if (!on) return; SNOWFALL.L = [];
+                for (const [n, sz, op, fall, sway] of [[7000, 0.095, 0.95, 1.05, 0.25], [4000, 0.2, 1, 0.6, 0.55]]) {   // fins / gros
+                    const g = new THREE.BufferGeometry(), P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P[i * 3] = (Math.random() * 2 - 1) * SNOWFALL.R; P[i * 3 + 1] = Math.random() * SNOWFALL.H; P[i * 3 + 2] = (Math.random() * 2 - 1) * SNOWFALL.R; }
+                    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+                    const m = new THREE.PointsMaterial({ color: 0xffffff, size: sz, map: airSprite, transparent: true, opacity: op, depthWrite: false }), pts = new THREE.Points(g, m);
+                    pts.frustumCulled = false; scene.add(pts); SNOWFALL.L.push({ pts, n, sz, fall, sway }); } }
+            const I = SNOWFALL.I, vis = I > 0.02;
+            for (const L of SNOWFALL.L) L.pts.visible = vis; if (!vis) return;
+            const c = camera.position, R = SNOWFALL.R, wa = state.windAngle || 0, ws = 0.4 + 0.25 * ((W && W.wind) || 1), t = performance.now() / 1000;
+            SNOWFALL.L.forEach((L, k) => {
+                const n = Math.round(L.n * (k ? Math.max(0, I - 0.2) / 0.8 : 0.15 + 0.85 * I));   // les gros flocons ne viennent qu'avec la neige qui forcit
+                L.pts.geometry.setDrawRange(0, n); L.pts.material.size = L.sz * (k ? 0.7 + 0.9 * I : 0.85 + 0.4 * I);
+                L.pts.position.set(Math.round(c.x / 4) * 4, groundHeight(c.x, c.z) - 2, Math.round(c.z / 4) * 4);
+                const A = L.pts.geometry.attributes.position, p = A.array;
+                for (let i = 0; i < n; i++) { const o = i * 3;
+                    p[o + 1] -= dt * L.fall * (0.85 + (i % 7) * 0.05); p[o] += dt * (Math.sin(wa) * ws + Math.sin(t * 0.9 + i) * L.sway); p[o + 2] += dt * (Math.cos(wa) * ws + Math.cos(t * 0.7 + i * 1.3) * L.sway);
+                    if (p[o + 1] < 0) p[o + 1] += SNOWFALL.H; if (p[o] > R) p[o] -= 2 * R; else if (p[o] < -R) p[o] += 2 * R; if (p[o + 2] > R) p[o + 2] -= 2 * R; else if (p[o + 2] < -R) p[o + 2] += 2 * R; }
+                A.needsUpdate = true; });
+        }
         function mudReset() { for (const S of MUD.sets) { scene.remove(S.mesh); S.mesh.material.map.dispose(); S.mesh.material.dispose(); } MUD.sets.length = 0; }
         function mudSet(log, spec, main, w) { let S = MUD.sets.find(q => q.log === log); if (S) return S;
             if (MUD.sets.length >= 7) return null;
@@ -17772,9 +17825,12 @@
             const B = state.weatherBase; if (!B || !state.dayTotal) return;
             const f = 1 - state.timeRemaining / state.dayTotal, r = Math.random;
             const W = state.wx || (state.wx = {
-                shower: r() < ({ COUVERT: 0.55, BRUINE: 0.5, VENT: 0.3, GELEE: 0.15, SEC: 0.12 }[B.key] ?? 0.2) ? { at: 0.22 + r() * 0.45, dur: 240 + r() * 300 } : null,
+                shower: r() < ({ COUVERT: 0.55, BRUINE: 0.5, VENT: 0.3, GELEE: 0.15, SEC: 0.12 }[B.key] ?? 0.2) ? { at: 0.22 + r() * 0.45, dur: 240 + r() * 300, I: 0.4 + r() * 0.6, ph: r() * 6 } : null,
                 windShift: r() < 0.5 ? 0.3 + r() * 0.4 : null, melt: B.key === 'GELEE' ? 0.2 + r() * 0.15 : null, said: {},
-                snowfall: B.key === 'NEIGE' && r() < 0.45 ? { at: 0.15 + r() * 0.5, dur: 300 + r() * 420 } : null });
+                snowfall: B.key === 'NEIGE' && r() < 0.45 ? { at: 0.15 + r() * 0.5, dur: 300 + r() * 420, I: 0.2 + r() * 0.8, ph: r() * 6 } : null });
+            // l'intensité d'une averse ou d'une chute de neige : elle monte, passe par son plus fort avec des sautes, puis retombe
+            const env = ev => { const t = state.elapsed - ev.t0, up = Math.min(1, t / 50), dn = Math.min(1, (ev.t0 + ev.dur - state.elapsed) / 50);
+                return Math.max(0.08, (ev.I || 0.6) * Math.max(0, Math.min(up, dn)) * (0.88 + 0.12 * Math.sin(t * 0.05 + (ev.ph || 0)) * Math.sin(t * 0.013 + 1.7 * (ev.ph || 0)))); };
             const say = (k, txt, t) => { if (W.said[k]) return; W.said[k] = 1; showBanner(txt, t || 6); const c = camera.position; chron('meteo', txt, c.x, c.z); };
             const e = Object.assign({}, B); let note = B.note;
             if (f < 0.12 && !['SEC', 'VENT', 'BISE', 'GELEE'].includes(B.key) && state.elapsed < 1500) { e.scent = B.scent * 1.12; note = 'rosée du matin : la voie tient bien'; }
@@ -17788,8 +17844,10 @@
             const SF = W.snowfall;
             if (SF && f > SF.at && !SF.t0) { SF.t0 = state.elapsed;
                 say('neige', '🌨 Il se remet à neiger : la neige fraîche couvre les voies et les pieds déjà passés.', 7); }
-            if (SF && SF.t0 && state.elapsed < SF.t0 + SF.dur) { e.name = 'Il neige'; e.scent = B.scent * 0.9; e.fog = Math.max(B.fog, 0.028); e.snowing = true; note = 'la neige tombe : elle couvre la voie et les pieds'; }
-            if (SF && SF.t0 && !SF.done && state.elapsed > SF.t0 + Math.min(SF.dur, 120)) { SF.done = true;   // deux minutes de neige : ce qui est passé avant est couvert
+            if (SF && SF.t0 && state.elapsed < SF.t0 + SF.dur) { const I = env(SF); e.precip = I;
+                e.name = I < 0.3 ? 'Quelques flocons' : I < 0.65 ? 'Il neige' : 'Il neige à gros flocons'; e.scent = B.scent * (0.95 - 0.1 * I); e.fog = Math.max(B.fog, 0.018 + 0.03 * I); e.snowing = true;
+                note = I < 0.3 ? 'quelques flocons : la voie tient encore' : 'la neige tombe : elle couvre la voie et les pieds'; }
+            if (SF && SF.t0 && !SF.done && state.elapsed > SF.t0 + Math.min(SF.dur, 60 + 130 * (1 - (SF.I || 0.6)))) { SF.done = true;   // une à trois minutes de neige (plus vite si elle tombe dru) : ce qui est passé avant est couvert
                 for (const p of mainLog) if (!p.night && p.t < SF.t0) p.factor *= 0.55;
                 for (const w of wildlife) if (w.log) for (const p of w.log) if (p.t == null || p.t < SF.t0) p.factor *= 0.55;
                 mudCover(SF.t0); }
@@ -17798,9 +17856,10 @@
                 for (const p of mainLog) if (!p.night && state.elapsed - p.t > 5) p.factor *= 0.65;
                 for (const w of wildlife) if (w.log) for (const p of w.log) p.factor *= 0.65;
                 say('averse', '🌧 Une averse ! La voie déjà passée est lavée : les chiens qui sont derrière vont peiner.', 7); }
-            if (S && S.t0 && state.elapsed < S.t0 + S.dur) { e.key = 'BRUINE'; e.name = 'Averse'; e.scent = 0.85; e.life = 0.8; e.fog = Math.max(B.fog, 0.026); e.rain = true; note = 'la voie est lavée'; }
+            if (S && S.t0 && state.elapsed < S.t0 + S.dur) { const I = env(S); e.precip = I; e.key = 'BRUINE'; e.name = I < 0.35 ? 'Petite pluie' : I < 0.7 ? 'Averse' : 'Forte averse'; e.scent = 0.92 - 0.12 * I; e.life = 0.9 - 0.15 * I; e.fog = Math.max(B.fog, 0.018 + 0.016 * I); e.rain = true; note = 'la voie est lavée'; }
             else if (S && S.t0 && state.elapsed < S.t0 + S.dur + 900) { e.key = 'COUVERT'; e.name = 'Après l’averse'; e.scent = Math.max(B.scent, 1.0) * 1.12; e.life = 1.2; note = 'terre mouillée : la voie tient bien'; say('apres', "L'averse est passée : la terre mouillée tient bien la voie.", 5); }
             if (W.windShift && f > W.windShift && !W.said.vent) { state.windTarget = state.windAngle + (r() < 0.5 ? 1 : -1) * (1.7 + r() * 0.8); state.windTimer = 90; say('vent', '🌬 Le vent tourne franchement : le sentiment porte maintenant d’un autre côté.', 5); }
+            if (e.rain && e.precip == null) e.precip = 0.2;   // la bruine : de fines gouttes
             e.note = note; state.weather = e;
             setHud('weather-display', 'text', `Temps : ${e.name} — ${note}${state.lourds ? ' · labours lourds' : ''} · ${fauneTxt()}`);
         }
@@ -23717,18 +23776,28 @@
             DUSK.woodK = 0; horseView.visible = false;
             const ch = MENU_CAM.ch || (MENU_CAM.ch = document.getElementById('crosshair')); if (ch.style.display !== 'none') ch.style.display = 'none';   // pas de viseur dans les menus
         }
-        // Bruine : de fines gouttes autour du piqueux
-        const RAIN_N = 1500, rainPos = new Float32Array(RAIN_N * 3);
-        for (let i = 0; i < RAIN_N; i++) { rainPos[i*3] = (Math.random() - 0.5) * 60; rainPos[i*3+1] = Math.random() * 25; rainPos[i*3+2] = (Math.random() - 0.5) * 60; }
+        // La pluie autour du piqueux : des traits (la goutte qui tombe vite), plus nombreux, plus longs et plus rapides selon l'intensité —
+        // la bruine (de fines gouttes clairsemées), la petite pluie, l'averse, la forte averse ; poussés par le vent
+        const RAIN_N = 8000, RAIN_R = 14, RAIN_H = 11, rainSeed = new Float32Array(RAIN_N * 3), rainPos = new Float32Array(RAIN_N * 6);
+        for (let i = 0; i < RAIN_N; i++) { rainSeed[i*3] = (Math.random() - 0.5) * 2 * RAIN_R; rainSeed[i*3+1] = Math.random() * RAIN_H; rainSeed[i*3+2] = (Math.random() - 0.5) * 2 * RAIN_R; }
         const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-        const rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0x9ab0c0, size: 0.06, transparent: true, opacity: 0.6 }));
+        const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xd2dce4, transparent: true, opacity: 0.45, depthWrite: false }));
         rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+        let rainI = 0;
         function updateRain(dt) {
-            rain.visible = !!(state.weather && state.weather.rain);
-            if (!rain.visible) return;
-            rain.position.set(camera.position.x, camera.position.y - 10, camera.position.z);
-            for (let i = 0; i < RAIN_N; i++) { rainPos[i*3+1] -= 9 * dt; if (rainPos[i*3+1] < 0) rainPos[i*3+1] += 25; }
-            rainGeo.attributes.position.needsUpdate = true;
+            const W = state.weather, target = W && W.rain && state.phase !== 'FILM' ? (W.precip ?? 0.3) : 0;
+            rainI += (target - rainI) * Math.min(1, dt * 0.5);
+            rain.visible = rainI > 0.02; if (!rain.visible) return;
+            const I = rainI, n = Math.round(RAIN_N * (0.04 + 0.96 * Math.pow(I, 1.5))), v = 6 + 9 * I, L = 0.15 + 0.85 * I, wa = state.windAngle || 0, ws = (0.6 + 1.6 * I) * ((W && W.wind) || 1);
+            const wx = Math.sin(wa) * ws, wz = Math.cos(wa) * ws, k = L / v;   // le trait suit la vitesse de la goutte (le vent l'incline)
+            rain.material.opacity = 0.3 + 0.55 * I;
+            rain.position.set(Math.round(camera.position.x / 4) * 4, camera.position.y - 6, Math.round(camera.position.z / 4) * 4);
+            for (let i = 0; i < n; i++) { const o = i * 3, q = i * 6;
+                rainSeed[o + 1] -= v * dt; rainSeed[o] += wx * dt; rainSeed[o + 2] += wz * dt;
+                if (rainSeed[o + 1] < 0) rainSeed[o + 1] += RAIN_H; if (rainSeed[o] > RAIN_R) rainSeed[o] -= 2 * RAIN_R; else if (rainSeed[o] < -RAIN_R) rainSeed[o] += 2 * RAIN_R; if (rainSeed[o + 2] > RAIN_R) rainSeed[o + 2] -= 2 * RAIN_R; else if (rainSeed[o + 2] < -RAIN_R) rainSeed[o + 2] += 2 * RAIN_R;
+                rainPos[q] = rainSeed[o]; rainPos[q + 1] = rainSeed[o + 1]; rainPos[q + 2] = rainSeed[o + 2];
+                rainPos[q + 3] = rainSeed[o] - wx * k; rainPos[q + 4] = rainSeed[o + 1] + L; rainPos[q + 5] = rainSeed[o + 2] - wz * k; }
+            rainGeo.setDrawRange(0, n * 2); rainGeo.attributes.position.needsUpdate = true;
         }
         // à vue, au relancé, à l'hallali courant : le chien qui arrive sur l'animal ouvre la gueule et cherche à le happer (il le manque au crochet)
         function houndSnapTick(dt) {

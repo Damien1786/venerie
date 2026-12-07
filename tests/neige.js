@@ -44,14 +44,27 @@ require('fs').mkdirSync(CAPT, { recursive: true });
     await p.waitForTimeout(200); await p.evaluate(() => renderWorld()); await p.screenshot({ path: CAPT + 'neige_pieds_sol.png' });
   }
   // il neige : les flocons, puis la neige fraîche couvre les pieds déjà passés
-  const r3 = await p.evaluate(() => { const B = state.weatherBase; state.wx.snowfall = { at: 0, dur: 400 }; weatherTick(); state.isPaused = false; state.phase = null;
-    const before = MUD.sets.reduce((a, S) => a + S.pts.filter(Boolean).length, 0); snowTick(0.1); const flakes = !!(SNOWFALL.pts && SNOWFALL.pts.visible);
+  const r3 = await p.evaluate(() => { const B = state.weatherBase; state.wx.snowfall = { at: 0, dur: 400, I: 0.9, ph: 0 }; weatherTick(); state.isPaused = false; state.phase = null;
+    const before = MUD.sets.reduce((a, S) => a + S.pts.filter(Boolean).length, 0); for (let i = 0; i < 40; i++) snowTick(0.1); const flakes = !!(SNOWFALL.L && SNOWFALL.L[0].pts.visible);
     for (let i = 0; i < 30 * 125 && state.gameStarted; i++) simStep(1 / 30); weatherTick(); mudTick(0.31);
     const t0 = state.wx.snowfall.t0, old = MUD.sets.reduce((a, S) => a + S.pts.filter(q => q && q.t >= 0 && q.t < t0).length, 0), after = MUD.sets.reduce((a, S) => a + S.pts.filter(Boolean).length, 0);
     return { name: state.weather.name, flakes, before, after, old, done: state.wx.snowfall.done }; });
-  chk(r3.flakes && /neige/i.test(r3.name), `il neige : flocons (${r3.name})`);
+  chk(r3.flakes && /neige|flocon/i.test(r3.name), `il neige : flocons (${r3.name})`);
   chk(r3.done && r3.before > 0 && r3.old === 0, `la neige fraîche a couvert les pieds d'avant (${r3.before} pieds avant la neige, ${r3.old} encore visibles ; ${r3.after} pieds frais marqués depuis)`);
-  await p.evaluate(() => { const c = camera.position; camera.fov = 70; camera.updateProjectionMatrix(); for (let i = 0; i < 20; i++) snowTick(0.05); renderWorld(); });
-  await p.screenshot({ path: CAPT + 'neige_flocons.png' });
+  // l'intensité : quelques flocons, puis la neige qui tombe dru, à gros flocons ; et la pluie, de la bruine à la forte averse
+  const shot = async (name, I) => { const r = await p.evaluate((I) => { const SF = state.wx.snowfall; SF.t0 = state.elapsed - 100; SF.dur = 400; SF.I = I; SF.ph = 0; weatherTick();
+      SNOWFALL.I = state.weather.precip; for (let i = 0; i < 40; i++) snowTick(0.05); camera.fov = 70; camera.updateProjectionMatrix(); renderWorld();
+      return { name: state.weather.name, I: +state.weather.precip.toFixed(2), fine: SNOWFALL.L[0].pts.geometry.drawRange.count, gros: SNOWFALL.L[1].pts.geometry.drawRange.count, taille: +SNOWFALL.L[1].pts.material.size.toFixed(3) }; }, I);
+    await p.screenshot({ path: CAPT + name }); return r; };
+  const faible = await shot('neige_flocons_faible.png', 0.22), fort = await shot('neige_flocons.png', 1);
+  console.log('  faible :', JSON.stringify(faible), '\n  forte  :', JSON.stringify(fort));
+  chk(faible.gros === 0 && fort.gros > 1000 && fort.fine > 2 * faible.fine && fort.taille > 0.2 && /gros flocons/.test(fort.name), `flocons selon l'intensité : « ${faible.name} » (${faible.fine} fins, ${faible.gros} gros) → « ${fort.name} » (${fort.fine} fins, ${fort.gros} gros)`);
+  const rn = await p.evaluate(() => { const out = {}; state.wx.snowfall.dur = 0; for (const [k, I] of [['bruine', null], ['averse', 0.95]]) {
+      if (I == null) { state.wx.shower = null; state.weatherBase = Object.assign({}, WEATHERS.find(w => w.key === 'BRUINE')); }
+      else state.wx.shower = { at: 0, t0: state.elapsed - 100, dur: 400, I, ph: 0 };
+      weatherTick(); rainI = state.weather.precip; updateRain(0.05); out[k] = { name: state.weather.name, I: state.weather.precip, traits: rainGeo.drawRange.count / 2, vis: rain.visible }; }
+    return out; });
+  console.log('  pluie :', JSON.stringify(rn));
+  chk(rn.bruine.vis && rn.averse.vis && rn.averse.traits > 3 * rn.bruine.traits, `pluie selon l'intensité : bruine ${rn.bruine.traits} gouttes → ${rn.averse.name.toLowerCase()} ${rn.averse.traits}`);
   console.log('erreurs', errs.slice(0, 6)); ok = ok && !errs.length; console.log(ok ? 'OK' : 'ÉCHEC'); await b.close(); process.exit(ok ? 0 : 1);
 })();
