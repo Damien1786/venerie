@@ -9209,8 +9209,11 @@
                 x.strokeStyle = RC(k * 0.95, 1); x.lineWidth = 1.3; x.beginPath(); x.moveTo(bx, 256); x.quadraticCurveTo(bx + lean * 0.3, 256 - h * 0.5, sx(1), top); x.stroke();
                 for (let j = 0; j < 4; j++) { const t = 0.2 + j * 0.17 + Math.random() * 0.06, y0 = 256 - h * t, d = (j + i) % 2 ? 1 : -1, L = 18 + Math.random() * 18, dr = DRY ? 18 + Math.random() * 16 : 6 + Math.random() * 10;   // les feuilles, longues et étroites, qui s'écartent
                     x.strokeStyle = RC(k * (0.85 + Math.random() * 0.3), DRY && Math.random() < 0.3 ? 0 : 1); x.lineWidth = 1.9; x.beginPath(); x.moveTo(sx(t), y0); x.quadraticCurveTo(sx(t) + d * L * 0.55, y0 - 14, sx(t) + d * L, y0 - 8 + dr); x.stroke(); }
-                if (Math.random() < 0.85) { const pc = SEASON_KEY === 'AUTOMNE_DEBUT' ? [112, 84, 96] : SZN.bare >= 1 ? [150, 134, 112] : [172, 158, 136];   // le panache, couché par le vent
-                    for (let j = 0; j < 16; j++) { const yy = top + j * 1.5, L = 3 + Math.sin(j / 16 * Math.PI) * 8; x.strokeStyle = `rgba(${pc[0] + (Math.random() * 20 | 0)},${pc[1] + (Math.random() * 20 | 0)},${pc[2] + (Math.random() * 20 | 0)},0.95)`; x.lineWidth = 1.3; x.beginPath(); x.moveTo(sx(1), yy); x.lineTo(sx(1) + L * 0.8, yy + L * 0.6); x.stroke(); } }
+                if (Math.random() < 0.85) { const pc = SEASON_KEY === 'AUTOMNE_DEBUT' ? [96, 74, 82] : SZN.bare >= 1 ? [128, 116, 100] : [134, 118, 104];   // le panache : une panicule duveteuse qui retombe, pourpre puis gris-brun, pas un fanion
+                    const d = lean >= 0 ? 1 : -1, X0 = sx(1), Y0 = top, X1 = X0 + d * (6 + Math.random() * 6), Y1 = top + 20 + Math.random() * 8;
+                    for (let j = 0; j < 46; j++) { const t = Math.random(), ax = X0 + (X1 - X0) * t * t, ay = Y0 + (Y1 - Y0) * t, L = 2 + Math.sin(t * Math.PI) * 5 * Math.random(), an = Math.PI / 2 + d * (0.3 + Math.random() * 0.9) * (Math.random() < 0.7 ? 1 : -1);
+                        x.strokeStyle = `rgba(${pc[0] + (Math.random() * 24 | 0)},${pc[1] + (Math.random() * 22 | 0)},${pc[2] + (Math.random() * 20 | 0)},0.6)`; x.lineWidth = 0.8; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + Math.cos(an) * L, ay + Math.sin(an) * L); x.stroke(); }
+                    x.strokeStyle = RC(k * 0.8, 1); x.lineWidth = 1; x.beginPath(); x.moveTo(X0, Y0); x.quadraticCurveTo(X0 + (X1 - X0) * 0.2, Y0 + (Y1 - Y0) * 0.5, X1, Y1); x.stroke(); }
             } });
           instanced(V.reed, tuftGeo(1.1, 2.3, true, 2), cropMat(reedTex), (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.05, z); d.scale.set(s, s * (0.75 + hsh(x, z, 77) * 0.45), s); d.rotation.set(0, hsh(x, z, 78) * 6.283, 0); }, null, { maxD: 450 });
           const joncTex = leafTex(128, 128, (x) => { x.lineCap = 'round';
@@ -20676,7 +20679,7 @@
             obsEach(tx, tz, o => { const ex = tx - o.x, ez = tz - o.z, R = o.r + PR_DOG, l = Math.hypot(ex, ez); if (l < R - 0.2) { const k = (R + 0.02) / (l || 0.001); tx = o.x + ex * k; tz = o.z + ez * k; } });
             const dx = tx - p.x, dz = tz - p.z, dg = Math.hypot(dx, dz);
             if (dg < 0.05) return d;
-            if (h.sniffT > 0 && (h.mode === 'QUETE' || h.mode === 'DEFAUT') && !h.percer && !(h.dartTimer > 0)) speed = Math.min(speed, CONFIG.sniffSpeed);
+            if (h.sniffT > 0 && (h.mode === 'QUETE' || h.mode === 'DEFAUT') && !h.percer && !h.surall && !(h.dartTimer > 0)) speed = Math.min(speed, CONFIG.sniffSpeed);
             if (h.windT > 0 && h.mode === 'DEFAUT' && !h.percer) { h.speedNow = 0; return d; }   // il prend le vent : il ne bouge pas   // il travaille un bout de voie : au pas, le nez à terre
             if (h.wireT > 0) { h.wireT -= dt; const c = camera.position;   // pris dans les fils de la vigne : il se débat sur place
                 if (!isMounted() && Math.hypot(c.x - p.x, c.z - p.z) < 3) { h.wireT = 0; showBanner(`Vous dégagez ${h.name} des fils de la vigne.`, 3); }
