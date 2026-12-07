@@ -7059,7 +7059,7 @@
             FUTAIE:   defLand('FUTAIE',   { name: "Futaie",             color: [44, 58, 32],   factor: 1.1,  speed: 0.9,  horse: 0.95, anim: 1.0,  hound: 1.0,  cover: 0.35, fog: 0.012, wood: true }),
             SOUSBOIS: defLand('SOUSBOIS', { name: "Taillis, sous-bois", color: [38, 52, 26],   factor: 1.0,  speed: 0.7,  horse: 0.75, anim: 0.95, hound: 0.9, cover: 0.6, fog: 0.025, wood: true }),
             REGEN:    defLand('REGEN',    { name: "Régénération",       color: [52, 72, 30],   factor: 1.0,  speed: 0.5,  horse: 0.55, anim: 0.9,  hound: 0.75, cover: 0.85, fog: 0.045, wood: true }),
-            FOURRE:   defLand('FOURRE',   { name: "Fourré, roncier",    color: [30, 42, 20],   factor: 1.0,  speed: 0.35, horse: 0.25,    anim: 0.85, hound: 0.6, cover: 1.0, fog: 0.09, wood: true }),
+            FOURRE:   defLand('FOURRE',   { name: "Fourré, roncier",    color: [46, 46, 28],   factor: 1.0,  speed: 0.35, horse: 0.25,    anim: 0.85, hound: 0.6, cover: 1.0, fog: 0.09, wood: true }),
             HAIE:     defLand('HAIE',     { name: "Haie",               color: [40, 58, 26],   factor: 1.0,  speed: 0.5,  horse: 0.45, anim: 0.95, hound: 0.8,  cover: 0.75, fog: 0.02 }),
             CHEMIN:   defLand('CHEMIN',   { name: "Chemin",             color: [146, 122, 88], factor: 0.35, speed: 1.15, horse: 1.15, anim: 1.18, hound: 1.0 }),
             GOUDRON:  defLand('GOUDRON',  { name: "Route goudronnée",   color: [58, 58, 62],   factor: 0.03, speed: 1.2,  horse: 1.1,  anim: 1.22, hound: 1.0 }),
@@ -8144,8 +8144,15 @@
         function frostify(m, off, amt) { const prev = m.onBeforeCompile;
             m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.uniforms.uFrost = FROSTU.uFrost;
                 sh.fragmentShader = 'uniform float uFrost;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-                    if (uFrost > -1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.82, 0.88) * (0.8 + 0.4 * dot(diffuseColor.rgb, vec3(0.6))), smoothstep(0.0, 0.7, uFrost + ${off.toFixed(2)}) * ${amt.toFixed(2)});`); };
-            m.customProgramCacheKey = () => 'frost' + off + '/' + amt; return m; }
+                    if (uFrost > -1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.82, 0.88) * (0.8 + 0.4 * dot(diffuseColor.rgb, vec3(0.6))), smoothstep(0.0, 0.7, uFrost + ${off.toFixed(2)}) * ${amt.toFixed(2)} * (1.0 - smoothstep(0.55, 0.8, dot(diffuseColor.rgb, vec3(0.333)))));`); };   // (comme au sol : la paille claire ne blanchit pas — sinon les billons d'un chaume sortent en boudins blancs)
+            m.customProgramCacheKey = () => 'frost' + off + '/' + amt + (m.userData.cardK || ''); return m; }
+        // les cartes de végétation à deux faces (touffes, herbe, blé, maïs) : éclairées comme un feuillage, par le dessus, quelle que soit la face vue
+        // (three.js retourne la normale au revers : une carte dont la normale monte sortait noire de dos — les barres noires du colza, de la moutarde)
+        function cardLit(m, k) { const prev = m.onBeforeCompile; m.userData.cardK = 'card' + k;
+            m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r);
+                sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+                    normal = normalize(mix(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), ${k.toFixed(2)})); geometryNormal = normal;`); };
+            const pk = m.customProgramCacheKey; m.customProgramCacheKey = () => (pk && pk !== THREE.Material.prototype.customProgramCacheKey ? pk.call(m) : '') + 'card' + k; return m; }
         function groundMat(tex) {
             const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 1.0 });
             m.onBeforeCompile = sh => {
@@ -8291,7 +8298,7 @@
         const VINE_LOW = SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER';
         const VINE_LEAF = SEASON_KEY === 'AUTOMNE_DEBUT' ? 1 : SEASON_KEY === 'AUTOMNE' ? 0.7 : SEASON_KEY === 'HIVER' ? 0.35 : 0.15;   // ce qui freine en travers : feuillage, sarments
         const V = { leafy: [], conifer: [], young: [], bush: [], bramble: [], wheat: [], maize: [], vine: [], culee: [], posts: [], wires: [], trunk: [], grass: [],
-                    wheatStub: [], maizeStub: [], colza: [], bett: [], mout: [], phac: [], tourn: [], poplar: [], genet: [], ajonc: [], heather: [] };
+                    wheatStub: [], maizeStub: [], colza: [], bett: [], mout: [], phac: [], tourn: [], poplar: [], genet: [], ajonc: [], heather: [], reed: [], jonc: [], pool: [] };
         for (let z = -HALF + 1.5; z < HALF; z += 3) for (let x = -HALF + 1.5; x < HALF; x += 3) {
             const jx = x + (Math.random() - 0.5) * 2.6, jz = z + (Math.random() - 0.5) * 2.6;
             const t = smoothTerrain(jx, jz), r = Math.random();
@@ -8300,6 +8307,12 @@
             else if (t === T_.REGEN) { if (r < 0.55) V.young.push([jx, jz, 0.35 + Math.random() * 0.3]); else if (r < 0.75) V.bush.push([jx, jz, 0.7 + Math.random() * 0.4]); }
             else if (t === T_.FOURRE) { if (r < 0.8) V.bramble.push([jx, jz, 1.0 + Math.random() * 0.6]); if (r < 0.06) { V.leafy.push([jx, jz, 0.9]); V.trunk.push([jx, jz, 0.9]); } }
             else if ((t === T_.PRAIRIE || t === T_.PATURE) && r < 0.004) { const s = 1.4 + Math.random() * 0.6; V.leafy.push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); }
+            else if (t === T_.MARAIS && r <= 0.94) {   // le marais : la roselière par grandes taches, des touffes de joncs ailleurs, l'eau qui affleure, quelques saules
+                const rs = gvn(jx * 0.045 + 3, jz * 0.045 + 9), u = hsh(jx, jz, 35);
+                if (u < 0.12 + 1.6 * Math.max(0, rs - 0.48)) { const n = rs > 0.55 ? 3 : 1; for (let k = 0; k < n; k++) V.reed.push([jx + (hsh(jx, jz, 36 + k) - 0.5) * 2.6, jz + (hsh(jx, jz, 39 + k) - 0.5) * 2.6, 0.8 + hsh(jx, jz, 42 + k) * 0.45]); }
+                else if (u < 0.55) V.jonc.push([jx, jz, 0.7 + hsh(jx, jz, 45) * 0.5]);
+                else if (u > 0.985) V.bush.push([jx, jz, 1.1 + hsh(jx, jz, 46) * 0.5]);   // un saule buissonnant
+                if (gvn(jx * 0.09 + 17, jz * 0.09 + 4) > 0.63 && hsh(jx, jz, 47) < 0.55) V.pool.push([jx, jz, 1.4 + hsh(jx, jz, 48) * 1.6, hsh(jx, jz, 49) * 6.283]); }
             else if ((t === T_.PRAIRIE || t === T_.PATURE || t === T_.JACHERE || t === T_.MARAIS || t === T_.FOSSE) && r > 0.94 && hsh(jx, jz, 31) < GFX.grass) V.grass.push([jx, jz, 0.7 + hsh(jx, jz, 32) * 0.8]);
             else if (t === T_.LANDE) {   // genêts, ajoncs, bruyère, quelques pins et bouleaux
                 if (r < 0.2) V.genet.push([jx, jz, 0.8 + Math.random() * 0.5]); else if (r < 0.34) V.ajonc.push([jx, jz, 0.6 + Math.random() * 0.4]);
@@ -8850,8 +8863,31 @@
           L.PINE.crown = crownCards(PINE, { seed: 4, cell: 1, n: 6, size: 0.5, up: 0.5 }); L.PINE.low = low(PINE, trunkL(9.4, 0.3, 0.16, 0.2), { seed: 4, cell: 1 });
           L.FIR.crown = firCards({ seed: 5 }); L.FIR.low = firCards({ seed: 5, step: 1.5, per: 5, wide: 1.7, extra: [[trunkL(3, 0.3, 0.2), 2, 0.25]] });
           const BUSH = [[1.2, 0, 0.6, 0, 0.8, 22], [0.9, 0.7, 0.5, 0.3, 0.8, 23], [0.9, -0.6, 0.55, -0.3, 0.8, 24]], BRAM = [[1.3, 0, 0.5, 0, 0.6, 25], [1.0, 0.9, 0.4, 0.4, 0.55, 26], [1.0, -0.8, 0.45, -0.5, 0.55, 27]];
-          L.BUSH = crownCards(BUSH, { seed: 8, cell: 1, n: 9, size: 0.5, core: 0.8, ao0: 0.45 }); L.BUSH_L = crownCards(BUSH, { seed: 8, cell: 1, n: 2, size: 0.7, core: 0.9 });
-          L.BRAMBLE = crownCards(BRAM, { seed: 9, cell: 1, n: 9, size: 0.5, core: 0.8, up: 0.5, ao0: 0.45 }); L.BRAMBLE_L = crownCards(BRAM, { seed: 9, cell: 1, n: 2, size: 0.7, core: 0.9 });
+          // l'arbuste : beaucoup de bouquets de petites feuilles autour d'un cœur réduit (le cœur plein, trop gros, en faisait un rocher) ; l'hiver, une cépée nue
+          L.BUSH = crownCards(BUSH, { seed: 8, cell: 1, n: 15, size: 0.42, core: 0.5, ao0: 0.45, up: 0.45 }); L.BUSH_L = crownCards(BUSH, { seed: 8, cell: 1, n: 4, size: 0.6, core: 0.55 });
+          { const rng = mulberry32(81), st = [];
+            for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + rng() * 0.7, el = 0.95 + rng() * 0.45, Lh = 1.3 + rng() * 0.6, b0 = [Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08], dx = Math.cos(a) * Math.cos(el), dz = Math.sin(a) * Math.cos(el), dy = Math.sin(el);
+                const e = [b0[0] + dx * Lh, dy * Lh, b0[2] + dz * Lh], m = [b0[0] + dx * Lh * 0.45, dy * Lh * 0.52, b0[2] + dz * Lh * 0.45]; st.push(tubeGeo([b0, m, e], 0.035, 0.008, 4, 4));
+                st.push(...branches(rng, m, 2, 0.6, 0.9, 0.014, 0.6)); }
+            L.BUSH_BARE = mergeGeos(st);
+            L.BUSH_TWIGS = crownCards(BUSH.map(b => [b[0] * 1.05, b[1], b[2] + 0.45, b[3], 0.9, b[5]]), { seed: 38, cell: 3, core: 0, n: 3, size: 0.75, up: 0.6, ao0: 0.7 }); }
+          // la ronce : des cannes arquées qui partent du pied, montent à un mètre et retombent s'enraciner plus loin ; les feuilles (par trois ou cinq) le long des cannes,
+          // et un tapis bas, serré, au cœur. Les cannes à part : rouge violacé, elles se voient l'hiver.
+          const bramble = (seed, nc, R, low) => { const rng = mulberry32(seed), B = FB(), canes = [], A = new THREE.Vector3(), Bv = new THREE.Vector3(), N = new THREE.Vector3(), Pv = new THREE.Vector3();
+              const card = (x, y, z, sz) => { N.set(rng() - 0.5, 1.3, rng() - 0.5).normalize(); A.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).cross(N).normalize().multiplyScalar(sz); Bv.crossVectors(N, A).normalize().multiplyScalar(sz);
+                  Pv.set(x, y, z); const L = new THREE.Vector3(x, Math.max(0.6, y) * 1.4, z).normalize().multiplyScalar(0.55).addScaledVector(F_UP, 0.6).normalize(); fbQuad(B, Pv, A, Bv, 1, L, 0.42 + 0.58 * Math.min(1, y / 1.1)); };
+              for (let i = 0; i < nc; i++) { const a = i / nc * 6.283 + rng() * 0.9, r0 = rng() * 0.3 * R, Lc = R * (0.85 + rng() * 0.6), h = 0.6 + rng() * 0.55, ca = Math.cos(a), sa = Math.sin(a), bend = (rng() - 0.5) * 0.5;
+                  const P = t => { const aa = a + bend * t, d = r0 + Lc * t; return [Math.cos(aa) * d, Math.max(0.02, h * Math.sin(Math.PI * Math.min(1, t * 1.08))), Math.sin(aa) * d]; };
+                  if (!low) canes.push(tubeGeo([0, 1, 2, 3, 4, 5, 6].map(k => P(k / 6)), 0.024, 0.009, 3, 7));
+                  const nl = low ? 2 : 7; for (let k = 0; k < nl; k++) { const t = 0.1 + 0.85 * (k + rng() * 0.7) / nl, p = P(t); card(p[0] + (rng() - 0.5) * 0.2, p[1] + 0.04 + (rng() - 0.3) * 0.12, p[2] + (rng() - 0.5) * 0.2, (low ? 0.5 : 0.26 + rng() * 0.12) * R / 1.3); } }
+              for (let k = 0, n = low ? 5 : 26; k < n; k++) { const a = rng() * 6.283, d = Math.sqrt(rng()) * R * 0.95, y = (0.25 + rng() * 0.75) * 0.95 * (1 - 0.55 * d / R); card(Math.cos(a) * d, y, Math.sin(a) * d, (low ? 0.6 : 0.3 + rng() * 0.12) * R / 1.3); }
+              return { leaves: fbBuild(B), canes: canes.length ? mergeGeos(canes) : null }; };
+          { const b = bramble(9, 13, 1.3), bl = bramble(9, 6, 1.3, true); L.BRAMBLE = b.leaves; L.BRAMBLE_CANES = b.canes; L.BRAMBLE_L = bl.leaves; }
+          // l'ajonc : un coussin dense et piquant (les touffes d'aiguilles du pin font les épines), fleuri de jaune ; la bruyère : un coussin bas, serré
+          const AJ = [[0.9, 0, 0.55, 0, 0.75, 46], [0.7, 0.45, 0.45, 0.3, 0.7, 47], [0.7, -0.4, 0.45, -0.3, 0.7, 48]];
+          L.AJONC = crownCards(AJ, { seed: 46, cell: 1, coreCell: 2, n: 16, size: 0.42, core: 0.6, ao0: 0.4, up: 0.5 }); L.AJONC_L = crownCards(AJ, { seed: 46, cell: 1, coreCell: 2, n: 4, size: 0.6, core: 0.65 });
+          L.AJONC_FL = crownCards(AJ.map(b => [b[0] * 1.02, b[1], b[2], b[3], b[4], b[5]]), { seed: 49, cell: 1, core: 0, n: 5, size: 0.22, up: 0.8 });
+          L.HEATH = crownCards([[0.9, 0, 0.3, 0, 0.42, 50], [0.7, 0.55, 0.25, 0.35, 0.4, 51], [0.6, -0.5, 0.25, -0.3, 0.4, 52]], { seed: 50, cell: 1, n: 14, size: 0.36, core: 0.55, up: 0.8, ao0: 0.5 });
           const stem = () => tubeGeo([[0, 0, 0], [0.05, 1.5, 0]], 0.08, 0.05, 5, 2);
           L.YOUNG_C = firCards({ seed: 10, y0: 0.5, y1: 4.8, R: 1.35, step: 0.38, per: 6, extra: [[stem(), 2, 0.3]] });
           L.YOUNG_D = crownCards([[1.1, 0, 2.6, 0, 1.3, 28], [0.8, 0.5, 1.9, 0.2, 1.1, 29]], { seed: 11, cell: 1, n: 8, size: 0.5, extra: [[stem(), 2, 0.3]] });
@@ -8887,11 +8923,17 @@
         instanced(V.young, TREES.YOUNG_C, matNeedle, (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z), z); d.scale.setScalar(s * 1.4); d.rotation.set(0, hsh(x, z, 13) * 6.283, 0); }, null, { filter: it => hsh(it[0], it[1], 14) < 0.45, color: it => pickCol([0x1e3a22, 0x24422a], it[0], it[1], 15), maxD: 380 });
         instanced(V.young, SZN.bare >= 1 ? TREES.YOUNG_B : TREES.YOUNG_D, SZN.bare >= 1 ? matTwig : matLeaf, (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z), z); d.scale.setScalar(s * 1.5); d.rotation.set(0, hsh(x, z, 13) * 6.283, 0); }, null,
             { filter: it => hsh(it[0], it[1], 14) >= 0.45, color: it => pickCol(SZN.bare >= 1 ? [0x5e4a3a, 0x6a5240] : SZN.leaf, it[0], it[1], 16), maxD: 380, low: SZN.bare >= 1 ? null : TREES.YOUNG_DL, lodD: 100 });
-        instanced(V.bush, TREES.BUSH, matLeaf, (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(s, s * (0.8 + hsh(x, z, 17) * 0.3), s); d.rotation.set(0, hsh(x, z, 18) * 6.283, 0); },
-            it => pickCol(hsh(it[0], it[1], 19) < 0.22 ? [0x1d3a1c, 0x223f20] : SZN.bush, it[0], it[1], 20), { filter: it => hsh(it[0], it[1], 33) < GFX.veg, low: TREES.BUSH_L, lodD: 100, maxD: 420 });
+        // les arbustes : le houx (un sur cinq) reste vert ; les autres perdent leurs feuilles l'hiver — une cépée de tiges nues et la dentelle des ramilles
+        const HOLLY = it => hsh(it[0], it[1], 19) < 0.22, bushOK = it => hsh(it[0], it[1], 33) < GFX.veg, placeBush = (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(s, s * (0.8 + hsh(x, z, 17) * 0.3), s); d.rotation.set(0, hsh(x, z, 18) * 6.283, 0); };
+        const BUSH_BARE = SZN.bare >= 1;
+        instanced(V.bush, TREES.BUSH, matLeaf, placeBush, it => pickCol(HOLLY(it) ? [0x1d3a1c, 0x223f20] : SZN.bush, it[0], it[1], 20), { filter: it => bushOK(it) && (!BUSH_BARE || HOLLY(it)), low: TREES.BUSH_L, lodD: 100, maxD: 420 });
+        if (BUSH_BARE) { const bare = it => bushOK(it) && !HOLLY(it);
+            instanced(V.bush, TREES.BUSH_BARE, matTwig, placeBush, it => pickCol([0x5a4a3e, 0x4e4238, 0x625244], it[0], it[1], 20), { filter: bare, maxD: 260 });
+            instanced(V.bush, TREES.BUSH_TWIGS, matLeaf, placeBush, it => pickCol([0x6e5e50, 0x625446, 0x786658], it[0], it[1], 21), { filter: bare, maxD: 420 }); }
         const BRAM_LOW = MAP_KEY === 'GARENNES' || (BOOT && BOOT.animal === 'LAPIN') ? 0.55 : 1;   // au pays du lapin, des ronciers bas : à pied, on voit par-dessus, et les chiens dedans
-        instanced(V.bramble, TREES.BRAMBLE, matLeaf, (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(s * 1.1, s * 0.9 * BRAM_LOW * (BRAM_LOW < 1 ? 0.75 + 0.5 * hsh(x, z, 23) : 1), s * 1.1); d.rotation.set(0, hsh(x, z, 21) * 6.283, 0); },
-            it => pickCol(SZN.bramble, it[0], it[1], 22), { filter: it => hsh(it[0], it[1], 34) < 0.5 + 0.5 * GFX.veg, low: TREES.BRAMBLE_L, lodD: 100, maxD: 420 });
+        const placeBram = (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(s * 1.1, s * 0.9 * BRAM_LOW * (BRAM_LOW < 1 ? 0.75 + 0.5 * hsh(x, z, 23) : 1), s * 1.1); d.rotation.set(0, hsh(x, z, 21) * 6.283, 0); }, bramOK = it => hsh(it[0], it[1], 34) < 0.5 + 0.5 * GFX.veg;
+        instanced(V.bramble, TREES.BRAMBLE, matLeaf, placeBram, it => pickCol(SZN.bramble, it[0], it[1], 22), { filter: bramOK, low: TREES.BRAMBLE_L, lodD: 100, maxD: 420 });
+        instanced(V.bramble, TREES.BRAMBLE_CANES, matTwig, placeBram, it => pickCol([0x5a2c2a, 0x6a3a30, 0x4e2a28, 0x5e3a2a], it[0], it[1], 24), { filter: bramOK, maxD: 90 });   // les cannes rouge violacé
         // les touffes d'herbe et de joncs des prés
         const grassTex = (() => {
             const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
@@ -8902,66 +8944,102 @@
             const g = new THREE.BufferGeometry(), A = a.toNonIndexed(), B = b.toNonIndexed();
             const cat = n => { const x = A.attributes[n].array, y = B.attributes[n].array, r = new Float32Array(x.length + y.length); r.set(x); r.set(y, x.length); return new THREE.BufferAttribute(r, A.attributes[n].itemSize); };
             ['position', 'normal', 'uv'].forEach(n => g.setAttribute(n, cat(n))); return g; })();
-        instanced(V.grass, grassGeo, frostify(new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, color: 0xffffff }), 0.3, 0.6),
+        instanced(V.grass, grassGeo, frostify(cardLit(new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, color: 0xffffff }), 0.6), 0.3, 0.6),
             (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.03, z); d.scale.set(s, s * (0.8 + hsh(x, z, 23) * 0.5), s); d.rotation.set(0, hsh(x, z, 24) * 6.283, 0); },
             it => pickCol(SZN.grassTuft, it[0], it[1], 25, 0.1), { maxD: 130 });
         // blé : deux plans croisés portant une image d'épis transparente (léger à afficher, et réaliste)
         // blé : en septembre, les chaumes de la moisson ; ensuite, le blé d'hiver qui lève, ras et vert
+        // le blé d'hiver qui lève : des plantules fines, serrées, en petites touffes de 3 à 6 feuilles, vert franc ;
+        // les chaumes : la paille coupée à 15 cm, droite et serrée, pâle, quelques pailles couchées et des repousses vertes
         const mkWheatTex = chaume => {
-            const c = document.createElement('canvas'); c.width = 128; c.height = 96; const x = c.getContext('2d');
-            for (let i = 0; i < (chaume ? 70 : 90); i++) {
-                const bx = 2 + Math.random() * 124, lean = (Math.random() - 0.5) * (chaume ? 6 : 16), top = chaume ? 50 + Math.random() * 30 : 30 + Math.random() * 50, sh = 0.75 + Math.random() * 0.35;
-                x.strokeStyle = chaume ? `rgb(${Math.round(200 * sh)},${Math.round(180 * sh)},${Math.round(110 * sh)})` : `rgb(${Math.round(90 * sh)},${Math.round(140 * sh)},${Math.round(60 * sh)})`;
-                x.lineWidth = chaume ? 1.8 : 1.4; x.beginPath(); x.moveTo(bx, 96); x.quadraticCurveTo(bx + lean * 0.4, 70, bx + lean, top); x.stroke();
+            const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.lineCap = 'round';
+            if (chaume) {
+                for (let i = 0; i < 26; i++) { const px = Math.random() * 256, py = 86 + Math.random() * 10, a = (Math.random() - 0.5) * 0.5, L = 14 + Math.random() * 24;   // pailles couchées
+                    x.strokeStyle = `rgb(${190 + Math.random() * 30 | 0},${172 + Math.random() * 26 | 0},${112 + Math.random() * 20 | 0})`; x.lineWidth = 1.3; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke(); }
+                for (let i = 0; i < 230; i++) { const bx = 1 + Math.random() * 254, h = 20 + Math.random() * 26, lean = (Math.random() - 0.5) * 5, sh = 0.78 + Math.random() * 0.3;
+                    x.strokeStyle = `rgb(${Math.round(196 * sh)},${Math.round(176 * sh)},${Math.round(112 * sh)})`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(bx, 96); x.lineTo(bx + lean, 96 - h); x.stroke();
+                    x.strokeStyle = `rgba(240,228,180,0.9)`; x.lineWidth = 1.6; x.beginPath(); x.moveTo(bx + lean * 0.96, 96 - h + 1.5); x.lineTo(bx + lean, 96 - h); x.stroke(); }   // la coupe, claire
+                for (let i = 0; i < 40; i++) { const bx = Math.random() * 256, n = 2 + (Math.random() * 3 | 0);   // repousses et adventices, vertes
+                    for (let k = 0; k < n; k++) { const lean = (Math.random() - 0.5) * 18, top = 96 - 10 - Math.random() * 18; x.strokeStyle = `rgb(${70 + Math.random() * 30 | 0},${110 + Math.random() * 30 | 0},${48 + Math.random() * 20 | 0})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(bx, 96); x.quadraticCurveTo(bx + lean * 0.3, 88, bx + lean, top); x.stroke(); } }
+            } else {
+                for (let i = 0; i < 70; i++) { const bx = 2 + i * 3.6 + Math.random() * 2.5, n = 3 + (Math.random() * 4 | 0);   // une plantule tous les 1,5 cm environ sur le rang
+                    for (let k = 0; k < n; k++) { const lean = (Math.random() - 0.5) * 22, top = 96 - 16 - Math.random() * 30, sh = 0.75 + Math.random() * 0.35;
+                        x.strokeStyle = `rgb(${Math.round(82 * sh)},${Math.round(136 * sh)},${Math.round(56 * sh)})`; x.lineWidth = 1.1 + Math.random() * 0.5; x.beginPath(); x.moveTo(bx, 96); x.quadraticCurveTo(bx + lean * 0.25, 80, bx + lean, top + Math.abs(lean) * 0.4); x.stroke(); } }
             }
-            const t = new THREE.CanvasTexture(c); return t; };
+            const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
         const wheatTex = mkWheatTex(false), wheatStubTex = mkWheatTex(true);
-        const wheatGeo = (() => {
-            const a = new THREE.PlaneGeometry(1.8, 1.0), b = new THREE.PlaneGeometry(1.8, 1.0); b.rotateY(Math.PI / 2);
-            const g = new THREE.BufferGeometry(), A = a.toNonIndexed(), B = b.toNonIndexed();
-            const cat = n => { const x = A.attributes[n].array, y = B.attributes[n].array, r = new Float32Array(x.length + y.length); r.set(x); r.set(y, x.length); return new THREE.BufferAttribute(r, A.attributes[n].itemSize); };
-            ['position', 'normal', 'uv'].forEach(n => g.setAttribute(n, cat(n))); g.translate(0, 0.5, 0); return g; })();
-        instanced(V.wheat, wheatGeo, new THREE.MeshStandardMaterial({ map: wheatTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1 }), (d, [x, z]) => {
+        // (les plans assemblés gardent leurs uv : pour les panneaux de rang et les touffes)
+        const catGeo = list => { const L = list.map(g => g.index ? g.toNonIndexed() : g), g = new THREE.BufferGeometry();
+            for (const [n, k] of [['position', 3], ['normal', 3], ['uv', 2]]) { const tot = L.reduce((s, q) => s + q.attributes[n].array.length, 0), r = new Float32Array(tot); let o = 0; for (const q of L) { r.set(q.attributes[n].array, o); o += q.attributes[n].array.length; } g.setAttribute(n, new THREE.BufferAttribute(r, k)); }
+            g.computeBoundingSphere(); return g; };
+        const wheatGeo = (() => { const L = []; for (const r of [0, Math.PI / 3, 2 * Math.PI / 3]) { const g = new THREE.PlaneGeometry(1.8, 1.0); g.rotateY(r); L.push(g); } const g = catGeo(L); g.translate(0, 0.5, 0); return g; })();   // trois plans, en étoile
+        const wheatMat = tex => cardLit(new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1 }), 0.7);
+        instanced(V.wheat, wheatGeo, wheatMat(wheatTex), (d, [x, z]) => {
             const k = (0.8 + hsh(x, z, 40) * 0.35) * 0.4; d.position.set(x, groundHeight(x, z) - 0.03, z); d.scale.set(1, k, 1); d.rotation.set(0, hsh(x, z, 41) * 6, 0); });
-        instanced(V.wheatStub, wheatGeo, new THREE.MeshStandardMaterial({ map: wheatStubTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1 }), (d, [x, z]) => {
+        instanced(V.wheatStub, wheatGeo, wheatMat(wheatStubTex), (d, [x, z]) => {
             const k = (0.8 + hsh(x, z, 40) * 0.35) * 0.4; d.position.set(x, groundHeight(x, z) - 0.03, z); d.scale.set(1, k, 1); d.rotation.set(0, hsh(x, z, 41) * 6, 0); });
-        // maïs : chaque rang est un panneau de feuillage (tiges, feuilles, panicules) — léger à afficher
+        // maïs : chaque rang est un panneau (5,2 m sur 2,4 m) où sont peints 30 pieds : la tige, une douzaine de longues feuilles en ruban qui montent puis retombent,
+        // l'épi engainé de spathes à mi-hauteur, la panicule au sommet. À l'automne, le maïs grain est sec sur pied : beige, les feuilles pendantes, déchirées.
         const maizeTex = (() => {
-            const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
-            for (let i = 0; i < 9; i++) {
-                const bx = 10 + i * 28 + Math.random() * 8;
-                const sec = SEASON.maize === 'SEC';
-                x.strokeStyle = sec ? '#a8945a' : '#6f8a2c'; x.lineWidth = 4; x.beginPath(); x.moveTo(bx, 128); x.lineTo(bx + (Math.random() - 0.5) * 6, 14); x.stroke();
-                for (let k = 0; k < 7; k++) { const y = 110 - k * 13, dir = k % 2 ? 1 : -1, L = 22 + Math.random() * 14;
-                    x.strokeStyle = sec ? (k % 3 ? '#b8a468' : '#9a8650') : (k % 3 ? '#5f7f25' : '#7a9a35'); x.lineWidth = 3.5; x.beginPath(); x.moveTo(bx, y); x.quadraticCurveTo(bx + dir * L * 0.6, y - 12, bx + dir * L, y + 6); x.stroke(); }
-                x.strokeStyle = '#c8b46a'; x.lineWidth = 2; for (let k = -2; k <= 2; k++) { x.beginPath(); x.moveTo(bx, 16); x.lineTo(bx + k * 4, 2); x.stroke(); } // panicule
+            const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), sec = SEASON.maize === 'SEC', px = W / 5.2, py = H / 2.4; x.lineCap = 'round'; x.lineJoin = 'round';
+            const col = (v, a) => { const k = 0.8 + Math.random() * 0.35; return sec ? `rgba(${Math.round(176 * k * v)},${Math.round(152 * k * v)},${Math.round(100 * k * v)},${a || 1})` : `rgba(${Math.round(84 * k * v)},${Math.round(122 * k * v)},${Math.round(40 * k * v)},${a || 1})`; };
+            // une feuille : un ruban qui part de la tige, monte, s'arque et retombe ; large au tiers, effilé au bout
+            const leafR = (x0, y0, dir, L, Wd, up, droop, v) => { const pts = [], N = 14;
+                for (let i = 0; i <= N; i++) { const t = i / N, X = x0 + dir * L * t, Y = y0 - up * L * Math.sin(t * Math.PI * 0.75) + droop * L * t * t; pts.push([X, Y]); }
+                const wAt = t => Wd * Math.pow(Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5 + 0.0001), 0.6) * (1 - t * 0.85);
+                x.fillStyle = col(v); x.beginPath();
+                for (let i = 0; i <= N; i++) { const [X, Y] = pts[i]; i ? x.lineTo(X, Y - wAt(i / N)) : x.moveTo(X, Y); }
+                for (let i = N; i >= 0; i--) { const [X, Y] = pts[i]; x.lineTo(X, Y + wAt(i / N)); } x.fill();
+                x.strokeStyle = sec ? 'rgba(220,206,160,0.55)' : 'rgba(170,200,120,0.5)'; x.lineWidth = 1; x.beginPath(); pts.forEach(([X, Y], i) => i ? x.lineTo(X, Y) : x.moveTo(X, Y)); x.stroke();   // la nervure
+                if (sec && Math.random() < 0.5) { x.strokeStyle = 'rgba(0,0,0,0)'; x.globalCompositeOperation = 'destination-out'; x.lineWidth = 2; const t = 0.5 + Math.random() * 0.4, [X, Y] = pts[Math.round(t * N)]; x.beginPath(); x.moveTo(X, Y - Wd); x.lineTo(X + dir * 6, Y + Wd); x.strokeStyle = '#000'; x.stroke(); x.globalCompositeOperation = 'source-over'; } };   // feuilles sèches déchirées
+            for (let i = 0; i < 30; i++) {
+                const bx = (i + 0.5) / 30 * W + (Math.random() - 0.5) * 10, top = H - (2.05 + Math.random() * 0.3) * py, lean = (Math.random() - 0.5) * 10;
+                const sx = t => bx + lean * t * t;   // la tige, à peine penchée
+                x.strokeStyle = col(sec ? 0.92 : 0.9); for (const [w, t0, t1] of [[6, 0, 0.3], [5, 0.3, 0.65], [3.5, 0.65, 0.95]]) { x.lineWidth = w; x.beginPath(); x.moveTo(sx(t0), H - (H - top) * t0); x.lineTo(sx(t1), H - (H - top) * t1); x.stroke(); }
+                x.strokeStyle = sec ? 'rgba(120,96,60,0.8)' : 'rgba(60,90,30,0.8)'; x.lineWidth = 6; for (let k = 1; k < 9; k++) { const t = k / 10; x.beginPath(); x.moveTo(sx(t) - 3, H - (H - top) * t); x.lineTo(sx(t) + 3, H - (H - top) * t); x.stroke(); }   // les nœuds
+                const nL = 11 + (Math.random() * 3 | 0);
+                for (let k = 0; k < nL; k++) { const t = 0.12 + k / nL * 0.78, y0 = H - (H - top) * t, dir = (k + i) % 2 ? 1 : -1, L = (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.1))) * (0.75 + Math.random() * 0.25) * 0.95 * px;
+                    leafR(sx(t), y0, dir, L, (sec ? 5 : 7) + Math.random() * 2, sec ? 0.12 + Math.random() * 0.15 : 0.35 + Math.random() * 0.25, sec ? 0.9 + Math.random() * 0.5 : 0.45 + Math.random() * 0.35, 0.85 + Math.random() * 0.3); }
+                // l'épi, engainé, à 1,1 m, écarté de la tige ; sec, il penche vers le bas
+                if (Math.random() < 0.9) { const t = 0.42 + Math.random() * 0.08, y0 = H - (H - top) * t, dir = i % 2 ? -1 : 1, ang = sec ? dir * 0.9 : dir * 0.45;
+                    x.save(); x.translate(sx(t), y0); x.rotate(ang); x.fillStyle = sec ? '#c8b07a' : '#8aa848'; x.beginPath(); x.ellipse(0, -0.11 * py, 0.035 * px, 0.12 * py, 0, 0, 6.283); x.fill();
+                    x.strokeStyle = sec ? '#9a8050' : '#6a8a30'; x.lineWidth = 1.2; for (const o of [-1, 0, 1]) { x.beginPath(); x.moveTo(o * 0.02 * px, 0); x.quadraticCurveTo(o * 0.03 * px, -0.12 * py, o * 0.005 * px, -0.24 * py); x.stroke(); }
+                    x.strokeStyle = sec ? '#5a3a24' : '#c89a6a'; x.lineWidth = 1; for (let k = 0; k < 5; k++) { x.beginPath(); x.moveTo(0, -0.23 * py); x.lineTo((Math.random() - 0.5) * 8, -0.23 * py - 4 - Math.random() * 7); x.stroke(); }   // les soies
+                    x.restore(); }
+                // la panicule : un axe et des rameaux grêles, dressés puis retombants
+                x.strokeStyle = sec ? '#b49a68' : '#c8b46a'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx(1), top); x.lineTo(sx(1) + lean * 0.3, top - 0.28 * py); x.stroke();
+                x.lineWidth = 1.2; for (let k = 0; k < 6; k++) { const yy = top - (0.06 + k * 0.035) * py, d = k % 2 ? 1 : -1, L = (0.12 + Math.random() * 0.08) * px; x.beginPath(); x.moveTo(sx(1), yy); x.quadraticCurveTo(sx(1) + d * L * 0.6, yy - 8, sx(1) + d * L, yy + 6 + Math.random() * 8); x.stroke(); }
             }
-            return new THREE.CanvasTexture(c); })();
+            const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
+        // deux panneaux par rang, à 25 cm l'un de l'autre et décalés : le rang a de l'épaisseur, on ne voit plus une découpe de papier
+        const maizeGeo = (() => { const a = new THREE.PlaneGeometry(5.2, 2.4), b = new THREE.PlaneGeometry(5.2, 2.4); a.translate(0, 0, -0.12); b.translate(0, 0, 0.12); const uv = b.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 0.517); return catGeo([a, b]); })();
         (function buildMaizeStubble() {
-        {   // les chaumes de maïs : pieds coupés à 20-30 cm, feuilles et cannes broyées couchées entre les rangs
+        {   // les chaumes de maïs : pieds coupés à 20-30 cm, en biseau, effilochés ; feuilles et cannes broyées couchées entre les rangs
             const stubTex = (() => {
-                const c = document.createElement('canvas'); c.width = 256; c.height = 32; const x = c.getContext('2d');
-                for (let i = 0; i < 9; i++) {
-                    const bx = 10 + i * 28 + Math.random() * 8, h = 12 + Math.random() * 12, w = 5 + Math.random() * 2;
-                    x.fillStyle = Math.random() < 0.5 ? '#c2ad78' : '#a8925e'; x.fillRect(bx - w / 2, 32 - h, w, h);
-                    x.fillStyle = '#e0d2a4'; x.fillRect(bx - w / 2, 32 - h, w, 2);                         // coupe franche, plus claire
-                    x.strokeStyle = '#8a7650'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(bx - w / 2, 32 - h * 0.45); x.lineTo(bx + w / 2, 32 - h * 0.5); x.stroke(); // nœud
+                const W = 1024, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), ppm = W / 5.2; x.lineCap = 'round';
+                for (let i = 0; i < 30; i++) {
+                    const bx = (i + 0.5) / 30 * W + (Math.random() - 0.5) * 14, h = (0.14 + Math.random() * 0.14) * H / 0.32, w = 0.026 * ppm, lean = (Math.random() - 0.5) * 6, k = 0.82 + Math.random() * 0.3;
+                    x.strokeStyle = `rgb(${Math.round(176 * k)},${Math.round(158 * k)},${Math.round(112 * k)})`; x.lineWidth = w; x.beginPath(); x.moveTo(bx, H); x.lineTo(bx + lean, H - h); x.stroke();
+                    x.strokeStyle = `rgba(90,70,44,0.7)`; x.lineWidth = w * 0.35; x.beginPath(); x.moveTo(bx - w * 0.3, H); x.lineTo(bx + lean - w * 0.3, H - h); x.stroke();   // l'ombre d'un côté : un cylindre, pas un pavé
+                    x.strokeStyle = '#e6d8aa'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(bx + lean - w / 2, H - h + 3); x.lineTo(bx + lean + w / 2, H - h - 1); x.stroke();   // la coupe en biseau, claire
+                    x.strokeStyle = 'rgba(200,184,140,0.9)'; x.lineWidth = 1; for (let k2 = 0; k2 < 3; k2++) { x.beginPath(); x.moveTo(bx + lean + (Math.random() - 0.5) * w, H - h); x.lineTo(bx + lean + (Math.random() - 0.5) * 10, H - h - 2 - Math.random() * 6); x.stroke(); }   // effiloché
+                    if (Math.random() < 0.5) { const d = Math.random() < 0.5 ? -1 : 1, y0 = H - h * (0.3 + Math.random() * 0.5); x.strokeStyle = 'rgba(184,166,118,0.95)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(bx, y0); x.quadraticCurveTo(bx + d * 10, y0 - 2, bx + d * 18, H - 2); x.stroke(); }   // un reste de feuille qui pend
                 }
-                return new THREE.CanvasTexture(c); })();
-            instanced(V.maizeStub, new THREE.PlaneGeometry(5.2, 0.32), new THREE.MeshStandardMaterial({ map: stubTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }),
+                const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; })();
+            instanced(V.maizeStub, new THREE.PlaneGeometry(5.2, 0.32), cardLit(new THREE.MeshStandardMaterial({ map: stubTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }), 0.6),
                 (d, [x, z, a, L]) => { d.position.set(x, groundHeight(x, z) + 0.13, z); d.scale.set(L || 1, 0.8 + Math.random() * 0.4, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), 2.6 * (L || 1))); });
             const resTex = (() => {
-                const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
-                for (let i = 0; i < 70; i++) { const px = Math.random() * 128, py = Math.random() * 128, a = Math.random() * 6.3, L = 8 + Math.random() * 22;
-                    x.strokeStyle = ['#cdb985', '#b39a64', '#9c8456', '#d8c898'][i % 4]; x.lineWidth = 1.5 + Math.random() * 3;
-                    x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke(); }
-                return new THREE.CanvasTexture(c); })();
+                const c = document.createElement('canvas'); c.width = 512; c.height = 192; const x = c.getContext('2d'); x.lineCap = 'round';
+                for (let i = 0; i < 240; i++) { const px = Math.random() * 512, py = Math.random() * 192, a = (Math.random() - 0.5) * 1.4 + (Math.random() < 0.3 ? 1.57 : 0), L = 10 + Math.random() * 38, leafy = Math.random() < 0.35, k = 0.8 + Math.random() * 0.3;
+                    x.strokeStyle = leafy ? `rgba(${Math.round(178 * k)},${Math.round(162 * k)},${Math.round(120 * k)},0.95)` : `rgba(${Math.round(150 * k)},${Math.round(128 * k)},${Math.round(86 * k)},1)`; x.lineWidth = leafy ? 3 + Math.random() * 2 : 1.6 + Math.random() * 1.4;
+                    x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * L * 0.5 + (Math.random() - 0.5) * 6, py + Math.sin(a) * L * 0.5 + (Math.random() - 0.5) * 6, px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke(); }
+                const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; })();
             const resGeo = new THREE.PlaneGeometry(4.6, 1.6); resGeo.rotateX(-Math.PI / 2);
             instanced(V.maizeStub.filter((_, i) => i % 2 === 0), resGeo, new THREE.MeshStandardMaterial({ map: resTex, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 1 }),
                 (d, [x, z, a]) => { d.position.set(x + 0.4, groundHeight(x, z) + 0.03, z); d.scale.set(1, 1, 1); d.rotation.set(0, -a + (Math.random() - 0.5) * 0.4, 0); }, null, { maxD: 260 });
         }
         })();
-        instanced(V.maize, new THREE.PlaneGeometry(5.2, 2.4), new THREE.MeshStandardMaterial({ map: maizeTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }),
+        instanced(V.maize, maizeGeo, cardLit(new THREE.MeshStandardMaterial({ map: maizeTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }), 0.55),
             (d, [x, z, a, L]) => { d.position.set(x, groundHeight(x, z) + 1.15, z); d.scale.set(L || 1, 0.9 + Math.random() * 0.2, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), 2.6 * (L || 1))); });
         buildVines();
         // les rangs de vigne : un panneau de 5 m entre deux piquets — 4 ceps (souche tortueuse, cordon couché sur le fil porteur), le piquet, les fils ;
@@ -9040,16 +9118,16 @@
         (function buildFieldVeg() {
         // --- LES AUTRES CULTURES : colza, betteraves, couverts de moutarde et de phacélie, chaumes de tournesol ---
         // une touffe : deux plans croisés et un plan couché en dessus (on voit le feuillage de côté comme d'en haut)
-        const tuftGeo = (w, h, noTop) => {
+        const tuftGeo = (w, h, noTop, nv) => {   // (nv : le nombre de plans debout, en étoile ; 2 par défaut)
             const P = [], U = [], quad = (a, b, c, d) => { P.push(...a, ...b, ...c, ...a, ...c, ...d); U.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); };
-            quad([-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, h, 0], [-w / 2, h, 0]); quad([0, 0, -w / 2], [0, 0, w / 2], [0, h, w / 2], [0, h, -w / 2]);
+            for (let i = 0, n = nv || 2; i < n; i++) { const a = i * Math.PI / n, cx = Math.cos(a) * w / 2, cz = Math.sin(a) * w / 2; quad([-cx, 0, -cz], [cx, 0, cz], [cx, h, cz], [-cx, h, -cz]); }
             if (!noTop) { const y = h * 0.72; quad([-w / 2, y, w / 2], [w / 2, y, w / 2], [w / 2, y, -w / 2], [-w / 2, y, -w / 2]); }
             const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
             const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * 0.4, 0.9, n.getZ(i) * 0.4);   // éclairées comme un feuillage, pas comme des panneaux
             return g; };
         const leafTex = (W, H, draw) => { const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d'), W, H); return new THREE.CanvasTexture(c); };
         const blob = (x, cx, cy, rx, ry, a, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, a, 0, 6.283); x.fill(); };
-        const cropMat = tex => new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 });
+        const cropMat = tex => cardLit(new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 }), 0.75);
         const placeTuft = (sc, sy) => (d, [x, z]) => { const k = sc * (0.8 + hsh(x, z, 50) * 0.4); d.position.set(x, groundHeight(x, z) - 0.02, z); d.scale.set(k, k * sy * (0.85 + hsh(x, z, 51) * 0.3), k); d.rotation.set(0, hsh(x, z, 52) * 6.283, 0); };
         // colza : de larges feuilles lobées, vert bleuté, en rosettes
         const colzaTex = leafTex(128, 96, (x, W, H) => { for (let i = 0; i < 46; i++) { const cx = 8 + Math.random() * 112, cy = 30 + Math.random() * 62, a = (Math.random() - 0.5) * 1.6, sh = 0.8 + Math.random() * 0.35;
@@ -9068,8 +9146,8 @@
                 x.lineWidth = 1.6; x.beginPath(); x.moveTo(bx, 128); x.quadraticCurveTo(bx + lean * 0.3, 100, bx + lean, top); x.stroke();
                 if (!CIPAN_GEL) { blob(x, bx + lean * 0.6, top + 22, 5, 3, 0.4, `rgb(${Math.round(70 * sh)},${Math.round(110 * sh)},${Math.round(48 * sh)})`);
                     if (Math.random() < 0.7) for (let k = 0; k < 4; k++) blob(x, bx + lean + (Math.random() - 0.5) * 7, top + (Math.random() - 0.5) * 6, 2.2, 2.2, 0, flower[k % flower.length]); } } });
-        instanced(V.mout, tuftGeo(1.7, 1.0), cropMat(cipanTex(['#e8d23a', '#f0dc50', '#d8c030'])), placeTuft(1, CIPAN_GEL ? 0.45 : 0.9), null, { maxD: 360 });
-        instanced(V.phac, tuftGeo(1.7, 1.0), cropMat(cipanTex(['#8a7ac8', '#9a8ad8', '#7a6ab0'])), placeTuft(1, CIPAN_GEL ? 0.45 : 0.85), null, { maxD: 360 });
+        instanced(V.mout, tuftGeo(1.7, 1.0, true, 3), cropMat(cipanTex(['#e8d23a', '#f0dc50', '#d8c030'])), placeTuft(1, CIPAN_GEL ? 0.45 : 0.9), null, { maxD: 360 });
+        instanced(V.phac, tuftGeo(1.7, 1.0, true, 3), cropMat(cipanTex(['#8a7ac8', '#9a8ad8', '#7a6ab0'])), placeTuft(1, CIPAN_GEL ? 0.45 : 0.85), null, { maxD: 360 });
         // chaumes de tournesol : tiges noires cassées, quelques capitules tombés
         const tournTex = leafTex(256, 64, (x) => { for (let i = 0; i < 7; i++) { if (Math.random() < 0.25) continue; const bx = 12 + i * 36 + Math.random() * 14, h = 14 + Math.random() * 26, lean = (Math.random() - 0.5) * 22, sh = 0.8 + Math.random() * 0.4;
             x.strokeStyle = `rgb(${Math.round(88 * sh)},${Math.round(76 * sh)},${Math.round(62 * sh)})`; x.lineWidth = 2.6; x.beginPath(); x.moveTo(bx, 64); x.lineTo(bx + lean, 64 - h); x.stroke();
@@ -9098,17 +9176,47 @@
               instanced(V.poplar, POP.gui, matLeaf, placePop, it => pickCol([0x4e6a2a, 0x5a7430], it[0], it[1], 65), { filter: it => hsh(it[0], it[1], 66) < 0.35, maxD: 420 });
           } else instanced(V.poplar, POP.crown, matLeaf, placePop, it => pickCol(SEASON_KEY === 'AUTOMNE_DEBUT' ? [0x8a9a3a, 0xa0a040, 0x7a8a34] : [0xc8a83a, 0xb89a30, 0xd0b048], it[0], it[1], 67), { cast: 2, maxD: 600 }); }
         // --- LES LANDES : genêts à balais, ajoncs piquants (quelques fleurs jaunes même l'hiver), bruyère rousse ---
-        { const genetTex = leafTex(96, 128, (x) => { for (let i = 0; i < 110; i++) { const bx = 48 + (Math.random() - 0.5) * 40, lean = (Math.random() - 0.5) * 80, sh = 0.7 + Math.random() * 0.4;
-                x.strokeStyle = `rgb(${Math.round(38 * sh)},${Math.round(70 * sh)},${Math.round(32 * sh)})`; x.lineWidth = 1.4 + Math.random(); x.beginPath(); x.moveTo(bx, 128); x.quadraticCurveTo(bx + lean * 0.2, 70, bx + lean, 4 + Math.random() * 30); x.stroke(); } });
-          instanced(V.genet, tuftGeo(1.9, 2.0), cropMat(genetTex), placeTuft(1, 1), null, { maxD: 380 });
-          instanced(V.ajonc, TREES.BUSH, matLeaf, (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(s * 0.75, s * 0.8, s * 0.75); d.rotation.set(0, hsh(x, z, 70) * 6.283, 0); },
-              it => pickCol(hsh(it[0], it[1], 71) < 0.3 ? [0x8a8a2a, 0x9a8e30] : [0x2e3c1c, 0x34421e, 0x283618], it[0], it[1], 72), { low: TREES.BUSH_L, lodD: 100, maxD: 380 });
-          instanced(V.heather, TREES.BRAMBLE, matLeaf, (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.05, z); d.scale.set(s * 0.55, s * 0.4, s * 0.55); d.rotation.set(0, hsh(x, z, 73) * 6.283, 0); },
-              it => pickCol(SEASON_KEY === 'AUTOMNE_DEBUT' ? [0x5e4652, 0x684e5a, 0x56463e] : [0x564038, 0x4e3a34, 0x5e463c, 0x4a3e32], it[0], it[1], 74), { low: TREES.BRAMBLE_L, lodD: 100, maxD: 300 });
+        { // le genêt à balais : une gerbe de verges vertes, fines, raides et dressées, qui partent d'une souche brune et s'écartent à peine ; quelques gousses noires l'automne
+          const genetTex = leafTex(128, 256, (x) => { x.lineCap = 'round';
+            for (let i = 0; i < 150; i++) { const bx = 64 + (Math.random() - 0.5) * 22, a = (Math.random() - 0.5) * 0.55, L = 150 + Math.random() * 100, tx = bx + Math.sin(a) * L, ty = 256 - Math.cos(a) * L, sh = 0.7 + Math.random() * 0.45;
+                x.strokeStyle = `rgb(${Math.round(46 * sh)},${Math.round(82 * sh)},${Math.round(34 * sh)})`; x.lineWidth = 1 + Math.random() * 0.9; x.beginPath(); x.moveTo(bx, 256); x.quadraticCurveTo(bx + (tx - bx) * 0.3, 256 - L * 0.5, tx, Math.max(2, ty)); x.stroke();
+                if (Math.random() < 0.5) { const t = 0.5 + Math.random() * 0.4, sx = bx + (tx - bx) * t * t, sy = 256 - L * t, d = Math.random() < 0.5 ? -1 : 1; x.lineWidth = 0.9; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + d * (8 + Math.random() * 10), sy - 14 - Math.random() * 16); x.stroke(); }   // un rameau secondaire
+                if (SEASON_KEY !== 'FIN_HIVER' && Math.random() < 0.12) { x.fillStyle = '#2a2018'; x.beginPath(); x.ellipse(tx * 0.9 + bx * 0.1, Math.max(6, ty) + 20, 1.4, 4, a, 0, 6.283); x.fill(); }   // une gousse noire
+            }
+            x.strokeStyle = '#4a3a28'; x.lineWidth = 3; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(64 + (Math.random() - 0.5) * 10, 256); x.lineTo(64 + (Math.random() - 0.5) * 18, 226); x.stroke(); } });   // la souche
+          instanced(V.genet, tuftGeo(1.3, 2.0, true, 3), cropMat(genetTex), placeTuft(1, 1), null, { maxD: 380 });
+          const placeAj = (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(s * 0.9, s * 0.85, s * 0.9); d.rotation.set(0, hsh(x, z, 70) * 6.283, 0); };
+          instanced(V.ajonc, TREES.AJONC, matNeedle, placeAj, it => pickCol([0x2e3c1c, 0x34421e, 0x283618], it[0], it[1], 72), { low: TREES.AJONC_L, lodD: 100, maxD: 380 });
+          instanced(V.ajonc, TREES.AJONC_FL, matLeaf, placeAj, it => pickCol([0xe0c028, 0xd8b420, 0xe8cc3a], it[0], it[1], 76, 0.04), { filter: it => hsh(it[0], it[1], 71) < (SEASON_KEY === 'FIN_HIVER' ? 0.75 : 0.35), maxD: 260 });   // en fleurs (l'ajonc fleurit un peu tout l'hiver, beaucoup à la fin)
+          instanced(V.heather, TREES.HEATH, matLeaf, (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.05, z); d.scale.set(s * 0.55, s * 0.75, s * 0.55); d.rotation.set(0, hsh(x, z, 73) * 6.283, 0); },
+              it => pickCol(SEASON_KEY === 'AUTOMNE_DEBUT' ? [0x5e4652, 0x684e5a, 0x56463e] : [0x564038, 0x4e3a34, 0x5e463c, 0x4a3e32], it[0], it[1], 74), { maxD: 300 });
           // le chevelu de la bruyère : de fins rameaux roux et mauves qui dépassent des touffes
           const heathTex = leafTex(128, 64, (x) => { for (let i = 0; i < 160; i++) { const bx = Math.random() * 128, h = 18 + Math.random() * 40, lean = (Math.random() - 0.5) * 14, sh = 0.75 + Math.random() * 0.4, mv = Math.random() < (SEASON_KEY === 'AUTOMNE_DEBUT' ? 0.5 : 0.2);
               x.strokeStyle = mv ? `rgb(${Math.round(120 * sh)},${Math.round(82 * sh)},${Math.round(104 * sh)})` : `rgb(${Math.round(104 * sh)},${Math.round(74 * sh)},${Math.round(58 * sh)})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(bx, 64); x.lineTo(bx + lean, 64 - h); x.stroke(); } });
           instanced(V.heather, tuftGeo(1.4, 0.9, true), cropMat(heathTex), (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.05, z); d.scale.set(s, s * 0.9, s); d.rotation.set(0, hsh(x, z, 75) * 6.283, 0); }, null, { maxD: 200 }); }
+        // --- LE MARAIS : la roselière (phragmites de 2 m, aux panaches violacés en septembre, argentés ensuite ; l'hiver, une paille blonde qui tient debout),
+        //     les touffes de joncs (vertes toute l'année), l'eau qui affleure entre les touffes ---
+        { const DRY = SZN.bare >= 1 || SEASON_KEY === 'AUTOMNE', RC = (k, a) => DRY ? `rgba(${Math.round(196 * k)},${Math.round(172 * k)},${Math.round(116 * k)},${a})` : `rgba(${Math.round(92 * k)},${Math.round(122 * k)},${Math.round(62 * k)},${a})`;
+          const reedTex = leafTex(128, 256, (x) => { x.lineCap = 'round';
+            for (let i = 0; i < 44; i++) { const bx = 6 + Math.random() * 116, h = 165 + Math.random() * 85, lean = (Math.random() - 0.3) * 16, top = 256 - h, k = 0.78 + Math.random() * 0.35, sx = t => bx + lean * t * t;
+                x.strokeStyle = RC(k * 0.95, 1); x.lineWidth = 1.7; x.beginPath(); x.moveTo(bx, 256); x.quadraticCurveTo(bx + lean * 0.3, 256 - h * 0.5, sx(1), top); x.stroke();
+                for (let j = 0; j < 5; j++) { const t = 0.15 + j * 0.15 + Math.random() * 0.06, y0 = 256 - h * t, d = (j + i) % 2 ? 1 : -1, L = 26 + Math.random() * 22, dr = DRY ? 18 + Math.random() * 16 : 6 + Math.random() * 10;   // les feuilles, longues et étroites, qui s'écartent
+                    x.strokeStyle = RC(k * (0.85 + Math.random() * 0.3), DRY && Math.random() < 0.3 ? 0 : 1); x.lineWidth = 2.4; x.beginPath(); x.moveTo(sx(t), y0); x.quadraticCurveTo(sx(t) + d * L * 0.55, y0 - 14, sx(t) + d * L, y0 - 8 + dr); x.stroke(); }
+                if (Math.random() < 0.85) { const pc = SEASON_KEY === 'AUTOMNE_DEBUT' ? [112, 84, 96] : [206, 194, 172];   // le panache, couché par le vent
+                    for (let j = 0; j < 22; j++) { const yy = top + j * 1.6, L = 6 + Math.sin(j / 22 * Math.PI) * 12; x.strokeStyle = `rgba(${pc[0] + (Math.random() * 20 | 0)},${pc[1] + (Math.random() * 20 | 0)},${pc[2] + (Math.random() * 20 | 0)},0.95)`; x.lineWidth = 1.3; x.beginPath(); x.moveTo(sx(1), yy); x.lineTo(sx(1) + L * 0.8, yy + L * 0.6); x.stroke(); } }
+            } });
+          instanced(V.reed, tuftGeo(1.3, 2.3, true, 3), cropMat(reedTex), (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.05, z); d.scale.set(s, s * (0.85 + hsh(x, z, 77) * 0.3), s); d.rotation.set(0, hsh(x, z, 78) * 6.283, 0); }, null, { maxD: 450 });
+          const joncTex = leafTex(128, 128, (x) => { x.lineCap = 'round';
+            for (let i = 0; i < 120; i++) { const a = (Math.random() - 0.5) * 0.9, L = 70 + Math.random() * 56, bx = 64 + (Math.random() - 0.5) * 18, tx = bx + Math.sin(a) * L, ty = 128 - Math.cos(a) * L, k = 0.75 + Math.random() * 0.4;
+                x.strokeStyle = `rgb(${Math.round(44 * k)},${Math.round(78 * k)},${Math.round(36 * k)})`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(bx, 128); x.lineTo(tx, ty); x.stroke();
+                if (SZN.bare >= 1 && Math.random() < 0.5) { x.strokeStyle = 'rgb(150,132,84)'; x.beginPath(); x.moveTo(bx + (tx - bx) * 0.8, 128 - (128 - ty) * 0.8); x.lineTo(tx, ty); x.stroke(); }   // l'hiver, les pointes sèches
+                if (Math.random() < 0.08) { x.fillStyle = '#6a5232'; x.beginPath(); x.ellipse(bx + (tx - bx) * 0.72 + 3, 128 - (128 - ty) * 0.72, 3, 2, 0, 0, 6.283); x.fill(); } } });   // les fleurs brunes, sur le côté
+          instanced(V.jonc, tuftGeo(1.0, 1.0, true, 3), cropMat(joncTex), (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.03, z); d.scale.set(s, s * (0.8 + hsh(x, z, 79) * 0.35), s); d.rotation.set(0, hsh(x, z, 80) * 6.283, 0); }, null, { maxD: 300 });
+          const poolTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 32);
+              g.addColorStop(0, '#fff'); g.addColorStop(0.6, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+          const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
+          if (!SNOW) instanced(V.pool, poolGeo, new THREE.MeshStandardMaterial({ color: 0x1c2a30, roughness: 0.08, metalness: 0.3, alphaMap: poolTex, transparent: true, depthWrite: false }),   // (sous la neige, on ne les voit plus)
+              (d, [x, z, s, a]) => { d.position.set(x, groundHeight(x, z) + 0.035, z); d.scale.set(s * 2.2, 1, s * (1.2 + hsh(x, z, 81) * 0.8)); d.rotation.set(0, a, 0); }, null, { maxD: 320 }); }
         })();
         // Les fossés : un fond de vase et d'eau, deux talus de terre enherbée, des joncs ; les haies : une rangée d'arbustes continue
         const onRoad = (x, z) => { const k = cellIdx(x, z), id = landMap[k]; return id === T_.GOUDRON.id || id === T_.CHEMIN.id || !!bridgeMap[k] || LT[id].water === 2; };
@@ -9130,7 +9238,7 @@
           instanced(water, wGeo, new THREE.MeshStandardMaterial({ color: 0x1c2a30, roughness: 0.1, metalness: 0.3, alphaMap: wTex, transparent: true, depthWrite: false }),
               (d, [x, z, a]) => { d.position.set(x, groundHeight(x, z) + 0.03, z); d.scale.set(0.85 + hsh(x, z, 52) * 0.3, 1, 1); d.rotation.set(0, a, 0); }, null, { maxD: 260 });
           const rush = D.filter(p => hsh(p.x, p.z, 53) < 0.45).map(p => [p.x + (hsh(p.x, p.z, 54) - 0.5) * 0.8, p.z + (hsh(p.x, p.z, 55) - 0.5) * 0.8, 0.9 + hsh(p.x, p.z, 56) * 0.6]);
-          instanced(rush, grassGeo, new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, color: 0xffffff }),
+          instanced(rush, grassGeo, cardLit(new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, color: 0xffffff }), 0.6),
               (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.05, z); d.scale.set(s * 0.8, s * 1.6, s * 0.8); d.rotation.set(0, hsh(x, z, 57) * 6.283, 0); },
               it => pickCol(SEASON.bare >= 1 ? [0x8a7a4a, 0x7a6a3a] : [0x3a5a2a, 0x4a6a30], it[0], it[1], 58), { maxD: 180 });
           // la haie : une rangée d'arbustes serrés, sans trou, à hauteur d'obstacle
