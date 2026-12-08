@@ -37,10 +37,19 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.en
   await shot(PRE + '_marche.png', Math.PI / 2, 4.2, 1.1, 0.95);
 
   // il sonne de la trompe, à pied (de profil, de dos)
-  console.log(await p.evaluate(() => { for (const g of _G) humanAnim(g, 0, 1); const g = _G[0]; lifeGesture(g, 'SONNE', null, 30); for (let i = 0; i < 60; i++) { humanAnim(g, 0, 1 / 30); lifeTick(g, 1 / 30, {}); } const L = g.userData.life; return 'sonne : geste ' + (L.gest && L.gest.k) + ', trompe ' + !!g.userData.trompeObj + ', cal ' + !!lifeCal(false); }));
+  console.log(await p.evaluate(() => { for (const g of _G) humanAnim(g, 0, 1); const g = _G[0]; g.userData.life = { t: 1, hy: 0, hp: 0, gT: 9, gy: 0, gp: 0, cw: 0, gaucher: false }; lifeGesture(g, 'SONNE', null, 30); for (let i = 0; i < 60; i++) { humanAnim(g, 0, 1 / 30); lifeTick(g, 1 / 30, {}); } const L = g.userData.life; return 'sonne : geste ' + (L.gest && L.gest.k) + ', trompe ' + !!g.userData.trompeObj + ', cal ' + !!lifeCal(false); }));
+  // la tenue du sonneur (d'après les photos) : la main à la joue, le coude levé à hauteur d'épaule, en dehors ; l'autre poing sur la hanche ; le pavillon à côté et en arrière de l'oreille
+  console.log(await p.evaluate(() => { const g = _G[0], A = g.userData.anim, V = THREE.Vector3, w = n => A.by[n].getWorldPosition(new V()); g.updateMatrixWorld(true);
+    const P = g.position, q = g.getWorldQuaternion(new THREE.Quaternion()).invert(), loc = v => v.clone().sub(P).applyQuaternion(q);   // x : à gauche, z : en avant
+    const hd = loc(w('head')), sh = loc(w('upperarm_r')), el = loc(w('lowerarm_r')), hr = loc(w('hand_r')), hl = loc(w('hand_l')), th = loc(w('thigh_l')), ell = loc(w('lowerarm_l'));
+    const tr = g.userData.trompeObj; tr.updateMatrixWorld(true); const bell = loc(TROMPE.bellL.clone().applyMatrix4(tr.matrixWorld)), mouth = loc(TROMPE.mouthL.clone().applyMatrix4(tr.matrixWorld));
+    const ok = [['coude droit à hauteur d\'épaule (±12 cm)', Math.abs(el.y - sh.y) < 0.12], ['coude en dehors (> 15 cm de l\'épaule)', sh.x - el.x > 0.15], ['coude en avant', el.z > sh.z + 0.05],
+      ['main droite près de la joue (< 22 cm de la tête)', hr.distanceTo(hd) < 0.22], ['poing gauche sur la hanche (< 16 cm au-dessus de la cuisse, en dehors)', hl.y - th.y < 0.16 && hl.y > th.y - 0.02 && hl.x > th.x + 0.05], ['coude gauche en dehors', ell.x > hl.x + 0.05],
+      ['embouchure aux lèvres (< 14 cm devant la tête)', mouth.distanceTo(hd) < 0.14], ['pavillon à droite de la tête (> 25 cm)', hd.x - bell.x > 0.25], ['pavillon à hauteur de tête (±15 cm)', Math.abs(bell.y - hd.y) < 0.15], ['pavillon en arrière', bell.z < hd.z]];
+    window._SONNE_OK = ok.every(o => o[1]); return 'tenue à pied : ' + ok.map(o => (o[1] ? 'OK ' : 'ÉCHEC ') + o[0]).join(' ; '); }));
   await p.evaluate(() => { _G[1].visible = false; }); await shot(PRE + '_sonne_profil.png', Math.PI / 2, 3.2, 1.3, 1.2); await p.evaluate(() => { _G[1].visible = true; });
   await shot(PRE + '_sonne_dos.png', Math.PI * 0.82, 3.2, 1.5, 1.3);
-  // à cheval : en selle, puis il sonne debout dans ses étriers
+  // à cheval : en selle, puis il sonne assis droit dans sa selle (la main des rênes basse, le fouet passé dans la main des rênes)
   console.log(await p.evaluate(() => { const P = _G[0].position; const grp = new THREE.Group(); const horse = buildHorseFull(0, {}); grp.add(horse); const rider = buildPerson('TENUE', true); mountRider(horse, rider, grp);
     grp.position.set(P.x - 3.2, P.y, P.z - 0.5); grp.rotation.y = 0; scene.add(grp); window._H = { grp, horse, rider }; const G = horse.userData.gltf;
     const step = n => { for (let i = 0; i < n; i++) { if (G) gltfGait(G, 0, 1 / 30); } }; step(30);
@@ -49,7 +58,11 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.en
       const cam = new THREE.PerspectiveCamera(32, 700 / 800, 0.05, 300); cam.position.set(P.x + Math.sin(ang) * dist, P.y + h, P.z + Math.cos(ang) * dist); cam.lookAt(P.x, P.y + at, P.z); R.render(_ST, cam); scene.add(Hg); return R.domElement.toDataURL('image/png'); }, [ang, dist, h, at]);
     fs.writeFileSync(CAPT + name, Buffer.from(d.split(',')[1], 'base64')); };
   await shotH(PRE + '_cheval.png', Math.PI / 2 + 0.25, 5.5, 2.0, 1.6);
-  await p.evaluate(() => { const G = _H.horse.userData.gltf, r = _H.rider; lifeGesture(r, 'SONNE', null, 30); for (let i = 0; i < 60; i++) { if (G) gltfGait(G, 0, 1 / 30); lifeTick(r, 1 / 30, { arms: true }); } });
+  await p.evaluate(() => { const G = _H.horse.userData.gltf, r = _H.rider; r.userData.life = { t: 1, hy: 0, hp: 0, gT: 9, gy: 0, gp: 0, cw: 0, gaucher: false }; lifeGesture(r, 'SONNE', null, 30); for (let i = 0; i < 60; i++) { if (G) gltfGait(G, 0, 1 / 30); lifeTick(r, 1 / 30, { arms: true }); } });
+  console.log(await p.evaluate(() => { const r = _H.rider, A = r.userData.anim, V = THREE.Vector3, w = n => A.by[n].getWorldPosition(new V()); _H.grp.updateMatrixWorld(true);
+    const hd = w('head'), pv = w('pelvis'), sh = w('upperarm_r'), el = w('lowerarm_r'), hl = w('hand_l'), lean = Math.atan2(Math.hypot(hd.x - pv.x, hd.z - pv.z), hd.y - pv.y) * 180 / Math.PI, lash = r.userData.lash;
+    const ok = [['buste droit (< 12°)', lean < 12], ['coude levé (±15 cm de l\'épaule)', Math.abs(el.y - sh.y) < 0.15], ['main des rênes basse (sous le coude droit)', hl.y < el.y - 0.15], ['fouet rangé', !lash || !lash.tip.parent.visible]];
+    window._SONNE_OK2 = ok.every(o => o[1]); return `tenue en selle : buste ${lean.toFixed(0)}° ; ` + ok.map(o => (o[1] ? 'OK ' : 'ÉCHEC ') + o[0]).join(' ; '); }));
   await shotH(PRE + '_cheval_sonne.png', Math.PI / 2 + 0.25, 5.5, 2.0, 1.7);
   await shotH(PRE + '_cheval_sonne_dos.png', Math.PI + 0.9, 5.0, 2.6, 1.9);
 
@@ -64,5 +77,6 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.en
     fs.writeFileSync(CAPT + name, Buffer.from(d.split(',')[1], 'base64')); };
   await shotF(PRE + '_famille.png', -0.4, 12.5, 1.3, -0.4, 5.3, 0.95, 30, 1100, 700);
   for (let i = 0; i < 4; i++) await shotF(PRE + '_visage' + i + '.png', -2.4 + i * 1.0 + 0.25, 7.05, 1.62, -2.4 + i * 1.0, 6, 1.6, 26, 400, 460);
-  console.log('erreurs', errs.slice(0, 6)); await b.close();
+  const bon = await p.evaluate(() => window._SONNE_OK && window._SONNE_OK2);
+  console.log('erreurs', errs.slice(0, 6)); console.log(bon && !errs.length ? 'TOUT BON' : 'À REVOIR'); await b.close();
 })();

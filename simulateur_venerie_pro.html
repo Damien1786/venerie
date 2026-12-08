@@ -4607,7 +4607,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.46)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.47)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -11680,7 +11680,7 @@
             for (let i = LASHES.length - 1; i >= 0; i--) { const L = LASHES[i];
                 if (L.owner && !inScene(L.owner)) { if (L.mesh.parent) { scene.remove(L.mesh); scene.remove(L.fmesh); } LASHES.splice(i, 1); continue; }
                 if (!L.tip) continue;
-                L.tip.getWorldPosition(_lw); const near = L.owner.visible !== false && _lw.distanceToSquared(c) < 34 * 34 && live < 8 && visibleChain(L.owner);
+                L.tip.getWorldPosition(_lw); const near = L.owner.visible !== false && _lw.distanceToSquared(c) < 34 * 34 && live < 8 && visibleChain(L.tip);
                 if (!near) { if (L.mesh.parent) { scene.remove(L.mesh); scene.remove(L.fmesh); } L.live = false; continue; }
                 if (!L.mesh.parent) { scene.add(L.mesh); scene.add(L.fmesh); }
                 live++; _ld.copy(L.dirLocal).applyQuaternion(L.tip.parent.getWorldQuaternion(_lq)).normalize();
@@ -11904,34 +11904,65 @@
                 for (let rz = -0.6; rz <= 2.01; rz += 0.2) for (let ry = -1.6; ry <= 1.61; ry += 0.2) {
                     hset(A, 'upperarm_r', rz, ry, 0); hset(A, 'lowerarm_r', 0.15, 0, 0); g.updateMatrixWorld(true);
                     arm.push({ rz, ry, d: hd.getWorldPosition(new V()).sub(ua.getWorldPosition(new V())).normalize() }); }
-                // sonner : la main (droite, ou gauche pour un gaucher) tient la trompe aux tenons, sous l'embouchure, devant le menton
-                const h0 = hb.getWorldPosition(new V()), son = {};
-                for (const sd of ['r', 'l']) { const sx = sd === 'r' ? -1 : 1, tgt = new V(h0.x + sx * 0.09, h0.y - 0.17, h0.z + 0.17), ua = A.b['upperarm_' + sd].b, hn = A.b['hand_' + sd].b; let best = null, bd = 1e9;
-                    for (let rz = -0.4; rz <= 2.21; rz += 0.3) for (let ry = -1.6; ry <= 1.61; ry += 0.3) for (const lo of [0.6, 0.9, 1.2, 1.5, 1.8, 2.1]) {
-                        hset(A, 'upperarm_' + sd, rz, ry, 0); hset(A, 'lowerarm_' + sd, lo, 0, 0); g.updateMatrixWorld(true); const dd = hn.getWorldPosition(new V()).distanceTo(tgt); if (dd < bd) { bd = dd; best = [rz, ry, lo]; } }
-                    hset(A, 'upperarm_' + sd, 0, 0, 0); hset(A, 'lowerarm_' + sd, 0, 0, 0); son[sd] = best; }
+                // sonner (d'après les sonneurs) : la main (droite, ou gauche pour un gaucher) serre la couronne près de la joue, le coude levé à hauteur d'épaule,
+                // en dehors et en avant ; à pied, l'autre poing sur la hanche, le coude en dehors (en selle, l'autre main garde les rênes)
+                const son = {}, hip = {}, V3 = THREE.Vector3;
+                for (const sd of ['r', 'l']) {
+                    const S = A.b['upperarm_' + sd].b.getWorldPosition(new V3()), uaL = S.distanceTo(A.b['lowerarm_' + sd].b.getWorldPosition(new V3())), tt = trompeTenue(g, A, sd === 'l'), R = tt.right, F = tt.fwd, U = tt.up;
+                    const tW = tt.grip.clone().addScaledVector(R, 0.05).addScaledVector(U, -0.02).addScaledVector(F, -0.01);   // le poignet, juste en dehors de la prise
+                    const tE = S.clone().addScaledVector(new V3().copy(R).multiplyScalar(0.72).addScaledVector(F, 0.62).addScaledVector(U, 0.1).normalize(), uaL);   // le coude
+                    son[sd] = armReach(A, sd, tW, tE, 0.7);
+                    if (!mounted) { const side = new V3(sd === 'l' ? 1 : -1, 0, 0), th = A.b['thigh_' + sd].b.getWorldPosition(new V3());
+                        const hW = th.clone().addScaledVector(side, 0.14).add(new V3(0, 0.1, 0)), hE = S.clone().addScaledVector(side.clone().multiplyScalar(0.6).add(new V3(0, -0.75, -0.15)).normalize(), uaL);
+                        hip[sd] = armReach(A, sd, hW, hE, 0.7); }
+                }
                 g.updateMatrixWorld(true);
-                return LIFE_CAL[key] = { kY: Math.abs(kY) > 0.2 ? kY : 1, kP: Math.abs(kP) > 0.2 ? kP : 1, arm, son };
+                return LIFE_CAL[key] = { kY: Math.abs(kY) > 0.2 ? kY : 1, kP: Math.abs(kP) > 0.2 ? kP : 1, arm, son, hip };
             } catch (e) { console.warn('étalonnage des gestes', e); return null; }
         }
-        // la trompe portée à la bouche : l'embouchure aux lèvres, le pavillon en arrière, à l'horizontale, au-dessus de l'épaule (droite ; gauche pour un gaucher), à hauteur des omoplates
-        function trompeSonne(g, A, L, w) {
-            const tr = g.userData.trompeObj, T = TROMPE; if (!tr || !tr.parent || !T.mouthL) return;
-            if (!L.tr0) L.tr0 = { p: tr.position.clone(), q: tr.quaternion.clone(), s: tr.scale.clone() };
-            if (w <= 0.001) { tr.position.copy(L.tr0.p); tr.quaternion.copy(L.tr0.q); tr.scale.copy(L.tr0.s); return; }
-            const V = THREE.Vector3, gq = g.getWorldQuaternion(new THREE.Quaternion()); g.updateMatrixWorld(true);
-            const fwd = new V(0, 0, 1).applyQuaternion(gq), right = new V(-1, 0, 0).applyQuaternion(gq), up = new V(0, 1, 0), sd = L.gaucher ? -1 : 1;
-            fwd.y = 0; fwd.normalize();
-            const hd = A.b.head.b.getWorldPosition(new V()), nk = (A.b.neck_01 || A.b.head).b.getWorldPosition(new V());
+        // la trompe tenue pour sonner (d'après les sonneurs) : l'embouchure aux lèvres, la couronne presque à plat à hauteur de bouche, sur la droite de la tête,
+        // le pavillon à côté et un peu en arrière de l'oreille droite, ouvert vers l'arrière et un peu en dehors (à gauche pour un gaucher) ; renvoie la matrice monde
+        // de la trompe et le point de la couronne que serre la main (près de la joue)
+        function trompeTenue(g, A, gaucher, out) {
+            const V = THREE.Vector3, T = trompeGeos(), gq = g.getWorldQuaternion(new THREE.Quaternion());
+            const fwd = new V(0, 0, 1).applyQuaternion(gq), right = new V(-1, 0, 0).applyQuaternion(gq), up = new V(0, 1, 0); fwd.y = 0; fwd.normalize(); right.y = 0; right.normalize(); if (gaucher) right.negate();
+            const hd = A.b.head.b.getWorldPosition(new V());
             const M = hd.clone().addScaledVector(fwd, 0.11).addScaledVector(up, -0.05);   // les lèvres
-            const B = nk.clone().addScaledVector(right, sd * 0.17).addScaledVector(fwd, -0.32).addScaledVector(up, -0.12);   // le pavillon, derrière l'épaule, à hauteur des omoplates
-            const D = fwd.clone().negate();   // vers l'arrière, à l'horizontale
-            const mL = T.mouthL.clone(), bL = T.bellL.clone(), dL = T.bellDir.clone(); if (L.gaucher) { mL.x *= -1; bL.x *= -1; dL.x *= -1; }
+            const D = fwd.clone().negate().addScaledVector(right, 0.3).normalize();   // l'axe du pavillon : en arrière, un peu en dehors
+            const N = up.clone().negate().addScaledVector(right, 0.15).addScaledVector(fwd, -0.2).normalize();   // la couronne presque à plat, un peu relevée en dehors et en arrière : elle passe au-dessus du bras, le pavillon à hauteur d'oreille
+            const mL = T.mouthL.clone(), dL = T.bellDir.clone(), nL = new V(0, 1, 0); if (gaucher) { mL.x *= -1; dL.x *= -1; }
             const frame = (a, d) => { const e1 = a.clone().normalize(), e2 = d.clone().addScaledVector(e1, -d.dot(e1)).normalize(), e3 = new V().crossVectors(e1, e2); return new THREE.Matrix4().makeBasis(e1, e2, e3); };
-            const Rm = frame(B.clone().sub(M), D).multiply(frame(bL.clone().sub(mL), dL).transpose());
-            const pos = M.clone().sub(mL.clone().applyMatrix4(Rm)), W = new THREE.Matrix4().makeTranslation(pos.x, pos.y, pos.z).multiply(Rm).multiply(new THREE.Matrix4().makeScale(L.gaucher ? -1 : 1, 1, 1));
-            const Lm = new THREE.Matrix4().copy(tr.parent.matrixWorld).invert().multiply(W), p = new V(), q = new THREE.Quaternion(), sc = new V(); Lm.decompose(p, q, sc);
-            tr.position.copy(L.tr0.p).lerp(p, w); tr.quaternion.copy(L.tr0.q).slerp(q, w); if (w > 0.5) tr.scale.copy(sc); else tr.scale.copy(L.tr0.s);
+            const Rm = frame(N, D).multiply(frame(nL, dL).transpose());
+            const pos = M.clone().sub(mL.applyMatrix4(Rm)), W = (out || new THREE.Matrix4()).makeTranslation(pos.x, pos.y, pos.z).multiply(Rm).multiply(new THREE.Matrix4().makeScale(gaucher ? -1 : 1, 1, 1));
+            // la prise : le point de la couronne le plus près de la joue (un peu en dehors de la bouche, à peine en arrière)
+            const want = M.clone().addScaledVector(right, 0.12).addScaledVector(fwd, -0.03); let grip = null, gd = 1e9;
+            for (let i = 0; i < 48; i++) { const th = i / 48 * Math.PI * 2, p = new V(0.192 * Math.cos(th), 0, 0.192 * Math.sin(th)).applyMatrix4(W), d = p.distanceTo(want); if (d < gd) { gd = d; grip = p; } }
+            return { W, M, grip, fwd, right, up };
+        }
+        // la trompe portée à la bouche (voir trompeTenue), ou rendue à la bandoulière (w = 0)
+        function trompeSonne(g, A, L, w) {
+            const tr = g.userData.trompeObj; if (!tr || !tr.parent || !TROMPE.mouthL) return;
+            const R0 = tr.userData.rest || (tr.userData.rest = { p: tr.position.clone(), q: tr.quaternion.clone(), s: tr.scale.clone() });   // en bandoulière
+            if (w <= 0.001) { tr.position.copy(R0.p); tr.quaternion.copy(R0.q); tr.scale.copy(R0.s); return; }
+            g.updateMatrixWorld(true); const W = trompeTenue(g, A, L.gaucher).W;
+            const Lm = new THREE.Matrix4().copy(tr.parent.matrixWorld).invert().multiply(W), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); Lm.decompose(p, q, sc);
+            tr.position.copy(R0.p).lerp(p, w); tr.quaternion.copy(R0.q).slerp(q, w); tr.scale.copy(w > 0.5 ? sc : R0.s);
+        }
+        // un bras placé par recherche : la main (le poignet) et le coude au plus près de leurs cibles ; renvoie [rz, ry, rx, coude]
+        function armReach(A, sd, tW, tE, kE) {
+            const V = THREE.Vector3, ua = A.b['upperarm_' + sd].b, la = A.b['lowerarm_' + sd].b, hn = A.b['hand_' + sd].b, pe = new V(), ph = new V();
+            const cost = (rz, ry, rx, lo) => { hset(A, 'upperarm_' + sd, rz, ry, rx); hset(A, 'lowerarm_' + sd, lo, 0, 0); ua.updateMatrixWorld(true); la.getWorldPosition(pe); hn.getWorldPosition(ph); return ph.distanceTo(tW) + kE * pe.distanceTo(tE); };
+            let best = [0, 0, 0, 0], bd = 1e9;
+            for (let rz = -0.6; rz <= 2.5; rz += 0.45) for (let ry = -1.8; ry <= 1.85; ry += 0.45) for (let rx = -1.5; rx <= 1.55; rx += 0.5) for (let lo = 0; lo <= 2.5; lo += 0.4) { const c = cost(rz, ry, rx, lo); if (c < bd) { bd = c; best = [rz, ry, rx, lo]; } }
+            for (let st = 0.2; st > 0.01; st /= 2) { let mv = true; while (mv) { mv = false; for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const t = best.slice(); t[k] += s * st; const c = cost(...t); if (c < bd - 1e-5) { bd = c; best = t; mv = true; } } } }
+            hset(A, 'upperarm_' + sd, 0, 0, 0); hset(A, 'lowerarm_' + sd, 0, 0, 0); ua.updateMatrixWorld(true);
+            best.push(bd); return best;
+        }
+        // les doigts repliés (autour de l'axe propre de chaque phalange) ; a = 0 : la main au repos
+        const _hcq = new THREE.Quaternion(), _hcx = new THREE.Vector3(1, 0, 0);
+        function handCurl(A, sd, a) {
+            const K = 'fq_' + sd; if (!A[K]) { A[K] = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (let i = 1; i <= 3; i++) { const b = A.by && A.by[f + '_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 2 ? 1.25 : 1]); } }
+            for (const [b, q, k] of A[K]) { b.quaternion.copy(q); if (a) b.quaternion.multiply(_hcq.setFromAxisAngle(_hcx, a * k)); }
         }
         function armFor(C, x, y, z) { let b = null, bd = -9; for (const e of C.arm) { const d = e.d.x * x + e.d.y * y + e.d.z * z; if (d > bd) { bd = d; b = e; } } return b; }
         function personsOf(o) { const L = []; o.traverse(x => { if (x.userData && x.userData.human && x.userData.anim) L.push(x); }); return L; }
@@ -11965,13 +11996,12 @@
                 else if (kind === 'CAUSE') { const e = armFor(C, -0.25, -0.4, 0.88), s2 = Math.sin(L.t * 2.6), s3 = Math.sin(L.t * 1.9 + 1.3);
                     hset(A, 'upperarm_r', e.rz * 0.55 * w, e.ry * 0.55 * w, 0); hset(A, 'lowerarm_r', (0.6 + 0.35 * s2) * w, 0, 0);
                     if (!A.mounted) hset(A, 'lowerarm_l', (0.25 + 0.3 * Math.max(0, s3)) * w, 0, 0); nod = 0.05 * Math.sin(L.t * 3.3) * w; }
-                else if (kind === 'SONNE') {   // il sonne : la trompe levée, l'embouchure aux lèvres, tenue d'une main ; l'autre le long du corps (ou aux rênes) ; à cheval, en suspension, le buste penché
-                    const sd = L.gaucher ? 'l' : 'r', P = C.son && C.son[sd]; if (P) { hset(A, 'upperarm_' + sd, P[0] * w, P[1] * w, 0); hset(A, 'lowerarm_' + sd, P[2] * w, 0, 0); }
-                    if (!A.mounted) { const o2 = sd === 'r' ? 'l' : 'r'; hset(A, 'upperarm_' + o2, 0, 0, 0); hset(A, 'lowerarm_' + o2, 0, 0, 0); }
-                    else { hset(A, 'spine_01', -0.24 * w); hset(A, 'spine_02', -0.16 * w); hset(A, 'spine_03', -0.1 * w); hset(A, 'neck_01', 0.32 * w);   // une trentaine de degrés
-                        for (const s4 of ['l', 'r']) { hset(A, 'thigh_' + s4, -0.22 * w); hset(A, 'calf_' + s4, 0.3 * w); }
-                        if (A.body && A.y0 != null) A.body.position.y = A.y0 + 0.09 * w; }   // debout sur ses étriers
-                    nod = 0.12 * w;   // la tête droite, le regard au loin
+                else if (kind === 'SONNE') {   // il sonne (d'après les sonneurs) : droit, la poitrine ouverte, le menton un peu levé ; la trompe à la bouche, tenue d'une main, le coude levé ;
+                    // à pied l'autre poing sur la hanche ; en selle, assis droit dans sa selle, l'autre main aux rênes (le fouet passé dans la main des rênes)
+                    const sd = L.gaucher ? 'l' : 'r', P = C.son && C.son[sd]; if (P) { hset(A, 'upperarm_' + sd, P[0] * w, P[1] * w, P[2] * w); hset(A, 'lowerarm_' + sd, P[3] * w, 0, 0); }
+                    if (!A.mounted) { const o2 = sd === 'r' ? 'l' : 'r', H = C.hip && C.hip[o2]; if (H) { hset(A, 'upperarm_' + o2, H[0] * w, H[1] * w, H[2] * w); hset(A, 'lowerarm_' + o2, H[3] * w, 0, 0); }
+                        handCurl(A, sd, 1.0 * w); handCurl(A, o2, 1.25 * w); L.curl = true; }   // la main serrée sur la couronne, l'autre en poing (en selle, les mains sont déjà fermées)
+                    nod = 0.1 * w;   // la tête droite, le menton un peu levé
                     L.sonW = w;
                 }
                 else if (kind === 'TIENT') { hset(A, 'upperarm_r', 0.25 * w, 0.55 * w, 0); hset(A, 'lowerarm_r', 1.1 * w, 0, 0); hset(A, 'upperarm_l', 0, 0, 0); hset(A, 'lowerarm_l', 0, 0, 0); }   // le pied tenu d'une main, devant la poitrine
@@ -11980,6 +12010,8 @@
                 if (G) { G.t += dt; if (G.t >= G.dur) L.gest = null; }
             }
             if (!armSet && L.armDirty && !o.arms) { L.armDirty = false; for (const n of ['upperarm_r', 'lowerarm_r', 'upperarm_l', 'lowerarm_l']) hset(A, n, 0, 0, 0); }   // le geste fini : les bras retombent
+            if (L.curl && !(kind === 'SONNE' && L.sonW > 0.01)) { L.curl = false; handCurl(A, 'l', 0); handCurl(A, 'r', 0); }   // les mains se rouvrent
+            { const ls = g.userData.lash; if (ls && ls.tip) { const vis = !(kind === 'SONNE' && L.sonW > 0.3); if (ls.tip.parent.visible !== vis) ls.tip.parent.visible = vis; } }   // pour sonner, le fouet passe dans la main des rênes (on ne le voit plus)
             hset(A, 'head', (L.hp + nod) / C.kP, (kind === 'SONNE' ? L.hy * 0.3 : L.hy) / C.kY, 0);
             if (o.breathe && kind !== 'SONNE') hset(A, 'spine_03', 0.014 * Math.sin(L.t * 1.6), 0, 0);   // il respire
             if (kind === 'SONNE' && L.sonW > 0.01) { trompeSonne(g, A, L, L.sonW); L.trDirty = true; }
