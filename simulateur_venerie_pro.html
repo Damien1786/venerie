@@ -5801,7 +5801,7 @@
             for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (!M[i]) continue;
                 if (x < lo || x > hi) { if (cls) cls[i] = 254; continue; }   // la queue
                 const r = Math.min(255, Math.round(rgb[i * 4] * G[0])), g = Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), b = Math.min(255, Math.round(rgb[i * 4 + 2] * G[2])), c = pcLab(r, g, b), k = pcClass(c[0], c[1], c[2], th);
-                if (cls) cls[i] = k; const p = pal[k]; p[0] += r; p[1] += g; p[2] += b; p[3]++;
+                if (cls) cls[i] = k; const p = pal[k]; if (!(k === 0 && Math.hypot(c[1], c[2]) > 12)) { p[0] += r; p[1] += g; p[2] += b; p[3]++; }   // le blanc d'une robe est neutre : une main, un reflet de pré ne le teintent pas
                 const u = (x - xr) / (xn - xr || 1), Z = PC_Z0 + (1 - PC_Z0) * u, Y = Math.min(0.999, Math.max(0, (yb - y) / H * mrTopAt(Z) / ht[x]));
                 const cz = Math.min(PC_W - 1, Math.max(0, Math.floor((Z - PC_Z0) / (1 - PC_Z0) * PC_W))), cy = Math.min(PC_H - 1, Math.floor(Y * PC_H)); V[(cy * PC_W + cz) * 4 + k] += c[0] > 40 ? 1 : 0.25; }   // l'ombre (pattes du côté opposé, dessous) compte moins que le poil éclairé
             let g = new Array(PC_W * PC_H).fill('.');

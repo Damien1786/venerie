@@ -45,6 +45,8 @@ cochées sur la fiche (`qualities` : nez, voie froide, sagace, finesse, voix, vi
 
 Dans l'écran « Ma meute », plusieurs **emplois** et plusieurs **défauts** se cochent pour le même chien (un clic allume, un autre éteint).
 La photo principale s'affiche avec, dessous, les vues **G** (profil gauche), **D** (profil droit) et **F** (face) ; un clic les montre en grand.
+Les mêmes photos s'ouvrent aussi depuis la **liste du jour** (le 📷 sur la carte d'un chien) et depuis l'onglet **Chenil** de la carrière (clic sur la photo).
+Le titre « Ma meute » porte la version du jeu (« version du jeu : v9.42 ») : si elle n'y est pas, c'est un ancien fichier qui est ouvert.
 
 ## La robe
 
@@ -59,6 +61,9 @@ le profil gauche peint le flanc gauche, le profil droit le flanc droit, la face 
 de la galerie légendées « Profil gauche », « Profil droit », « Face » ; en fichiers, `Fanfaro_G.jpg`, `Fanfaro_D.jpg`, `Fanfaro_F.jpg` (ou « Fanfaro profil gauche.jpg »).
 Le chien debout, de profil, entier dans la photo, sur un fond qui tranche (pré, gravier) : c'est ce qui se lit le mieux. Chaque robe se vérifie dans « Ma meute »
 (clic sur la vignette « Robe 3D ») : tracer un cadre autour du chien si une personne ou un autre chien gêne, retourner la tête, régler les seuils, ou garder la robe écrite.
+Le détourage tient (v9.42) sur gravier, devant un mur blanc ou des barreaux, sous une ombre portée, avec des jambes ou des mains dans la photo ;
+le jean, la laisse, le collier, la peau ne sont plus lus comme du feu. Une lecture **douteuse** (chien mal détouré, presque tout noir, presque tout feu)
+n'est pas peinte d'office : le chien garde sa robe écrite et son bouton devient « ⚠ à vérifier ».
 
 ## Photos et voix
 
