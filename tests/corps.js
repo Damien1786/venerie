@@ -38,14 +38,16 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.en
 
   // il sonne de la trompe, à pied (de profil, de dos)
   console.log(await p.evaluate(() => { for (const g of _G) humanAnim(g, 0, 1); const g = _G[0]; g.userData.life = { t: 1, hy: 0, hp: 0, gT: 9, gy: 0, gp: 0, cw: 0, gaucher: false }; lifeGesture(g, 'SONNE', null, 30); for (let i = 0; i < 60; i++) { humanAnim(g, 0, 1 / 30); lifeTick(g, 1 / 30, {}); } const L = g.userData.life; return 'sonne : geste ' + (L.gest && L.gest.k) + ', trompe ' + !!g.userData.trompeObj + ', cal ' + !!lifeCal(false); }));
-  // la tenue du sonneur (d'après les photos) : la main à la joue, le coude levé à hauteur d'épaule, en dehors ; l'autre poing sur la hanche ; le pavillon à côté et en arrière de l'oreille
+  // la tenue du sonneur (d'après les photos) : le bras qui tient la trompe presque tendu (~150°), levé devant, la main loin devant la bouche ; l'autre poing sur la hanche ; le pavillon à droite de la tête, ouvert vers l'arrière
   console.log(await p.evaluate(() => { const g = _G[0], A = g.userData.anim, V = THREE.Vector3, w = n => A.by[n].getWorldPosition(new V()); g.updateMatrixWorld(true);
     const P = g.position, q = g.getWorldQuaternion(new THREE.Quaternion()).invert(), loc = v => v.clone().sub(P).applyQuaternion(q);   // x : à gauche, z : en avant
     const hd = loc(w('head')), sh = loc(w('upperarm_r')), el = loc(w('lowerarm_r')), hr = loc(w('hand_r')), hl = loc(w('hand_l')), th = loc(w('thigh_l')), ell = loc(w('lowerarm_l'));
     const tr = g.userData.trompeObj; tr.updateMatrixWorld(true); const bell = loc(TROMPE.bellL.clone().applyMatrix4(tr.matrixWorld)), mouth = loc(TROMPE.mouthL.clone().applyMatrix4(tr.matrixWorld));
-    const ok = [['coude droit à hauteur d\'épaule (±12 cm)', Math.abs(el.y - sh.y) < 0.12], ['coude en dehors (> 15 cm de l\'épaule)', sh.x - el.x > 0.15], ['coude en avant', el.z > sh.z + 0.05],
-      ['main droite près de la joue (< 22 cm de la tête)', hr.distanceTo(hd) < 0.22], ['poing gauche sur la hanche (< 16 cm au-dessus de la cuisse, en dehors)', hl.y - th.y < 0.16 && hl.y > th.y - 0.02 && hl.x > th.x + 0.05], ['coude gauche en dehors', ell.x > hl.x + 0.05],
-      ['embouchure aux lèvres (< 14 cm devant la tête)', mouth.distanceTo(hd) < 0.14], ['pavillon à droite de la tête (> 25 cm)', hd.x - bell.x > 0.25], ['pavillon à hauteur de tête (±15 cm)', Math.abs(bell.y - hd.y) < 0.15], ['pavillon en arrière', bell.z < hd.z]];
+    const elb = (s, e, h) => s.clone().sub(e).angleTo(h.clone().sub(e)) * 180 / Math.PI, aR = elb(sh, el, hr), aL = elb(loc(w('upperarm_l')), ell, hl), bd = loc(P.clone().add(TROMPE.bellDir.clone().transformDirection(tr.matrixWorld))).sub(loc(P)).normalize();
+    window._ANG = aR;
+    const ok = [[`bras qui sonne presque tendu (${aR.toFixed(0)}°, entre 135 et 165)`, aR > 135 && aR < 165], ['bras levé devant (main loin devant la tête, > 30 cm)', hr.z - hd.z > 0.3], ['main à hauteur de bouche (±15 cm)', Math.abs(hr.y - mouth.y) < 0.15],
+      ['poing gauche sur la hanche (< 16 cm au-dessus de la cuisse, en dehors)', hl.y - th.y < 0.16 && hl.y > th.y - 0.02 && hl.x > th.x + 0.05], [`coude gauche plié en dehors (${aL.toFixed(0)}°)`, ell.x > hl.x + 0.05 && aL < 120],
+      ['embouchure aux lèvres (< 14 cm devant la tête)', mouth.distanceTo(hd) < 0.14], ['pavillon à droite de la tête (> 30 cm)', hd.x - bell.x > 0.3], ['pavillon à hauteur de tête (±15 cm)', Math.abs(bell.y - hd.y) < 0.15], ['pavillon ouvert vers l\'arrière', bd.z < -0.4]];
     window._SONNE_OK = ok.every(o => o[1]); return 'tenue à pied : ' + ok.map(o => (o[1] ? 'OK ' : 'ÉCHEC ') + o[0]).join(' ; '); }));
   await p.evaluate(() => { _G[1].visible = false; }); await shot(PRE + '_sonne_profil.png', Math.PI / 2, 3.2, 1.3, 1.2); await p.evaluate(() => { _G[1].visible = true; });
   await shot(PRE + '_sonne_dos.png', Math.PI * 0.82, 3.2, 1.5, 1.3);
@@ -58,10 +60,12 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', PRE = process.en
       const cam = new THREE.PerspectiveCamera(32, 700 / 800, 0.05, 300); cam.position.set(P.x + Math.sin(ang) * dist, P.y + h, P.z + Math.cos(ang) * dist); cam.lookAt(P.x, P.y + at, P.z); R.render(_ST, cam); scene.add(Hg); return R.domElement.toDataURL('image/png'); }, [ang, dist, h, at]);
     fs.writeFileSync(CAPT + name, Buffer.from(d.split(',')[1], 'base64')); };
   await shotH(PRE + '_cheval.png', Math.PI / 2 + 0.25, 5.5, 2.0, 1.6);
+  // le buste au repos, en selle (le cheval suit la pente du terrain tiré au hasard : on compare au repos, pas à la verticale)
+  await p.evaluate(() => { const A = _H.rider.userData.anim, V = THREE.Vector3, w = n => A.by[n].getWorldPosition(new V()); _H.grp.updateMatrixWorld(true); const hd = w('head'), pv = w('pelvis'); window._LEAN0 = Math.atan2(Math.hypot(hd.x - pv.x, hd.z - pv.z), hd.y - pv.y) * 180 / Math.PI; });
   await p.evaluate(() => { const G = _H.horse.userData.gltf, r = _H.rider; r.userData.life = { t: 1, hy: 0, hp: 0, gT: 9, gy: 0, gp: 0, cw: 0, gaucher: false }; lifeGesture(r, 'SONNE', null, 30); for (let i = 0; i < 60; i++) { if (G) gltfGait(G, 0, 1 / 30); lifeTick(r, 1 / 30, { arms: true }); } });
   console.log(await p.evaluate(() => { const r = _H.rider, A = r.userData.anim, V = THREE.Vector3, w = n => A.by[n].getWorldPosition(new V()); _H.grp.updateMatrixWorld(true);
     const hd = w('head'), pv = w('pelvis'), sh = w('upperarm_r'), el = w('lowerarm_r'), hl = w('hand_l'), lean = Math.atan2(Math.hypot(hd.x - pv.x, hd.z - pv.z), hd.y - pv.y) * 180 / Math.PI, lash = r.userData.lash;
-    const ok = [['buste droit (< 12°)', lean < 12], ['coude levé (±15 cm de l\'épaule)', Math.abs(el.y - sh.y) < 0.15], ['main des rênes basse (sous le coude droit)', hl.y < el.y - 0.15], ['fouet rangé', !lash || !lash.tip.parent.visible]];
+    const ok = [[`buste pas plus penché qu'au repos (${window._LEAN0.toFixed(0)}° au repos, ± 4°)`, Math.abs(lean - window._LEAN0) < 4], [`bras presque tendu (${(sh.clone().sub(el).angleTo(w('hand_r').sub(el)) * 180 / Math.PI).toFixed(0)}°)`, sh.clone().sub(el).angleTo(w('hand_r').sub(el)) * 180 / Math.PI > 135], ['main loin devant (> 30 cm devant la tête)', w('hand_r').sub(hd).applyQuaternion(_H.grp.getWorldQuaternion(new THREE.Quaternion()).invert()).z > 0.3], ['main des rênes basse (> 15 cm sous l\'épaule)', hl.y < sh.y - 0.15], ['fouet rangé', !lash || !lash.tip.parent.visible]];
     window._SONNE_OK2 = ok.every(o => o[1]); return `tenue en selle : buste ${lean.toFixed(0)}° ; ` + ok.map(o => (o[1] ? 'OK ' : 'ÉCHEC ') + o[0]).join(' ; '); }));
   await shotH(PRE + '_cheval_sonne.png', Math.PI / 2 + 0.25, 5.5, 2.0, 1.7);
   await shotH(PRE + '_cheval_sonne_dos.png', Math.PI + 0.9, 5.0, 2.6, 1.9);
