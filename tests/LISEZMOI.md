@@ -50,6 +50,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `seasons.js` | des saisons de carrière simulées | variable |
 | `reel.js` | un territoire réel téléchargé à l'IGN (réseau nécessaire ; `LIEU=nieulle`, `chize`, `braconne`) : statistiques du monde, carte, vues au rendez-vous, au bois et au bourg | 2 min |
 | `reel_carriere.js` | la carrière « mon équipage » (calendrier réel de la Vallée de la Seudre) : création, deux journées sur la vraie carte, invitation et relation avec l'équipage ami | 5 min |
+| `point_attaque.js` | le point d'attaque d'un lieu réel : coordonnées GPS sous cinq écritures, la carte du point (photo aérienne, forêts publiques, communes), le point gardé pour le lieu (et pour un lieu du calendrier de la carrière), le pays téléchargé autour du point, la limite de l'ACCA, le rendez-vous près du point (réseau nécessaire ; `SANS_RESEAU=1` pour la seule partie hors ligne). Captures `captures/point_attaque_*.png` | 2 min |
 | `meteo.js` | la lumière d'un matin d'automne : brume du matin qui se lève, soleil bas, gelée blanche qui fond (variables METEO, SAISON, MAP, ANIMAL) ; captures `meteo_<METEO>_<heure>_<soleil ou dos>.png` | 2 min |
 | `boue.js` | les pieds de l'animal dans la boue : nombre d'empreintes imprimées, vue du pré et à la loupe (ANIMAL, METEO, MAP, DUREE) | 2 min |
 | `grace.js` | l'animal réfugié près des maisons, joué en jeu : le serre, rompre, aller voir les gens, relancer, attendre, gracier, servir — et ses conséquences en carrière (CHOIX) | 5 min |

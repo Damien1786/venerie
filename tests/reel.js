@@ -1,7 +1,7 @@
 // Le lieu réel : choix d'un lieu, téléchargement IGN (ou reprise dans la mémoire du navigateur), bâtisse du pays, vue du piqueux et carte.
 // Usage : node tests/reel.js (LIEU=nieulle|chize|braconne, ANIMAL=LIEVRE) ; captures : captures/reel_*.png
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/', CAPT = path.resolve(__dirname, '..', 'captures') + '/';
-const LIEUX = { nieulle: { id: 'C17264', name: 'Nieulle-sur-Seudre', sub: 'commune (17)', lat: 45.75073, lon: -0.997807, kind: 'commune', insee: '17264' },
+const LIEUX = { nieulle: { id: 'C17265', name: 'Nieulle-sur-Seudre', sub: 'commune (17)', lat: 45.75073, lon: -0.997807, kind: 'commune', insee: '17265' },
   chize: { id: 'Lchize', name: 'Forêt domaniale de Chizé', sub: 'forêt (79)', lat: 46.1233, lon: -0.4227, kind: 'foret' },
   braconne: { id: 'Lbraconne', name: 'Forêt domaniale de la Braconne', sub: 'forêt (16)', lat: 45.7277, lon: 0.3112, kind: 'foret' } };
 const LIEU = LIEUX[process.env.LIEU || 'nieulle'], ANIMAL = process.env.ANIMAL || 'LIEVRE';

@@ -4607,7 +4607,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.42)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.43)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -6874,8 +6874,8 @@
         // la recherche d'un lieu : une commune (son territoire = celui de l'ACCA), une forêt, un bois, un lieu-dit, un château…
         async function reelSearch(q) {
             q = (q || '').trim(); if (q.length < 2) return [];
-            const m = q.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)\s*$/);   // des coordonnées (latitude, longitude)
-            if (m) { const lat = +m[1].replace(',', '.'), lon = +m[2].replace(',', '.'); if (lat > 41 && lat < 51.5 && lon > -5.5 && lon < 10) return [{ id: 'P' + lat.toFixed(4) + ',' + lon.toFixed(4), name: `Point ${lat.toFixed(4)}, ${lon.toFixed(4)}`, sub: 'coordonnées', lat, lon, kind: 'point' }]; }
+            const m = /\d/.test(q) && !/[a-zà-ÿ]{3,}/i.test(q.replace(/nord|sud|est|ouest|https?:\/\/\S+|geo:/gi, '')) ? reelParseGps(q) : null;   // des coordonnées GPS (décimales, degrés-minutes-secondes, lien de carte)
+            if (m) { const lat = m.lat, lon = m.lon; return [{ id: 'P' + lat.toFixed(4) + ',' + lon.toFixed(4), name: `Point ${lat.toFixed(4)}, ${lon.toFixed(4)}`, sub: 'coordonnées', lat, lon, kind: 'point' }]; }
             const enc = encodeURIComponent(q), out = [];
             const [mun, poi] = await Promise.all([reelGet(`${REEL_API}/geocodage/search?q=${enc}&type=municipality&limit=6`).catch(() => null), reelGet(`${REEL_API}/geocodage/search?q=${enc}&index=poi&limit=15`).catch(() => null)]);
             for (const f of (mun && mun.features) || []) { const p = f.properties, [lon, lat] = f.geometry.coordinates;
@@ -6949,7 +6949,8 @@
         async function reelBuild(place, size, onp) {
             const H = size / 2 + 40, lat0 = place.lat, lon0 = place.lon, dla = H / 110540, dlo = H / (111320 * Math.cos(lat0 * Math.PI / 180));
             const bb = [lat0 - dla, lon0 - dlo, lat0 + dla, lon0 + dlo], G = reelGeo(lat0, lon0, H), say = t => { try { onp && onp(t); } catch (e) {} };
-            const pk = { v: 1, id: place.id, name: place.name, kind: place.kind, insee: place.insee || null, lat0, lon0, size, date: Date.now(), lic: REEL_LIC,
+            const pk = { v: 1, id: place.id, name: place.name, kind: place.kind, insee: place.insee || null, lat0, lon0, size, date: Date.now(), lic: REEL_LIC, dep: !!place.dep,
+                o: place.o ? [Math.round((place.o.lon - lon0) * 111320 * Math.cos(lat0 * Math.PI / 180)), Math.round(-(place.o.lat - lat0) * 110540)] : [0, 0],   // le centre du lieu (bourg, forêt), en mètres depuis le point d'attaque
                 veg: [], rpg: [], rd: [], hh: [], hy: [], hs: [], bt: [], rl: [], ld: [], lim: [], alt: null };
             const r1 = v => Math.round(v * 10) / 10;
             say('la végétation (BD TOPO)…');
@@ -7004,11 +7005,11 @@
         // ---- le choix du lieu (menu) ----
         function reelSel() { try { return JSON.parse(localStorage.getItem('venerie-reel-sel') || 'null'); } catch (e) { return null; } }
         function reelKept() { try { return JSON.parse(localStorage.getItem('venerie-reel-lieux') || '[]'); } catch (e) { return []; } }
-        function reelRemember(pl, size) { const L = reelKept().filter(q => q.id !== pl.id), old = reelKept().find(q => q.id === pl.id);
-            L.unshift(Object.assign({}, pl, { sizes: [...new Set([...(old && old.sizes) || [], size])] })); try { localStorage.setItem('venerie-reel-lieux', JSON.stringify(L.slice(0, 60))); } catch (e) {} }
+        function reelRemember(pl, size, key) { const L = reelKept().filter(q => q.id !== pl.id), old = reelKept().find(q => q.id === pl.id), o = pl.o || { lat: pl.lat, lon: pl.lon };
+            L.unshift(Object.assign({}, pl, { lat: o.lat, lon: o.lon, o: null, dep: false }, { sizes: [...new Set([...(old && old.sizes) || [], size])], ks: [...new Set([...(old && old.ks) || [], key || pl.id + '|' + size])].slice(-12) })); try { localStorage.setItem('venerie-reel-lieux', JSON.stringify(L.slice(0, 60))); } catch (e) {} }
         function reelChoose(pl) { try { localStorage.setItem('venerie-reel-sel', JSON.stringify(pl)); } catch (e) {} if (chosenMap !== 'REEL') { setMapChoice('REEL'); refreshMapChoice(); } reelPanel(); }
         async function reelForget(id) { const L = reelKept(), pl = L.find(q => q.id === id); if (!pl) return;
-            for (const sz of pl.sizes || []) await reelDbDel(id + '|' + sz); try { localStorage.setItem('venerie-reel-lieux', JSON.stringify(L.filter(q => q.id !== id))); } catch (e) {} reelPanel(); }
+            for (const sz of pl.sizes || []) await reelDbDel(id + '|' + sz); for (const k of pl.ks || []) await reelDbDel(k); reelSetDep(id, null); try { localStorage.setItem('venerie-reel-lieux', JSON.stringify(L.filter(q => q.id !== id))); } catch (e) {} reelPanel(); }
         let REEL_FOUND = [], REEL_NEXT = null;   // REEL_NEXT : le lieu imposé (la carrière « mon équipage »)
         async function reelFind() {
             const q = document.getElementById('reel-q'), out = document.getElementById('reel-res'); if (!q || !out) return;
@@ -7022,26 +7023,128 @@
             if (chosenMap !== 'REEL') { const M = MAPS[chosenMap]; el.style.display = 'block';
                 el.innerHTML = `<div class="car-note" style="text-align:center;margin:4px 0">🎲 <b>Territoire inventé</b> : un pays tiré au hasard, nouveau à chaque chasse — ${M ? esc(M.desc) : "son type dépend de l'animal (" + (MAP_FOR[typeof selectedAnimal !== 'undefined' ? selectedAnimal : 'LIEVRE'] || ['BOCAGE']).map(k => MAPS[k].name.toLowerCase()).join(', ') + ')'}.</div>`; return; }
             const sel = reelSel(), kept = reelKept(), size = reelSizeFor(typeof selectedAnimal !== 'undefined' ? selectedAnimal : 'LIEVRE'), k = sel && kept.find(q => q.id === sel.id);
-            const have = k && (k.sizes || []).includes(size);
+            const at = sel && reelAt(sel), have = k && (at.dep ? (k.ks || []).includes(reelKey(at, size)) : (k.sizes || []).includes(size));
             el.style.display = 'block';
             el.innerHTML = `<div style="margin:4px 0">📍 <input id="reel-q" class="car-input" style="width:min(380px,70vw)" placeholder="une commune (ACCA), une forêt, un bois, un lieu-dit…" onkeydown="if(event.key==='Enter')reelFind()"> <button class="btn btn-small" onclick="reelFind()">Chercher</button></div>
                 <div id="reel-res" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center"></div>
                 <div style="margin:6px 0">${sel ? `Le lieu : <b>${esc(sel.name)}</b> <span style="opacity:.75">${esc(sel.sub || '')}</span> — ${size / 1000} km sur ${size / 1000} autour — ${have ? '✓ gardé dans le navigateur (se rejoue sans Internet)' : 'sera téléchargé au départ (quelques secondes, moins d’1 Mo)'}` : '<span style="color:#ffcc66">Cherchez un lieu : la commune de votre ACCA, une forêt domaniale, le lieu-dit du rendez-vous…</span>'}</div>
-                ${kept.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center">${kept.slice(0, 16).map(q => `<span class="btn btn-small" style="cursor:pointer;${sel && sel.id === q.id ? 'border-color:#e0b040' : ''}" onclick='reelChoose(${esc(JSON.stringify(q))})'>${q.kind === 'commune' ? '🏘️' : q.kind === 'foret' ? '🌳' : '📍'} ${esc(q.name)} <span title="oublier ce lieu" onclick="event.stopPropagation();reelForget('${esc(q.id)}')" style="opacity:.6">✕</span></span>`).join('')}</div>` : ''}
+                ${sel ? `<div style="margin:2px 0 6px">🎯 Point d'attaque : ${at.dep ? `<b>${at.lat.toFixed(5)}, ${at.lon.toFixed(5)}</b> <span style="opacity:.8">(${reelFromCentre(at.o, at)})</span>` : '<span style="opacity:.8">le centre du lieu (bourg, cœur de la forêt)</span>'} <button class="btn btn-small" onclick="reelPick(reelSel())" title="Poser le point sur la photo aérienne, coller des coordonnées GPS ou prendre votre position">🎯 ${at.dep ? 'Déplacer' : 'Choisir sur la carte / GPS'}</button>${at.dep ? ` <button class="btn btn-small" onclick="reelSetDep(reelSel().id, null); reelPanel()" title="Revenir au centre du lieu">⟲</button>` : ''}</div>` : ''}
+                ${kept.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center">${kept.slice(0, 16).map(q => `<span class="btn btn-small" style="cursor:pointer;${sel && sel.id === q.id ? 'border-color:#e0b040' : ''}" onclick='reelChoose(${esc(JSON.stringify(q))})'>${q.kind === 'commune' ? '🏘️' : q.kind === 'foret' ? '🌳' : '📍'} ${esc(q.name)}${reelDeps()[q.id] ? ' 🎯' : ''} <span title="oublier ce lieu" onclick="event.stopPropagation();reelForget('${esc(q.id)}')" style="opacity:.6">✕</span></span>`).join('')}</div>` : ''}
                 <div class="car-note" style="text-align:center;font-size:0.75rem">${REEL_LIC}. Les limites des communes (ACCA) et des forêts publiques sont dessinées sur la carte, sans effet sur la chasse.</div>`;
         }
+        // --- v9.43 : le point d'attaque — le territoire se centre sur un point GPS (le rendez-vous, une lisière, une place de l'ACCA en bordure de commune) ---
+        function reelParseGps(s) {   // « 45.7534, -0.9871 », « 45,7534 ; -0,9871 », « 45°45'12.3"N 0°59'13.6"W », « N 45° 45.205' O 0° 59.227' », un lien Google Maps ou geo:
+            s = String(s || '').trim(); if (!s) return null;
+            const u = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || s.match(/[?&](?:q|ll|query)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i) || s.match(/^geo:(-?\d+\.\d+),(-?\d+\.\d+)/i);
+            if (u) s = u[1] + ' ' + u[2];
+            let t = s.toUpperCase().replace(/[’′‘`]/g, "'").replace(/[″”“]/g, '"').replace(/''/g, '"').replace(/\bNORD\b/g, 'N').replace(/\bSUD\b/g, 'S').replace(/\bEST\b/g, 'E').replace(/\bOUEST\b/g, 'W').replace(/(\d|\s|°|'|")O\b/g, '$1W').replace(/^O\b/, 'W');
+            if (!t.includes('.') || t.includes(';')) t = t.replace(/(\d),(\d)/g, '$1.$2');   // la virgule décimale à la française
+            const tk = t.match(/[+-]?\d+(?:\.\d+)?|[NSEW]/g); if (!tk) return null;
+            const G = []; const pre = /[NSEW]/.test(tk[0]); let cur = null;
+            for (const x of tk) { if (/[NSEW]/.test(x)) { if (pre) { cur = { n: [], h: x }; G.push(cur); } else if (cur && !cur.h) { cur.h = x; cur = null; } }
+                else { if (!cur) { cur = { n: [], h: null }; G.push(cur); } cur.n.push(+x); } }
+            let C = G.filter(g => g.n.length);
+            if (C.length === 1 && !C[0].h) { const n = C[0].n; if (n.length === 2 || n.length === 4 || n.length === 6) { const k = n.length / 2; C = [{ n: n.slice(0, k) }, { n: n.slice(k) }]; } }
+            if (C.length !== 2 || C.some(g => g.n.length > 3)) return null;
+            const val = g => { const [d, m = 0, sc = 0] = g.n; if (m >= 60 || sc >= 60) return NaN; let v = Math.abs(d) + m / 60 + sc / 3600; if (d < 0 || Object.is(d, -0) || g.h === 'S' || g.h === 'W') v = -v; return v; };
+            let A = C[0], B = C[1]; if ((A.h === 'E' || A.h === 'W') || (B.h === 'N' || B.h === 'S')) [A, B] = [B, A];
+            let lat = val(A), lon = val(B); if (!isFinite(lat) || !isFinite(lon)) return null;
+            const inFr = (a, o) => a > 41 && a < 51.5 && o > -5.5 && o < 10;
+            if (!inFr(lat, lon) && inFr(lon, lat) && !A.h && !B.h) [lat, lon] = [lon, lat];
+            return inFr(lat, lon) ? { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 } : null;
+        }
+        function reelDeps() { try { return JSON.parse(localStorage.getItem('venerie-reel-depart') || '{}') || {}; } catch (e) { return {}; } }
+        function reelSetDep(id, pt) { const D = reelDeps(); if (pt) D[id] = { lat: pt.lat, lon: pt.lon }; else delete D[id]; try { localStorage.setItem('venerie-reel-depart', JSON.stringify(D)); } catch (e) {} }
+        function reelAt(pl) {   // le lieu, centré sur son point d'attaque s'il en a un (le centre d'origine est gardé : la commune, la forêt)
+            if (!pl) return pl; const base = pl.o ? Object.assign({}, pl, { lat: pl.o.lat, lon: pl.o.lon, o: null, dep: false }) : pl, d = reelDeps()[base.id];
+            return d ? Object.assign({}, base, { lat: d.lat, lon: d.lon, o: { lat: base.lat, lon: base.lon }, dep: true }) : base; }
+        function reelKey(pl, size) { return pl.id + '|' + size + (pl.dep ? '@' + pl.lat.toFixed(5) + ',' + pl.lon.toFixed(5) : ''); }
+        const REEL_DIRS = ['à l’est', 'au nord-est', 'au nord', 'au nord-ouest', 'à l’ouest', 'au sud-ouest', 'au sud', 'au sud-est'];
+        function reelFromCentre(o, p) {   // « à 1,8 km au nord-est du centre »
+            const dx = (p.lon - o.lon) * 111320 * Math.cos(o.lat * Math.PI / 180), dn = (p.lat - o.lat) * 110540, d = Math.hypot(dx, dn);
+            if (d < 30) return 'au centre du lieu'; const a = (Math.atan2(dn, dx) * 180 / Math.PI + 360 + 22.5) % 360;
+            return `à ${d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'} ${REEL_DIRS[Math.floor(a / 45)]} du centre`; }
+        const RP = { pl: null, size: 3000, vc: null, half: 2400, pt: null, layer: 'ORTHO', done: null, drag: null, lim: true, fp: false };
+        const RP_HALF = [300, 600, 1200, 2400, 4800, 9600, 19200];
+        function reelPick(pl, done) {   // la carte où l'on pose le point d'attaque
+            if (!pl) return; const base = reelAt(pl), o = base.o || { lat: base.lat, lon: base.lon };
+            RP.pl = Object.assign({}, base, { lat: o.lat, lon: o.lon, o: null, dep: false }); RP.o = o; RP.pt = base.dep ? { lat: base.lat, lon: base.lon } : null; RP.done = done || null;
+            RP.size = reelSizeFor(typeof selectedAnimal !== 'undefined' ? selectedAnimal : 'LIEVRE'); if (CAREER && CAREER.on && CAREER.ui && CAREER.ui.animal) RP.size = reelSizeFor(CAREER.ui.animal);
+            RP.fp = RP.pl.kind === 'foret'; RP.vc = Object.assign({}, RP.pt || o); RP.half = RP_HALF.find(h => h >= RP.size * 0.8) || 4800;
+            let el = document.getElementById('reel-pt'); if (!el) { el = document.createElement('div'); el.id = 'reel-pt'; document.body.appendChild(el); }
+            el.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0.82);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:10px 8px;box-sizing:border-box';
+            el.innerHTML = `<div style="background:#1b2229;border:1px solid #5a4a30;border-radius:10px;padding:12px 14px;max-width:700px;width:100%;color:#eee;font-size:0.9rem">
+                <h2 style="color:#ffaa00;margin:0 0 4px">🎯 Le point d'attaque — ${esc(RP.pl.name)}</h2>
+                <div class="car-note" style="color:#ccc">Là où l'on attaque : le rendez-vous, la place de l'ACCA en bordure de commune, un côté de la forêt domaniale… <b>Cliquez sur la carte</b>, collez des coordonnées GPS ou prenez votre position : le territoire (${RP.size / 1000} km sur ${RP.size / 1000}, le carré jaune) se bâtit autour de ce point, et le rendez-vous s'y tient.</div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0">
+                    <span id="rp-lay"></span>
+                    <button class="btn btn-small" onclick="reelPickZoom(-1)" title="Rapprocher">＋</button><button class="btn btn-small" onclick="reelPickZoom(1)" title="Éloigner">－</button>
+                    <input id="rp-q" class="car-input" style="width:min(260px,60vw);font-size:0.85rem" placeholder="45.7534, -0.9871 ou 45°45'12&quot;N 0°59'13&quot;O" onkeydown="if(event.key==='Enter')reelPickGo()">
+                    <button class="btn btn-small" onclick="reelPickGo()">Aller</button><button class="btn btn-small" onclick="reelPickMe()" title="La position de ce téléphone ou de cet ordinateur (au rendez-vous)">📍 Ma position</button></div>
+                <div id="rp-map" style="position:relative;width:100%;aspect-ratio:1/1;max-height:70vh;overflow:hidden;cursor:crosshair;background:#2a3036;border-radius:6px;touch-action:none;user-select:none">
+                    <div id="rp-in" style="position:absolute;inset:0"><img id="rp-img" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" alt="">
+                    <img id="rp-fp" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0.45" alt=""><img id="rp-lim" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" alt="">
+                    <div id="rp-sq" style="position:absolute;border:2px solid #ffd040;box-shadow:0 0 0 1px #000;pointer-events:none;display:none"></div>
+                    <div id="rp-o" title="le centre du lieu" style="position:absolute;width:10px;height:10px;margin:-6px 0 0 -6px;border:2px solid #fff;border-radius:50%;pointer-events:none"></div>
+                    <div id="rp-x" style="position:absolute;width:22px;height:22px;margin:-12px 0 0 -12px;pointer-events:none;display:none"><svg viewBox="0 0 22 22" width="22" height="22"><circle cx="11" cy="11" r="8" fill="none" stroke="#ff3030" stroke-width="3"/><path d="M11 0v7M11 15v7M0 11h7M15 11h7" stroke="#ff3030" stroke-width="2"/></svg></div></div>
+                    <div id="rp-wait" class="car-note" style="position:absolute;left:8px;bottom:6px;background:rgba(0,0,0,0.6);padding:2px 6px;border-radius:4px;pointer-events:none"></div></div>
+                <div id="rp-info" style="margin:6px 0;min-height:1.3em"></div>
+                <div class="btn-row"><button class="btn btn-small" id="rp-ok" onclick="reelPickOk()">✔ Partir de ce point</button><button class="btn btn-small" onclick="reelPickOk(true)">⟲ Le centre du lieu</button><button class="btn btn-small" onclick="reelPickClose()">Annuler</button></div>
+                <div class="car-note" style="font-size:0.72rem;margin-top:4px">Photographies aériennes, Plan IGN, limites administratives (ADMIN EXPRESS) et forêts publiques (ONF) : Géoplateforme de l'IGN, licence ouverte Etalab. Le point est gardé pour ce lieu ; le territoire est retéléchargé une fois pour ce point.</div></div>`;
+            const mp = document.getElementById('rp-map');
+            mp.onpointerdown = e => { mp.setPointerCapture(e.pointerId); RP.drag = { x: e.clientX, y: e.clientY, mv: false }; };
+            mp.onpointermove = e => { const D = RP.drag; if (!D) return; const dx = e.clientX - D.x, dy = e.clientY - D.y; if (Math.hypot(dx, dy) > 5) D.mv = true; if (D.mv) document.getElementById('rp-in').style.transform = `translate(${dx}px,${dy}px)`; };
+            mp.onpointerup = e => { const D = RP.drag; RP.drag = null; if (!D) return; const r = mp.getBoundingClientRect(), dx = e.clientX - D.x, dy = e.clientY - D.y;
+                if (D.mv) { const k = 2 * RP.half / r.width; RP.vc = reelPickLL(-dx * k, dy * k); reelPickDraw(true); return; }
+                const fx = (e.clientX - r.left) / r.width - 0.5, fy = (e.clientY - r.top) / r.height - 0.5; RP.pt = reelPickLL(fx * 2 * RP.half, -fy * 2 * RP.half); reelPickDraw(false); };
+            mp.onwheel = e => { e.preventDefault(); reelPickZoom(e.deltaY > 0 ? 1 : -1); };
+            reelPickDraw(true);
+        }
+        function reelPickLL(ex, nn) { const c = RP.vc; return { lat: Math.round((c.lat + nn / 110540) * 1e6) / 1e6, lon: Math.round((c.lon + ex / (111320 * Math.cos(c.lat * Math.PI / 180))) * 1e6) / 1e6 }; }
+        function reelPickXY(p) { const c = RP.vc; return [50 + 50 * (p.lon - c.lon) * 111320 * Math.cos(c.lat * Math.PI / 180) / RP.half, 50 - 50 * (p.lat - c.lat) * 110540 / RP.half]; }
+        function reelPickZoom(d) { const i = RP_HALF.indexOf(RP.half), j = Math.max(0, Math.min(RP_HALF.length - 1, (i < 0 ? 3 : i) + d)); if (RP_HALF[j] !== RP.half) { RP.half = RP_HALF[j]; reelPickDraw(true); } }
+        function reelPickLayer(l) { RP.layer = l; reelPickDraw(true); }
+        function reelPickDraw(img) {
+            const L = document.getElementById('rp-lay'); if (!L) return;
+            L.innerHTML = `<button class="btn btn-small ${RP.layer === 'ORTHO' ? 'sel' : ''}" onclick="reelPickLayer('ORTHO')">📷 Photo aérienne</button><button class="btn btn-small ${RP.layer === 'PLAN' ? 'sel' : ''}" onclick="reelPickLayer('PLAN')">🗺️ Plan IGN</button><button class="btn btn-small ${RP.lim ? 'sel' : ''}" onclick="RP.lim=!RP.lim;reelPickDraw(true)" title="Les limites des communes (celles des ACCA) et les mairies">▱ Communes</button><button class="btn btn-small ${RP.fp ? 'sel' : ''}" onclick="RP.fp=!RP.fp;reelPickDraw(true)" title="Les forêts publiques (domaniales, communales) et leurs parcelles, routes forestières et carrefours">🌳 Forêts publiques</button>`;
+            if (img) { const c = RP.vc, H = RP.half, bla = H / 110540, blo = H / (111320 * Math.cos(c.lat * Math.PI / 180)), im = document.getElementById('rp-img'), w = document.getElementById('rp-wait');
+                const lay = RP.layer === 'ORTHO' ? 'ORTHOIMAGERY.ORTHOPHOTOS' : 'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2';
+                const fin = t => { if (!document.getElementById('reel-pt')) return; w.textContent = t; document.getElementById('rp-in').style.transform = ''; };   // (la fenêtre a pu être fermée entre-temps)
+                w.textContent = 'chargement de la carte…'; im.onload = () => fin(''); im.onerror = () => fin('carte indisponible (pas d’Internet ?) : entrez les coordonnées GPS');
+                const q = l => `${REEL_API}/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${l}&STYLES=&CRS=EPSG:4326&BBOX=${c.lat - bla},${c.lon - blo},${c.lat + bla},${c.lon + blo}&WIDTH=768&HEIGHT=768`;
+                im.src = q(lay) + '&FORMAT=image/jpeg';
+                for (const [id, on, l] of [['rp-lim', RP.lim, 'LIMITES_ADMINISTRATIVES_EXPRESS.LATEST'], ['rp-fp', RP.fp, 'FORETS.PUBLIQUES']]) { const e = document.getElementById(id); e.style.display = on ? 'block' : 'none'; if (on) { e.onerror = () => { e.style.display = 'none'; }; e.src = q(l) + '&FORMAT=image/png&TRANSPARENT=true'; } } }
+            const [ox, oy] = reelPickXY(RP.o), o = document.getElementById('rp-o'); o.style.left = ox + '%'; o.style.top = oy + '%';
+            const x = document.getElementById('rp-x'), sq = document.getElementById('rp-sq'), at = RP.pt || RP.o, [px, py] = reelPickXY(at), sw = 50 * RP.size / 2 / RP.half;
+            x.style.display = RP.pt ? 'block' : 'none'; x.style.left = px + '%'; x.style.top = py + '%';
+            sq.style.display = 'block'; sq.style.left = (px - sw) + '%'; sq.style.top = (py - sw) + '%'; sq.style.width = sq.style.height = (2 * sw) + '%';
+            document.getElementById('rp-info').innerHTML = RP.pt ? `🎯 <b>${RP.pt.lat.toFixed(5)}, ${RP.pt.lon.toFixed(5)}</b> — ${reelFromCentre(RP.o, RP.pt)} (${esc(RP.pl.name)})` : `Le territoire est centré sur le centre du lieu (le rond blanc). Cliquez pour poser le point d'attaque.`;
+        }
+        function reelPickGo() { const q = document.getElementById('rp-q'), p = reelParseGps(q && q.value); if (!p) { document.getElementById('rp-info').innerHTML = '<span style="color:#ff9a6a">Coordonnées non comprises (en France) : « 45.7534, -0.9871 » ou « 45°45\'12"N 0°59\'13"O ».</span>'; return; }
+            RP.pt = p; RP.vc = Object.assign({}, p); reelPickDraw(true); }
+        function reelPickMe() { const inf = document.getElementById('rp-info');
+            if (!navigator.geolocation) { inf.textContent = 'La position n’est pas disponible sur cet appareil.'; return; } inf.textContent = 'Position en cours…';
+            navigator.geolocation.getCurrentPosition(p => { const q = { lat: Math.round(p.coords.latitude * 1e6) / 1e6, lon: Math.round(p.coords.longitude * 1e6) / 1e6 };
+                if (!(q.lat > 41 && q.lat < 51.5 && q.lon > -5.5 && q.lon < 10)) { inf.textContent = 'Votre position est hors de France.'; return; } RP.pt = q; RP.vc = Object.assign({}, q); reelPickDraw(true); },
+                e => { inf.textContent = 'Position refusée ou introuvable (' + (e && e.message || e) + ') : cliquez sur la carte ou entrez les coordonnées.'; }, { enableHighAccuracy: true, timeout: 15000 }); }
+        function reelPickOk(reset) {
+            const pt = reset ? null : RP.pt, far = pt && Math.hypot((pt.lon - RP.o.lon) * 111320 * Math.cos(RP.o.lat * Math.PI / 180), (pt.lat - RP.o.lat) * 110540);
+            if (pt && far > 40000) { document.getElementById('rp-info').innerHTML = '<span style="color:#ff9a6a">Ce point est à plus de 40 km du lieu : cherchez plutôt ce lieu-là.</span>'; return; }
+            reelSetDep(RP.pl.id, pt && far > 25 ? pt : null); const done = RP.done; reelPickClose(); if (done) done(); else reelPanel(); }
+        function reelPickClose() { const el = document.getElementById('reel-pt'); if (el) el.remove(); RP.drag = null; }
         // au départ : le paquet du lieu (gardé, ou téléchargé et gardé), puis la page se recharge et le pays se bâtit
         async function reelPrepare(boot) {
-            const el = document.getElementById('start-screen'), sel = boot.reelPlace || reelSel(), size = reelSizeFor(boot.animal);
+            const el = document.getElementById('start-screen'), sel = reelAt(boot.reelPlace || reelSel()), size = reelSizeFor(boot.animal);
             const msg = t => { el.style.display = 'block'; el.innerHTML = `<h1 style="color:#ffaa00">📍 ${esc(sel ? sel.name : 'Un lieu réel')}</h1><p style="color:#ccc">${t}</p><p class="car-note" style="text-align:center">${REEL_LIC}</p>`; };
             const fallback = why => { msg(why + ' On chasse sur un territoire imaginaire.'); boot.map = (MAP_FOR[boot.animal] || ['BOCAGE'])[0]; boot.reelPlace = null;
                 setTimeout(() => { try { sessionStorage.setItem('venerie-boot', JSON.stringify(boot)); } catch (e) {} location.reload(); }, 2600); };
             if (!sel) { fallback('Aucun lieu choisi.'); return; }
-            const key = sel.id + '|' + size;
+            const key = reelKey(sel, size);
             try {
                 let pk = await reelDbGet(key);
-                if (pk && pk.v === 1) msg(`Le pays est gardé dans le navigateur : ${size / 1000} km sur ${size / 1000}, on le bâtit…`);
-                else { msg('Téléchargement des cartes de l’IGN…'); pk = await reelBuild(sel, size, t => msg(`Téléchargement des cartes de l’IGN (${size / 1000} km sur ${size / 1000}) : ${t}`)); await reelDbPut(key, pk); reelRemember(sel, size); }
+                if (pk && pk.v === 1 && sel.dep) msg(`Le pays est gardé dans le navigateur : ${size / 1000} km sur ${size / 1000} autour du point d'attaque, on le bâtit…`);
+                else if (pk && pk.v === 1) msg(`Le pays est gardé dans le navigateur : ${size / 1000} km sur ${size / 1000}, on le bâtit…`);
+                else { msg('Téléchargement des cartes de l’IGN…'); pk = await reelBuild(sel, size, t => msg(`Téléchargement des cartes de l’IGN (${size / 1000} km sur ${size / 1000}) : ${t}`)); await reelDbPut(key, pk); reelRemember(sel, size, key); }
                 const s = JSON.stringify(pk);
                 try { sessionStorage.setItem('venerie-reel', s); window.name = ''; } catch (e) { try { sessionStorage.removeItem('venerie-reel'); } catch (e2) {} window.name = 'venerie-reel:' + s; }
                 boot.reelPlace = sel; sessionStorage.setItem('venerie-boot', JSON.stringify(boot)); location.reload();
@@ -14609,7 +14712,7 @@
                 <div class="car-line">🎯 Objectif de la saison : <b>${C.obj.prises} prises</b> en ${carDays(C)} journées — ${(C.seasonStats || {}).prises || 0} prise${((C.seasonStats || {}).prises || 0) > 1 ? 's' : ''} jusqu'ici, ${Math.max(0, carDays(C) - C.day + 1)} journée${carDays(C) - C.day + 1 > 1 ? 's' : ''} à venir.</div>
                 <div class="car-note">Bonus : une prise le jour de la Saint-Hubert, un vieil animal pris, de bonnes relations avec les agriculteurs (≥ 60). La renommée donne des journées : ${carTierDays(C.rep)} la saison prochaine au train où vous allez.${C.mode === 'PROGRESSION' && CAR_PROMO_REP[C.voie] ? ` Pour passer ${GAME_TYPES[CAR_LADDER[CAR_LADDER.indexOf(C.voie) + 1]].le} : objectif rempli et ${CAR_PROMO_REP[C.voie]} de renommée.` : ''}</div></div>`
                 : `<div class="animal-selector" style="margin-bottom:12px">${animals}</div>`) +
-                (RD && RD.l ? `<div class="mount-row" style="margin:0 0 12px">Territoire : <b>📍 ${esc(EVS_LIEUX[RD.l][0])}</b> <span class="car-note">— la vraie carte de l'IGN</span></div>` :
+                (RD && RD.l ? `<div class="mount-row" style="margin:0 0 12px">Territoire : <b>📍 ${esc(EVS_LIEUX[RD.l][0])}</b> <span class="car-note">— la vraie carte de l'IGN${(d => d ? ` · 🎯 attaque ${reelFromCentre({ lat: EVS_LIEUX[RD.l][1], lon: EVS_LIEUX[RD.l][2] }, d)}` : '')(reelDeps()['EVS_' + RD.l])}</span> <button class="btn btn-small" onclick="reelPick(evsPlace('${RD.l}'), careerScreen)" title="Où l'on attaque ce jour-là : le territoire se centre sur ce point">🎯 Point d'attaque</button></div>` :
                  C.terr ? `<div class="mount-row" style="margin:0 0 12px">Territoire : <select class="car-input" style="width:auto;font-size:0.9rem" ${C.wolf ? 'disabled' : ''} onchange="CAREER.ui.map = this.value">${C.terr.concat(U.invite && C.invite && C.invite.map !== 'REEL' ? [{ map: C.invite.map, inv: 1 }] : []).concat(carReal(C) && reelSel() ? [{ map: 'REEL', reel: 1 }] : []).map(t => `<option value="${t.map}" ${U.map === t.map ? 'selected' : ''}>${t.reel ? '📍 ' + esc(reelSel().name) + ' (lieu réel choisi au menu)' : MAPS[t.map].name}${t.inv ? ' (chez votre hôte)' : t.ami ? ' (prêté par un ami)' : ''}${(C.terrP || {})[t.map] > 2 ? ' — beaucoup chassé ces temps-ci' : ''}</option>`).join('')}</select> <span class="car-note">Vos territoires : voyez l'onglet « La maison ».</span></div>` :
                 `<div class="mount-row" style="margin:0 0 12px">Territoire : <select class="car-input" style="width:auto;font-size:0.9rem" ${C.wolf ? 'disabled' : ''} onchange="CAREER.ui.map = this.value">${mapOptionsHtml(U.map || 'AUTO').replace(/<option value="([A-Z_]+)"/g, (m, k) => (C.terres ?? 70) < 35 && FARM_MAPS.includes(k) ? `<option value="${k}" disabled` : m)}</select>${C.wolf ? ' <span class="car-note">(la montagne du loup)</span>' : ''}</div>`) +
                 (U.animal !== 'LIEVRE' ? '' : carMeute(C) === 'LIEVRE' && !invL && !C.monte ? `<div class="car-card sel" style="margin:0 0 12px"><h3>🥾 / 🐎 Votre équipage chasse-t-il à pied ou à cheval ?</h3>
@@ -16850,7 +16953,7 @@
             { const TN = tenue(); HV.sleeve.color.setHex(TN.coat); HV.cuff.color.setHex(TN.cuffs); dagger.userData.sleeve.color.setHex(TN.coat); }
             if (CAREER.on && CAREER.run) careerApplyToRun(); else { CAREER.run = null; freeHorseFor(selectedAnimal); freeFootFor(selectedAnimal); }
             let px, pz, tries = 0;   // rendez-vous au bord d'un chemin ou d'une route (le lendemain : à 200-400 m de la brisée)
-            do { if (PEN) { px = PEN.at.x + (Math.random() - 0.5) * 180; pz = PEN.at.z + (Math.random() - 0.5) * 180; } else { px = (Math.random()-0.5)*HALF*0.8; pz = (Math.random()-0.5)*HALF*0.8; } tries++; }
+            do { if (PEN) { px = PEN.at.x + (Math.random() - 0.5) * 180; pz = PEN.at.z + (Math.random() - 0.5) * 180; } else { const sp = REEL && REEL.dep && !carry ? Math.min(HALF * 0.8, 120 + tries * 1.5) : HALF * 0.8; px = (Math.random()-0.5)*sp; pz = (Math.random()-0.5)*sp; } tries++; }
             while (isBlocked(px, pz, 4, false) || (tries < 600 && !['CHEMIN', 'GOUDRON'].includes(getTerrainData(px, pz).key)) ||
                    (carry && tries < 1500 && !(Math.hypot(px - carry.x, pz - carry.z) > 200 && Math.hypot(px - carry.x, pz - carry.z) < 400)) ||
                    (PEN && tries < 1500 && !(Math.hypot(px - PEN.at.x, pz - PEN.at.z) > 20 && Math.hypot(px - PEN.at.x, pz - PEN.at.z) < 90)));
@@ -17770,11 +17873,11 @@
             const out = []; for (let k = 0; k < N; k++) if (v[k] && !v[(k + N - 1) % N]) { let e = k; while (v[(e + 1) % N] && e - k < N) e++; out.push(((k + e) / 2) / N * Math.PI * 2); }
             return out;
         }
-        function findCarrefour() {
+        function findCarrefour(near) {   // near : le rendez-vous à moins de « near » mètres du centre (le point d'attaque d'un lieu réel)
             const n = RG.n, W = RG.walk, lim = HALF - 160; let best = null, bs = -1e9;
             for (let j = 4; j < n - 4; j += 2) for (let i = 4; i < n - 4; i += 2) {
                 if (!W[j * n + i]) continue;
-                const x = i * 4 - HALF + 2, z = j * 4 - HALF + 2; if (Math.abs(x) > lim || Math.abs(z) > lim) continue;
+                const x = i * 4 - HALF + 2, z = j * 4 - HALF + 2; if (Math.abs(x) > lim || Math.abs(z) > lim || (near && Math.hypot(x, z) > near)) continue;
                 const b1 = ringBranches(x, z, 16, 36); if (b1.length < 3) continue;
                 const b2 = ringBranches(x, z, 30, 48); if (b2.length < 3) continue;
                 if (bridgeMap[cellIdx(x, z)]) continue;
@@ -17783,7 +17886,7 @@
                     for (const d of [8, 18]) { const t = LT[getLandId(x + ca * d, z + sa * d)]; if (t.water) wet = true; dh = Math.max(dh, Math.abs(groundHeight(x + ca * d, z + sa * d) - h0)); }
                     if (LT[getLandId(x + ca * 30, z + sa * 30)].wood) wood++; }
                 if (wet || dh > 3) continue;
-                const nb = Math.min(b1.length, b2.length), sc = Math.min(nb, 6) * 6 + (nb >= 4 ? 10 : 0) + wood / 16 * 14 - Math.hypot(x, z) / 220 - dh * 2 + Math.random() * 4;
+                const nb = Math.min(b1.length, b2.length), sc = Math.min(nb, 6) * 6 + (nb >= 4 ? 10 : 0) + wood / 16 * 14 - Math.hypot(x, z) / (near ? 25 : 220) - dh * 2 + Math.random() * 4;
                 if (sc > bs) { bs = sc; best = { x, z, br: b1, wood: wood / 16 }; }
             }
             if (best) { const L = best.br.length >= 4 && best.wood > 0.4 ? CARREFOUR_NOMS.ETOILE : best.wood > 0.4 ? CARREFOUR_NOMS.FORET : CARREFOUR_NOMS.PLAINE; best.name = L[Math.floor(Math.random() * L.length)]; }
@@ -17842,9 +17945,9 @@
             document.getElementById('ui-layer').style.display = 'none'; document.getElementById('crosshair').style.display = 'none';
             document.getElementById('start-screen').style.display = 'none';
             // le rendez-vous : un carrefour bien dégagé — une étoile en forêt, de préférence, ou un carrefour de chemins
-            let R = findCarrefour();
+            let R = REEL && REEL.dep ? findCarrefour(450) || findCarrefour(900) : findCarrefour();   // (v9.43) avec un point d'attaque : le rendez-vous s'y tient
             if (!R) for (let k = 0; k < 400 && !R; k++) {   // à défaut, un chemin au sec, assez près du centre
-                const rc = nearestRoadCell((Math.random() - 0.5) * (200 + k * 2), (Math.random() - 0.5) * (200 + k * 2), 20); if (!rc) continue;
+                const sp = REEL && REEL.dep ? 40 + k : 200 + k * 2, rc = nearestRoadCell((Math.random() - 0.5) * sp, (Math.random() - 0.5) * sp, 20); if (!rc) continue;
                 const x = rc[0] * 4 - HALF + 2, z = rc[1] * 4 - HALF + 2; let wet = false;
                 for (let a = 0; a < 12 && !wet; a++) for (const d of [4, 8, 12]) if (LT[getLandId(x + Math.cos(a / 2) * d, z + Math.sin(a / 2) * d)].water) wet = true;
                 if (!wet && !bridgeMap[cellIdx(x, z)]) R = { x, z, br: [] };
@@ -24202,8 +24305,11 @@
           for (const b of bridges) { mc.beginPath(); mc.moveTo((b.ex1 + HALF) / MM.res, (b.ez1 + HALF) / MM.res); mc.lineTo((b.ex2 + HALF) / MM.res, (b.ez2 + HALF) / MM.res); mc.stroke(); } }
         if (REEL) reelMapOverlay(MM.terrain.getContext('2d'), 1 / MM.res, HALF / MM.res);   // les limites (communes, forêts publiques) et les lieux-dits, sur la carte
         function reelLimMain(l) {   // la limite du territoire choisi : la commune (l'ACCA) ou la forêt où l'on est
-            if (l._m != null) return l._m; let inside = false;
-            for (const r of l.r) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > 0) !== (r[j + 1] > 0) && 0 < (r[j] - r[i]) * (0 - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside;
+            if (l._m != null) return l._m; let inside = false; const [ox, oz] = REEL.o || [0, 0];   // (v9.43) autour du centre du lieu, pas du point d'attaque, qui peut être en bordure
+            for (const r of l.r) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > oz) !== (r[j + 1] > oz) && ox < (r[j] - r[i]) * (oz - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside;
+            if (l.k === 'C' && REEL.insee && REEL.kind === 'commune' && REEL.lim.some(q => q.c === REEL.insee)) return (l._m = l.c === REEL.insee);
+            if (l.k === 'F' && REEL.kind === 'foret') { const nm = x => mrNorm(x || '').replace(/^(la |le |les |l )?(foret|bois)( domaniale| communale)?( de| d| du| des)? ?/, '').replace(/ \d+$/, '').trim(), a = nm(REEL.name);
+                const named = REEL.lim.filter(q => q.k === 'F' && a.length > 2 && (nm(q.n).includes(a) || a.includes(nm(q.n)))); if (named.length) return (l._m = named.includes(l)); }
             return (l._m = inside && (l.k === 'F' || REEL.kind !== 'foret' || !REEL.lim.some(q => q.k === 'F'))); }
         function reelMapOverlay(mc, k, o) {
             mc.save(); mc.lineJoin = 'round';
