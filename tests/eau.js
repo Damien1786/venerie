@@ -1,6 +1,7 @@
 // Le passage de l'eau (v9.44) : plus personne ne marche sur l'eau. Selon la profondeur et la largeur à franchir :
 // un ruisseau étroit se saute (gibier, chiens), un ruisseau plus large se passe les pieds dans l'eau, une eau profonde à la nage
 // (le dos à fleur d'eau) ; le cheval patauge jusqu'au poitrail et nage au-delà.
+// v9.45 : la vitesse dans l'eau selon profondeur / hauteur du corps ; v9.46 : l'allure de nage (cycle diagonal, corps cabré pour le chien, à plat pour le cheval).
 // Usage : node tests/eau.js   (MAP=GRANDE_FORET)   captures : captures/eau_*.png
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/simulateur_venerie_pro.html', CAPT = path.resolve(__dirname, '..', 'captures') + '/';
 fs.mkdirSync(CAPT, { recursive: true });
@@ -59,6 +60,21 @@ fs.mkdirSync(CAPT, { recursive: true });
       for (const [k, q] of [['ruisseau', st], ['riviere', rv]]) if (q) { hp.set(q.x, 0, q.z); moveDog(h, q.x + 30, q.z + 30, 13, 1 / 30); sp[k] = +h.speedNow.toFixed(2); }
       if (st) { for (let d = 20; d < 200; d += 10) { const x = st.x + st.nx * d, z = st.z + st.nz * d; if (!LT[getLandId(x, z)].water && !isBlocked(x, z, 0.5)) { hp.set(x, 0, z); moveDog(h, x + st.nx * 30, z + st.nz * 30, 13, 1 / 30); sp.sec = +h.speedNow.toFixed(2); break; } } }
       out.dog = sp; }
+    // v9.46 : l'allure de nage — chien, cerf et cheval dans la rivière (et le chien revenu au sec)
+    if (rv) { const sw = {}, v3 = new THREE.Vector3(), wd0 = waterDepth; waterDepth = (x, z, g) => LT[getLandId(x, z)].water ? 1.6 : wd0(x, z, g);   // une eau de 1,60 m, où le cheval lui-même nage
+      const tryOne = (k, wrap, anim, v) => { wrap.visible = true; wrap.position.set(rv.x, 0, rv.z); wrap.position.y = wetY(rv.x, rv.z, groundHeight(rv.x, rv.z), wrap.userData.baseY || (animObj.mesh === wrap ? 1 : 0.5)); wrap.updateMatrixWorld(true);
+        const G = wrap.userData.gltf; let zmin = 9, zmax = -9, ymin = 9, ymax = -9;
+        for (let i = 0; i < 70; i++) { animateGait(anim, v, 1 / 30, null); wrap.updateMatrixWorld(true);
+          if (i >= 30 && G.swB && G.swB.PawL) { G.swB.PawL.getWorldPosition(v3); wrap.worldToLocal(v3); const sc = wrap.userData.baseY || 1; zmin = Math.min(zmin, v3.z / sc); zmax = Math.max(zmax, v3.z / sc); ymin = Math.min(ymin, v3.y / sc); ymax = Math.max(ymax, v3.y / sc); } }
+        sw[k] = { sw: +(G.sw || 0).toFixed(2), clip: G.cur, cabre: +(G.root ? G.root.rotation.x : 0).toFixed(2), patteAvAr: +(zmax - zmin).toFixed(2), patteHaut: +(ymax - ymin).toFixed(2) }; };
+      tryOne('chien', pack[2].mesh, pack[2], 1.1);
+      if (animObj.mesh) { animalGroup.position.set(rv.x, 0, rv.z); animalGroup.position.y = wetY(rv.x, rv.z, groundHeight(rv.x, rv.z), animObj.mesh.userData.baseY || 1); animalGroup.updateMatrixWorld(true);
+        const G = animObj.mesh.userData.gltf; for (let i = 0; i < 40; i++) animateGait(animObj, 2.2, 1 / 30, null); sw.cerf = { sw: +(G.sw || 0).toFixed(2), clip: G.cur, cabre: +(G.root ? G.root.rotation.x : 0).toFixed(2) }; }
+      { const hz = buildHorseFull(0x6b3e1f); scene.add(hz); tryOne('cheval', hz, { mesh: hz, phase: 0 }, 1.5); scene.remove(hz); }
+      waterDepth = wd0;
+      if (st) { const h = pack[2], hp = h.mesh.position; for (let d = 20; d < 200; d += 10) { const x = st.x + st.nx * d, z = st.z + st.nz * d; if (!LT[getLandId(x, z)].water) { hp.set(x, groundHeight(x, z), z); break; } }
+        h.mesh.updateMatrixWorld(true); for (let i = 0; i < 40; i++) animateGait(h, 3, 1 / 30, null); const G = h.mesh.userData.gltf; sw.chienAuSec = { sw: +(G.sw || 0).toFixed(2), clip: G.cur, cabre: +(G.root ? G.root.rotation.x : 0).toFixed(2) }; }
+      out.nage = sw; }
     // un pont : la chaussée, pas l'eau
     const br = (typeof bridges !== 'undefined' ? bridges : []).find(q => q && q.x != null); if (br) out.bridge = +waterDepth(br.x, br.z).toFixed(2);
     return out; });
@@ -82,6 +98,11 @@ fs.mkdirSync(CAPT, { recursive: true });
   ok(r.at10 && r.at10.chien > 5 && r.at10.lapin < r.at10.chien, `10 cm d'eau : chien ${r.at10 && r.at10.chien} m/s, lapin ${r.at10 && r.at10.lapin} m/s`);
   ok(r.dog && r.dog.sec > 10 && r.dog.ruisseau < r.dog.sec / 2 && r.dog.riviere <= 1.2, 'un chien lancé à 13 m/s : ' + JSON.stringify(r.dog) + ' (pré, ruisseau, rivière)');
   ok(r.playerRiver && r.playerRiver.spd < 2.5 && r.playerStream && r.playerStream.spd > r.playerRiver.spd * 2, 'le piqueux au galop : dans la rivière ' + JSON.stringify(r.playerRiver) + ', dans le ruisseau ' + JSON.stringify(r.playerStream));
+  const N = r.nage || {};
+  ok(N.chien && N.chien.sw > 0.9 && N.chien.clip === 'idle' && N.chien.cabre < -0.2 && N.chien.patteAvAr > 0.4 && N.chien.patteHaut > 0.15, 'le chien nage (cabré, l\'antérieur qui va chercher l\'eau devant et revient replié) : ' + JSON.stringify(N.chien));
+  ok(N.cerf && N.cerf.sw > 0.9, 'le cerf nage : ' + JSON.stringify(N.cerf));
+  ok(N.cheval && N.cheval.sw > 0.9 && Math.abs(N.cheval.cabre) < 0.05 && N.cheval.patteAvAr > 0.3, 'le cheval nage, à plat : ' + JSON.stringify(N.cheval));
+  ok(N.chienAuSec && N.chienAuSec.sw < 0.05 && N.chienAuSec.clip !== 'idle' && Math.abs(N.chienAuSec.cabre) < 0.01, 'revenu au sec, le chien reprend son allure : ' + JSON.stringify(N.chienAuSec));
   if (r.bridge != null) ok(r.bridge === 0, 'sur un pont : pas d\'eau sous les pieds');
   // les images : chiens et cerf dans le ruisseau et la rivière
   await p.evaluate(() => { const shot = window._R || (window._R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true })); shot.setSize(1000, 600); shot.outputEncoding = renderer.outputEncoding; });

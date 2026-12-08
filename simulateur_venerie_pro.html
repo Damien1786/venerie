@@ -4607,7 +4607,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.45)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.46)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -10371,6 +10371,7 @@
             if (mc) { const G = wrap.userData.gltf; G.mc = true; G.ref = ['Walk', 'Trot', 'Gallop'].map(n => MC[n] * tpl.k); G.tr = S.tr * 0.9; G.refSniff = (MC.Sniff || MC.Walk) * tpl.k;
                 G.lieK = acts.lie && acts.lieSide ? (Math.random() < 0.5 ? 'lie' : 'lieSide') : acts.lie ? 'lie' : null; }   // couché en sphinx ou sur le flanc ; fourbu (G.lieDeep), endormi à plat
             else if (acts.lie) { const G = wrap.userData.gltf; G.lieK = 'lie'; G.quickUp = !acts.rise; }   // couchés, d'une pose faite à la main : les cervidés à la reposée, le lièvre au gîte (qui déboule d'un coup), le sanglier à la bauge
+            { const G = wrap.userData.gltf; G.mesh = wrap; G.root = root; G.sk = tpl === MODELS.BICHE && tpl.embed === 'Hind' ? 'CERF' : (tpl.cfg && tpl.cfg.slot) || 'CHIEN'; G.sw = 0; swimRig(G, root); }   // v9.46 : la nage
             if (acts.rise) { acts.rise.setLoop(THREE.LoopOnce); acts.rise.clampWhenFinished = true; }
             if (acts.death) { acts.death.setLoop(THREE.LoopOnce); acts.death.clampWhenFinished = true; }   // mis bas : il s'effondre une fois, et reste à terre   // se relever : une fois, de l'arrière d'abord (cervidés), de l'avant (sanglier)
             return { wrap, root };
@@ -10395,13 +10396,16 @@
             if (G.rdt) dt = G.rdt;   // l'animal qui se relève : l'animation va à son train, même si l'animal, lui, n'avance presque pas
             // la vitesse est lissée, et il faut la dépasser franchement pour changer d'allure (sinon l'animation repart sans cesse de zéro)
             G.vs = G.vs == null ? v : G.vs + (v - G.vs) * Math.min(1, dt * 4); const vs = G.vs, up = x => (G.cur === 'gallop' || G.cur === 'trot' ? x * 0.8 : x);
+            G.swimT = pose !== 'LIE' && pose !== 'HANG' && pose !== 'DEAD' && swimming(G) ? 1 : 0;   // (couché, caché dans l'eau le nez dehors : il ne nage pas)
+            G.sw += (G.swimT - (G.sw || 0)) * Math.min(1, dt * 4);   // v9.46 : plus d'eau que la hauteur du corps, et pas en l'air : il nage
             let want = 'idle', ts = 1;
             G.limp = (pose === 'HANG' && !!G.acts.hang) || (pose === 'DEAD' && !!G.acts.death);   // pris : tenu par les pattes de derrière, ou mis bas, sans vie
             if (G.limp) want = pose === 'HANG' ? 'hang' : 'death';
             else if (pose === 'LIE' && G.lieK) want = G.lieDeep && G.acts.lieRest ? 'lieRest' : G.lieK;   // le chien (et le loup) couché, d'après la capture
             else if (pose === 'LIE') { want = G.acts.low ? 'low' : 'idle'; if (G.tapi) ts = 0.12; }   // au gîte : il ne broute pas, il ne bouge presque plus
-            else if (pose === 'SIT' && G.acts.sit) want = 'sit';   // assis, d'après la capture
-            else if (pose === 'WIND' && G.acts.wind && vs < 0.6) want = 'wind';   // arrêté, le nez haut : il prend le vent
+            else if (pose === 'SIT' && G.acts.sit && !G.swimT) want = 'sit';   // assis, d'après la capture
+            else if (pose === 'WIND' && G.acts.wind && vs < 0.6 && !G.swimT) want = 'wind';   // arrêté, le nez haut : il prend le vent
+            else if (G.swimT) want = G.acts.idle ? 'idle' : G.acts.walk ? 'walk' : G.cur;   // v9.46 : à la nage, les membres sont menés par swimOverlay
             else if (vs > (G.cur === 'idle' ? 0.45 : 0.25) && G.ladder) {
                 const L = G.ladder, ci = L.findIndex(x => x[0] === G.cur); let i = 0;
                 for (let k = 1; k < L.length; k++) if (G.acts[L[k][0]] && vs >= L[k][1] * (k <= ci ? 0.85 : 1)) i = k;
@@ -10423,6 +10427,8 @@
             const A = G.acts[G.cur]; if (A) A.timeScale = ts;
             G.mixer.update(dt); G.dt = dt; if (G.post) G.post(); if (G.life && !G.limp) G.life(dt);
             if (G.pg && !G.mc) { G.pg.w += ((G.cur === 'gallop' ? 1 : 0) - G.pg.w) * Math.min(1, dt * 5); if (G.pg.w > 0.02) { const r = gallopOverlay(G, vs, dt); dipApply(G); return r; } }
+            if (G.sw > 0.01 && G.swB) { swimOverlay(G, vs, dt); return 0; }
+            else if (G.swOn) { G.swOn = false; if (G.root) G.root.rotation.x = 0; }
             dipApply(G); return 0;
         }
         // un vrai galop, posé sur l'animation du modèle : grandes foulées, membres qui se replient, rein qui se plie, temps de suspension
@@ -10584,6 +10590,54 @@
             // temps de suspension : le corps s'élève quand aucun pied ne porte
             const a0 = 0.8 - 0.08 * sv, ap = (f - a0) / (1 - a0), air = ap > 0 && ap < 1 ? Math.sin(Math.PI * ap) : 0;   // la suspension s'allonge avec la vitesse
             return w * amp * (0.07 * air - 0.035) * (m.scale.y || 1);   // en appui, membres obliques : le corps descend un peu
+        }
+        // v9.46 : LA NAGE. Les quadrupèdes nagent d'une allure diagonale proche du trot (antérieur gauche avec postérieur droit), les antérieurs donnant l'essentiel
+        // de la poussée : le membre revient vers l'avant replié (coude, genou, boulet fléchis, le pied ramené sous le poitrail), puis se tend et balaie vers le bas
+        // et l'arrière. Le chien nage cabré, l'arrière-main enfoncée, l'encolure levée, la tête à plat pour garder la truffe hors de l'eau ; ses postérieurs battent
+        // moins (ou presque pas) ; la queue suit, à plat, en gouvernail. Le cerf, porté par son poil creux, nage plus haut et presque à plat, encolure tendue ;
+        // le sanglier, le groin en l'air ; le lièvre pousse aussi fort des postérieurs ; le cheval nage à plat, l'encolure allongée au ras de l'eau,
+        // à grands mouvements lents, à peu près un cycle par seconde (le chien : près de deux).
+        const SWIM_GAIT = {   // f : cycles par seconde ; A, H : amplitude des antérieurs, des postérieurs (rad) ; p : le corps cabré ; n, h : l'encolure levée, la tête ramenée à plat
+            CHIEN: { f: 1.8, A: 0.95, H: 0.5, p: -0.3, n: -0.45, h: 0.35 }, LOUP: { f: 1.6, A: 0.95, H: 0.55, p: -0.28, n: -0.45, h: 0.35 },
+            RENARD: { f: 2.0, A: 0.9, H: 0.55, p: -0.25, n: -0.4, h: 0.3 }, CERF: { f: 1.25, A: 0.8, H: 0.75, p: -0.1, n: -0.3, h: 0.3 },
+            CHEVREUIL: { f: 1.5, A: 0.8, H: 0.75, p: -0.12, n: -0.3, h: 0.3 }, SANGLIER: { f: 1.9, A: 0.8, H: 0.7, p: -0.22, n: -0.3, h: -0.1 },
+            LIEVRE: { f: 2.4, A: 0.85, H: 0.95, p: -0.2, n: -0.35, h: 0.3 }, LAPIN: { f: 2.8, A: 0.85, H: 0.95, p: -0.2, n: -0.35, h: 0.3 },
+            CHEVAL: { f: 1.0, A: 0.75, H: 0.7, p: 0, n: -0.15, h: 0.35 } };
+        const SWIM_BONES = { Spine: /^Spine$|^spine_02_\d/, Chest: /^Chest$|^spine_03_\d/, Neck: /^Neck1?$|^neck_01_\d/, Head: /^Head$|^head_016$/, Tail1: /^Tail1$|^tail_01_\d/,
+            ShoulderL: /^Shoulder\.?L$|^clavicle_l_\d/, UpperArmL: /^UpperArm\.?L$|^upperarm_l_\d/, ForearmL: /^Forearm\.?L$|^lowerarm_l_\d/, PawL: /^Paw\.?L$|^hand_l_\d/,
+            ShoulderR: /^Shoulder\.?R$|^clavicle_r_\d/, UpperArmR: /^UpperArm\.?R$|^upperarm_r_\d/, ForearmR: /^Forearm\.?R$|^lowerarm_r_\d/, PawR: /^Paw\.?R$|^hand_r_\d/,
+            ThighL: /^Thigh\.?L$|^upperleg_l_\d/, ShinL: /^Shin\.?L$|^lowerleg_l_\d/, FootL: /^Foot\.?L$|^foot_l_\d/, ThighR: /^Thigh\.?R$|^upperleg_r_\d/, ShinR: /^Shin\.?R$|^lowerleg_r_\d/, FootR: /^Foot\.?R$|^foot_r_\d/ };
+        function swimRig(G, root) {   // les os, et leur pose de repos (prise avant toute animation)
+            const B = {}, R = {}; root.traverse(o => { if (!o.isBone) return; for (const n in SWIM_BONES) if (!B[n] && SWIM_BONES[n].test(o.name)) { B[n] = o; R[n] = o.quaternion.clone(); } });
+            if (B.UpperArmL && B.ThighL) { G.swB = B; G.swR = R; }
+        }
+        const _swp = new THREE.Vector3();
+        function swimming(G) {   // l'eau plus profonde que la hauteur du corps, et les pieds sous la surface (pas en plein bond au-dessus du ruisseau)
+            const m = G.mesh; if (!m || !G.swB) return false; m.getWorldPosition(_swp); if (!LT[getLandId(_swp.x, _swp.z)].water) return false;
+            const bh = m.userData.baseY || 0.5; return waterDepth(_swp.x, _swp.z) > bh && _swp.y < waterLevel(_swp.x, _swp.z) - 0.2 * bh;
+        }
+        function swimOverlay(G, vs, dt) {
+            const B = G.swB, R = G.swR, m = G.mesh, w = Math.min(1, G.sw), S = SWIM_GAIT[G.sk] || SWIM_GAIT.CHIEN, TW = Math.PI * 2; G.swOn = true;
+            const go = Math.min(1, vs / 0.8);   // sur place (aux abois dans l'eau), il bat l'eau doucement pour se maintenir
+            G.swP = ((G.swP ?? Math.random()) + dt * S.f * (0.6 + 0.4 * go)) % 1; const f = G.swP, a = 0.55 + 0.45 * go;
+            const set = (n, ang) => { const b = B[n]; if (!b) return; const q0 = _gT.copy(b.quaternion); b.quaternion.copy(R[n]); rotModelX(m, b, ang); if (w < 1) b.quaternion.slerp(q0, 1 - w); };
+            // un coup : le retour (replié, de l'arrière vers l'avant, 45 % du cycle), puis la poussée (tendu, de l'avant vers l'arrière) ; L > 0 : le pied vers l'arrière.
+            // Le membre ne balaie pas comme au galop : l'antérieur va chercher l'eau loin devant (Fw) et finit sa poussée sous le poitrail (Bk) ; le postérieur
+            // revient sous le ventre et pousse loin derrière. Les membres restent sous le corps, dans l'eau.
+            const stroke = (p, Fw, Bk) => { p = ((p % 1) + 1) % 1; const D = 0.45, mid = (Bk - Fw) / 2, hf = (Bk + Fw) / 2;
+                if (p < D) { const s = p / D; return { L: mid + hf * Math.cos(Math.PI * s), fold: Math.sin(Math.PI * s) }; }
+                const s = (p - D) / (1 - D); return { L: mid - hf * Math.cos(Math.PI * s), fold: 0.15 * Math.sin(Math.PI * s) }; };
+            for (const [sd, ua, fa, pw, off] of [['ShoulderL', 'UpperArmL', 'ForearmL', 'PawL', 0], ['ShoulderR', 'UpperArmR', 'ForearmR', 'PawR', 0.5]]) {
+                const c = stroke(f - off, S.A * a, 0.2 * S.A * a);   // l'antérieur : l'avant-bras remonte sous le menton, le pied replié, puis il se tend et tire l'eau
+                set(sd, 0.3 * c.L); set(ua, 0.6 * c.L - 0.3 * c.fold); set(fa, -0.85 * c.fold); set(pw, 1.25 * c.fold);
+            }
+            for (const [th, sh, ft, off] of [['ThighR', 'ShinR', 'FootR', 0.02], ['ThighL', 'ShinL', 'FootL', 0.52]]) {   // le postérieur, en diagonale avec l'antérieur opposé
+                const c = stroke(f - off, 0.3 * S.H * a, S.H * a); set(th, c.L); set(sh, 0.9 * c.fold + 0.1); set(ft, -0.8 * c.fold);
+            }
+            set('Spine', 0.04 * Math.sin(TW * 2 * f)); set('Chest', 0.03 * Math.sin(TW * 2 * f + 1));
+            set('Neck', S.n); set('Head', S.h + 0.04 * Math.sin(TW * 2 * f));   // l'encolure levée, la tête à plat, qui accompagne chaque coup
+            if (B.Tail1) { set('Tail1', -0.5); rotModelAxis(m, B.Tail1, AX_Y, w * 0.22 * Math.sin(TW * f)); }   // la queue à plat, en gouvernail
+            if (G.root) G.root.rotation.x = S.p * w;   // le corps cabré, l'arrière-main enfoncée
         }
         // les bois, selon l'âge : construits par le jeu, posés sur l'os de la tête du modèle
         function buildAntlers(key, look) {
@@ -10814,6 +10868,7 @@
         // le gibier
         function buildModelAnimal(tplKey, key, look) {
             const tpl = MODELS[tplKey], { wrap, root } = instModel(tpl), S = MODEL_SLOTS[key] || MODEL_SLOTS.CERF;
+            if (SWIM_GAIT[key]) wrap.userData.gltf.sk = key;   // (v9.46) l'allure de nage de l'espèce : le lapin sur le modèle du lièvre, la biche sur celui du cerf
             if (tpl.embed) recolorModel(tpl.embed, root, key);
             const antlers = tpl.embed === 'Stag' ? !look || look.tines >= 0 : (tpl.embed === 'Deer' || tpl.embed === 'RoeHind') && key === 'CHEVREUIL' && (!look || look.tines >= 0);
             if (antlers && tpl.cfg && tpl.cfg.antler) { const hb = boneOf(root, /^Head$/); if (hb) boneMount(wrap, root, hb, tpl.cfg.antler).add(buildAntlers(key, look)); }
@@ -19909,7 +19964,6 @@
                 if (pose !== 'LIE') { const g0 = groundHeight(a.x, a.z), aj = animalJump(a, dt), jl = state.jumpLift || 0, W = state.wetA || (state.wetA = {});
                     if (aj > 0 || jl > 0) { a.y = g0 + lift + jl + aj; W.m = 0; }   // en l'air, au-dessus de l'eau
                     else a.y = wetY(a.x, a.z, g0, animObj.mesh.userData.baseY || 0.5, W) + (W.m === 2 ? Math.sin(state.elapsed * 5) * 0.025 : W.m === 1 ? lift * 0.5 : lift);   // (v9.44) à sec, pieds dans l'eau, ou à la nage
-                    if (W.m === 2 && animObj.mesh && animObj.mesh.children[0]) animObj.mesh.children[0].rotation.x = -0.16;   // à la nage : le nez hors de l'eau
                     if (animObj.mesh) bankTick(animObj, animalGroup, animObj.mesh.children[0], dt); }   // penché dans les crochets
                 else a.y = groundHeight(a.x, a.z) + lift * 0.4 - (state.animalState === 'HIDE' ? state.formeSink || 0 : 0);   // plaqué dans sa forme
                 if (pose === 'LIE' && tw.water) a.y = Math.max(groundHeight(a.x, a.z), waterLevel(a.x, a.z) - animObj.mesh.userData.baseY * 0.85); // caché dans l'eau, le nez dehors
@@ -22134,7 +22188,7 @@
                     const big = selectedAnimal === 'CERF' || selectedAnimal === 'CHEVREUIL';
                     S.j = { t: -Math.max(0, d - 0.8) / Math.max(sp, 3), dur: k === 'fosse' ? 0.45 : big ? 0.85 : 0.65, hgt: k === 'fosse' ? (selectedAnimal === 'SANGLIER' ? 0.35 : 0.45) : k === 'haie' ? Hh : Hh * 0.8 }; break; }
             }
-            const J = S.j; if (!J) { if (root && root.rotation.x) root.rotation.x *= Math.max(0, 1 - dt * 10); return 0; }
+            const J = S.j; if (!J) { if (root && root.rotation.x && !(root.parent && root.parent.userData.gltf && root.parent.userData.gltf.sw > 0.01)) root.rotation.x *= Math.max(0, 1 - dt * 10); return 0; }   // (à la nage, le corps reste cabré)
             J.t += dt; if (J.t < 0) return 0;
             const k = J.t / J.dur; if (k >= 1) { S.j = null; S.cd = 0.5; if (root) root.rotation.x = 0; return 0; }
             const ARC = jumpArc(k); if (root) root.rotation.x = 0.42 * Math.min(1.3, J.hgt) * ARC.p;   // il s'enlève nez en l'air, file à plat au-dessus, plonge à la réception
@@ -22161,7 +22215,7 @@
                     if ((k === 'haie' || k === 'barriere') && (small || (mid && Math.random() < 0.6))) { h.hjCd = (d + 1.4) / Math.max(h.speedNow, 3); break; }   // petit chien : par la coulée, sous la lisse
                     h.hj = { t: -Math.max(0, d - 0.7) / Math.max(h.speedNow, 3), dur: k === 'fosse' ? 0.45 : k === 'haie' ? 0.75 : 0.58, hgt: k === 'fosse' ? 0.32 : k === 'haie' ? 1.4 : 0.8 }; break; }   // la haie : un grand bond par-dessus les ronces et l'épine
             }
-            const J = h.hj; if (!J) { if (root && root.rotation.x) root.rotation.x *= Math.max(0, 1 - dt * 10); return 0; }
+            const J = h.hj; if (!J) { if (root && root.rotation.x && !(root.parent && root.parent.userData.gltf && root.parent.userData.gltf.sw > 0.01)) root.rotation.x *= Math.max(0, 1 - dt * 10); return 0; }   // (à la nage, le corps reste cabré)
             J.t += dt; if (J.t < 0) return 0;
             const k = J.t / J.dur; if (k >= 1) { h.hj = null; h.hjCd = 0.5; return 0; }
             const ARC = jumpArc(k); if (root) root.rotation.x = 0.45 * Math.min(1.2, J.hgt) * ARC.p;   // nez en l'air à l'appel, à plat au-dessus de l'obstacle, nez en bas à la réception
@@ -22420,7 +22474,7 @@
                     { const hg = groundHeight(hp.x, hp.z), gt = animateGait(h, h.speedNow, dt, h.mode === 'REPOS' ? 'LIE' : (h.windT > 0 || h.smellsAir && h.stillT > 0.8) && h.speedNow < 0.3 ? 'WIND' : h.stillT > h.lieAfter ? 'LIE' : h.stillT > h.sitAfter ? 'SIT' : null), hj = houndJump(h, hp, dt), W = h.wetS || (h.wetS = {});
                       if (hj > 0) { hp.y = hg + gt + hj; W.m = 0; }   // en l'air, par-dessus le ruisseau
                       else hp.y = wetY(hp.x, hp.z, hg, h.mesh.userData.baseY || 0.5, W) + (W.m === 2 ? Math.sin(state.elapsed * 6 + hp.x * 0.37) * 0.02 : W.m === 1 ? gt * 0.5 : gt);   // (v9.44) à sec, pieds dans l'eau, ou à la nage
-                      if (W.m === 2 && h.mesh.children[0]) h.mesh.children[0].rotation.x = -0.2; }   // à la nage : la tête haute
+                    }
                     if (h.mesh.userData.gltf) bankTick(h, h.mesh, h.mesh.children[0], dt);   // penché dans les courbes
                     { // le port de tête : nez à terre au rapprocher, en quête, en défaut ou sur une voie fine ; tête haute à vue ou en ralliant
                       const lp2 = h.mode === 'VOIE' && !h.prey ? mainLog[h.idx] : null;
@@ -22429,7 +22483,7 @@
                       const Gn = h.mesh.userData.gltf, cn = Gn && Gn.cur;
                       let rc = 0; if (h.recriT > 0) { h.recriT -= dt; if (['VOIE', 'ABOIS', 'DEFAUT', 'QUETE', 'RALLIE', 'HAIE'].includes(h.mode)) { rc = Math.sin(Math.PI * Math.min(1, 1 - h.recriT / 0.45)); setJaw(h, 0.7 * rc); } if (h.recriT <= 0) { h.recriT = 0; rc = 0; setJaw(h, 0); } }
                       if (Gn) Gn.recri = rc;
-                      noseDown(h.mesh, (cn === 'sniff' ? h.nose * 0.15 : /^(lie|sit|wind)/.test(cn) || h.stillT > h.sitAfter ? 0 : h.nose) * (1 - 0.9 * rc)); }   // la capture « nez à terre » a déjà le nez au sol
+                      if (!(Gn && Gn.sw > 0.3)) noseDown(h.mesh, (cn === 'sniff' ? h.nose * 0.15 : /^(lie|sit|wind)/.test(cn) || h.stillT > h.sitAfter ? 0 : h.nose) * (1 - 0.9 * rc)); }   // (à la nage : la truffe reste hors de l'eau)   // la capture « nez à terre » a déjà le nez au sol
                     if (h.mesh.userData.tail) h.mesh.userData.tail.rotation.y = (h.mode === 'VOIE' || h.mode === 'ABOIS') ? Math.sin(state.elapsed * 14 + i) * 0.5 : Math.sin(state.elapsed * 3 + i) * 0.08;
                     h.mesh.visible = true;
                 } else h.mesh.visible = false;
