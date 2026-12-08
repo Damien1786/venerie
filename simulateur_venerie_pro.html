@@ -234,7 +234,7 @@
         .animal-sub { font-size: 0.7rem; color: #aaa; margin-top: 3px; }
         .btn-small { font-size: 0.9rem; padding: 10px 18px; }
         #meute-lib { display: none; z-index: 60; max-height: 92vh; width: min(1320px, 96vw); max-width: 96vw; overflow: auto; text-align: left; }
-        .mr-def { display: inline-block; font-size: 0.66rem; padding: 0 4px; margin: 1px; border: 1px solid #444; border-radius: 8px; cursor: pointer; color: #999; user-select: none; } .mr-def.on { background: #5a2a1a; border-color: #d0704a; color: #ffd0b0; } .mr-def.role.on { background: #1f4a24; border-color: #6ac070; color: #d0ffd0; } .mr-pv { width: 30px; height: 30px; object-fit: cover; border-radius: 4px; margin: 2px 2px 0 0; cursor: zoom-in; } .mr-pvb { position: relative; display: inline-block; } .mr-pvb b { position: absolute; left: 1px; bottom: 1px; font-size: 0.55rem; background: rgba(0,0,0,0.65); color: #fff; padding: 0 2px; border-radius: 2px; }
+        .mr-def { display: inline-block; font-size: 0.66rem; padding: 0 4px; margin: 1px; border: 1px solid #444; border-radius: 8px; cursor: pointer; color: #999; user-select: none; } .mr-def.on { background: #5a2a1a; border-color: #d0704a; color: #ffd0b0; } .mr-def.role.on { background: #1f4a24; border-color: #6ac070; color: #d0ffd0; } .mr-pv { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; margin: 2px 2px 0 0; cursor: zoom-in; } .mr-pvb { position: relative; display: inline-block; } .mr-pvb b { position: absolute; left: 1px; bottom: 1px; font-size: 0.55rem; background: rgba(0,0,0,0.65); color: #fff; padding: 0 2px; border-radius: 2px; }
         .mr-tab { border-collapse: collapse; font-size: 0.75rem; } .mr-tab th, .mr-tab td { border-bottom: 1px solid #333; padding: 2px 4px; vertical-align: middle; } .mr-tab th { color: #ffcc66; position: sticky; top: 0; background: #1b1b1b; }
         #liste-jour { display: none; z-index: 61; max-height: 92vh; width: min(1180px, 96vw); max-width: 96vw; overflow: auto; text-align: left; }
         .lj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 8px 0; }
@@ -4607,7 +4607,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute</h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.42)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -5656,34 +5656,117 @@
                 O[y * w + x] = v; }
             return O;
         }
-        function pcSegment(P, box) {   // le masque du chien : ce qui ne ressemble pas au fond
-            const { w, h, L, A, B } = P, n = w * h, ins = new Uint8Array(n), S = [], step = Math.max(1, Math.floor(Math.sqrt(n / 7000)));
+        function pcKm(S, k, it) {   // k-moyennes sur des points à D dimensions → [{ c, v (variance), w (poids) }]
+            const D = S[0] ? S[0].length : 0; if (!S.length) return [];
+            const C = []; for (let j = 0; j < Math.min(k, S.length); j++) C.push(S[Math.floor((j + 0.5) * S.length / Math.min(k, S.length))].slice());
+            let asg = new Int32Array(S.length);
+            for (let t = 0; t <= it; t++) { const sm = C.map(() => new Float64Array(D + 1));
+                for (let q = 0; q < S.length; q++) { const s = S[q]; let bj = 0, bd = 1e18; for (let j = 0; j < C.length; j++) { let d = 0; for (let e = 0; e < D; e++) d += (s[e] - C[j][e]) ** 2; if (d < bd) { bd = d; bj = j; } } asg[q] = bj; const m = sm[bj]; for (let e = 0; e < D; e++) m[e] += s[e]; m[D]++; }
+                if (t < it) for (let j = 0; j < C.length; j++) if (sm[j][D]) for (let e = 0; e < D; e++) C[j][e] = sm[j][e] / sm[j][D]; }
+            const V = C.map(() => [0, 0]); for (let q = 0; q < S.length; q++) { const j = asg[q]; let d = 0; for (let e = 0; e < D; e++) d += (S[q][e] - C[j][e]) ** 2; V[j][0] += d; V[j][1]++; }
+            return C.map((c, j) => ({ c, v: Math.max(9, V[j][1] ? V[j][0] / V[j][1] / D : 50), w: Math.max(0.01, V[j][1] / S.length) })).filter(g => g.w > 0.004);
+        }
+        function pcNll(G, x) { let best = 1e18; const D = x.length; for (const g of G) { let d = 0; for (let e = 0; e < D; e++) d += (x[e] - g.c[e]) ** 2; const v = d / (2 * g.v) + 0.5 * D * Math.log(g.v) - Math.log(g.w); if (v < best) best = v; } return best; }
+        function pcSegment(P, box) {   // le masque du chien (v9.42) : un « GrabCut » — modèles de couleur du chien et du fond affinés en boucle, la texture, la cohérence entre voisins, et les couleurs possibles d'une robe
+            const { w, h, L, A, B } = P, n = w * h;
             const bx = box ? [Math.round(box[0] * w), Math.round(box[1] * h), Math.round(box[2] * w), Math.round(box[3] * h)] : null;
-            if (bx) { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (x >= bx[0] && x <= bx[2] && y >= bx[1] && y <= bx[3]) ins[i] = 1; else if (x % step === 0 && y % step === 0) S.push(i); } }
-            if (!bx || S.length < 40) { S.length = 0; const bw = Math.max(3, Math.round(w * 0.05)), bh = Math.max(3, Math.round(h * 0.05));
-                for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, edge = x < bw || x >= w - bw || y < bh || y >= h - bh; if (edge) { if ((x + y) % step === 0) S.push(i); } else if (!bx) ins[i] = 1; } }
-            const C = pcKmeans(S.map(i => [L[i] * 0.6, A[i], B[i]]), 7, 9);
-            const dist = i => { let bd = 1e18; for (const c of C) { const d = (L[i] * 0.6 - c[0]) ** 2 + (A[i] - c[1]) ** 2 + (B[i] - c[2]) ** 2; if (d < bd) bd = d; } return Math.sqrt(bd); };
-            const ds = S.map(dist).sort((a, b) => a - b), T = Math.max(13, (ds[Math.floor(ds.length * 0.9)] || 10) * 1.3);
-            let M = new Uint8Array(n); for (let i = 0; i < n; i++) M[i] = ins[i] && dist(i) > T ? 1 : 0;
-            M = pcMorph(pcMorph(M, w, h, 0), w, h, 1);   // les points isolés s'en vont
-            M = pcMorph(pcMorph(pcMorph(pcMorph(M, w, h, 1), w, h, 1), w, h, 0), w, h, 0);   // les fentes se ferment
-            // la plus grande tache, près du centre (du cadre)
-            const lab = new Int32Array(n).fill(-1), st = new Int32Array(n), cx = bx ? (bx[0] + bx[2]) / 2 : w / 2, cy = bx ? (bx[1] + bx[3]) / 2 : h / 2, dg = Math.hypot(w, h) / 2;
-            let best = -1, bs = 0, nl = 0;
-            for (let s0 = 0; s0 < n; s0++) { if (!M[s0] || lab[s0] >= 0) continue; let sp = 0, ar = 0, sx = 0, sy = 0; st[sp++] = s0; lab[s0] = nl;
-                while (sp) { const i = st[--sp], x = i % w, y = (i - x) / w; ar++; sx += x; sy += y;
-                    if (x > 0 && M[i - 1] && lab[i - 1] < 0) { lab[i - 1] = nl; st[sp++] = i - 1; } if (x < w - 1 && M[i + 1] && lab[i + 1] < 0) { lab[i + 1] = nl; st[sp++] = i + 1; }
-                    if (y > 0 && M[i - w] && lab[i - w] < 0) { lab[i - w] = nl; st[sp++] = i - w; } if (y < h - 1 && M[i + w] && lab[i + w] < 0) { lab[i + w] = nl; st[sp++] = i + w; } }
-                const sc = ar * (1 - 0.75 * Math.min(1, Math.hypot(sx / ar - cx, sy / ar - cy) / dg)); if (sc > bs) { bs = sc; best = nl; } nl++; }
-            for (let i = 0; i < n; i++) M[i] = lab[i] === best ? 1 : 0;
-            // les trous (blanc sur mur blanc, noir dans l'ombre) se bouchent
-            const out = new Uint8Array(n); let sp = 0;
-            for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { const i = y * w + x; if (!M[i] && !out[i]) { out[i] = 1; st[sp++] = i; } }
-            for (let y = 0; y < h; y++) for (const x of [0, w - 1]) { const i = y * w + x; if (!M[i] && !out[i]) { out[i] = 1; st[sp++] = i; } }
-            while (sp) { const i = st[--sp], x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !M[j] && !out[j]) { out[j] = 1; st[sp++] = j; } }
-            for (let i = 0; i < n; i++) if (!out[i]) M[i] = 1;
-            return M;
+            // la texture : l'écart type local de la clarté (gravier, herbe, sable : granuleux ; le poil : lisse à cette échelle)
+            const I1 = new Float64Array((w + 1) * (h + 1)), I2 = new Float64Array((w + 1) * (h + 1));
+            for (let y = 0; y < h; y++) { let r1 = 0, r2 = 0; for (let x = 0; x < w; x++) { const v = L[y * w + x]; r1 += v; r2 += v * v; I1[(y + 1) * (w + 1) + x + 1] = I1[y * (w + 1) + x + 1] + r1; I2[(y + 1) * (w + 1) + x + 1] = I2[y * (w + 1) + x + 1] + r2; } }
+            const TX = new Float32Array(n), rr = 2;
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - rr), x1 = Math.min(w, x + rr + 1), y0 = Math.max(0, y - rr), y1 = Math.min(h, y + rr + 1), c = (x1 - x0) * (y1 - y0);
+                const s1 = I1[y1 * (w + 1) + x1] - I1[y0 * (w + 1) + x1] - I1[y1 * (w + 1) + x0] + I1[y0 * (w + 1) + x0], s2 = I2[y1 * (w + 1) + x1] - I2[y0 * (w + 1) + x1] - I2[y1 * (w + 1) + x0] + I2[y0 * (w + 1) + x0];
+                TX[y * w + x] = Math.sqrt(Math.max(0, s2 / c - (s1 / c) ** 2)); }
+            const feat = i => [L[i] * 0.7, A[i], B[i], Math.min(30, TX[i]) * 1.2];
+            // l'a priori : une robe est blanche, noire, grise (bleue) ou feu ; le vert de l'herbe, le bleu d'un jean, le rouge d'un collier, la peau rose ne sont pas du chien
+            const CP = new Float32Array(n), HC = new Uint8Array(n), LP = new Float32Array(n), cx = bx ? (bx[0] + bx[2]) / 2 : w / 2, cy = bx ? (bx[1] + bx[3]) / 2 : h * 0.55, hx = bx ? Math.max(4, (bx[2] - bx[0]) / 2) : w / 2, hy = bx ? Math.max(4, (bx[3] - bx[1]) / 2) : h * 0.55;
+            for (let i = 0; i < n; i++) { const C = Math.hypot(A[i], B[i]), hu = Math.atan2(B[i], A[i]) * 57.3, x = i % w, y = (i - x) / w;
+                CP[i] = C > 14 && !(hu > 57 && hu < 102) ? -Math.min(6, (C - 14) / 4) : 0; HC[i] = C > 18 && (hu < 35 || hu > 110) ? 1 : 0;   // franchement bleu, vert, violet ou rouge vif : jamais une robe
+                const r = Math.max(Math.abs(x - cx) / hx, Math.abs(y - cy) / hy); LP[i] = bx ? (r > 1 ? -30 : 0) : -2.5 * Math.pow(Math.min(1.2, r), 6); }
+            {   // on n'exclut d'office que les plages franchement colorées qui touchent le bord (jean, laisse, herbe) ; un collier, entouré de chien, reste
+                const keep = new Uint8Array(n), st = []; for (let i = 0; i < n; i++) { const x = i % w, y = (i - x) / w; if (HC[i] && (x === 0 || y === 0 || x === w - 1 || y === h - 1)) { keep[i] = 1; st.push(i); } }
+                while (st.length) { const i = st.pop(), x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && HC[j] && !keep[j]) { keep[j] = 1; st.push(j); } }
+                HC.set(keep); }
+            // les poids entre voisins (à droite, en bas), selon la ressemblance des couleurs
+            const wR = new Float32Array(n), wD = new Float32Array(n); let sd = 0, nd = 0;
+            const cd = (i, j) => (L[i] - L[j]) ** 2 + (A[i] - A[j]) ** 2 + (B[i] - B[j]) ** 2;
+            for (let i = 0; i < n; i++) { const x = i % w; if (x < w - 1) { sd += cd(i, i + 1); nd++; } if (i + w < n) { sd += cd(i, i + w); nd++; } }
+            const beta = 1 / (2 * Math.max(1, sd / Math.max(1, nd)));
+            for (let i = 0; i < n; i++) { const x = i % w; if (x < w - 1) wR[i] = Math.exp(-beta * cd(i, i + 1)); if (i + w < n) wD[i] = Math.exp(-beta * cd(i, i + w)); }
+            // la distance « géodésique » au bord : le fond (ciel, mur, sol) rejoint le bord de la photo sans franchir de contour, le chien non.
+            // (sur l'image adoucie, et le grain du gravier ou de l'herbe ne compte pas : seul ce qui dépasse le bruit ordinaire entre voisins coûte)
+            const bl = (X, dst) => { const J = new Float64Array((w + 1) * (h + 1)); for (let y = 0; y < h; y++) { let r1 = 0; for (let x = 0; x < w; x++) { r1 += X[y * w + x]; J[(y + 1) * (w + 1) + x + 1] = J[y * (w + 1) + x + 1] + r1; } }
+                for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - 2), x1 = Math.min(w, x + 3), y0 = Math.max(0, y - 2), y1 = Math.min(h, y + 3); dst[y * w + x] = (J[y1 * (w + 1) + x1] - J[y0 * (w + 1) + x1] - J[y1 * (w + 1) + x0] + J[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)); } return dst; };
+            const sL = bl(L, new Float32Array(n)), sA = bl(A, new Float32Array(n)), sB = bl(B, new Float32Array(n)), sT = bl(TX, new Float32Array(n)), ed = (i, j) => Math.sqrt((sL[i] - sL[j]) ** 2 + (sA[i] - sA[j]) ** 2 + (sB[i] - sB[j]) ** 2 + 4 * (sT[i] - sT[j]) ** 2);   // la texture compte : poil lisse contre gravier
+            const smp = []; for (let i = 0; i < n; i += 7) { if (i % w < w - 1) smp.push(ed(i, i + 1)); } smp.sort((a, b) => a - b); const tau = (smp[Math.floor(smp.length * 0.7)] || 1) * 1.2;
+            const GD = new Float32Array(n).fill(1e9), HD = new Float32Array(4 * n + 16), HI = new Int32Array(4 * n + 16); let hn = 0;   // le tas (distance, pixel)
+            const hpush = (d, i) => { if (hn >= HD.length) return; let k = hn++; while (k) { const pk = (k - 1) >> 1; if (HD[pk] <= d) break; HD[k] = HD[pk]; HI[k] = HI[pk]; k = pk; } HD[k] = d; HI[k] = i; };
+            const hpop = () => { const i0 = HI[0], d0 = HD[0], d = HD[--hn], ii = HI[hn]; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = -1, md = d; if (l < hn && HD[l] < md) { m = l; md = HD[l]; } if (r < hn && HD[r] < md) { m = r; md = HD[r]; } if (m < 0) break; HD[k] = HD[m]; HI[k] = HI[m]; k = m; } HD[k] = d; HI[k] = ii; return [d0, i0]; };
+            {   // les départs : le bord de la photo, sauf les bouts de chien qui le touchent (nez, queue, pieds) — les couleurs rares du bord
+                const BI = []; for (let i = 0; i < n; i++) { const x = i % w, y = (i - x) / w; if (bx ? LP[i] < -1 : (x < 2 || y < 2 || x >= w - 2 || y >= h - 2)) BI.push(i); }
+                const fb = i => [sL[i] * 0.7, sA[i], sB[i]], GB0 = pcKm(BI.filter((_, k) => k % 3 === 0).map(fb), 6, 8);
+                for (const i of BI) { const v = fb(i); let bj = null, bd = 1e18; for (const g of GB0) { const d = (v[0] - g.c[0]) ** 2 + (v[1] - g.c[1]) ** 2 + (v[2] - g.c[2]) ** 2; if (d < bd) { bd = d; bj = g; } }
+                    if (bx || !bj || bj.w >= 0.12 || i < 2 * w) { GD[i] = 0; hpush(0, i); } } }   // le haut de la photo est toujours du fond (barreaux d'un chenil, jambes)
+            while (hn) { const [d, i] = hpop(); if (d > GD[i]) continue; const x = i % w;
+                for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i >= w ? i - w : -1, i + w < n ? i + w : -1]) { if (j < 0) continue; const nd = d + Math.max(0, ed(i, j) - tau) + 0.02; if (nd < GD[j]) { GD[j] = nd; hpush(nd, j); } } }
+            for (let i = 0; i < n; i++) GD[i] = Math.log(1 + GD[i] / tau);   // en échelle logarithmique : le seuil sépare le fond (presque rien) du chien, pas la tête blanche du corps gris
+            const gs = Array.from(GD).filter((v, k) => k % 5 === 0).sort((a, b) => a - b), g95 = Math.max(0.5, gs[Math.floor(gs.length * 0.97)]);
+            let gt = 0.5; { const NB = 40, Hh = new Float64Array(NB); for (const v of gs) Hh[Math.min(NB - 1, Math.floor(Math.min(1, v / g95) * NB))]++;   // le seuil de Kittler-Illingworth : le fond est serré, le chien étalé (tête blanche, corps à l'ombre) — Otsu coupait au milieu du chien
+                let bj = 1e18; for (let t = 4; t < 36; t++) { let na = 0, nb = 0, sa = 0, sb = 0, qa = 0, qb = 0; for (let k = 0; k < NB; k++) { const c = (k + 0.5) / NB, m = Hh[k]; if (k < t) { na += m; sa += m * c; qa += m * c * c; } else { nb += m; sb += m * c; qb += m * c * c; } }
+                    if (na < 50 || nb < 50) continue; const N = na + nb, ma = sa / na, mb = sb / nb, va = Math.max(1e-4, qa / na - ma * ma), vb = Math.max(1e-4, qb / nb - mb * mb);
+                    const J = (na / N) * Math.log(va) / 2 + (nb / N) * Math.log(vb) / 2 - (na / N) * Math.log(na / N) - (nb / N) * Math.log(nb / N); if (J < bj) { bj = J; gt = t / NB; } } }
+            const GU = new Float32Array(n); for (let i = 0; i < n; i++) GU[i] = Math.max(-3, Math.min(3, 6 * (Math.min(1, GD[i] / g95) - gt)));
+            // deux départs : (a) le centre de la photo est le chien ; (b) ce qui est loin du bord (au sens géodésique) est le chien. On garde le meilleur détourage.
+            const step = Math.max(1, Math.floor(Math.sqrt(n / 6000))), U = new Float32Array(n), lam = 1.6;
+            const run = (geo) => { let q = new Float32Array(n);
+                for (let i = 0; i < n; i++) q[i] = LP[i] < -1 ? 0.03 : geo ? (GU[i] > 0 ? 0.9 : 0.1) : (LP[i] > -0.6 ? 0.9 : 0.05);
+                for (let outer = 0; outer < 5; outer++) {
+                    const SF = [], SB = [];
+                    for (let y = 0; y < h; y += step) for (let x = (y / step) % 2 ? Math.floor(step / 2) : 0; x < w; x += step) { const i = y * w + x; (q[i] > 0.5 ? SF : SB).push(feat(i)); }
+                    if (SF.length < 30 || SB.length < 30) break;
+                    const GF = pcKm(SF, 6, 8), GB = pcKm(SB, 8, 8);
+                    for (let i = 0; i < n; i++) { const fv = feat(i); U[i] = Math.max(-12, Math.min(12, pcNll(GB, fv) - pcNll(GF, fv))) + (geo ? 0.8 * GU[i] : 0) + CP[i] + LP[i]; }
+                    for (let it = 0; it < 7; it++) { const nq = new Float32Array(n);   // champ moyen : chacun regarde ses voisins
+                        for (let i = 0; i < n; i++) { const x = i % w; let s = 0;
+                            if (x > 0) s += wR[i - 1] * (2 * q[i - 1] - 1); if (x < w - 1) s += wR[i] * (2 * q[i + 1] - 1);
+                            if (i >= w) s += wD[i - w] * (2 * q[i - w] - 1); if (i + w < n) s += wD[i] * (2 * q[i + w] - 1);
+                            nq[i] = 1 / (1 + Math.exp(-(U[i] + lam * s))); }
+                        q = nq; }
+                }
+                let M = new Uint8Array(n); for (let i = 0; i < n; i++) M[i] = q[i] > 0.5 ? 1 : 0;
+                return clean(M); };
+            const clean = (M) => {
+                for (let i = 0; i < n; i++) if (HC[i]) M[i] = 0;
+                M = pcMorph(pcMorph(M, w, h, 0), w, h, 1);   // les points isolés s'en vont
+                M = pcMorph(pcMorph(pcMorph(pcMorph(M, w, h, 1), w, h, 1), w, h, 0), w, h, 0);   // les fentes se ferment
+                const M0 = M; M = pcMorph(pcMorph(pcMorph(pcMorph(M, w, h, 0), w, h, 0), w, h, 1), w, h, 1);   // les traits fins (ligne d'horizon, bord d'une ombre, laisse) ne relient plus rien
+                // la plus grande tache, près du centre (du cadre)
+                const lab = new Int32Array(n).fill(-1), st = new Int32Array(n), dg = Math.hypot(w, h) / 2;
+                let best = -1, bs = 0, nl = 0;
+                for (let s0 = 0; s0 < n; s0++) { if (!M[s0] || lab[s0] >= 0) continue; let sp = 0, ar = 0, sx = 0, sy = 0; st[sp++] = s0; lab[s0] = nl;
+                    while (sp) { const i = st[--sp], x = i % w, y = (i - x) / w; ar++; sx += x; sy += y;
+                        if (x > 0 && M[i - 1] && lab[i - 1] < 0) { lab[i - 1] = nl; st[sp++] = i - 1; } if (x < w - 1 && M[i + 1] && lab[i + 1] < 0) { lab[i + 1] = nl; st[sp++] = i + 1; }
+                        if (y > 0 && M[i - w] && lab[i - w] < 0) { lab[i - w] = nl; st[sp++] = i - w; } if (y < h - 1 && M[i + w] && lab[i + w] < 0) { lab[i + w] = nl; st[sp++] = i + w; } }
+                    const sc = ar * (1 - 0.75 * Math.min(1, Math.hypot(sx / ar - cx, sy / ar - cy) / dg)); if (sc > bs) { bs = sc; best = nl; } nl++; }
+                for (let i = 0; i < n; i++) M[i] = lab[i] === best ? 1 : 0;
+                M = pcMorph(pcMorph(pcMorph(M, w, h, 1), w, h, 1), w, h, 1); for (let i = 0; i < n; i++) M[i] = M[i] && M0[i] ? 1 : 0;   // on rend les bords fins du chien (pattes, fouet), pas les traits
+                // les trous (blanc sur mur blanc, noir dans l'ombre) se bouchent
+                const out = new Uint8Array(n); let sp = 0;
+                for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { const i = y * w + x; if (!M[i] && !out[i]) { out[i] = 1; st[sp++] = i; } }
+                for (let y = 0; y < h; y++) for (const x of [0, w - 1]) { const i = y * w + x; if (!M[i] && !out[i]) { out[i] = 1; st[sp++] = i; } }
+                while (sp) { const i = st[--sp], x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !M[j] && !out[j]) { out[j] = 1; st[sp++] = j; } }
+                for (let i = 0; i < n; i++) if (!out[i]) M[i] = 1;
+                return M; };
+            const score = M => {   // un bon détourage : un contour qui suit de vrais bords, des couleurs de robe, ni minuscule ni toute la photo, peu collé au bord
+                let area = 0, coat = 0, bc = 0, bn = 0, edge = 0, per = 0;
+                for (let i = 0; i < n; i++) { const x = i % w, y = (i - x) / w, onB = x === 0 || y === 0 || x === w - 1 || y === h - 1; if (onB) { per++; if (M[i]) edge++; }
+                    if (!M[i]) continue; area++; if (CP[i] === 0) coat++;
+                    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i >= w ? i - w : -1, i + w < n ? i + w : -1]) if (j >= 0 && !M[j]) { bc += ed(i, j); bn++; break; } }
+                if (area < n * 0.02) return 0; const fa = area / n, cont = bn ? bc / bn : 0;
+                return cont * (coat / area) * (fa > 0.65 ? Math.max(0.1, 1 - (fa - 0.65) * 3) : 1) * (1 - 0.8 * edge / per); };
+            const Ma = run(false), Mb = run(true), sa = score(Ma), sb = score(Mb);
+            P.segScore = [sa, sb];
+            return sb > sa ? Mb : Ma;
         }
         function pcBalance(P, M) {   // la balance des blancs et l'exposition, sur le blanc du chien
             const { w, h, rgb, L, A, B } = P, cand = [];
@@ -5695,8 +5778,8 @@
             return [cl(m / Math.max(1, r)) * ex, cl(m / Math.max(1, g)) * ex, cl(m / Math.max(1, b)) * ex];
         }
         function pcClass(L, a, b, th) {   // 0 blanc, 1 noir, 2 feu, 3 moucheté (gris bleu)
-            const C = Math.hypot(a, b), hu = Math.atan2(b, a) * 57.3;   // le feu d'abord : même à l'ombre il reste coloré, le noir luisant ne l'est pas
-            if (hu > 20 && hu < 105 && L > 12 && L < 90 && (C > th.t * Math.max(0.75, 1.3 - L / 60) || (C > th.t * 0.6 && L > 45 && L < 80))) return 2;
+            const C = Math.hypot(a, b), hu = Math.atan2(b, a) * 57.3;   // (v9.42 : teinte 57–102°, le rouge d'un collier, la langue, la peau ne sont plus du feu) le feu d'abord : même à l'ombre il reste coloré, le noir luisant ne l'est pas
+            if (hu > 57 && hu < 102 && L > 12 && L < 90 && (C > th.t * Math.max(0.75, 1.3 - L / 60) || (C > th.t * 0.6 && L > 45 && L < 80))) return 2;
             if (L < th.k) return 1; return L > th.w ? 0 : th.b ? 3 : L > (th.k + th.w) / 2 ? 0 : 1;
         }
         function pcHeadGuess(M, w, h) {   // la tête est le bout le plus haut (la queue est plus mince)
@@ -5764,6 +5847,12 @@
             if (V.F) { const img = await mrImg(V.F); if (img) { const o = old.F || {}, P = pcPixels(img, 300), M = pcSegment(P, (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null), R = pcFace(P, M, th); if (R) { pc.F = Object.assign(R, { ub: (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null }); keep.F = { P, M, R }; } } }
             if (!pc.G && !pc.D) return null;
             pc.pal = pcPalette([keep.G && keep.G.R.pal, keep.D && keep.D.R.pal]);
+            {   // v9.42 : une lecture douteuse n'est pas peinte d'office (le chien garde sa robe écrite) et se signale « à vérifier »
+                const why = [], n = { W: 0, K: 0, T: 0, B: 0 }; let tot = 0, rb = mrNorm((d.robe || '') + ' ' + (d.breed || MR.breed || ''));
+                for (const v of ['G', 'D']) if (keep[v]) { const s = keep[v].P.segScore; if (s && Math.max(...s) < 2.5) why.push(`le ${v === 'G' ? 'profil gauche' : 'profil droit'} est mal détouré`); for (const ch of pc[v].g) if (ch in n) { n[ch]++; tot++; } }
+                if (tot && n.K / tot > 0.88 && !/noir|charbon/.test(rb)) why.push('presque tout noir');
+                if (tot && n.T / tot > 0.5 && !/fauve|feu|rouge|orange|fawn|bretagne/.test(rb)) why.push('presque tout feu');
+                if (why.length) pc.doubt = why.join(', '); }
             return opt.cls ? { pc, keep } : pc;
         }
         function mrTicked(d) {   // moucheté, bleu, grivelé : d'après la robe écrite, ou la race (gascons bleus)
@@ -5791,12 +5880,12 @@
         }
         async function mrPaintRobes(force, ids) {   // toutes les robes d'après les photos (celles réglées à la main sont gardées)
             const L = MR.dogs.filter(d => (!ids || ids.includes(d.id)) && MRPV[d.id] && (MRPV[d.id].G || MRPV[d.id].D) && (force || !(d.pc && d.pc.man)));
-            let ok = 0, i = 0;
+            let ok = 0, i = 0, dbt = 0;
             for (const d of L) { i++; if (i % 4 === 1) { mrMsg(`🎨 Les robes d'après les photos : ${i} / ${L.length}…`); await new Promise(r => setTimeout(r, 0)); }
-                try { const pc = await mrPhotoRobe(d); if (pc) { if (d.pc && d.pc.on === false && !force) pc.on = false; d.pc = pc; ok++; } } catch (e) { console.warn('robe', d.name, e); } }
-            mrSave(); renderMeute(); return { ok, n: L.length };
+                try { const pc = await mrPhotoRobe(d); if (pc) { if ((d.pc && d.pc.on === false && !force) || pc.doubt) pc.on = false; if (pc.doubt) dbt++; d.pc = pc; ok++; } } catch (e) { console.warn('robe', d.name, e); } }
+            mrSave(); renderMeute(); return { ok, n: L.length, dbt };
         }
-        async function mrPaintRobesBtn() { const r = await mrPaintRobes(false); mrMsg(r.n ? `🎨 ${r.ok} robe${r.ok > 1 ? 's' : ''} lue${r.ok > 1 ? 's' : ''} sur les photos de profil (${r.n - r.ok ? (r.n - r.ok) + ' photo' + (r.n - r.ok > 1 ? 's' : '') + ' illisible' + (r.n - r.ok > 1 ? 's' : '') + ', ' : ''}les robes réglées à la main sont gardées). Vérifiez-les d'un clic sur la vignette.` : '🎨 Aucun chien n\'a de photo de profil (« Profil gauche », « Profil droit » dans le carnet, ou fichiers « Fanfaro_G.jpg », « Fanfaro_D.jpg »).'); }
+        async function mrPaintRobesBtn() { const r = await mrPaintRobes(false); mrMsg(r.n ? `🎨 ${r.ok} robe${r.ok > 1 ? 's' : ''} lue${r.ok > 1 ? 's' : ''} sur les photos de profil (${r.n - r.ok ? (r.n - r.ok) + ' photo' + (r.n - r.ok > 1 ? 's' : '') + ' illisible' + (r.n - r.ok > 1 ? 's' : '') + ', ' : ''}les robes réglées à la main sont gardées${r.dbt ? `, ${r.dbt} lecture${r.dbt > 1 ? 's' : ''} douteuse${r.dbt > 1 ? 's' : ''} non appliquée${r.dbt > 1 ? 's' : ''} : bouton « ⚠ à vérifier »` : ''}). Vérifiez-les d'un clic sur la vignette.` : '🎨 Aucun chien n\'a de photo de profil (« Profil gauche », « Profil droit » dans le carnet, ou fichiers « Fanfaro_G.jpg », « Fanfaro_D.jpg »).'); }
         // --- l'éditeur de la robe d'un chien ---
         const RE = { id: null, side: {}, th: null, res: null, drag: null, prev: null, key: null };
         async function openRobe(id) {
@@ -5815,6 +5904,7 @@
             el.innerHTML = `<h2 style="color:#ffaa00;margin-top:0">🎨 La robe de ${esc(d.name)} <span style="font-size:0.85rem;color:#ccc">${esc(d.robe || '')}</span></h2>
                 <p class="car-note" style="color:#ccc;font-size:0.82rem">Le jeu détoure le chien sur chaque photo et reporte sa robe sur le chien 3D : le profil gauche peint le flanc gauche, le profil droit le flanc droit, la face donne la liste et les sourcils feu. Les couleurs lues sont posées sur la photo (blanc, <b style="color:#888">noir</b>, <b style="color:#d78a3a">feu</b>, <b style="color:#89a">moucheté</b>) ; la queue, écartée, est hachurée.
                 Si le détourage déborde (une personne, un autre chien, un mur), <b>tracez un cadre autour du chien</b> à la souris. Si la tête est du mauvais côté, retournez-la.</p>
+                ${pc && pc.doubt ? `<p style="color:#ffb060;font-size:0.85rem;margin:4px 0">⚠ Lecture douteuse : ${esc(pc.doubt)}. Elle n'a pas été appliquée d'office : tracez un cadre autour du chien, réglez les seuils, puis « Garder cette robe » si le patron est juste.</p>` : ''}
                 <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
                 ${['G', 'D', 'F'].map(v => V[v] ? `<div class="re-view"><b>${lbl[v]}</b>${pc && pc[v] ? '' : ' <span style="color:#ff7a5a">— chien non trouvé</span>'}<br><canvas id="re-cv-${v}" class="re-cv" data-v="${v}"></canvas><br>
                     ${v !== 'F' && pc && pc[v] ? `<button class="btn btn-small" onclick="robeFlip('${v}')">⇆ Tête ${pc[v].head === 'L' ? 'à gauche' : 'à droite'}</button>` : ''}
@@ -5882,7 +5972,7 @@
                 ${L.map(d => `<tr><td><input type="checkbox" ${d.pick !== false ? 'checked' : ''} onchange="mrSet('${d.id}','pick',this.checked)" title="À découpler en chasse libre"></td>
                 <td>${MRP[d.id] ? `<img src="${MRP[d.id]}" class="mr-ph" style="cursor:zoom-in" onclick="mrShowPhotos('${d.id}')" title="Voir ses photos en grand">` : '<span class="mr-ph0">📷</span>'}<div style="white-space:nowrap">${['G', 'D', 'F'].filter(v => MRPV[d.id] && MRPV[d.id][v]).map(v => `<span class="mr-pvb"><img src="${MRPV[d.id][v]}" class="mr-pv" onclick="mrShowPhotos('${d.id}')" title="${({ G: 'Profil gauche', D: 'Profil droit', F: 'Face' })[v]}"><b>${v}</b></span>`).join('')}</div></td>
                 <td><b>${esc(d.name)}</b> ${d.sex === 'F' ? '♀' : d.sex === 'M' ? '♂' : ''}</td><td>${mrTooYoung(d, ref) ? `<span title="Trop jeune pour être découplé" style="color:#ffcc66">${Math.max(0, mrMonths(d, ref))} mois</span>` : `${mrAge(d, ref)} an${mrAge(d, ref) > 1 ? 's' : ''}`}</td><td class="mr-small">${esc(d.robe || '')}</td>
-                <td>${d.pc && d.pc.on && (d.pc.G || d.pc.D) ? `<img src="${PC_THUMB[d.pc.v] || (PC_THUMB[d.pc.v] = pcThumb(d.pc))}" class="mr-pc" onclick="openRobe('${d.id}')" title="La robe lue sur ses photos : cliquez pour la vérifier">` : MRPV[d.id] && (MRPV[d.id].G || MRPV[d.id].D) ? `<button class="mr-sel" style="cursor:pointer" onclick="openRobe('${d.id}')" title="Lire la robe sur ses photos de profil">🎨 ${d.pc && d.pc.on === false ? 'écrite' : 'lire'}</button>` : '<span class="mr-small" title="Pas de photo de profil : la robe écrite est peinte">écrite</span>'}
+                <td>${d.pc && d.pc.on && (d.pc.G || d.pc.D) ? `<img src="${PC_THUMB[d.pc.v] || (PC_THUMB[d.pc.v] = pcThumb(d.pc))}" class="mr-pc" onclick="openRobe('${d.id}')" title="La robe lue sur ses photos : cliquez pour la vérifier">` : MRPV[d.id] && (MRPV[d.id].G || MRPV[d.id].D) ? `<button class="mr-sel" style="cursor:pointer${d.pc && d.pc.doubt && d.pc.on === false ? ';color:#ffb060' : ''}" onclick="openRobe('${d.id}')" title="${d.pc && d.pc.doubt && d.pc.on === false ? esc('Lecture douteuse (' + d.pc.doubt + ') : ouvrez pour vérifier, tracer un cadre ou l\'appliquer') : 'Lire la robe sur ses photos de profil'}">${d.pc && d.pc.doubt && d.pc.on === false ? '⚠ à vérifier' : '🎨 ' + (d.pc && d.pc.on === false ? 'écrite' : 'lire')}</button>` : '<span class="mr-small" title="Pas de photo de profil : la robe écrite est peinte">écrite</span>'}
                     <div class="mr-small" style="min-width:0">${['G', 'D', 'F'].filter(v => MRPV[d.id] && MRPV[d.id][v]).map(v => ({ G: 'gauche', D: 'droit', F: 'face' })[v]).join(' · ')}</div></td>
                 <td class="mr-small">${d.sire || d.dam ? esc((d.sire || '?') + ' × ' + (d.dam || '?')) : ''}${d.lignee ? `<br>${esc(d.lignee)}` : ''}${d.origine ? `<br><i>${esc(d.origine)}</i>` : ''}</td>
                 ${MR_JUG.map(([f]) => `<td>${sel(d.id, f, d.j[f])}</td>`).join('')}
@@ -5912,9 +6002,9 @@
             document.getElementById('liste-jour').style.display = 'block'; renderListe(); }
         function listeState() { return LJ.mode === 'car' ? CAREER.data.liste : LISTE; }
         function listeDogs() {   // [{ id, name, sex, age, ph, note, ok, why }]
-            if (LJ.mode === 'car') { const C = CAREER.data; return C.kennel.map(d => ({ id: d.id, name: d.name, sex: d.sex, age: d.age, ph: d.mr && MRP[d.mr], ok: carDogOk(d),
+            if (LJ.mode === 'car') { const C = CAREER.data; return C.kennel.map(d => ({ id: d.id, name: d.name, sex: d.sex, age: d.age, ph: d.mr && MRP[d.mr], mr: d.mr, ok: carDogOk(d),
                 why: carTooYoung(d) ? 'chiot : trop jeune' : d.injury ? '🩹 blessé' : d.rest ? 'au repos' : d.fat >= 85 ? 'fourbu' : '', note: `nez ${pc0(d.nez)} · sag. ${pc0(d.sag)} · forme ${Math.round(100 - d.fat)} %${taresOf(d).length ? ' · ⚠ ' + taresOf(d).map(t => TARES[t].n || t).join(', ').toLowerCase() : ''}` })); }
-            const ref = new Date(); return MR.dogs.map(d => ({ id: d.id, name: d.name, sex: d.sex, age: mrAge(d, ref), ph: MRP[d.id], ok: !mrTooYoung(d, ref), why: mrTooYoung(d, ref) ? `chiot de ${Math.max(0, mrMonths(d, ref))} mois : trop jeune` : '',
+            const ref = new Date(); return MR.dogs.map(d => ({ id: d.id, name: d.name, sex: d.sex, age: mrAge(d, ref), ph: MRP[d.id], mr: d.id, ok: !mrTooYoung(d, ref), why: mrTooYoung(d, ref) ? `chiot de ${Math.max(0, mrMonths(d, ref))} mois : trop jeune` : '',
                 note: [d.j.nez != null ? 'nez ' + mrN5(d.j.nez) : '', d.j.sag != null ? 'sag. ' + mrN5(d.j.sag) : '', mrRolesOf(d).map(k => MR_ROLES[k]).join(', '), (d.def || []).length ? '⚠ ' + d.def.map(k => MR_DEFS[k]).join(', ') : ''].filter(Boolean).join(' · ') }));
         }
         function renderListe() {
@@ -5935,7 +6025,7 @@
                     <input class="car-input" placeholder="Chercher un chien…" value="${esc(LJ.q || '')}" oninput="LJ.q=this.value; renderListe(); const i=document.querySelector('#liste-jour input.car-input'); if(i){i.focus(); i.setSelectionRange(i.value.length,i.value.length);}" style="width:200px"></div>
                 <div id="lj-msg" style="min-height:1.2em;color:#ffcc66;font-size:0.85rem"></div>
                 <div class="lj-grid">${shown.map(d => `<div class="lj-dog ${sel.has(d.id) ? 'on' : ''} ${d.ok ? '' : 'off'}" onclick="listeToggle(${typeof d.id === 'number' ? d.id : `'${d.id}'`})" title="${esc(d.note)}">
-                    ${d.ph ? `<img src="${d.ph}" alt="">` : '<span class="lj-ph0">🐕</span>'}<div><b>${sel.has(d.id) ? '✔ ' : ''}${esc(d.name)}</b> <span style="color:#aaa">${d.sex === 'F' ? '♀' : d.sex === 'M' ? '♂' : ''}</span><small>${d.age} an${d.age > 1 ? 's' : ''}${d.why ? ' · <span style="color:#ff9a7a">' + d.why + '</span>' : ''}</small><small>${esc(d.note)}</small></div></div>`).join('')}</div>
+                    ${d.ph ? `<img src="${d.ph}" alt="">` : '<span class="lj-ph0">🐕</span>'}<div><b>${sel.has(d.id) ? '✔ ' : ''}${d.mr && MRPV[d.mr] ? `<span title="Voir ses photos (profils et face)" style="cursor:zoom-in" onclick="event.stopPropagation(); mrShowPhotos('${d.mr}')">📷 </span>` : ''}${esc(d.name)}</b> <span style="color:#aaa">${d.sex === 'F' ? '♀' : d.sex === 'M' ? '♂' : ''}</span><small>${d.age} an${d.age > 1 ? 's' : ''}${d.why ? ' · <span style="color:#ff9a7a">' + d.why + '</span>' : ''}</small><small>${esc(d.note)}</small></div></div>`).join('')}</div>
                 <div class="btn-row"><button class="btn" onclick="closeListe()">✔ Valider la liste</button></div>`;
         }
         function calDayTxt() { try { const C = CAREER.data; return C.date ? calLbl(C.date, { weekday: 'long', day: 'numeric', month: 'long' }) : `journée ${C.day}`; } catch (e) { return ''; } }
@@ -14578,7 +14668,7 @@
             const rows = C.kennel.slice().sort((a, b) => (b.nez + b.sag) - (a.nez + a.sag)).map(d => {
                 const tag = d.age <= 2 ? '<span class="tag y">jeune</span>' : d.age >= 8 ? '<span class="tag o">vieux</span>' : '';
                 const T = taresOf(d), cv = carVoie(C) || CAREER.ui.animal || 'LIEVRE';
-                return `<tr class="${d.rest || d.injury ? 'rest' : ''}"><td>${d.mr && MRP[d.mr] ? `<img src="${MRP[d.mr]}" style="width:30px;height:30px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:3px">` : ''}${d.sex === 'M' ? '♂' : '♀'} <b style="cursor:pointer;text-decoration:underline dotted" onclick="carHoundSheet(${d.id})" title="La fiche généalogique">${esc(d.name)}</b> ${tag}${T.length ? ` <span class="tag o" title="${T.map(t => TARES[t].d).join(' ; ')}">${T.map(t => TARES[t].n).join(', ')}</span>` : ''}${d.injury ? ` <span class="car-bad" title="${esc(d.injury.why)}">🩹 ${d.injury.days} j${d.injury.care === 'VET' ? ' 🩺' : ''}</span>` : ''}${d.sequelle ? ` <span class="tag o" title="Séquelle : ${esc(d.sequelle)}">séquelle</span>` : ''}</td><td>${d.age} an${d.age > 1 ? 's' : ''}</td>
+                return `<tr class="${d.rest || d.injury ? 'rest' : ''}"><td>${d.mr && MRP[d.mr] ? `<img src="${MRP[d.mr]}" onclick="mrShowPhotos('${d.mr}')" title="Voir ses photos (profils et face)" style="width:30px;height:30px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:3px;cursor:zoom-in">` : ''}${d.sex === 'M' ? '♂' : '♀'} <b style="cursor:pointer;text-decoration:underline dotted" onclick="carHoundSheet(${d.id})" title="La fiche généalogique">${esc(d.name)}</b> ${tag}${T.length ? ` <span class="tag o" title="${T.map(t => TARES[t].d).join(' ; ')}">${T.map(t => TARES[t].n).join(', ')}</span>` : ''}${d.injury ? ` <span class="car-bad" title="${esc(d.injury.why)}">🩹 ${d.injury.days} j${d.injury.care === 'VET' ? ' 🩺' : ''}</span>` : ''}${d.sequelle ? ` <span class="tag o" title="Séquelle : ${esc(d.sequelle)}">séquelle</span>` : ''}</td><td>${d.age} an${d.age > 1 ? 's' : ''}</td>
                     <td title="${d.parents ? 'De ' + esc(d.parents[0]) + ' × ' + esc(d.parents[1]) + ' — ' : ''}${d.lignee ? esc(d.lignee) + ' — ' : ''}${d.origine ? esc(d.origine) + ' — ' : ''}lignée : jusqu'où son nez et sa sagesse peuvent monter avec l'âge" style="color:#ffcc66">${lignee(d)}</td><td>${mbar(d.nez)}</td><td>${mbar(d.sag)}</td><td>${mbar((d.vit * houndAgeSpeed(d.age) - 0.86) / 0.22)}</td><td>${mbar((d.fond - 0.8) / 0.45)}</td><td>${mbar(d.eau)}</td><td title="Créance ${GAME_TYPES[cv] ? GAME_TYPES[cv].le : ''}">${mbar(creOf(d, cv))}</td><td>${mbar(d.voix ?? 0.5)}</td>
                     <td>${mbar(1 - d.fat / 100, d.fat > 50 ? 'low' : '')} ${Math.round(100 - d.fat)}%</td><td>${d.hunts} / ${d.prises}</td>
                     <td><input type="checkbox" ${d.rest ? 'checked' : ''} onchange="carToggleRest(${d.id})" title="Garder au chenil"></td>
