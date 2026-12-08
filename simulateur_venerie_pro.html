@@ -7970,6 +7970,26 @@
             return baseH(x, z) + off;
         }
         function waterLevel(x, z) { return baseH(x, z) - 0.35; }
+        // v9.44 : la profondeur de l'eau sous un point (le lit d'un ruisseau est plus fin que la grille du relief : on l'estime, 10 cm au bord, 40 cm au milieu ; l'eau profonde, d'après le creusement)
+        function waterDepth(x, z, gY) {
+            const t = LT[getLandId(x, z)].water; if (!t) return 0;   // (un pont : la chaussée, pas d'eau)
+            const wl = waterLevel(x, z); if (gY == null) gY = groundHeight(x, z); if (gY > wl + 0.2) return 0;
+            let f = 0; for (let k = 0; k < 8; k++) { const a = k * 0.7854; if (LT[getLandId(x + Math.cos(a) * 1.3, z + Math.sin(a) * 1.3)].water) f++; } f /= 8;
+            return Math.max(wl - gY, t === 2 ? 0.8 + 0.7 * f : 0.1 + 0.32 * f);
+        }
+        // la hauteur des pieds : à sec ; dans l'eau jusqu'au ventre, les pieds sur le lit ; ou à la nage, le dos à fleur d'eau (bodyH : la hauteur du dos ; out.m = 0 sec, 1 patauge, 2 nage)
+        function wetY(x, z, gY, bodyH, out) {
+            const wd = waterDepth(x, z, gY); if (out) { out.wd = wd; out.m = 0; }
+            if (wd <= 0.02) return gY;
+            const wl = waterLevel(x, z);
+            if (wd > bodyH) { if (out) out.m = 2; return wl - bodyH * 0.85; }
+            if (out) out.m = 1; return Math.min(gY, wl - wd);
+        }
+        // la largeur d'eau à franchir devant soi, de l'entrée (d0) à la terre ferme ; null si plus large que « max »
+        function waterWidthAhead(x, z, ux, uz, d0, max) {
+            for (let d = d0; d <= d0 + max + 0.01; d += 0.25) if (!LT[getLandId(x + ux * d, z + uz * d)].water) return d - d0;
+            return null;
+        }
 
         // Densité de bois (0 = plaine, 1 = massif) lissée sur ~30 m : Débuché et Rentrée au bois
         const WOOD = { n: MAPN / 10, grid: null };
@@ -13599,7 +13619,7 @@
                 else state.horseMove = null;
             }
             horseAnim.mesh = parkedHorse;
-            p.y = groundHeight(p.x, p.z) + (parkedHorse.userData.legs ? animateGait(horseAnim, v, dt, null) * 0.5 : 0);
+            p.y = wetY(p.x, p.z, groundHeight(p.x, p.z), 1.3) + (parkedHorse.userData.legs ? animateGait(horseAnim, v, dt, null) * 0.5 : 0);
         }
         // =====================================================================
         // --- LA CONDUITE DU CHEVAL : des allures franches (arrêt, pas, trot, galop), de l'inertie, le talon ---
@@ -13801,10 +13821,10 @@
             const mounted = isMounted(), c = camera.position, gy = groundHeight(c.x, c.z), v = state.playerSpeed || 0;
             viewAvatar(mounted); VIEW.g.visible = true;
             // l'avatar : à sa place, dans son cap, avec ses allures (et l'élan du saut)
-            const eye = (mounted ? CONFIG.horse.eye : CONFIG.foot.eye), lift = Math.max(0, c.y - (gy + eye));
+            const gb = state.footBase != null && Math.abs(state.footBase - gy) < 2.5 ? Math.min(gy, state.footBase) : gy, eye = (mounted ? CONFIG.horse.eye : CONFIG.foot.eye), lift = Math.max(0, c.y - (gb + eye));   // (v9.44) gb : dans l'eau, le lit ou la nage
             const hd = mounted ? (state.hd ?? camera.rotation.y) : state.prise ? camera.rotation.y : (state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : (VIEW.footHd ?? camera.rotation.y));   // à la prise, il fait face à ce qu'il regarde
             if (!mounted) VIEW.footHd = hd;
-            VIEW.g.position.set(c.x, gy + lift * 0.9 + (mounted || (VIEW.footG && VIEW.footG.userData.anim) ? 0 : Math.abs(Math.sin(now * 9)) * 0.04 * Math.min(1, v / 2)), c.z);   // (le bond est déjà dans la hauteur de l'œil)
+            VIEW.g.position.set(c.x, gb + lift * 0.9 + (mounted || (VIEW.footG && VIEW.footG.userData.anim) ? 0 : Math.abs(Math.sin(now * 9)) * 0.04 * Math.min(1, v / 2)), c.z);   // (le bond est déjà dans la hauteur de l'œil)
             if (!mounted && VIEW.footG) humanAnim(VIEW.footG, v, dt);
             { if (VIEW.sonneT === 1) VIEW.sonneT = Math.max(1, (hornBusyUntil || 0) - audioCtx.currentTime);   // tant que dure la fanfare
               const who = mounted ? (() => { let r = null; if (VIEW.horseG) VIEW.horseG.traverse(o => { if (!r && o.userData && o.userData.human && o.userData.anim) r = o; }); return r; })() : VIEW.footG;
@@ -13979,7 +13999,9 @@
             const shake = state.landDip > 0.02 ? (Math.random() - 0.5) * state.landDip * 0.25 : 0;
             camera.rotation.x += (fx + shake) - (state.camFx || 0); state.camFx = fx + shake;
             const footY = !mounted && state.fj ? footJumpStep(state.fj, VIEW.footG, dt) : 0;
-            camera.position.y = groundHeight(camera.position.x, camera.position.z) + P.eye + bob + jumpY + footY - state.landDip * 0.8 - (state.bendY || 0);   // (accroupi pour ramasser l'animal)
+            { const g0 = groundHeight(camera.position.x, camera.position.z), Wp = state.wetP || (state.wetP = {});
+              state.footBase = jumpY > 0.01 || footY > 0.01 ? (Wp.m = 0, g0) : wetY(camera.position.x, camera.position.z, g0, mounted ? 1.3 : 0.9, Wp);   // (v9.44) dans l'eau : les pieds sur le lit, ou le cheval à la nage
+              camera.position.y = state.footBase + P.eye + (Wp.m === 2 ? Math.sin(state.elapsed * 2.2) * 0.04 : bob) + jumpY + footY - state.landDip * 0.8 - (state.bendY || 0); }   // (accroupi pour ramasser l'animal)
             if (!state.prise && priseArm.g.visible) priseArmHide();
 
             horseView.visible = mounted && !state.inAbois;
@@ -19719,7 +19741,7 @@
                 }
             } else if (st0 === 'BAYED') {
                 pose = 'STAND';
-                a.y = groundHeight(a.x, a.z);
+                a.y = wetY(a.x, a.z, groundHeight(a.x, a.z), animObj.mesh ? animObj.mesh.userData.baseY || 0.8 : 0.8);   // (v9.44) aux abois dans l'eau : il y a de l'eau jusqu'au ventre
                 const nh = nearestHound(a, h => h.mode === 'ABOIS');
                 if (!bayLunge(dt, a) && nh) lookFlat(animalGroup, nh.mesh.position.x, nh.mesh.position.z);
                 state.bayTimer += dt;
@@ -19861,9 +19883,13 @@
                 state.standT = pose === 'STAND' && state.animSpeed < 0.2 ? (state.standT || 0) + dt : 0;   // le renard qui s'arrête pour écouter la meute finit par s'asseoir
                 const gp = pose === 'LIE' ? 'LIE' : pose === 'STAND' && selectedAnimal === 'RENARD' && state.standT > 2.5 ? 'SIT' : null; state.animPose = gp;   // (gardée pour le film de la chasse)
                 const lift = animateGait(animObj, state.animSpeed, dt, gp);
-                if (pose !== 'LIE') { a.y = groundHeight(a.x, a.z) + lift + (state.jumpLift || 0) + animalJump(a, dt); if (animObj.mesh) bankTick(animObj, animalGroup, animObj.mesh.children[0], dt); }   // penché dans les crochets
+                if (pose !== 'LIE') { const g0 = groundHeight(a.x, a.z), aj = animalJump(a, dt), jl = state.jumpLift || 0, W = state.wetA || (state.wetA = {});
+                    if (aj > 0 || jl > 0) { a.y = g0 + lift + jl + aj; W.m = 0; }   // en l'air, au-dessus de l'eau
+                    else a.y = wetY(a.x, a.z, g0, animObj.mesh.userData.baseY || 0.5, W) + (W.m === 2 ? Math.sin(state.elapsed * 5) * 0.025 : W.m === 1 ? lift * 0.5 : lift);   // (v9.44) à sec, pieds dans l'eau, ou à la nage
+                    if (W.m === 2 && animObj.mesh && animObj.mesh.children[0]) animObj.mesh.children[0].rotation.x = -0.16;   // à la nage : le nez hors de l'eau
+                    if (animObj.mesh) bankTick(animObj, animalGroup, animObj.mesh.children[0], dt); }   // penché dans les crochets
                 else a.y = groundHeight(a.x, a.z) + lift * 0.4 - (state.animalState === 'HIDE' ? state.formeSink || 0 : 0);   // plaqué dans sa forme
-                if (tw.water) a.y = Math.max(groundHeight(a.x, a.z), waterLevel(a.x, a.z) - animObj.mesh.userData.baseY * 0.85); // il nage
+                if (pose === 'LIE' && tw.water) a.y = Math.max(groundHeight(a.x, a.z), waterLevel(a.x, a.z) - animObj.mesh.userData.baseY * 0.85); // caché dans l'eau, le nez dehors
             }
             // arrivé à l'eau : il la traverse, ou il y tient les abois s'il est sur ses fins
             if (state.waterTarget && (stNow === 'FLUSH' || stNow === 'TIRED') && Math.hypot(state.waterTarget.x - a.x, state.waterTarget.z - a.z) < 3) {
@@ -20440,7 +20466,7 @@
                 }
                 if (f.jump && f.jump.t >= 0 && !f.moving) { const nx = f.x + f.jump.dx * f.jump.sp * dt, nz = f.z + f.jump.dz * f.jump.sp * dt; f.x = nx; f.z = nz; f.moving = f.jump.sp; }   // il finit son saut
                 const fjy = f.mounted ? npcJumpStep(f, f.horse, dt) : footJumpStep(f, f.mesh.children[0], dt);
-                f.mesh.position.set(f.x, groundHeight(f.x, f.z) + fjy, f.z);
+                f.mesh.position.set(f.x, (fjy > 0.01 ? groundHeight(f.x, f.z) : wetY(f.x, f.z, groundHeight(f.x, f.z), f.mounted ? 1.3 : 0.9)) + fjy, f.z);   // (v9.44) dans l'eau : patauge ou nage
                 f.mesh.visible = Math.hypot(f.x - c.x, f.z - c.z) < 260;
                 if (f.horse && f.mesh.visible) {
                     f.anim = f.anim || { mesh: f.horse, phase: 0 }; animateGait(f.anim, f.moving ? f.speed : 0, dt, null);
@@ -20851,7 +20877,7 @@
                 p.x = pt.x; p.z = pt.z;
                 lookFlat(w.mesh, look.x, look.z);
                 w.speedNow = speed;
-                p.y = groundHeight(p.x, p.z) + (dPl < 250 ? animateGait(w.anim, speed, dt, null) : 0);
+                p.y = wetY(p.x, p.z, groundHeight(p.x, p.z), (w.mesh.userData && w.mesh.userData.baseY) || 0.6) + (dPl < 250 ? animateGait(w.anim, speed, dt, null) : 0);
                 if (dPl < 250 && w.quad) bankTick(w, w.mesh, w.quad.children[0], dt);
                 if (p.distanceTo(w.lastEmit) > 0.8) {
                     const f = emitScentPair(p, null, w.key, 1);
@@ -21624,10 +21650,10 @@
                         R.x = nx; R.z = nz;
                     } else { v.ride = null; R.x = v.x; R.z = v.z; v.activeAt = Math.min(v.activeAt, state.elapsed); }
                     const jy = npcJumpStep(R, v.hz, dt);
-                    v.mesh.position.set(R.x, groundHeight(R.x, R.z) + jy, R.z);
+                    v.mesh.position.set(R.x, (jy > 0.01 ? groundHeight(R.x, R.z) : wetY(R.x, R.z, groundHeight(R.x, R.z), 1.3)) + jy, R.z);
                     if (Math.hypot(R.x - camera.position.x, R.z - camera.position.z) < 300) { v.anim = v.anim || { mesh: v.hz, phase: 0 }; animateGait(v.anim, mv, dt, null); }
                     if (v.ride) continue;
-                    v.mesh.position.set(v.x, groundHeight(v.x, v.z), v.z);
+                    v.mesh.position.set(v.x, wetY(v.x, v.z, groundHeight(v.x, v.z), 0.9), v.z);
                 }
                 if (!v.active) { if (state.elapsed >= v.activeAt) { v.active = true; v.until = state.elapsed + 1200; v.mesh.visible = true; } else continue; }
                 if (state.elapsed > v.until) { v.gone = true; scene.remove(v.mesh); showBanner(`${v.name} quitte son poste.`, 3); continue; }
@@ -22065,13 +22091,17 @@
             const u = (k - 0.62) / 0.38; return { y: 0.96 * (1 - u * u), p: 0.15 + 0.75 * Math.sin(Math.PI / 2 * u) };
         }
         const ANIM_JUMP_H = { CERF: 1.7, CHEVREUIL: 1.5, LOUP: 1.35, LIEVRE: 1.15, RENARD: 1.1, SANGLIER: 0, LAPIN: 0 };
+        const ANIM_LEAP = { CERF: 6, CHEVREUIL: 5, LOUP: 4, LIEVRE: 3, RENARD: 2.5, SANGLIER: 1.5, LAPIN: 1.2 };   // v9.44 : la largeur d'eau franchie d'un bond, en mètres (au-delà : il entre dans l'eau, patauge ou nage)
         const ANIM_UNDER = { LIEVRE: { haie: 0.85, barriere: 0.9 }, RENARD: { haie: 0.8, barriere: 0.7 } };   // la part des haies et barrières passées dessous, par la coulée
         function animalJump(a, dt) {
             const S = state.aj || (state.aj = { x: a.x, z: a.z, j: null, cd: 0 }), dx = a.x - S.x, dz = a.z - S.z, mv = Math.hypot(dx, dz); S.x = a.x; S.z = a.z; S.cd = Math.max(0, S.cd - dt);
             const mesh = animObj.mesh, root = mesh && mesh.children[0], sp = state.animSpeed || 0;
             if (!S.j && mv > 0.01 && mv < 4 && sp > 2.5 && S.cd <= 0 && !state.dbl && !jumpKindAt(a.x, a.z)) {
                 const ux = dx / mv, uz = dz / mv, Hh = ANIM_JUMP_H[selectedAnimal] ?? 1;
-                for (let d = 0.6; d <= 2.4; d += 0.2) { const k = jumpKindAt(a.x + ux * d, a.z + uz * d); if (!k || k === 'eau1' || ((k === 'haie' || k === 'barriere') && !Hh)) continue;
+                for (let d = 0.6; d <= 2.4; d += 0.2) { const k = jumpKindAt(a.x + ux * d, a.z + uz * d); if (!k || ((k === 'haie' || k === 'barriere') && !Hh)) continue;
+                    if (k === 'eau1') { const W = waterWidthAhead(a.x, a.z, ux, uz, d, ANIM_LEAP[selectedAnimal] ?? 2);   // un ruisseau : d'un bond s'il est assez étroit, sinon il y entre
+                        if (W == null || state.animalState === 'BAT_EAU') { S.cd = (d + 3) / Math.max(sp, 3); break; }
+                        S.j = { t: -Math.max(0, d - 0.5) / Math.max(sp, 3), dur: Math.max(0.4, Math.min(1.1, (W + 1.2) / Math.max(sp, 3))), hgt: Math.min(0.9, 0.3 + 0.1 * W) }; break; }
                     if ((k === 'haie' || k === 'barriere') && Math.random() < ((ANIM_UNDER[selectedAnimal] || {})[k] || 0)) { S.cd = (d + 1.6) / Math.max(sp, 3); break; }   // il passe dessous : pas de saut pour cet obstacle
                     const big = selectedAnimal === 'CERF' || selectedAnimal === 'CHEVREUIL';
                     S.j = { t: -Math.max(0, d - 0.8) / Math.max(sp, 3), dur: k === 'fosse' ? 0.45 : big ? 0.85 : 0.65, hgt: k === 'fosse' ? (selectedAnimal === 'SANGLIER' ? 0.35 : 0.45) : k === 'haie' ? Hh : Hh * 0.8 }; break; }
@@ -22096,7 +22126,10 @@
             h.hjCd = Math.max(0, (h.hjCd || 0) - dt);
             if (!h.hj && mv > 0.02 && mv < 3 && h.speedNow > 2.2 && h.hjCd <= 0 && h.mode !== 'REPOS' && !jumpKindAt(hp.x, hp.z)) {
                 const ux = dx / mv, uz = dz / mv, sz = (BREEDS[h.mesh.userData.breed] || {}).size || 1, small = sz < 0.65, mid = sz < 0.8;
-                for (let d = 0.6; d <= 2.0; d += 0.2) { const k = jumpKindAt(hp.x + ux * d, hp.z + uz * d); if (!k || k === 'eau1') continue;
+                for (let d = 0.6; d <= 2.0; d += 0.2) { const k = jumpKindAt(hp.x + ux * d, hp.z + uz * d); if (!k) continue;
+                    if (k === 'eau1') { const W = waterWidthAhead(hp.x, hp.z, ux, uz, d, 2.6 * sz);   // v9.44 : un ruisseau étroit se saute ; plus large, le chien y entre, patauge ou nage
+                        if (W == null || Math.random() < 0.15) { h.hjCd = (d + 3) / Math.max(h.speedNow, 3); break; }
+                        h.hj = { t: -Math.max(0, d - 0.5) / Math.max(h.speedNow, 3), dur: Math.max(0.4, Math.min(0.9, (W + 1) / Math.max(h.speedNow, 3))), hgt: Math.min(0.7, 0.25 + 0.1 * W) }; break; }
                     if ((k === 'haie' || k === 'barriere') && (small || (mid && Math.random() < 0.6))) { h.hjCd = (d + 1.4) / Math.max(h.speedNow, 3); break; }   // petit chien : par la coulée, sous la lisse
                     h.hj = { t: -Math.max(0, d - 0.7) / Math.max(h.speedNow, 3), dur: k === 'fosse' ? 0.45 : k === 'haie' ? 0.75 : 0.58, hgt: k === 'fosse' ? 0.32 : k === 'haie' ? 1.4 : 0.8 }; break; }   // la haie : un grand bond par-dessus les ronces et l'épine
             }
@@ -22356,7 +22389,10 @@
                     // à la botte ou tenu, un chien qui attend sans bouger finit par se coucher (et se relève dès qu'on repart)
                     h.stillT = (h.mode === 'BOTTE' || h.mode === 'TENU') && h.speedNow < 0.2 ? (h.stillT || 0) + dt : 0; if (!h.lieAfter) { h.sitAfter = 3 + Math.random() * 10; h.lieAfter = 25 + Math.random() * 60; }   // il s'assied d'abord, se couche s'il attend longtemps
                     { const G = h.mesh.userData.gltf; if (G) { G.nose = h.nose || 0; G.lieDeep = h.mode === 'REPOS'; } }   // fourbu : il dort, à plat sur le flanc
-                    hp.y = groundHeight(hp.x, hp.z) + animateGait(h, h.speedNow, dt, h.mode === 'REPOS' ? 'LIE' : (h.windT > 0 || h.smellsAir && h.stillT > 0.8) && h.speedNow < 0.3 ? 'WIND' : h.stillT > h.lieAfter ? 'LIE' : h.stillT > h.sitAfter ? 'SIT' : null) + houndJump(h, hp, dt);
+                    { const hg = groundHeight(hp.x, hp.z), gt = animateGait(h, h.speedNow, dt, h.mode === 'REPOS' ? 'LIE' : (h.windT > 0 || h.smellsAir && h.stillT > 0.8) && h.speedNow < 0.3 ? 'WIND' : h.stillT > h.lieAfter ? 'LIE' : h.stillT > h.sitAfter ? 'SIT' : null), hj = houndJump(h, hp, dt), W = h.wetS || (h.wetS = {});
+                      if (hj > 0) { hp.y = hg + gt + hj; W.m = 0; }   // en l'air, par-dessus le ruisseau
+                      else hp.y = wetY(hp.x, hp.z, hg, h.mesh.userData.baseY || 0.5, W) + (W.m === 2 ? Math.sin(state.elapsed * 6 + hp.x * 0.37) * 0.02 : W.m === 1 ? gt * 0.5 : gt);   // (v9.44) à sec, pieds dans l'eau, ou à la nage
+                      if (W.m === 2 && h.mesh.children[0]) h.mesh.children[0].rotation.x = -0.2; }   // à la nage : la tête haute
                     if (h.mesh.userData.gltf) bankTick(h, h.mesh, h.mesh.children[0], dt);   // penché dans les courbes
                     { // le port de tête : nez à terre au rapprocher, en quête, en défaut ou sur une voie fine ; tête haute à vue ou en ralliant
                       const lp2 = h.mode === 'VOIE' && !h.prey ? mainLog[h.idx] : null;

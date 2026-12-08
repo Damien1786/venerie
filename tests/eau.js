@@ -1,0 +1,84 @@
+// Le passage de l'eau (v9.44) : plus personne ne marche sur l'eau. Selon la profondeur et la largeur à franchir :
+// un ruisseau étroit se saute (gibier, chiens), un ruisseau plus large se passe les pieds dans l'eau, une eau profonde à la nage
+// (le dos à fleur d'eau) ; le cheval patauge jusqu'au poitrail et nage au-delà.
+// Usage : node tests/eau.js   (MAP=GRANDE_FORET)   captures : captures/eau_*.png
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/simulateur_venerie_pro.html', CAPT = path.resolve(__dirname, '..', 'captures') + '/';
+fs.mkdirSync(CAPT, { recursive: true });
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 1000, height: 640 } }); const errs = []; let bad = 0;
+  const ok = (c, t) => { console.log((c ? '✔ ' : '✘ ') + t); if (!c) bad++; };
+  p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
+  await p.goto(JEU, { timeout: 240000 }); await p.waitForTimeout(200);
+  await p.evaluate(M => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: M, seed: 5, animal: 'CERF', level: 'INTERMEDIAIRE', autostart: true })), process.env.MAP || 'GRANDE_FORET');
+  await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
+  await p.evaluate(() => startGame()); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
+  const r = await p.evaluate(() => {
+    state.isPaused = true; for (let i = 0; i < 30; i++) simStep(1 / 30);
+    const out = {}, W = waterways;
+    // un ruisseau (une seule bande d'eau peu profonde) et la rivière là où elle est large (eau profonde au milieu)
+    const seg = ww => { for (let i = 3; i < ww.pts.length - 3; i += 2) { const q = ww.pts[i], q1 = ww.pts[i + 1], tx = q1.x - q.x, tz = q1.z - q.z, L = Math.hypot(tx, tz) || 1;
+        if (Math.abs(q.x) > HALF - 150 || Math.abs(q.z) > HALF - 150) continue; const nx = -tz / L, nz = tx / L, t = LT[getLandId(q.x, q.z)];
+        if (getLandId(q.x, q.z) === T_.GOUDRON.id) continue; return { x: q.x, z: q.z, nx, nz, w: q.w, t: t.water }; } return null; };
+    const st = W.filter(w => /ruisseau|\bru\b/.test(w.name)).map(seg).find(q => q && q.t === 1);
+    const rv = W.filter(w => /rivi/.test(w.name)).flatMap(w => w.pts.filter(q => q.w > 9 && LT[getLandId(q.x, q.z)].water === 2 && Math.abs(q.x) < HALF - 200 && Math.abs(q.z) < HALF - 200).map(q => ({ x: q.x, z: q.z, w: q.w, t: 2 })))[0];
+    out.st = st && { w: st.w }; out.rv = rv && { w: rv.w };
+    const h = pack[0], hb = h.mesh.userData.baseY || 0.5, ab = animObj.mesh.userData.baseY;
+    out.hb = hb; out.ab = ab;
+    if (st) { const g = groundHeight(st.x, st.z), wl = waterLevel(st.x, st.z), Wh = {}, yh = wetY(st.x, st.z, g, hb, Wh), Wc = {}, yc = wetY(st.x, st.z, g, 1.3, Wc);
+      out.stream = { depth: +waterDepth(st.x, st.z).toFixed(2), ground_minus_surface: +(g - wl).toFixed(2), hound: { m: Wh.m, below: +(wl - yh).toFixed(2) }, horse: { m: Wc.m, below: +(wl - yc).toFixed(2) } };
+      // un chien lancé au galop vers le ruisseau, perpendiculairement : il le saute
+      const jumpTest = (fn, setup) => { const d0 = 3.4, sx = st.x + st.nx * d0, sz = st.z + st.nz * d0; let tries = 0, res = null;
+        for (let s = -1; s <= 1 && !res; s += 2) { const ux = -st.nx * s, uz = -st.nz * s, x0 = st.x - ux * d0, z0 = st.z - uz * d0; if (jumpKindAt(x0, z0)) continue; tries++;
+          res = setup(x0, z0, ux, uz); } return res; };
+      out.houndJump = jumpTest(null, (x0, z0, ux, uz) => { h.hj = null; h.hjCd = 0; h.speedNow = 7; h.mode = 'CHASSE'; h.jp = { x: x0 - ux * 0.25, z: z0 - uz * 0.25 }; const hp = { x: x0, z: z0 };
+        let maxY = 0, inWaterLow = 0, x = x0, z = z0; houndJump(h, hp, 1 / 30); const J = h.hj && { dur: +h.hj.dur.toFixed(2), hgt: +h.hj.hgt.toFixed(2) };
+        for (let i = 0; i < 40; i++) { x += ux * 7 / 30; z += uz * 7 / 30; const y = houndJump(h, { x, z }, 1 / 30); maxY = Math.max(maxY, y); if (LT[getLandId(x, z)].water && y < 0.05) inWaterLow++; }
+        h.hj = null; return { J, maxY: +maxY.toFixed(2), wetSteps: inWaterLow }; });
+      out.animalJump = jumpTest(null, (x0, z0, ux, uz) => { state.aj = { x: x0 - ux * 0.27, z: z0 - uz * 0.27, j: null, cd: 0 }; state.animSpeed = 8; state.dbl = false; const a = { x: x0, z: z0 };
+        animalJump(a, 1 / 30); const J = state.aj.j && { dur: +state.aj.j.dur.toFixed(2), hgt: +state.aj.j.hgt.toFixed(2) }; let maxY = 0, low = 0, x = x0, z = z0;
+        for (let i = 0; i < 40; i++) { x += ux * 8 / 30; z += uz * 8 / 30; a.x = x; a.z = z; const y = animalJump(a, 1 / 30); maxY = Math.max(maxY, y); if (LT[getLandId(x, z)].water && y < 0.05) low++; }
+        state.aj = null; return { J, maxY: +maxY.toFixed(2), wetSteps: low }; }); }
+    if (rv) { const g = groundHeight(rv.x, rv.z), wl = waterLevel(rv.x, rv.z), Wh = {}, yh = wetY(rv.x, rv.z, g, hb, Wh), Wc = {}, yc = wetY(rv.x, rv.z, g, 1.3, Wc);
+      out.river = { depth: +waterDepth(rv.x, rv.z).toFixed(2), hound: { m: Wh.m, below: +(wl - yh).toFixed(2) }, horse: { m: Wc.m, below: +(wl - yc).toFixed(2) } };
+      // le piqueux à cheval au milieu de la rivière : le cheval nage (ou patauge jusqu'au poitrail), l'œil près de l'eau
+      camera.position.set(rv.x, wl + 3, rv.z); state.isPaused = false; for (let i = 0; i < 6; i++) simStep(1 / 30); state.isPaused = true;
+      const cx = camera.position.x, cz = camera.position.z, wl2 = waterLevel(cx, cz);
+      out.player = { mounted: isMounted(), m: state.wetP && state.wetP.m, feetBelow: +(wl2 - state.footBase).toFixed(2), eyeAbove: +(camera.position.y - wl2).toFixed(2), terrain: LT[getLandId(cx, cz)].key }; }
+    // un pont : la chaussée, pas l'eau
+    const br = (typeof bridges !== 'undefined' ? bridges : []).find(q => q && q.x != null); if (br) out.bridge = +waterDepth(br.x, br.z).toFixed(2);
+    return out; });
+  console.log(JSON.stringify(r));
+  ok(r.stream, 'un ruisseau trouvé (largeur ' + (r.stream ? r.st.w : '-') + ' m)');
+  if (r.stream) {
+    ok(r.stream.depth >= 0.15 && r.stream.depth <= 0.45, `ruisseau : ${r.stream.depth} m d'eau au milieu (le relief y est à ${r.stream.ground_minus_surface} m de la surface)`);
+    ok(r.stream.hound.m >= 1 && r.stream.hound.below >= 0.15, `un chien dans le ruisseau a les pieds ${r.stream.hound.below} m sous la surface (${['à sec', 'pieds dans l\'eau', 'à la nage'][r.stream.hound.m]})`);
+    ok(r.stream.horse.m === 1 && r.stream.horse.below >= 0.15, `le cheval y patauge, les sabots ${r.stream.horse.below} m sous la surface`);
+    ok(r.houndJump && r.houndJump.J && r.houndJump.maxY > 0.2 && r.houndJump.wetSteps <= 1, 'un chien au galop saute le ruisseau : ' + JSON.stringify(r.houndJump));
+    ok(r.animalJump && r.animalJump.J && r.animalJump.maxY > 0.2 && r.animalJump.wetSteps <= 1, 'le cerf le franchit d\'un bond : ' + JSON.stringify(r.animalJump));
+  }
+  ok(r.river, 'la rivière, large, trouvée (' + (r.river ? r.rv.w + ' m' : '-') + ')');
+  if (r.river) {
+    ok(r.river.hound.m === 2 && Math.abs(r.river.hound.below - 0.85 * r.hb) < 0.05, `dans la rivière (${r.river.depth} m) le chien nage, le dos à fleur d'eau`);
+    ok(r.river.horse.below > 0.8, `le cheval y est dans l'eau jusqu'au poitrail ou nage (${['', 'patauge', 'nage'][r.river.horse.m]}, sabots ${r.river.horse.below} m sous la surface)`);
+    ok(r.player && r.player.mounted && r.player.feetBelow > 0.5 && r.player.eyeAbove < 2.3, 'le piqueux à cheval dans la rivière : ' + JSON.stringify(r.player));
+  }
+  if (r.bridge != null) ok(r.bridge === 0, 'sur un pont : pas d\'eau sous les pieds');
+  // les images : chiens et cerf dans le ruisseau et la rivière
+  await p.evaluate(() => { const shot = window._R || (window._R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true })); shot.setSize(1000, 600); shot.outputEncoding = renderer.outputEncoding; });
+  for (const where of ['rv', 'st']) {
+    const d = await p.evaluate(where => {
+      const W = waterways, q = where === 'rv' ? W.filter(w => /rivi/.test(w.name)).flatMap(w => w.pts.filter(q => q.w > 9 && LT[getLandId(q.x, q.z)].water === 2 && Math.abs(q.x) < HALF - 200 && Math.abs(q.z) < HALF - 200))[0]
+        : W.filter(w => /ruisseau|\bru\b/.test(w.name)).flatMap(w => w.pts.filter((q, i) => i > 3 && LT[getLandId(q.x, q.z)].water === 1 && getLandId(q.x, q.z) !== T_.GOUDRON.id && Math.abs(q.x) < HALF - 200 && Math.abs(q.z) < HALF - 200))[0];
+      if (!q) return null; const k = W.find(w => w.pts.includes(q)).pts, i = k.indexOf(q), t = k[Math.min(k.length - 1, i + 1)], tx = t.x - q.x, tz = t.z - q.z, L = Math.hypot(tx, tz) || 1, nx = -tz / L, nz = tx / L;
+      state.isPaused = true; const hs = pack.slice(0, 6);
+      hs.forEach((h, j) => { const o = (j - 2.5) * 1.6, hp = h.mesh.position; hp.x = q.x + tx / L * o + nx * (where === 'rv' ? (j % 2 ? 1.5 : -1.5) : (j % 3 - 1) * 0.7); hp.z = q.z + tz / L * o + nz * (where === 'rv' ? (j % 2 ? 1.5 : -1.5) : (j % 3 - 1) * 0.7); h.mesh.visible = true; h.mode = 'CHASSE'; h.speedNow = 2;
+        h.mesh.rotation.y = Math.atan2(nx, nz); const Wh = {}; hp.y = wetY(hp.x, hp.z, groundHeight(hp.x, hp.z), h.mesh.userData.baseY || 0.5, Wh); if (Wh.m === 2 && h.mesh.children[0]) h.mesh.children[0].rotation.x = -0.2; });
+      const a = animalGroup.position; a.x = q.x + tx / L * 6; a.z = q.z + tz / L * 6; a.y = wetY(a.x, a.z, groundHeight(a.x, a.z), animObj.mesh.userData.baseY || 0.8); animalGroup.visible = true; animalGroup.rotation.y = Math.atan2(nx, nz);
+      const cam = camera.clone(); cam.aspect = 1000 / 600; cam.updateProjectionMatrix(); const ex = q.x + nx * 9 - tx / L * 3, ez = q.z + nz * 9 - tz / L * 3; cam.position.set(ex, waterLevel(q.x, q.z) + 1.6, ez); cam.lookAt(q.x + tx / L * 1.5, waterLevel(q.x, q.z) + 0.2, q.z + tz / L * 1.5);
+      camera.position.set(ex, cam.position.y, ez); streamWorld(true); for (let n = 0; n < 4; n++) streamWorld(true);
+      window._R.render(scene, cam); return window._R.domElement.toDataURL('image/png'); }, where);
+    if (d) fs.writeFileSync(CAPT + `eau_${where === 'rv' ? 'riviere' : 'ruisseau'}.png`, Buffer.from(d.split(',')[1], 'base64'));
+  }
+  console.log('erreurs :', errs.slice(0, 5)); ok(!errs.length, 'pas d\'erreur JS');
+  console.log(bad ? 'ÉCHEC' : 'TOUT BON'); await b.close(); process.exit(bad ? 1 : 0);
+})();
