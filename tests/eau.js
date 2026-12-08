@@ -44,6 +44,21 @@ fs.mkdirSync(CAPT, { recursive: true });
       camera.position.set(rv.x, wl + 3, rv.z); state.isPaused = false; for (let i = 0; i < 6; i++) simStep(1 / 30); state.isPaused = true;
       const cx = camera.position.x, cz = camera.position.z, wl2 = waterLevel(cx, cz);
       out.player = { mounted: isMounted(), m: state.wetP && state.wetP.m, feetBelow: +(wl2 - state.footBase).toFixed(2), eyeAbove: +(camera.position.y - wl2).toFixed(2), terrain: LT[getLandId(cx, cz)].key }; }
+      { camera.rotation.y = Math.atan2(-1, 0); keys.w = true; state.gait = 3; state.spd = 10; state.isPaused = false; let mn = 99, rr = 0;
+        for (let i = 0; i < 45; i++) { camera.position.x = rv.x; camera.position.z = rv.z; simStep(1 / 30); mn = Math.min(mn, state.spd); rr = state.wadeP ? state.wadeP.r : 0; }
+        keys.w = false; state.isPaused = true; out.playerRiver = { spd: +state.spd.toFixed(2), r: +rr.toFixed(2) }; }
+      if (st) { camera.position.set(st.x, 3, st.z); keys.w = true; state.gait = 3; state.spd = 10; state.isPaused = false; let rr = 0;
+        for (let i = 0; i < 45; i++) { camera.position.x = st.x; camera.position.z = st.z; simStep(1 / 30); rr = state.wadeP ? state.wadeP.r : 0; }
+        keys.w = false; state.isPaused = true; out.playerStream = { spd: +state.spd.toFixed(2), r: +rr.toFixed(2) }; }
+    // v9.45 : la vitesse dans l'eau selon le rapport profondeur / hauteur du corps — 60 cm d'eau : le cheval, le cerf, le chien, le lapin
+    { const wd0 = waterDepth; waterDepth = () => 0.6; const V = (h, v, sw, vf) => +wadeV(0, 0, h, v, sw, vf).toFixed(2);
+      out.at60 = { chevalGalop: V(1.3, 12, SWIM_V.CHEVAL, 14), chevalTrot: V(1.3, 4, SWIM_V.CHEVAL, 14), cerf: V(1.06, 13.5, SWIM_V.CERF, 13.5), chien: V(0.47, 13, SWIM_V.CHIEN, 13), lievre: V(0.255, 19, SWIM_V.LIEVRE, 19), lapin: V(0.16, 11, SWIM_V.LAPIN, 11) };
+      waterDepth = () => 0.1; out.at10 = { chien: V(0.47, 13, SWIM_V.CHIEN, 13), lapin: V(0.16, 11, SWIM_V.LAPIN, 11) }; waterDepth = wd0; }
+    // un chien au galop (13 m/s) : sa vitesse au milieu du ruisseau et au milieu de la rivière, et sur le pré
+    { const h = pack[1], hp = h.mesh.position, sp = {}; h.hj = null; h.stunT = 0; h.fatigueMul = 1; h.sniffT = 0; h.windT = 0; h.wireT = 0;
+      for (const [k, q] of [['ruisseau', st], ['riviere', rv]]) if (q) { hp.set(q.x, 0, q.z); moveDog(h, q.x + 30, q.z + 30, 13, 1 / 30); sp[k] = +h.speedNow.toFixed(2); }
+      if (st) { for (let d = 20; d < 200; d += 10) { const x = st.x + st.nx * d, z = st.z + st.nz * d; if (!LT[getLandId(x, z)].water && !isBlocked(x, z, 0.5)) { hp.set(x, 0, z); moveDog(h, x + st.nx * 30, z + st.nz * 30, 13, 1 / 30); sp.sec = +h.speedNow.toFixed(2); break; } } }
+      out.dog = sp; }
     // un pont : la chaussée, pas l'eau
     const br = (typeof bridges !== 'undefined' ? bridges : []).find(q => q && q.x != null); if (br) out.bridge = +waterDepth(br.x, br.z).toFixed(2);
     return out; });
@@ -62,6 +77,11 @@ fs.mkdirSync(CAPT, { recursive: true });
     ok(r.river.horse.below > 0.8, `le cheval y est dans l'eau jusqu'au poitrail ou nage (${['', 'patauge', 'nage'][r.river.horse.m]}, sabots ${r.river.horse.below} m sous la surface)`);
     ok(r.player && r.player.mounted && r.player.feetBelow > 0.5 && r.player.eyeAbove < 2.3, 'le piqueux à cheval dans la rivière : ' + JSON.stringify(r.player));
   }
+  ok(r.at60 && r.at60.chevalGalop > 4 && r.at60.lapin < 1 && r.at60.chevalGalop > 5 * r.at60.lapin, `60 cm d'eau (m/s) : ${JSON.stringify(r.at60)} — le cheval y passe vite, le lapin nage`);
+  ok(r.at60 && r.at60.chevalTrot >= 3 && r.at60.chien < r.at60.cerf && r.at60.lievre <= 1, 'au trot, le cheval garde presque son allure ; le chien (au ventre) est plus freiné que le cerf ; le lièvre nage');
+  ok(r.at10 && r.at10.chien > 5 && r.at10.lapin < r.at10.chien, `10 cm d'eau : chien ${r.at10 && r.at10.chien} m/s, lapin ${r.at10 && r.at10.lapin} m/s`);
+  ok(r.dog && r.dog.sec > 10 && r.dog.ruisseau < r.dog.sec / 2 && r.dog.riviere <= 1.2, 'un chien lancé à 13 m/s : ' + JSON.stringify(r.dog) + ' (pré, ruisseau, rivière)');
+  ok(r.playerRiver && r.playerRiver.spd < 2.5 && r.playerStream && r.playerStream.spd > r.playerRiver.spd * 2, 'le piqueux au galop : dans la rivière ' + JSON.stringify(r.playerRiver) + ', dans le ruisseau ' + JSON.stringify(r.playerStream));
   if (r.bridge != null) ok(r.bridge === 0, 'sur un pont : pas d\'eau sous les pieds');
   // les images : chiens et cerf dans le ruisseau et la rivière
   await p.evaluate(() => { const shot = window._R || (window._R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true })); shot.setSize(1000, 600); shot.outputEncoding = renderer.outputEncoding; });

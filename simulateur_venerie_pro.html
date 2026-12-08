@@ -7985,6 +7985,17 @@
             if (wd > bodyH) { if (out) out.m = 2; return wl - bodyH * 0.85; }
             if (out) out.m = 1; return Math.min(gY, wl - wd);
         }
+        // v9.45 : la vitesse dans l'eau suit le rapport r = profondeur / hauteur du corps. r = 0 : à sec, la vitesse libre ; à mesure que r monte, l'eau freine
+        // (la vitesse la plus haute possible tombe comme (1 − r)² vers la vitesse de nage, et toute allure perd 30 % × r) ; r ≥ 1 : il nage, à la vitesse de nage de son espèce.
+        // Un cheval dans 60 cm d'eau (r ≈ 0,5) passe encore à plus de 5 m/s ; un lapin (r ≈ 3) la traverse à la nage, à 0,6 m/s.
+        const SWIM_V = { CERF: 2.2, CHEVREUIL: 1.7, SANGLIER: 1.5, LOUP: 1.3, RENARD: 1.0, LIEVRE: 0.9, LAPIN: 0.6, CHIEN: 1.1, CHEVAL: 1.5, HOMME: 0.7 };
+        let SIM_DT = 1 / 30;
+        function wadeV(x, z, bodyH, v, vSwim, vFree, out) {
+            const d = waterDepth(x, z), r = d / Math.max(0.1, bodyH); if (out) { out.r = r; out.d = d; }
+            if (d <= 0.02 || !(v > 0)) return v;
+            if (r >= 1) return Math.min(v, vSwim);
+            return Math.min(v * (1 - 0.3 * r), vSwim + Math.max(0, vFree - vSwim) * (1 - r) * (1 - r));
+        }
         // la largeur d'eau à franchir devant soi, de l'entrée (d0) à la terre ferme ; null si plus large que « max »
         function waterWidthAhead(x, z, ux, uz, d0, max) {
             for (let d = d0; d <= d0 + max + 0.01; d += 0.25) if (!LT[getLandId(x + ux * d, z + uz * d)].water) return d - d0;
@@ -13892,7 +13903,7 @@
                         camera.rotation.y += Math.max(-1.6 * dt, Math.min(1.6 * dt, wrapAngle(ang - camera.rotation.y))); } } }
             let terrain = getTerrainData(camera.position.x, camera.position.z);
             const body = activeBody(), PC = body.C;
-            let landMul = Math.max(0.15, mounted ? (terrain.water === 2 ? 0.35 : terrain.horse * (terrain.wood ? (state.horseBois || 1) : 1) * horseGroundK(terrain, camera.position.x, camera.position.z)) : terrain.speed);   // à la nage, le cheval avance encore
+            let landMul = terrain.water && !state.inBoat ? 1 : Math.max(0.15, mounted ? (terrain.water === 2 ? 0.35 : terrain.horse * (terrain.wood ? (state.horseBois || 1) : 1) * horseGroundK(terrain, camera.position.x, camera.position.z)) : terrain.speed);   // à la nage, le cheval avance encore
             if (!mounted && selectedAnimal === 'LAPIN' && !terrain.water && (terrain.cover > 0.4 || terrain.wood)) {   // au lapin, des guêtres aux jambes : on fend les ronciers
                 landMul = Math.min(1, Math.max(landMul, terrain.speed + 0.4));
                 if (terrain.cover >= 0.8 && !state.guetreSaid) { state.guetreSaid = true; showBanner('🦵 Vos guêtres vous protègent des épines : vous passez au travers des ronciers.', 4); } }
@@ -13913,6 +13924,7 @@
                 const ah = groundHeight(camera.position.x + move.x * 2, camera.position.z + move.z * 2) - groundHeight(camera.position.x, camera.position.z);
                 want *= mounted ? slopeK(ah / 2) : Math.max(0.6, Math.min(1.1, 1 - ah / 2 * 2));   // le cheval de chasse monte les côtes en se ramassant : il ralentit à peine
                 want *= landMul;
+                if (terrain.water && !state.inBoat && !(state.jumpT > 0)) want = wadeV(camera.position.x, camera.position.z, mounted ? 1.3 : 1.25, want, mounted ? SWIM_V.CHEVAL : SWIM_V.HOMME, PC.sprint);   // v9.45 : l'allure possible dans l'eau
                 if (state.phase === 'BOIS' && isRoadAt(camera.position.x, camera.position.z)) want *= 1.8;   // au bois, on file sur les chemins à grands pas, le limier devant
             }
             physioTick(body, dt, effortNow, sprinting);
@@ -13928,6 +13940,10 @@
                 state.spd = Math.max(state.spd, state.jumpSpd || 0);   // il ne perd pas son train : il saute dans sa foulée
                 move.set(state.jumpDir.x, 0, state.jumpDir.z); speed = Math.max(speed, state.spd, state.jumpVmin || 0);
             } else if (mounted && state.horseRide) { speed = horseObstacles(dt, move, speed, terrain); const S = state.horseRide.stats; S.minFond = Math.min(S.minFond ?? 100, state.body.horse.fond); }
+            if (terrain.water && !state.inBoat && !(state.jumpT > 0) && speed > 0) {   // v9.45 : dans l'eau, le cheval (ou l'homme à pied) avance selon la profondeur et sa taille ; l'eau freine net
+                const vw = wadeV(camera.position.x, camera.position.z, mounted ? 1.3 : 1.25, 1e3, mounted ? SWIM_V.CHEVAL : SWIM_V.HOMME, PC.sprint, state.wadeP || (state.wadeP = {}));   // (l'allure voulue est déjà freinée : ici, l'élan ne dépasse pas ce que la profondeur permet)
+                if (vw < speed) { speed = vw; state.spd = Math.min(state.spd, vw + (state.spd - vw) * Math.max(0, 1 - dt * 4)); } }
+            else if (state.wadeP) state.wadeP.r = 0;
             if (!moving && !(state.jumpT > 0)) state.spd *= Math.max(0, 1 - dt * (mounted ? 1.6 : 5));
             if (mounted && state.landT > 0) { state.landT -= dt; if (state.jumpSpd) state.spd = Math.max(state.spd, state.jumpSpd * (state.landK || 1)); }   // à la réception, il repart dans le même train
 
@@ -14000,7 +14016,7 @@
             camera.rotation.x += (fx + shake) - (state.camFx || 0); state.camFx = fx + shake;
             const footY = !mounted && state.fj ? footJumpStep(state.fj, VIEW.footG, dt) : 0;
             { const g0 = groundHeight(camera.position.x, camera.position.z), Wp = state.wetP || (state.wetP = {});
-              state.footBase = jumpY > 0.01 || footY > 0.01 ? (Wp.m = 0, g0) : wetY(camera.position.x, camera.position.z, g0, mounted ? 1.3 : 0.9, Wp);   // (v9.44) dans l'eau : les pieds sur le lit, ou le cheval à la nage
+              state.footBase = jumpY > 0.01 || footY > 0.01 ? (Wp.m = 0, g0) : wetY(camera.position.x, camera.position.z, g0, mounted ? 1.3 : 1.25, Wp);   // (v9.44) dans l'eau : les pieds sur le lit, ou le cheval à la nage
               camera.position.y = state.footBase + P.eye + (Wp.m === 2 ? Math.sin(state.elapsed * 2.2) * 0.04 : bob) + jumpY + footY - state.landDip * 0.8 - (state.bendY || 0); }   // (accroupi pour ramasser l'animal)
             if (!state.prise && priseArm.g.visible) priseArmHide();
 
@@ -19102,8 +19118,14 @@
             state.doubleCooldown = 30 + Math.random() * 50;
         }
         // un pas de l'animal vers un but (direction ux, uz ; à la distance d) : au bois, il contourne les troncs
+        function animLandK(x, z) { const t = getTerrainData(x, z); return t.water ? 1 : t.anim; }   // (v9.45 : dans l'eau, c'est animWade qui freine)
+        function animWade(v) {   // v9.45 : le frein de l'eau pour l'animal de chasse, selon la profondeur et sa taille (pas en l'air, au-dessus d'un ruisseau qu'il saute)
+            if (state.aj && state.aj.j) return v; const a = animalGroup.position, T = GAME_TYPES[selectedAnimal];
+            return wadeV(a.x, a.z, (animObj.mesh && animObj.mesh.userData.baseY) || 0.8, v, SWIM_V[selectedAnimal] || 1, T.sprintMps, state.wadeA || (state.wadeA = {}));
+        }
         function animStep(ux, uz, d, step) {
             const a = animalGroup.position, S = VINES.size ? vineSysAt(a.x, a.z) : null;
+            if (step > 0 && LT[getLandId(a.x, a.z)].water) step = animWade(step / SIM_DT) * SIM_DT;
             if (S) { if (state.elapsed < (state.animWireT || 0)) return;   // pris dans une culée : il se dégage
                 step *= 1 - (VINE_CROSS[selectedAnimal] ?? 0.2) * VINE_LEAF * Math.abs(-ux * S.sa + uz * S.ca); }
             const x0 = a.x, z0 = a.z; obsMove(state.avA || (state.avA = {}), a, a.x + ux * d, a.z + uz * d, step, AN_R);
@@ -19130,7 +19152,7 @@
             }
             if (d.jumpT < 0) {
                 const t = d.pts[d.i], dx = t.x - a.x, dz = t.z - a.z, dist = Math.hypot(dx, dz);
-                const speed = (state.enduAnim < 20 ? type.tiredMps * (0.68 + 0.32 * state.enduAnim / 20) : type.cruiseMps * 0.85) * getTerrainData(a.x, a.z).anim, step = Math.min(dist, speed * dt);
+                const speed = (state.enduAnim < 20 ? type.tiredMps * (0.68 + 0.32 * state.enduAnim / 20) : type.cruiseMps * 0.85) * animLandK(a.x, a.z), step = Math.min(dist, speed * dt);
                 if (dist > 0.01) { animStep(dx / dist, dz / dist, dist, step); lookFlat(animalGroup, t.x, t.z); }
                 state.hareDist += step;
                 emitAnimalScent(); { const lp = mainLog[mainLog.length - 1]; if (lp && !d.tapiFin) lp.dbl = true; }   // voie doublée : l'aller et le retour se mêlent
@@ -19601,7 +19623,7 @@
                 if (pd < 25) launchAnimal(distToPlayer >= 25);
                 else if (d < 0.8) { state.animalState = 'HIDE'; state.inCover = b.cover; state.inBush = b.cover > 0.5; state.giteTimer = 0; }
                 else {
-                    speed = type.trotMps * getTerrainData(a.x, a.z).anim;
+                    speed = type.trotMps * animLandK(a.x, a.z);
                     const step = Math.min(d, speed * dt);
                     animStep(dx / d, dz / d, d, step); state.hareDist += step;
                     lookFlat(animalGroup, b.x, b.z); emitAnimalScent(); moved = true;
@@ -19615,7 +19637,7 @@
                 if (pd < 45) { P.stop = 0; P.burst = rnd(2, 4); }
                 else if (P.stop <= 0) endStop();
             } else if (st0 === 'FLUSH') {
-                const terrain = getTerrainData(a.x, a.z), tf = terrain.cover >= 0.5 && COVER_RUN[selectedAnimal] ? Math.max(terrain.anim, COVER_RUN[selectedAnimal]) : terrain.anim;   // au fourré : le lapin file sous les ronces, le sanglier les fend, les chiens s'y empêtrent
+                const terrain = getTerrainData(a.x, a.z), tf = terrain.water ? 1 : terrain.cover >= 0.5 && COVER_RUN[selectedAnimal] ? Math.max(terrain.anim, COVER_RUN[selectedAnimal]) : terrain.anim;   // au fourré : le lapin file sous les ronces, le sanglier les fend, les chiens s'y empêtrent
                 const sprinting = pd < (selectedAnimal === 'LAPIN' ? 20 : 50) && state.sprintAnim > 3;   // le lapin ne jaillit que sous le nez des chiens
                 const B = BEHAV[selectedAnimal], P = state.pace;
                 if (P) behavScare(dt, pd);
@@ -19681,7 +19703,7 @@
                     if (!(state.finBurst > 0)) state.sprintAnim = Math.min(100, state.sprintAnim + dt * 100 / (type.sprintDur * 9));   // le souffle revient un peu, pas le fond
                 }
                 // sur ses fins, il n'a plus de jambes : plus le fond est bas, plus il ralentit
-                speed = type.tiredMps * (0.68 + 0.32 * Math.min(1, state.enduAnim / 20)) * getTerrainData(a.x, a.z).anim;
+                speed = type.tiredMps * (0.68 + 0.32 * Math.min(1, state.enduAnim / 20)) * animLandK(a.x, a.z);
                 if (type.abois !== 'DAGUE' && state.hasLaunched) {
                     const ld2 = houndLead();
                     // l'hallali courant : serré par la meute, il tient encore devant elle ; les chiens ne gagnent que peu à peu, et chaque crochet leur fait perdre du terrain
@@ -19690,7 +19712,7 @@
                         const f = Math.max(lap ? 0.6 : 0.68, 0.985 - (lap ? 0.012 : 0.0045) * H.t - 0.015 * Math.max(0, 6 - state.enduAnim));   // le lapin, lui, n'a plus de jambes : l'hallali courant est bref
                         speed = lap ? Math.min(speed, H.vH * f) : Math.max(speed, H.vH * f); drain(0.15);   // au roncier, le lapin à bout ne tient même plus le train des chiens nez à terre
                     }
-                    else if (ld2 < 70) { speed = Math.max(speed, houndV() * (0.8 + 0.1 * Math.min(1, state.enduAnim / 20)) * getTerrainData(a.x, a.z).anim); drain(0.25); }
+                    else if (ld2 < 70) { speed = Math.max(speed, houndV() * (0.8 + 0.1 * Math.min(1, state.enduAnim / 20)) * animLandK(a.x, a.z)); drain(0.25); }
                     // en plaine, un animal rusé cherche à gagner le couvert le plus proche pour y ruser (se taper, doubler)
                     const ouvert = woodDensity(a.x, a.z) < 0.25 && getTerrainData(a.x, a.z).cover < 0.4;
                     if (!state.seekCover && !(state.finBurst > 0) && ouvert && ld2 < 120 && state.elapsed > (state.seekCd || 0) && Math.random() < dt * 0.07 * (state.profile.ruse || 1)) {
@@ -19704,8 +19726,8 @@
                         else if (state.elapsed - S.t0 > 60) state.seekCover = null;
                         else if (S.re <= 0) { S.re = 3; rebuildPathFrom(a.x, a.z, new THREE.Vector3(S.x - a.x, 0, S.z - a.z)); } }
                 }
-                if (state.finBurst > 0) speed = Math.max(type.sprintMps * 0.92, houndSV() * 1.2) * Math.min(1, 0.55 + state.finBurst / 8) * getTerrainData(a.x, a.z).anim;
-                if (state.hcBurst > 0) { state.hcBurst -= dt; speed = Math.max(speed, Math.max(type.sprintMps * 0.75, houndV() * 1.45) * getTerrainData(a.x, a.z).anim); }   // relancé sous le nez des chiens, il jaillit et reprend un peu d'avance
+                if (state.finBurst > 0) speed = Math.max(type.sprintMps * 0.92, houndSV() * 1.2) * Math.min(1, 0.55 + state.finBurst / 8) * animLandK(a.x, a.z);
+                if (state.hcBurst > 0) { state.hcBurst -= dt; speed = Math.max(speed, Math.max(type.sprintMps * 0.75, houndV() * 1.45) * animLandK(a.x, a.z)); }   // relancé sous le nez des chiens, il jaillit et reprend un peu d'avance
                 if (type.abois !== 'DAGUE' && state.hasLaunched) breakSight(dt);
                 if (state.crochetBurst > 0) { state.crochetBurst -= dt; speed = Math.max(speed, type.sprintMps * (0.5 + 0.3 * Math.min(1, state.enduAnim / 20))); drain(0.5); }
                 if (pd > 300) { state.enduAnim += rate * 0.5 * dt; if (state.enduAnim > 35) state.animalState = 'FLUSH'; }
@@ -19850,6 +19872,7 @@
                 Math.hypot(state.terrierTarget.hx - a.x, state.terrierTarget.hz - a.z) < 2.5) { goToGround(); speed = 0; }
 
             if (speed > 0 && (state.animalState === 'FLUSH' || state.animalState === 'TIRED')) {
+                if (LT[getLandId(a.x, a.z)].water) speed = animWade(speed);   // v9.45 : dans l'eau, selon la profondeur et sa taille
                 const local = Math.min(state.hareDist - state.curveOffset + speed * dt, len);
                 state.hareDist = state.curveOffset + local;
                 const tgt = mainCurve.getPointAt(local / len), look = mainCurve.getPointAt(Math.min(1, (local + 2) / len));
@@ -20440,7 +20463,8 @@
                     if (f.mode === 'SUIVRE') f.going = f.going ? d > 2.5 : d > 7;   // il ne repart que si vous vous éloignez (pas de piétinement)
                     if (f.mode === 'SUIVRE' ? f.going : d > 2) {
                         const t = getTerrainData(f.x, f.z);
-                        const sp = f.speed * Math.max(f.mode === 'ARRETER' ? 0.6 : 0.3, f.mounted ? t.horse : t.speed) * (f.mode === 'SUIVRE' && d > 60 ? 1.8 : f.mode === 'ARRETER' ? 2.2 : f.mode === 'GUIDE' ? (f.mounted ? 1.3 : 1.5) : 1);   // (pour arrêter : au grand galop, par les traverses)
+                        let sp = f.speed * (t.water ? 1 : Math.max(f.mode === 'ARRETER' ? 0.6 : 0.3, f.mounted ? t.horse : t.speed)) * (f.mode === 'SUIVRE' && d > 60 ? 1.8 : f.mode === 'ARRETER' ? 2.2 : f.mode === 'GUIDE' ? (f.mounted ? 1.3 : 1.5) : 1);
+                        if (t.water && !(f.jump && f.jump.t >= 0)) sp = wadeV(f.x, f.z, f.mounted ? 1.3 : 1.25, sp, f.mounted ? SWIM_V.CHEVAL : SWIM_V.HOMME, f.mounted ? 14 : 6);   // v9.45 : dans l'eau, selon la profondeur   // (pour arrêter : au grand galop, par les traverses)
                         let nx = f.x + dx / d * sp * dt, nz = f.z + dz / d * sp * dt;
                         if (f.mounted && !f.jump) npcJumpCheck(f, dx / d, dz / d, sp); else if (!f.mounted && !f.jump) footJumpCheck(f, dx / d, dz / d, sp);
                         if (f.jump && f.jump.t >= 0) { nx = f.x + f.jump.dx * f.jump.sp * dt; nz = f.z + f.jump.dz * f.jump.sp * dt; }   // en l'air : il garde sa direction et son élan
@@ -20466,7 +20490,7 @@
                 }
                 if (f.jump && f.jump.t >= 0 && !f.moving) { const nx = f.x + f.jump.dx * f.jump.sp * dt, nz = f.z + f.jump.dz * f.jump.sp * dt; f.x = nx; f.z = nz; f.moving = f.jump.sp; }   // il finit son saut
                 const fjy = f.mounted ? npcJumpStep(f, f.horse, dt) : footJumpStep(f, f.mesh.children[0], dt);
-                f.mesh.position.set(f.x, (fjy > 0.01 ? groundHeight(f.x, f.z) : wetY(f.x, f.z, groundHeight(f.x, f.z), f.mounted ? 1.3 : 0.9)) + fjy, f.z);   // (v9.44) dans l'eau : patauge ou nage
+                f.mesh.position.set(f.x, (fjy > 0.01 ? groundHeight(f.x, f.z) : wetY(f.x, f.z, groundHeight(f.x, f.z), f.mounted ? 1.3 : 1.25)) + fjy, f.z);   // (v9.44) dans l'eau : patauge ou nage
                 f.mesh.visible = Math.hypot(f.x - c.x, f.z - c.z) < 260;
                 if (f.horse && f.mesh.visible) {
                     f.anim = f.anim || { mesh: f.horse, phase: 0 }; animateGait(f.anim, f.moving ? f.speed : 0, dt, null);
@@ -20869,7 +20893,7 @@
                     if (th) { flushWild(w, th.x, th.z); continue; }
                 }
                 w.mesh.visible = true;
-                const step = speed * getTerrainData(p.x, p.z).anim * dt;
+                const tw0 = getTerrainData(p.x, p.z), step = (tw0.water ? wadeV(p.x, p.z, (w.mesh.userData && w.mesh.userData.baseY) || 0.6, speed, SWIM_V[w.key] || 1, (GAME_TYPES[w.key] || type).sprintMps || 10) : speed * tw0.anim) * dt;   // (v9.45 : dans l'eau, selon la profondeur et sa taille)
                 w.along = Math.min(w.curveLen, w.along + step);
                 const pt = w.curve.getPointAt(w.along / w.curveLen);
                 const look = w.curve.getPointAt(Math.min(1, (w.along + 1.5) / w.curveLen));
@@ -20972,7 +20996,11 @@
             if (h.wireT > 0) { h.wireT -= dt; const c = camera.position;   // pris dans les fils de la vigne : il se débat sur place
                 if (!isMounted() && Math.hypot(c.x - p.x, c.z - p.z) < 3) { h.wireT = 0; showBanner(`Vous dégagez ${h.name} des fils de la vigne.`, 3); }
                 else { h.speedNow = 0; if (h.wireT <= 0 && !isTrad() && Math.hypot(c.x - p.x, c.z - p.z) < 120) showBanner(`🐕 ${h.name} s'est dégagé des fils.`, 2); return d; } }
-            let step = Math.min(dg, speed * (h.fatigueMul || 1) * (h.stunT > 0 ? 0.35 : 1) * LT[getLandId(p.x, p.z)].hound * dt);
+            let v0 = speed * (h.fatigueMul || 1) * (h.stunT > 0 ? 0.35 : 1); const tl0 = LT[getLandId(p.x, p.z)];
+            if (!tl0.water) v0 *= tl0.hound;
+            else if (!(h.hj && h.hj.t >= 0)) { const sz = (BREEDS[h.mesh.userData.breed] || {}).size || 1;   // v9.45 : dans l'eau, selon la profondeur et sa taille (pas en l'air au-dessus du ruisseau)
+                v0 = wadeV(p.x, p.z, h.mesh.userData.baseY || 0.5, v0, SWIM_V.CHIEN * (0.6 + 0.4 * sz), houndSV(), h.wade || (h.wade = {})); }
+            let step = Math.min(dg, v0 * dt);
             const VS0 = VINES.size ? vineSysAt(p.x, p.z) : null, x0 = p.x, z0 = p.z;
             if (VS0) step *= 1 - 0.3 * VINE_LEAF * Math.abs(-dx * VS0.sa + dz * VS0.ca) / dg;   // en travers des rangs, il passe dessous, un peu ralenti ; le long, il file
             const L = CONFIG.mapLimit, u = obsMove(h.av || (h.av = {}), p, tx, tz, step, PR_DOG);   // au bois, il contourne les troncs
@@ -21636,7 +21664,7 @@
             for (const v of state.valets || []) {
                 if (v.gone) continue;
                 if (v.ride) {   // il rejoint son poste au galop, en sautant les haies, les barrières et les fossés
-                    const R = v.ride, dx = v.x - R.x, dz = v.z - R.z, d = Math.hypot(dx, dz), t = getTerrainData(R.x, R.z), sp = 6.5 * Math.max(0.35, t.horse || 0.35);
+                    const R = v.ride, dx = v.x - R.x, dz = v.z - R.z, d = Math.hypot(dx, dz), t = getTerrainData(R.x, R.z), sp = t.water && !(R.jump && R.jump.t >= 0) ? wadeV(R.x, R.z, 1.3, 6.5, SWIM_V.CHEVAL, 14) : 6.5 * Math.max(0.35, t.horse || 0.35);   // (v9.45 : dans l'eau, selon la profondeur)
                     let mv = 0;
                     if (d > 3 && state.elapsed < v.activeAt + 90) {
                         const ux = dx / d, uz = dz / d; let nx = R.x + ux * sp * dt, nz = R.z + uz * sp * dt;
@@ -21653,7 +21681,7 @@
                     v.mesh.position.set(R.x, (jy > 0.01 ? groundHeight(R.x, R.z) : wetY(R.x, R.z, groundHeight(R.x, R.z), 1.3)) + jy, R.z);
                     if (Math.hypot(R.x - camera.position.x, R.z - camera.position.z) < 300) { v.anim = v.anim || { mesh: v.hz, phase: 0 }; animateGait(v.anim, mv, dt, null); }
                     if (v.ride) continue;
-                    v.mesh.position.set(v.x, wetY(v.x, v.z, groundHeight(v.x, v.z), 0.9), v.z);
+                    v.mesh.position.set(v.x, wetY(v.x, v.z, groundHeight(v.x, v.z), 1.25), v.z);
                 }
                 if (!v.active) { if (state.elapsed >= v.activeAt) { v.active = true; v.until = state.elapsed + 1200; v.mesh.visible = true; } else continue; }
                 if (state.elapsed > v.until) { v.gone = true; scene.remove(v.mesh); showBanner(`${v.name} quitte son poste.`, 3); continue; }
@@ -24563,6 +24591,7 @@
             }
         }
         function simStep(dt) {
+            SIM_DT = dt;
             if (state.phase === 'HALLALI') { hallaliStep(dt); return; }
             if (state.phase === 'FILM') return;
             tutoTick(dt);
