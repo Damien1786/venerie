@@ -4607,7 +4607,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.43)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.44)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -22127,7 +22127,7 @@
             if (!h.hj && mv > 0.02 && mv < 3 && h.speedNow > 2.2 && h.hjCd <= 0 && h.mode !== 'REPOS' && !jumpKindAt(hp.x, hp.z)) {
                 const ux = dx / mv, uz = dz / mv, sz = (BREEDS[h.mesh.userData.breed] || {}).size || 1, small = sz < 0.65, mid = sz < 0.8;
                 for (let d = 0.6; d <= 2.0; d += 0.2) { const k = jumpKindAt(hp.x + ux * d, hp.z + uz * d); if (!k) continue;
-                    if (k === 'eau1') { const W = waterWidthAhead(hp.x, hp.z, ux, uz, d, 2.6 * sz);   // v9.44 : un ruisseau étroit se saute ; plus large, le chien y entre, patauge ou nage
+                    if (k === 'eau1') { const W = waterWidthAhead(hp.x, hp.z, ux, uz, d, 3.5 * sz);   // v9.44 : un ruisseau étroit (jusqu'à 3,5 m pour un grand chien lancé) se saute ; plus large, le chien y entre, patauge ou nage
                         if (W == null || Math.random() < 0.15) { h.hjCd = (d + 3) / Math.max(h.speedNow, 3); break; }
                         h.hj = { t: -Math.max(0, d - 0.5) / Math.max(h.speedNow, 3), dur: Math.max(0.4, Math.min(0.9, (W + 1) / Math.max(h.speedNow, 3))), hgt: Math.min(0.7, 0.25 + 0.1 * W) }; break; }
                     if ((k === 'haie' || k === 'barriere') && (small || (mid && Math.random() < 0.6))) { h.hjCd = (d + 1.4) / Math.max(h.speedNow, 3); break; }   // petit chien : par la coulée, sous la lisse
