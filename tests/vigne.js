@@ -1,7 +1,7 @@
 // v9.39 : la vigne — rangs palissés (piquets, fils, ceps), culées au bout des rangs, et ce qu'on y fait.
 // (1) à cheval, on ne traverse jamais un rang : on longe l'inter-rang, on change de rang par la tournière ;
 // (2) la culée (le fil d'ancrage oblique au bout du rang) : la serrer au galop, c'est s'y prendre les pieds ; la passer au large, rien ;
-// (3) chiens et gibier passent sous les rangs, un peu ralentis ; ils s'y prennent parfois — plus l'hiver, quand les releveurs traînent au sol.
+// (3) chiens et gibier passent sous les rangs, un peu ralentis ; les fils les font parfois trébucher — plus l'hiver, quand les releveurs traînent au sol ; rarement pris pour de bon, plus rarement boiteux, jamais couchés pour la journée.
 // Lancer : node tests/vigne.js   (deux chargements : AUTOMNE puis HIVER ; sortie : captures/vigne.json, captures/vigne_*.png)
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'), JEU = 'file://' + path.resolve(__dirname, '..') + '/simulateur_venerie_pro.html', CAPT = path.resolve(__dirname, '..', 'captures') + '/';
 fs.mkdirSync(CAPT, { recursive: true });
@@ -101,12 +101,16 @@ async function boot(b, season) {
         const s1 = __L(q.x, q.z); d += Math.hypot(s1[0] - s0[0], s1[1] - s0[1]); }
       res[nm] = { mps: +(d / 30).toFixed(2), rangsPasses: thru }; }
     // la chance de s'y prendre, à chaque rang passé (dans le rang, et à travers une culée)
-    let wr = 0, wc = 0, inj = 0; const N = 20000, x0 = __P(um, vk - 0.4), x1 = __P(um, vk + 0.4), y0 = __P(B.bb + 0.8, vk - 0.4), y1 = __P(B.bb + 0.8, vk + 0.4), keep = { injured: h.injured, state: h.state };
-    const said = state.vineHoundSaid; state.vineHoundSaid = 1e9;
-    for (let i = 0; i < N; i++) { h.wireT = 0; q.x = x1[0]; q.z = x1[1]; vineHoundStep(h, x0[0], x0[1]); if (h.wireT > 0) wr++; }
-    for (let i = 0; i < N / 10; i++) { h.wireT = 0; q.x = y1[0]; q.z = y1[1]; vineHoundStep(h, y0[0], y0[1]); if (h.wireT > 0) wc++; }
-    h.wireT = 0; state.vineHoundSaid = said;
-    res.prisRang = +(100 * wr / N).toFixed(2); res.prisCulee = +(100 * wc / (N / 10)).toFixed(1);
+    // (v9.49) : il bute et trébuche (ralenti un instant) ; rarement pris pour de bon (debout, quelques secondes) ; plus rarement encore, il boite ; jamais « coupé » ni couché pour la journée
+    const N = 20000, x0 = __P(um, vk - 0.4), x1 = __P(um, vk + 0.4), y0 = __P(B.bb + 0.8, vk - 0.4), y1 = __P(B.bb + 0.8, vk + 0.4), keep = { injured: h.injured, mode: h.mode, lame: h.lame };
+    const said = state.vineHoundSaid; state.vineHoundSaid = 1e9; const sb = window.showBanner; window.showBanner = () => {};
+    const cnt = (a, b) => { let ral = 0, pris = 0, boite = 0, repos = 0, wmax = 0; for (let i = 0; i < N; i++) { h.wireT = 0; h.stunT = 0; h.lame = null; h.injured = null; h.mode = 'VOIE'; q.x = b[0]; q.z = b[1]; vineHoundStep(h, a[0], a[1]);
+        if (h.stunT > 0) ral++; if (h.wireT > 0) pris++; wmax = Math.max(wmax, h.wireT || 0); if (h.lame) boite++; if (h.injured || h.mode === 'REPOS') repos++; } return { ral, pris, boite, repos, wmax }; };
+    const R1 = cnt(x0, x1), R2 = cnt(y0, y1); window.showBanner = sb;
+    h.wireT = 0; h.stunT = 0; h.injured = keep.injured; h.mode = keep.mode; h.lame = keep.lame; state.vineHoundSaid = said;
+    const pc = (n, d) => +(100 * n / N).toFixed(d);
+    res.prisRang = pc(R1.ral, 2); res.prisCulee = pc(R2.ral, 1); res.vraiPrisRang = pc(R1.pris, 3); res.vraiPrisCulee = pc(R2.pris, 3); res.boiteRang = pc(R1.boite, 3); res.boiteCulee = pc(R2.boite, 3);
+    res.couche = R1.repos + R2.repos; res.prisMax = +Math.max(R1.wmax, R2.wmax).toFixed(1);
     // pris : il se débat sur place ; le piqueux à pied le dégage
     h.wireT = 8; const p0 = [q.x, q.z]; for (let i = 0; i < 30; i++) moveDog(h, q.x + 20, q.z, 10, 1 / 30); res.bougePris = +Math.hypot(q.x - p0[0], q.z - p0[1]).toFixed(2);
     const c = camera.position; if (isMounted()) dismount(); c.x = q.x + 1; c.z = q.z; moveDog(h, q.x + 20, q.z, 10, 1 / 30); res.degage = h.wireT === 0; __up();
@@ -126,8 +130,10 @@ async function boot(b, season) {
   p = await boot(b, 'HIVER');
   const r4 = await p.evaluate(() => ({ saison: SEASON_KEY, releveursAuSol: VINE_LOW })); const dH = await dogs(); out.chiensHiver = dH; console.log('  ', JSON.stringify(r4), JSON.stringify(dH));
   chk(r4.releveursAuSol && !r0.releveursAuSol, `l'hiver, les fils releveurs traînent au sol (pas à l'automne)`);
-  chk(dH.prisRang > 2.5 * dA.prisRang && dA.prisRang > 0 && dH.prisRang < 2, `un chien se prend dans un rang ${dA.prisRang} % des passages à l'automne, ${dH.prisRang} % l'hiver (releveurs au sol)`);
-  chk(dA.prisCulee > 2 && dH.prisCulee > 2 && dA.prisCulee > 3 * dA.prisRang, `à travers une culée : ${dA.prisCulee} % (automne), ${dH.prisCulee} % (hiver) — le fil d'ancrage est le vrai piège`);
+  chk(dH.prisRang > 2.5 * dA.prisRang && dA.prisRang > 0 && dH.prisRang < 4, `un chien trébuche dans un rang ${dA.prisRang} % des passages à l'automne, ${dH.prisRang} % l'hiver (releveurs au sol)`);
+  chk(dA.prisCulee > 2 && dH.prisCulee > 2 && dA.prisCulee > 3 * dA.prisRang, `il trébuche à travers une culée : ${dA.prisCulee} % (automne), ${dH.prisCulee} % (hiver) — le fil d'ancrage est le vrai piège`);
+  chk(dA.vraiPrisCulee < 1 && dH.vraiPrisRang < 0.2 && dA.vraiPrisCulee + dH.vraiPrisCulee > 0 && dA.prisMax <= 6 && dH.prisMax <= 6, `le plus souvent il trébuche et repart : vraiment pris (debout, au plus ${Math.max(dA.prisMax, dH.prisMax)} s) dans ${dA.vraiPrisCulee} % / ${dH.vraiPrisCulee} % des culées, ${dA.vraiPrisRang} % / ${dH.vraiPrisRang} % des rangs (automne / hiver)`);
+  chk(dA.couche + dH.couche === 0 && dA.boiteCulee < 0.3 && dH.boiteRang < 0.05 && dA.boiteRang <= dA.boiteCulee, `jamais couché ni « coupé » pour la journée ; il boite à la marge : ${dA.boiteCulee} % / ${dH.boiteCulee} % des culées, ${dA.boiteRang} % / ${dH.boiteRang} % des rangs`);
   chk(dH.travers.mps > dA.travers.mps, `l'hiver, sans feuilles, il passe les rangs plus vite (${dH.travers.mps} contre ${dA.travers.mps} m/s)`);
   const rH = await ride('lacets', 60, 3); out.chevalHiver = rH; console.log('  ', JSON.stringify(rH));
   chk(rH.auTravers === 0 && rH.metres > 150, `l'hiver aussi, à cheval en lacets (${rH.metres} m) : jamais au travers d'un rang`);

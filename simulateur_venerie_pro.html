@@ -4607,7 +4607,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.48)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.49)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -9919,7 +9919,7 @@
                     const L = []; for (const n in K) { const b = bn(n); if (b && Math.abs(K[n] - 1) > 1e-3) L.push([b, b.position.clone().multiplyScalar(K[n])]); }
                     const hb = bn('Head'), t1 = bn('Tail1'), t2 = bn('Tail2'), G0 = wrap.userData.gltf;
                     const nk = bn('Neck'), tw = { ph: Math.random() * 6 };
-                    const dYk = dY * tpl.k, sp = bn('Spine'), pw = [bn('PawL'), bn('PawR')], paw0 = wp(pw[0]).y;
+                    const dYk = dY * tpl.k, sp = bn('Spine'), chb = bn('Chest'), pw = [bn('PawL'), bn('PawR')], paw0 = wp(pw[0]).y;
                     G0.post = () => { for (const [b, p] of L) b.position.copy(p); if (hb && SH.head !== 1) hb.scale.setScalar(SH.head);
                         // couché, les membres plus longs de la race ne doivent pas le soulever du sol ; le fouet ne se porte plus en l'air
                         // assis : l'arrière-main est au sol à la hauteur de la capture, c'est l'avant-main qui s'ajuste (plus bas)
@@ -9936,6 +9936,10 @@
                         if (!(G0.pg && G0.pg.w > 0.5)) { const tu = SH.tailUp * (1 - lw - sw); rotAbsMulti(G0, 't1', wrap, t1, [[AX_X, tu], [AX_Y, wag]]); rotAbsMulti(G0, 't2', wrap, t2, [[AX_X, tu * 0.35], [AX_Y, wag * 0.6]]); }
                         else if (wag) rotAbsMulti(G0, 't1g', wrap, t1, [[AX_Y, wag * 0.5]]);
                         if (G0.headUp > 0 || G0.recri > 0) { const k = Math.max(Math.min(1, G0.headUp * 1.5), 0.8 * (G0.recri || 0)); rotAbsMulti(G0, 'hu', wrap, nk, [[AX_X, -0.4 * k]]); }   // à la voix du piqueux ; quand il se récrie
+                        G0.curlW = (G0.curlW || 0) + ((G0.curl ? 1 : 0) - (G0.curlW || 0)) * Math.min(1, dt * 1.5);   // couché en rond : l'échine se replie, la tête vient contre le flanc, le fouet ramené autour
+                        if (G0.curlW > 0.01 && lw > 0.2) { const c = G0.curlW * lw * (G0.curlK || 1); rotAbsMulti(G0, 'cS', wrap, sp, [[AX_Y, 0.5 * c]]); rotAbsMulti(G0, 'cC', wrap, chb, [[AX_Y, 0.5 * c]]);
+                            rotAbsMulti(G0, 'cN', wrap, nk, [[AX_Y, 0.8 * c]]); rotAbsMulti(G0, 'cH', wrap, hb, [[AX_Y, 0.45 * c]]);
+                            rotAbsMulti(G0, 'cT1', wrap, t1, [[AX_Y, -1.2 * c]]); rotAbsMulti(G0, 'cT2', wrap, t2, [[AX_Y, -1.0 * c]]); }
                         };
                     G0.dipB = [nk, hb]; G0.dipW = wrap;   // le cou et la tête qui plongent vers ce qu'il attrape (G0.dip) : posés en dernier, ôtés au début de l'image suivante (gltfGait)   // la tête se relève à la voix du piqueux
                     G0.tailUp = SH.tailUp;
@@ -10401,7 +10405,7 @@
             let want = 'idle', ts = 1;
             G.limp = (pose === 'HANG' && !!G.acts.hang) || (pose === 'DEAD' && !!G.acts.death);   // pris : tenu par les pattes de derrière, ou mis bas, sans vie
             if (G.limp) want = pose === 'HANG' ? 'hang' : 'death';
-            else if (pose === 'LIE' && G.lieK) want = G.lieDeep && G.acts.lieRest ? 'lieRest' : G.lieK;   // le chien (et le loup) couché, d'après la capture
+            else if (pose === 'LIE' && G.lieK) want = G.curl && (G.acts.lieSide || G.acts.lie) ? (G.acts.lieSide ? 'lieSide' : 'lie') : G.lieDeep && G.acts.lieRest ? 'lieRest' : G.lieK;   // (en rond : couché sur le flanc, le corps replié — G.curl, posé après l'animation)   // le chien (et le loup) couché, d'après la capture
             else if (pose === 'LIE') { want = G.acts.low ? 'low' : 'idle'; if (G.tapi) ts = 0.12; }   // au gîte : il ne broute pas, il ne bouge presque plus
             else if (pose === 'SIT' && G.acts.sit && !G.swimT) want = 'sit';   // assis, d'après la capture
             else if (pose === 'WIND' && G.acts.wind && vs < 0.6 && !G.swimT) want = 'wind';   // arrêté, le nez haut : il prend le vent
@@ -11605,11 +11609,16 @@
             return TROMPE;
         }
         // la trompe portée en bandoulière : la couronne passe sur l'épaule droite et sous le bras gauche, le buste dedans, le pavillon dans le dos
-        function trompeBandouliere(parent, center) {
+        // la trompe en bandoulière posée sur l'habit, sans le traverser : pour chaque corps, le décalage (m) et le léger pivot (rad, autour du centre)
+        // trouvés en mesurant la boucle et le pavillon contre la peau animée du corps (seul reste un contact d'un ou deux centimètres sous l'aisselle, où le bras repose sur la boucle)
+        const TROMPE_FIT = { piqueux: [0.003, 0.06, -0.049, -0.15, 0.31, 0], ancien: [0, 0.075, -0.02, 0.09, 0.08, 0.15], jeune: [0.026, 0.063, -0.034, -0.072, 0.16, -0.12], cavaliere: [-0.02, 0.016, 0.017, -0.092, 0.225, -0.08] };
+        function trompeBandouliere(parent, center, fit) {
             const T = trompeGeos(), g = new THREE.Group();
             for (const [geo, m] of [[T.coil, T.mat], [T.bell, T.mat2], [T.bell, T.matIn], [T.mouth, T.mat]]) { const me = new THREE.Mesh(geo, m); me.castShadow = !!GFX.shadows; g.add(me); }
             const F = new THREE.Vector3(0, 0, 1), D = new THREE.Vector3(-0.8, 0.6, 0).normalize(), Nn = new THREE.Vector3().crossVectors(F, D).normalize(), D2 = new THREE.Vector3().crossVectors(Nn, F).normalize();
-            g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, Nn.clone().negate(), D2)); g.position.copy(center); g.userData.isTrompe = true; parent.add(g); return g;   // (repère direct)
+            g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, Nn.clone().negate(), D2)); g.position.copy(center); g.userData.isTrompe = true;   // (repère direct)
+            if (fit) { g.position.add(new THREE.Vector3(fit[0], fit[1], fit[2])); g.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(fit[3], fit[4], fit[5], 'YXZ'))); }
+            parent.add(g); return g;
         }
         // --- LA LANIÈRE SOUPLE : une corde simulée (points reliés, pesanteur, inertie) — elle suit la main, ondule, retombe ---
         const LASHES = [];
@@ -12162,7 +12171,7 @@
             }
             // dans le repère du jeu (mètres, z vers l'avant)
             const gp = v => new THREE.Vector3(-v.z * S, v.y * S + dy, v.x * S);
-            if (T && opts.trompe !== false) { const cc = I.chest.getCenter(new THREE.Vector3()); g.userData.trompeObj = tagB(trompeBandouliere(g, gp(cc).add(new THREE.Vector3(0, -0.02, -0.01))), 'spine_03'); }
+            if (T && opts.trompe !== false) { const cc = I.chest.getCenter(new THREE.Vector3()); g.userData.trompeObj = tagB(trompeBandouliere(g, gp(cc).add(new THREE.Vector3(0, -0.02, -0.01)), TROMPE_FIT[bodyKey]), 'spine_03'); }
             const hL = gp(I.handL).add(new THREE.Vector3(0, -0.01, 0.05)), hR = gp(I.handR).add(new THREE.Vector3(0, -0.01, 0.05));
             g.userData.hands = [hL, hR];
             if (mounted && T && opts.whip !== false) { g.userData.lash = riderWhip(g, hR.clone()); if (rig) g.userData.lash.tip.parent.userData.bone = 'hand_r'; }
@@ -13615,14 +13624,19 @@
             state.spd *= 0.3; state.landDip = 0.25; playThud(0.7);
             showBanner(`🐎 ${nm} s'est pris un pied dans le fil d'une culée : il trébuche${v > 5 ? ' et se rattrape de justesse' : ', s’arrête et se dégage'}. Passez les bouts de rang au large !`, 5);
         }
-        // chiens et gibier passent sous le rang ; ils s'y prennent parfois : les releveurs qui traînent au sol l'hiver, le fil d'une culée
+        // chiens et gibier passent sous le rang ; les fils les ralentissent parfois : les releveurs qui traînent au sol l'hiver, le fil d'une culée.
+        // Le chien y bute et trébuche, perd un instant son train, puis repart ; il est rarement pris pour de bon (il se débat debout quelques secondes),
+        // et plus rarement encore il s'y fait mal : il boite, et chasse plus lentement jusqu'au soir — cela reste à la marge
         function vineHoundStep(h, x0, z0) {
             const p = h.mesh.position, S = vineSysAt(p.x, p.z) || vineSysAt(x0, z0); if (!S) return;
             const cr = vineCross(S, x0, z0, p.x, p.z); if (!cr) return;
-            const pr = cr.culee ? 0.05 : VINE_LOW ? 0.006 : 0.0012; if (Math.random() > pr) return;
-            h.wireT = 5 + Math.random() * 20; h.wireWhy = cr.culee ? "le fil d'une culée" : VINE_LOW ? 'les fils releveurs couchés au sol' : 'les fils du rang';
-            if (Math.random() < 0.12) { h.wireT = 0; injureHound(h, `coupé par ${h.wireWhy}`, 2 + Math.random() * 4); return; }
-            if (state.elapsed - (state.vineHoundSaid || -99) > 25 && !isTrad()) { state.vineHoundSaid = state.elapsed; showBanner(`🐕 ${h.name} s'est pris dans ${h.wireWhy} : il se débat… allez le dégager à pied, ou il s'en sortira seul.`, 5); }
+            const pr = cr.culee ? 0.05 : VINE_LOW ? 0.02 : 0.002; if (Math.random() > pr) return;
+            const why = cr.culee ? "le fil d'une culée" : VINE_LOW ? 'les fils releveurs couchés au sol' : 'les fils du rang', r = Math.random();
+            h.stunT = Math.max(h.stunT || 0, 0.5 + Math.random() * (cr.culee ? 1.2 : 0.8)); bstat('vigne:chien-ralenti');   // il trébuche : un instant ralenti, comme le gibier
+            if (r < (cr.culee ? 0.06 : 0.03)) { h.wireT = 2 + Math.random() * 4; h.wireWhy = why; bstat('vigne:chien-pris');   // pris pour de bon : il se débat, debout, et se dégage
+                if (state.elapsed - (state.vineHoundSaid || -99) > 25 && !isTrad()) { state.vineHoundSaid = state.elapsed; showBanner(`🐕 ${h.name} s'est pris dans ${why} : il se débat et se dégage.`, 4); } }
+            else if (r < (cr.culee ? 0.075 : 0.036) && !h.lame && !h.injured) { h.lame = why; bstat('vigne:chien-boite');   // il s'y est fait mal : il boite (il chasse encore, moins vite)
+                if (!isTrad()) showBanner(`🐕 ${h.name} s'est accroché${perduE(h)} dans ${why} : il boite un peu, mais il chasse.`, 4); chron('boite', `${h.name} boite (${why})`, p.x, p.z); }
         }
         const VINE_CROSS = { LIEVRE: 0.15, LAPIN: 0.1, RENARD: 0.15, CHEVREUIL: 0.3, CERF: 0.45, SANGLIER: 0.25, LOUP: 0.25 };   // ce que coûte un rang passé en travers
         // la chute : on roule à terre, le cheval s'échappe un peu plus loin
@@ -15631,7 +15645,7 @@
                     let sev = J.days <= 8 ? 'LEGER' : 'SERIEUX', days = J.days, why = J.why;
                     if (!patte && Math.random() < 0.22) { sev = 'GRAVE'; days = Math.round(30 + Math.random() * 25); why += ', plaie profonde'; }
                     d.injury = { why, days, sev, care: null }; injured.push(d);
-                }
+                } else if (h.lame) { d.injury = { why: `boiterie (accroché${d.sex === 'F' ? 'e' : ''} dans ${h.lame})`, days: Math.round(2 + Math.random() * 4), sev: 'LEGER', care: null }; injured.push(d); }   // la vigne : quelques jours de repos
                 d.fat = Math.max(0, Math.min(90, Math.round(100 - h.stamina)));
                 d.hunts++; if (win) d.prises++;
                 prog.push({ d, gain: (d.nez - n0) + (d.sag - s0), dn: d.nez - n0, ds: d.sag - s0, de: d.eau - e0 });
@@ -21091,10 +21105,11 @@
             if (dg < 0.05) return d;
             if (h.sniffT > 0 && (h.mode === 'QUETE' || h.mode === 'DEFAUT') && !h.percer && !h.surall && !(h.dartTimer > 0)) speed = Math.min(speed, CONFIG.sniffSpeed);
             if (h.windT > 0 && h.mode === 'DEFAUT' && !h.percer) { h.speedNow = 0; return d; }   // il prend le vent : il ne bouge pas   // il travaille un bout de voie : au pas, le nez à terre
-            if (h.wireT > 0) { h.wireT -= dt; const c = camera.position;   // pris dans les fils de la vigne : il se débat sur place
+            if (h.wireT > 0) { h.wireT -= dt; const c = camera.position;   // pris dans les fils de la vigne : il se débat sur place, debout
                 if (!isMounted() && Math.hypot(c.x - p.x, c.z - p.z) < 3) { h.wireT = 0; showBanner(`Vous dégagez ${h.name} des fils de la vigne.`, 3); }
-                else { h.speedNow = 0; if (h.wireT <= 0 && !isTrad() && Math.hypot(c.x - p.x, c.z - p.z) < 120) showBanner(`🐕 ${h.name} s'est dégagé des fils.`, 2); return d; } }
-            let v0 = speed * (h.fatigueMul || 1) * (h.stunT > 0 ? 0.35 : 1); const tl0 = LT[getLandId(p.x, p.z)];
+                else { h.speedNow = 0; h.mesh.rotateY(Math.sin(state.elapsed * 17) * 0.06); return d; } }
+            let v0 = speed * (h.fatigueMul || 1) * (h.stunT > 0 ? 0.35 : 1) * (h.lame ? 0.8 : 1); const tl0 = LT[getLandId(p.x, p.z)];
+            if (h.fourbu) v0 = Math.min(v0, h.fourbu.v);   // fourbu : il ne peut plus que marcher
             if (!tl0.water) v0 *= tl0.hound;
             else if (!(h.hj && h.hj.t >= 0)) { const sz = (BREEDS[h.mesh.userData.breed] || {}).size || 1;   // v9.45 : dans l'eau, selon la profondeur et sa taille (pas en l'air au-dessus du ruisseau)
                 v0 = wadeV(p.x, p.z, h.mesh.userData.baseY || 0.5, v0, SWIM_V.CHIEN * (0.6 + 0.4 * sz), houndSV(), h.wade || (h.wade = {})); }
@@ -21941,12 +21956,13 @@
             if ((state.perdusTot || 0) >= (pack.length >= 16 ? 2 : 1)) return;
             const d = h.mesh.position.distanceTo(camera.position), sag = h.sag ?? (h.young ? 0.2 : h.age >= 5 ? 0.7 : 0.5);
             if (h.riotT > 50 && d > 450 && perduAlone(h, 350) && Math.random() < 0.3 * (1 - sag)) perduStart(h, 'riot');
-            else if (h.stamina < 15 && ['DEFAUT', 'QUETE', 'RALLIE'].includes(h.mode) && d > 400 && perduAlone(h, 300) && Math.random() < 0.12) perduStart(h, 'fourbu');
+            else if (h.fourbu && !['ABOIS', 'PRISE', 'TENU', 'CAMION', 'BOTTE'].includes(h.mode) && (h.mode !== 'REPOS' || h.fourbu.couche) && d > 350 && perduAlone(h, 250) && Math.random() < (inCareer() ? 0.3 : 0.12)) perduStart(h, 'fourbu');   // resté en arrière au pas, il a perdu la meute (plus souvent en carrière : la journée est longue, le pays inconnu)
         }
         function perduE(h) { return h.sex === 'F' || h.female ? 'e' : ''; }
         function perduStart(h, why) {
             const p = h.mesh.position; h.mode = 'PERDU'; h.prey = null; h.dir = 1; h.riotT = 0;
-            h.perdu = { t0: state.elapsed, why, ax: p.x, az: p.z, howlT: 12 + Math.random() * 15, come: false, wx: p.x, wz: p.z, wt: 0, sit: false };
+            h.perdu = { t0: state.elapsed, why, ax: p.x, az: p.z, howlT: 12 + Math.random() * 15, come: false, wx: p.x, wz: p.z, wt: 0, sit: false,
+                couche: why === 'fourbu' && !!(h.fourbu && h.fourbu.couche), coucheT: why === 'fourbu' ? 40 + Math.random() * 120 : Infinity };   // fourbu : il erre un peu au pas, puis, épuisé, se couche en rond
             state.perdusTot = (state.perdusTot || 0) + 1;
             chron('perdu', `${h.name} ne revient pas : ${why === 'riot' ? 'parti' + perduE(h) + ' sur un autre animal, il' + (perduE(h) ? 'le' : '') + ' a perdu la meute' : 'fourbu' + perduE(h) + ', resté' + perduE(h) + ' en arrière'}`, p.x, p.z);
         }
@@ -21965,6 +21981,15 @@
         function perduStep(h, dt) {
             const P = h.perdu, hp = h.mesh.position; if (!P) { h.mode = 'RALLIE'; return; }
             if (P.answerT > 0) { P.answerT -= dt; if (P.answerT <= 0) { playHoundVoice(hp, h.voice, 1, false, true, null); h.recriT = 0.45; } }
+            if (!P.couche && P.why === 'fourbu' && !state.recherche && state.elapsed - P.t0 > P.coucheT) { P.couche = true; bstat('perdu:couche'); }   // épuisé, seul : il se couche en rond
+            if (P.couche && state.recherche && state.recherche.kind === 'MATIN') P.couche = false;   // le lendemain matin : il s'est refait dans la nuit, il vient à la pibole
+            if (P.couche) {   // couché en rond, à bout : il ne vient pas, il répond à peine ; il faut aller jusqu'à lui
+                const c = camera.position, d = Math.hypot(c.x - hp.x, c.z - hp.z); h.speedNow = 0;
+                if (d < 8) { perduFound(h); return; }
+                if (P.answerT > 0) { P.answerT -= dt; if (P.answerT <= 0) { playHoundVoice(hp, h.voice, 0.55, false, true, null); h.recriT = 0.3; } }
+                if (P.come) { P.come = false; P.howlT = Math.min(P.howlT, 6 + Math.random() * 6); }   // il a entendu : il ne se lève pas, mais il gémit, il hurle — on le trouve à l'oreille
+                P.howlT -= dt; if (P.howlT <= 0) { perduHowl(h); P.howlT = state.recherche ? 14 + Math.random() * 14 : 40 + Math.random() * 40; }
+                return; }
             if (P.come) {   // il a entendu : il revient, droit sur vous
                 const c = camera.position, d = Math.hypot(c.x - hp.x, c.z - hp.z);
                 if (d < 5) { perduFound(h); return; }
@@ -22049,7 +22074,8 @@
             R.hour = R.h0 + (R.h1 - R.h0) * k; setDusk(R.kind === 'SOIR' ? 0.66 + 0.3 * k : 0);
             updateWind(dt); updatePlayer(dt);
             for (const h of pack) if (h.mode === 'PERDU') { perduStep(h, dt); const hp = h.mesh.position; h.mesh.visible = true;
-                if (Math.hypot(hp.x - camera.position.x, hp.z - camera.position.z) < 260) hp.y = groundHeight(hp.x, hp.z) + animateGait(h, h.speedNow || 0, dt, h.perdu && h.perdu.sit && !(h.speedNow > 0.2) ? 'SIT' : null);
+                { const G = h.mesh.userData.gltf; if (G) { G.curl = h.perdu && h.perdu.couche ? 1 : 0; G.lieDeep = false; } }
+                if (Math.hypot(hp.x - camera.position.x, hp.z - camera.position.z) < 260) hp.y = groundHeight(hp.x, hp.z) + animateGait(h, h.speedNow || 0, dt, h.perdu && h.perdu.couche ? 'LIE' : h.perdu && h.perdu.sit && !(h.speedNow > 0.2) ? 'SIT' : null);
                 if (h.perdu && h.perdu.ferme && Math.hypot(hp.x - camera.position.x, hp.z - camera.position.z) < 30) perduFound(h, 'ferme'); }   // à la porte de la ferme : on vous le rend
             R.hud -= dt; if (R.hud <= 0) { R.hud = 1; const left = Math.max(0, R.dur - R.t);
                 setHud('timer-val', 'text', R.kind === 'SOIR' ? `🌆 Recherche — la nuit dans ${Math.ceil(left / 60)} min` : `🌄 Recherche — ${dayLegal(R.hour)}`); }
@@ -22462,11 +22488,21 @@
 
                 // Fatigue
                 const v = h.speedNow;
-                if (h.mode === 'REPOS') h.stamina += dt * CONFIG.houndRestRecover;
+                if (h.mode === 'REPOS') h.stamina += dt * CONFIG.houndRestRecover * (h.fourbu && h.fourbu.couche ? 0.05 : 1);   // couché en rond, à bout : il ne se refait que lentement
+                else if (h.fourbu) h.stamina += dt * CONFIG.houndRecoverRate * 0.08;   // fourbu, au pas : il reprend son souffle, lentement
                 else if (v > 6) { h.stamina -= dt * houndFatigueRate * (v / 11) * (v / 11) * (h.fondK || (h.young ? 1.15 : h.age >= 8 ? 1.1 : 1)); h.staminaMax = Math.max(40, h.staminaMax - dt * houndFatigueRate * 0.15); }
                 else h.stamina += dt * CONFIG.houndRecoverRate;
                 h.stamina = Math.max(0, Math.min(h.staminaMax, h.stamina));
-                if (h.stamina < CONFIG.houndExhausted && h.mode !== 'REPOS' && h.mode !== 'ABOIS') { h.mode = 'REPOS'; h.prey = null; }
+                // fourbu : il ne se couche pas d'un coup — il ne peut plus que marcher, suit comme il peut, reste en arrière (et parfois se perd) ;
+                // à l'extrême, à bout de forces, il se couche en rond là où il est
+                if (h.stamina < CONFIG.houndExhausted && !h.fourbu && h.mode !== 'REPOS' && h.mode !== 'ABOIS' && h.mode !== 'PRISE') {
+                    const fr = h.young || h.age >= 8 ? 0.3 : 0.15; h.fourbu = { t: 0, v: 1.2 + Math.random() * 0.5, bout: Math.random() < fr ? 90 + Math.random() * 150 : Infinity };
+                    bstat('fourbu'); chron('fourbu', `${h.name} est fourbu${perduE(h)} : il ne peut plus que marcher`, hp.x, hp.z);
+                    if (!isTrad() && state.elapsed - (state.fourbuSaid || -99) > 60) { state.fourbuSaid = state.elapsed; showBanner(`🐕 ${h.name} est fourbu${perduE(h)} : il ne peut plus que marcher, il reste en arrière.`, 4); } }
+                if (h.fourbu) { const F = h.fourbu; F.t += dt;
+                    if (h.stamina > (F.couche ? CONFIG.houndRestUntil : 35)) { h.fourbu = null; if (h.mode === 'REPOS' && !h.injured) h.mode = 'RALLIE'; }   // il a repris son souffle
+                    else if (!F.couche && F.t > F.bout && !['PERDU', 'ABOIS', 'PRISE', 'TENU', 'CAMION', 'REPOS'].includes(h.mode)) { F.couche = true; h.mode = 'REPOS'; h.prey = null; bstat('fourbu:couche');   // à bout : il se couche en rond
+                        chron('fourbu', `${h.name}, à bout, se couche en rond`, hp.x, hp.z); } }
                 // Blessures : aux abois (sanglier, cerf, loup), ou en forçant fourrés, haies et fossés à pleine vitesse
                 if (!h.injured) {
                     let risk = 0, why = null;
@@ -22514,8 +22550,8 @@
                 if (Math.hypot(hp.x - cam.x, hp.z - cam.z) < 260) {
                     // à la botte ou tenu, un chien qui attend sans bouger finit par se coucher (et se relève dès qu'on repart)
                     h.stillT = (h.mode === 'BOTTE' || h.mode === 'TENU') && h.speedNow < 0.2 ? (h.stillT || 0) + dt : 0; if (!h.lieAfter) { h.sitAfter = 3 + Math.random() * 10; h.lieAfter = 25 + Math.random() * 60; }   // il s'assied d'abord, se couche s'il attend longtemps
-                    { const G = h.mesh.userData.gltf; if (G) { G.nose = h.nose || 0; G.lieDeep = h.mode === 'REPOS'; } }   // fourbu : il dort, à plat sur le flanc
-                    { const hg = groundHeight(hp.x, hp.z), gt = animateGait(h, h.speedNow, dt, h.mode === 'REPOS' ? 'LIE' : (h.windT > 0 || h.smellsAir && h.stillT > 0.8) && h.speedNow < 0.3 ? 'WIND' : h.stillT > h.lieAfter ? 'LIE' : h.stillT > h.sitAfter ? 'SIT' : null), hj = houndJump(h, hp, dt), W = h.wetS || (h.wetS = {});
+                    { const G = h.mesh.userData.gltf; if (G) { G.nose = h.nose || 0; const cu = h.mode === 'REPOS' && h.fourbu && h.fourbu.couche || h.mode === 'PERDU' && h.perdu && h.perdu.couche; G.lieDeep = h.mode === 'REPOS' && !cu; G.curl = cu ? 1 : 0; } }   // fourbu : il dort, à plat sur le flanc
+                    { const hg = groundHeight(hp.x, hp.z), gt = animateGait(h, h.speedNow, dt, h.mode === 'REPOS' || h.mode === 'PERDU' && h.perdu && h.perdu.couche ? 'LIE' : (h.windT > 0 || h.smellsAir && h.stillT > 0.8) && h.speedNow < 0.3 ? 'WIND' : h.stillT > h.lieAfter ? 'LIE' : h.stillT > h.sitAfter ? 'SIT' : null), hj = houndJump(h, hp, dt), W = h.wetS || (h.wetS = {});
                       if (hj > 0) { hp.y = hg + gt + hj; W.m = 0; }   // en l'air, par-dessus le ruisseau
                       else hp.y = wetY(hp.x, hp.z, hg, h.mesh.userData.baseY || 0.5, W) + (W.m === 2 ? Math.sin(state.elapsed * 6 + hp.x * 0.37) * 0.02 : W.m === 1 ? gt * 0.5 : gt);   // (v9.44) à sec, pieds dans l'eau, ou à la nage
                     }
@@ -22547,7 +22583,7 @@
                     (counts.ABOIS ? ` · Abois ${counts.ABOIS}` : '') + (counts.REPOS ? ` · Fourbus ${counts.REPOS}` : '') + (counts.TENU ? ` · Tenus ${counts.TENU}` : ''));
             } else {
                 setHud('pack-count', 'text', `${pack.length} chiens — écoutez-les`);
-                setHud('pack-summary', 'text', counts.REPOS ? `${counts.REPOS} fourbu(s)` : '');
+                { const nf = pack.filter(h => h.mode === 'REPOS' || h.fourbu && h.mode !== 'PERDU' && h.mode !== 'CAMION').length; setHud('pack-summary', 'text', nf ? `${nf} fourbu(s)` : ''); }
             }
 
             // Fanfares de la meute (le piqueux les sonne quand il est avec ses chiens)
@@ -23203,6 +23239,9 @@
             h.mode = 'PRISE'; h.prey = null; h.water = null; h.percer = null; h.rallyTo = null; bankReset(h, h.mesh.children[0]);   // d'aplomb sur la prise
             const i = P.ring.length; P.ring.push(h);
             h.pr = { role: role || 'RING', ml: priseMl(h), an: P.ang + Math.PI + (i % 2 ? 1 : -1) * (0.55 + 0.62 * Math.ceil(i / 2)) + (Math.random() - 0.5) * 0.2, row: i >= 7 ? 1 : 0, jaw: 0, ph: Math.random() * 6.3, back: 0, turn: P.stage === 'BAS' || P.stage === 'RELEVER' ? P.t + 0.5 + Math.random() * 1.5 : undefined };
+            if (P.stage === 'BAS' || P.stage === 'RELEVER') {   // arrivé après : il se jette dans la mêlée par où il arrive ; s'il n'y a plus de place, il pousse derrière
+                const a = animalGroup.position, p = h.mesh.position; h.pr.an = Math.atan2(p.x - a.x, p.z - a.z) + (Math.random() - 0.5) * 0.3;
+                h.pr.row = P.ring.filter(q => q !== h && !q.pr.row).length >= 4 ? 1 : 0; }
         }
         // déplacer un chien de la prise vers un point, au trot ou au galop ; il se tourne vers où il va, puis vers ce qu'il regarde ;
         // il contourne les troncs plutôt que de passer au travers
@@ -23228,29 +23267,50 @@
             }
             P.barkT -= dt; if (P.barkT <= 0) { P.barkT = 0.25 + Math.random() * 0.5; const q = P.ring.concat(L)[Math.floor(Math.random() * (P.ring.length + 1))]; if (q && q.voice) playHoundVoice(q.mesh.position, q.voice, 0.85, false, false, P.stage === 'COIFFE' ? 'VUE' : 'HURLE'); }
             if (P.stage === 'COIFFE' || P.stage === 'TENU') {
-                // l'animal : il court encore, tente un dernier crochet, puis ralentit sous les crocs, et s'arrête
-                const T1 = 2.6, T2 = 4.4;
-                let v; if (P.stage === 'COIFFE') { const k = P.t / T1; v = P.v * (1 - 0.45 * k); P.ang += (P.t > 0.8 && P.t < 1.5 ? Math.sin((P.t - 0.8) / 0.7 * Math.PI) * 1.6 : 0) * dt; }
-                else v = P.v * 0.55 * Math.max(0, 1 - (P.t - T1) / (T2 - T1));
+                // l'animal : il court encore, tente un dernier crochet ; le chien de tête le rejoint, le longe, lui passe la tête par-dessus le dos
+                // et referme les mâchoires de part et d'autre des flancs : l'animal est stoppé net, puis le chien le secoue et l'achève
+                const T1 = 2.6, T2 = 4.4, TB = 2.3, small = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN', deer = selectedAnimal === 'CHEVREUIL';
+                const sm = (x, e0, e1) => { const u = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return u * u * (3 - 2 * u); };
+                let v; if (P.t < TB) { const k = P.t / T1; v = P.v * (1 - 0.3 * k); P.ang += (P.t > 0.8 && P.t < 1.5 ? Math.sin((P.t - 0.8) / 0.7 * Math.PI) * 1.6 : 0) * dt; P.vb = v; }
+                else v = (P.vb || P.v * 0.7) * Math.max(0, 1 - (P.t - TB) / (deer ? 1.4 : 0.8));   // saisi : il est stoppé en moins d'une seconde (le chevreuil traîne un peu le chien)
                 if (v > 0.3) {   // un tronc devant : il le contourne (tourne d'au plus 3 rad/s)
                     const d0 = dir(), u = obsSteer(P.av || (P.av = {}), a.x, a.z, d0.x, d0.z, 2.2, 0.25), want = Math.atan2(u.x, u.z);
                     let da = want - P.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); P.ang += Math.max(-3 * dt, Math.min(3 * dt, da)); }
                 const D = dir(), nx = a.x + D.x * v * dt, nz = a.z + D.z * v * dt;
-                if (!isBlocked(nx, nz, 0.3, false, false, true) && Math.abs(nx) < CONFIG.pathLimit && Math.abs(nz) < CONFIG.pathLimit) { a.x = nx; a.z = nz; obsPush(a, 0.25); } else P.ang += 1.5 * dt;
+                if (P.t >= TB) {}   // saisi : c'est la gueule du chien qui le mène (plus bas)
+                else if (!isBlocked(nx, nz, 0.3, false, false, true) && Math.abs(nx) < CONFIG.pathLimit && Math.abs(nz) < CONFIG.pathLimit) { a.x = nx; a.z = nz; obsPush(a, 0.25); } else if (v > 0.3) P.ang += 1.5 * dt;
                 lookFlat(animalGroup, a.x + D.x, a.z + D.z); a.y = groundHeight(a.x, a.z) + (animateGait(animObj, v, dt, null) || 0); state.animSpeed = v;
-                // le chien de tête : il revient sur l'animal, happe (gueule ouverte), le manque au crochet, puis lui pose les crocs sur le dos
-                const k = Math.min(1, P.t / T1), gap = P.stage === 'COIFFE' ? 0.85 - 0.78 * k * k : 0.06, side = P.stage === 'COIFFE' ? 0.18 * Math.sin(P.t * 3) : 0;
-                // où doit être sa gueule : sur le rein de l'animal (un peu en arrière du milieu), en haut du dos ; au crochet, il le manque d'un rien
-                const back = P.len * 0.18 + gap, gy = groundHeight(a.x, a.z), T = { x: a.x - D.x * back + D.z * side, y: gy + P.hgt * 0.82, z: a.z - D.z * back - D.x * side }, hp = L.mesh.position;
-                hp.x = T.x - D.x * L.pr.ml + (L.pr.ox || 0); hp.z = T.z - D.z * L.pr.ml + (L.pr.oz || 0); obsPush(hp, 0.2); L.mesh.lookAt(hp.x + D.x, hp.y, hp.z + D.z);
-                animateGait(L, Math.max(v, 0.5), dt, null); hp.y = groundHeight(hp.x, hp.z);
-                const dC = reachTo(L, L.pr, T, dt), tient = P.stage === 'TENU' || P.t > 2.2;
-                // il happe gueule grande ouverte, la referme à vide au crochet ; puis il referme les crocs sur l'animal et ne le lâche plus
-                const bite = tient ? (dC < 0.08 ? 0.16 + 0.06 * Math.max(0, Math.sin(P.t * 9)) : 0.75) : Math.pow(Math.max(0, Math.sin(P.t * 7)), 0.6);
+                // le chien de tête : derrière l'animal, il le manque au crochet ; puis il vient le long de son flanc, à sa hauteur et à sa vitesse ;
+                // il lui passe la tête par-dessus le dos et le saisit en travers des reins, une mâchoire de chaque côté
+                const sd = P.sd || (P.sd = Math.random() < 0.5 ? 1 : -1), Rv = { x: D.z * sd, z: -D.x * sd };   // le côté par où il le longe
+                const kA = sm(P.t, 0, 1.5), kB = sm(P.t, 1.5, 2.0), kC = sm(P.t, 2.0, TB), hold = P.t >= TB;
+                const lon = (-(P.len * 0.5 + 0.1 + 0.6 * (1 - kA))) * (1 - kB) + (P.len * 0.12) * kB * (1 - kC) + (-P.len * 0.06) * kC;   // le long de l'animal (+ : vers sa tête)
+                const lat = (0.22 * kA * (1 - kB) + (P.wid * 0.5 + 0.1) * kB) * (1 - kC) + (deer ? P.wid * 0.45 : 0.02) * kC + (P.stage === 'COIFFE' && P.t < 1.5 ? 0.12 * Math.sin(P.t * 3) : 0);   // à côté de lui, puis la gueule au-dessus de l'échine
+                const gy = groundHeight(a.x, a.z), ty = gy + P.hgt * (0.7 + 0.15 * kB) * (1 - kC) + (deer ? P.hgt * 0.72 : P.hgt * (hold ? 0.93 : 1) + (hold ? 0 : 0.03)) * kC;   // (le chevreuil, trop haut pour qu'il lui passe la tête par-dessus : il le saisit au flanc, sous l'échine)
+                const T = { x: a.x + D.x * lon + Rv.x * lat, y: ty, z: a.z + D.z * lon + Rv.z * lat }, hp = L.mesh.position;
+                const phi = 0.55 * kC, fd = hold && P.fd ? P.fd : { x: D.x * Math.cos(phi) - Rv.x * Math.sin(phi), z: D.z * Math.cos(phi) - Rv.z * Math.sin(phi) };   // le corps parallèle à l'animal, la tête tournée vers lui
+                if (!hold) { hp.x = T.x - fd.x * L.pr.ml + (L.pr.ox || 0); hp.z = T.z - fd.z * L.pr.ml + (L.pr.oz || 0); obsPush(hp, 0.2); P.fd = fd; }
+                else { const ux = D.x * v * dt, uz = D.z * v * dt; if (!isBlocked(hp.x + ux, hp.z + uz, 0.3, false, false, true)) { hp.x += ux; hp.z += uz; } }   // il le tient : il freine, emporté encore un peu par l'élan, puis plante
+                L.mesh.lookAt(hp.x + fd.x, hp.y, hp.z + fd.z);
+                animateGait(L, Math.max(v, hold ? 0 : 0.5), dt, null); hp.y = groundHeight(hp.x, hp.z);
+                if (!hold) reachTo(L, L.pr, T, dt);
+                // la gueule : il se récrie en le rattrapant, l'ouvre grande en passant la tête par-dessus, puis la referme sur les deux flancs (elle reste entrouverte : le corps est dedans)
+                const grip = Math.max(0.38, Math.min(0.7, 0.2 + P.wid * 1.5)), bite = hold ? grip + 0.05 * Math.max(0, Math.sin(P.t * 9)) : P.t > 2.0 ? 1 : P.t > 1.5 ? 0.6 : Math.pow(Math.max(0, Math.sin(P.t * 7)), 0.6);
                 L.pr.jaw += (bite - L.pr.jaw) * Math.min(1, dt * 18); setJaw(L, L.pr.jaw);
-                if (P.stage === 'COIFFE' && P.t > 2.25 && !P.bit) { P.bit = true; showBanner(`${L.name} referme les crocs sur le dos de l'animal !`, 3); }
+                if (hold && !P.bit) { P.bit = true; playHoundVoice(L.mesh.position, L.voice, 0.8, false, false, 'HURLE'); showBanner(`${L.name} le saisit en travers des reins, une mâchoire de chaque côté !`, 3); }
+                if (hold) {   // il l'achève : il plante, et secoue — le lièvre, le lapin sont soulevés de terre et secoués ; le renard, secoué au sol ; le chevreuil se débat
+                    const sk = Math.max(0, Math.min(1, (P.t - TB - 0.3) / 0.4)) * Math.max(0, 1 - (P.t - T2 + 0.4) / 0.4), w = Math.sin(P.t * 13);
+                    L.mesh.rotateY(w * 0.2 * sk);
+                    if (small || selectedAnimal === 'RENARD') animalGroup.rotateZ(w * (small ? 0.35 : 0.18) * sk * sd);
+                    else animalGroup.rotateY(Math.sin(P.t * 7) * 0.08 * sk);
+                    // l'animal est dans sa gueule : il suit la gueule (secoué avec elle) ; le lièvre, le lapin sont soulevés de terre quand il relève la tête
+                    const m = mouthW(L), G = L.mesh.userData.gltf;
+                    if (m) { a.x = m.x - (T.x - a.x); a.z = m.z - (T.z - a.z);
+                        if (small) { a.y = Math.max(groundHeight(a.x, a.z), m.y - P.hgt * 0.93); if (G && m.y < T.y) G.dip = Math.max(-0.25, (G.dip || 0) + (m.y - T.y) * Math.min(1, dt * 10)); }   // (la tête ne s'enfonce pas dans l'animal resté à terre)
+                        else if (G) G.dip = Math.max(-0.25, Math.min(1.6, (G.dip || 0) + (m.y - T.y) * Math.min(1, dt * 10))); }
+                }
                 if (P.stage === 'COIFFE' && P.t >= T1) P.stage = 'TENU';
-                if (P.stage === 'TENU' && (P.t >= T2 || (P.t > T1 + 1 && P.ring.filter(h => h.mesh.position.distanceTo(a) < 3).length >= 2))) priseBas();
+                if (P.stage === 'TENU' && (P.t >= T2 || (deer && P.t > T1 + 1 && P.ring.filter(h => h.mesh.position.distanceTo(a) < 3).length >= 2))) priseBas();
             } else if (P.stage !== 'MEUTE' && P.stage !== 'TENIR' && P.stage !== 'LEVE') {
                 // à terre : l'animal sur le flanc ; les chiens tout autour, la tête dessus, qui le tiennent et le secouent
                 if (P.limp) animateGait(animObj, 0, dt, 'DEAD');
@@ -23273,9 +23333,13 @@
                 }
                 const aTerre = P.stage !== 'COIFFE' && P.stage !== 'TENU';
                 if (!aTerre || P.t < (o.turn ?? 0) || o.row) {   // pendant la course, ou en attendant son tour : autour, la gueule ouverte, il se récrie et cherche sa place
-                    const rr = P.r + o.ml + 0.7 + o.row * 0.45; obsSlot(o, a.x, a.z, rr, 0.2); const tx = a.x + Math.sin(o.an) * rr, tz = a.z + Math.cos(o.an) * rr;
+                    const rr = P.r + o.ml + 0.7 + o.row * 0.45; obsSlot(o, a.x, a.z, rr, 0.2);
+                    const an = aTerre ? o.an : P.ang + Math.PI + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(o.an - P.ang - Math.PI), Math.cos(o.an - P.ang - Math.PI))));   // pendant la course, ils suivent derrière, pas tout autour
+                    const tx = a.x + Math.sin(an) * rr, tz = a.z + Math.cos(an) * rr;
                     const d = priseMove(h, tx, tz, a.x, a.z, dt, 12, null); o.jaw += ((d < 4 ? 0.35 + 0.5 * Math.max(0, Math.sin(o.ph * 6)) : 0) - o.jaw) * Math.min(1, dt * 8); setJaw(h, o.jaw); liftHead(h, dt);
-                    if (aTerre && o.row && P.t > (o.turn ?? 0) + 4) o.row = 0;   // le second rang finit par trouver une place
+                    if (aTerre && o.row && P.t > (o.turn ?? 0) + 4) {   // derrière, il joue des épaules et finit par prendre la place d'un autre, qui passe derrière à son tour
+                        const w = P.ring.filter(q => q !== h && !q.pr.row && q.pr.bit && !(q.pr.back > 0)).sort((u, v) => Math.abs(Math.atan2(Math.sin(u.pr.an - o.an), Math.cos(u.pr.an - o.an))) - Math.abs(Math.atan2(Math.sin(v.pr.an - o.an), Math.cos(v.pr.an - o.an))))[0];
+                        if (w) { const an = w.pr.an; w.pr.an = o.an; o.an = an; w.pr.row = 1; w.pr.bit = false; w.pr.turn = P.t; o.row = 0; o.turn = P.t; } else o.turn = P.t; }
                     continue;
                 }
                 // son tour : il vient poser les crocs sur l'animal — la gueule au contact de son corps, il la referme et tient, en secouant la tête
@@ -23286,7 +23350,9 @@
                     if (dC < 0.07 && !o.bit) { o.bit = true; if (P.noteT <= P.t) { P.noteT = P.t + 1.2; if (h.voice) playHoundVoice(h.mesh.position, h.voice, 0.7, false, false, 'HURLE'); } }
                     const want = o.bit ? 0.14 + 0.1 * Math.max(0, Math.sin(o.ph * 3.1)) : 0.8;   // crocs refermés ; il resserre de temps en temps
                     o.jaw += (want - o.jaw) * Math.min(1, dt * 12); setJaw(h, o.jaw);
-                    if (o.bit) h.mesh.rotateY(Math.sin(o.ph * 11) * 0.07);
+                    if (o.bit) { h.mesh.rotateY(Math.sin(o.ph * 11) * 0.07);   // il tire en arrière, à coups, en secouant la tête : l'animal est tiraillé entre eux
+                        const pull = Math.max(0, Math.sin(o.ph * 2.3 + o.an * 3));
+                        if (P.bas0) { a.x += B.dx * pull * 0.12 * dt; a.z += B.dz * pull * 0.12 * dt; const ex = a.x - P.bas0.x, ez = a.z - P.bas0.z, el = Math.hypot(ex, ez); if (el > 0.3) { a.x = P.bas0.x + ex * 0.3 / el; a.z = P.bas0.z + ez * 0.3 / el; } } }
                 } else { o.jaw += ((d < 4 ? 0.8 : 0) - o.jaw) * Math.min(1, dt * 8); setJaw(h, o.jaw); liftHead(h, dt); }
             }
             if (P.limp && (P.stage === 'LEVE' || P.stage === 'TENIR' || P.stage === 'MEUTE')) priseHoldStep(P, dt);
@@ -23402,9 +23468,14 @@
             // couché sur le flanc : le corps (son milieu, à 55 % de la hauteur du dos) bascule de côté ; on le recale pour que son flanc touche le sol et que son milieu soit au point de la prise
             const q = animObj.mesh; if (q) { P.q0 = q.position.clone(); q.position.y -= P.hgt * 0.55; }   // le pivot au milieu du corps : il bascule sur lui-même
             a.y = groundHeight(a.x, a.z) + P.wid * 0.5; P.rollDy = P.wid * 0.5; }
-            const L = P.lead; L.pr.an = P.ang + Math.PI; L.pr.role = 'RING';
-            // chacun son tour : le chien de tête garde sa prise, puis les autres viennent un à un poser les crocs (le plus proche d'abord)
-            L.pr.turn = 0; L.pr.row = 0; L.pr.ph = L.pr.ph || 0; L.pr.back = 0; P.ring.slice().sort((u, v) => u.mesh.position.distanceTo(a) - v.mesh.position.distanceTo(a)).forEach((h, k) => { h.pr.turn = P.t + 0.6 + k * 0.75; h.pr.row = k >= 7 ? 1 : 0; });
+            const L = P.lead, sd = P.sd || 1; L.pr.an = Math.atan2(D.z * sd, -D.x * sd); L.pr.role = 'RING';   // le chien de tête ne lâche pas : il le tient du côté par où il l'a longé
+            // la mêlée, pas une ronde : chacun se jette dessus par où il arrive (le plus proche d'abord), en se faisant sa place entre les autres ;
+            // quatre ou cinq le tiennent et tirent, les autres jouent des épaules derrière eux et prennent la place quand elle se libère
+            L.pr.turn = 0; L.pr.row = 0; L.pr.ph = L.pr.ph || 0; L.pr.back = 0; const taken = [L.pr.an], wrap = x => Math.atan2(Math.sin(x), Math.cos(x));
+            P.ring.slice().sort((u, v) => u.mesh.position.distanceTo(a) - v.mesh.position.distanceTo(a)).forEach((h, k) => { const p = h.mesh.position; let an = Math.atan2(p.x - a.x, p.z - a.z) + (Math.random() - 0.5) * 0.3;
+                for (let it = 0; it < 12; it++) { const c = taken.find(t => Math.abs(wrap(an - t)) < 0.62); if (!c) break; an = c + (wrap(an - c) >= 0 ? 0.62 : -0.62); }
+                h.pr.an = an; h.pr.row = k >= 4 ? 1 : 0; if (!h.pr.row) taken.push(an); h.pr.turn = P.t + 0.3 + k * 0.35; });
+            P.bas0 = { x: a.x, z: a.z };
             state.guideMark = { x: a.x, z: a.z, f: null };
             playFanfare('HALLALI', null, null, true);
             showAlert(`LA MEUTE L'A MIS BAS ! ${isMounted() ? 'PIED À TERRE (P), ' : ''}ÉCARTEZ LES CHIENS AU FOUET (ESPACE) ET RELEVEZ ${GAME_TYPES[selectedAnimal].le.toUpperCase()}`);
