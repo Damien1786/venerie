@@ -4607,7 +4607,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.50)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.51)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -5800,9 +5800,10 @@
             const V = new Float32Array(PC_W * PC_H * 4), pal = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], cls = wantCls ? new Uint8Array(w * h).fill(255) : null;
             for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (!M[i]) continue;
                 if (x < lo || x > hi) { if (cls) cls[i] = 254; continue; }   // la queue
+                if (y - top[x] < 2 || !M[i - 1] || !M[i + 1] || !M[i - w] || !M[i + w]) continue;   // (v9.51) le liseré de la silhouette, mêlé au ciel ou au pré, n'est pas une couleur de robe (le blanc le long du dos)
                 const r = Math.min(255, Math.round(rgb[i * 4] * G[0])), g = Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), b = Math.min(255, Math.round(rgb[i * 4 + 2] * G[2])), c = pcLab(r, g, b), k = pcClass(c[0], c[1], c[2], th);
                 if (cls) cls[i] = k; const p = pal[k]; if (!(k === 0 && Math.hypot(c[1], c[2]) > 12)) { p[0] += r; p[1] += g; p[2] += b; p[3]++; }   // le blanc d'une robe est neutre : une main, un reflet de pré ne le teintent pas
-                const u = (x - xr) / (xn - xr || 1), Z = PC_Z0 + (1 - PC_Z0) * u, Y = Math.min(0.999, Math.max(0, (yb - y) / H * mrTopAt(Z) / ht[x]));
+                const u = (x - xr) / (xn - xr || 1), Z = PC_Z0 + (1 - PC_Z0) * u + 0.017 * Math.max(0, Math.min(1, (0.6 - u) / 0.3)), Y0 = (yb - y) / H * mrTopAt(Z) / ht[x], Y = Math.min(0.999, Math.max(0, Y0 > 0.28 ? 0.28 + (Y0 - 0.28) * 0.95 : Y0));   // (v9.51) recalé par l'aller-retour robe rayée → photo → patron : l'arrière-main d'une case plus en avant, le dessus un peu plus bas
                 const cz = Math.min(PC_W - 1, Math.max(0, Math.floor((Z - PC_Z0) / (1 - PC_Z0) * PC_W))), cy = Math.min(PC_H - 1, Math.floor(Y * PC_H)); V[(cy * PC_W + cz) * 4 + k] += c[0] > 40 ? 1 : 0.25; }   // l'ombre (pattes du côté opposé, dessous) compte moins que le poil éclairé
             let g = new Array(PC_W * PC_H).fill('.');
             for (let c = 0; c < PC_W * PC_H; c++) { const v = [V[c * 4], V[c * 4 + 1], V[c * 4 + 2], V[c * 4 + 3]], t = v[0] + v[1] + v[2] + v[3]; if (!t) continue;
@@ -5831,7 +5832,7 @@
         function pcPalette(list) {   // la palette du chien, d'après ses profils
             const S = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; for (const p of list) if (p) p.forEach((c, k) => { if (c) for (let j = 0; j < 4; j++) S[k][j] += c[j]; });
             const avg = (k, d) => S[k][3] > 20 ? [S[k][0] / S[k][3], S[k][1] / S[k][3], S[k][2] / S[k][3]] : d, sc = (c, f) => c.map(v => Math.max(0, Math.min(255, Math.round(v * f))));
-            let W = avg(0, [240, 235, 226]); W = sc(W, 238 / Math.max(...W));   // le blanc, éclairci
+            let W = avg(0, [240, 235, 226]); W = sc(W, 238 / Math.max(...W)); { const wm = Math.max(...W); W = [wm, Math.round(Math.min(W[1], wm * 0.983)), Math.round(Math.min(W[2], wm * 0.94))]; }   // le blanc, éclairci ; (v9.51) jamais bleuté : le blanc d'un chien courant est un peu crème, l'ombre bleue d'une photo n'y entre pas
             let K = avg(1, [26, 24, 22]); K = sc(K, Math.min(1, 40 / Math.max(1, ...K)));   // le noir, sans le reflet
             let T = avg(2, [192, 128, 60]); const tl = Math.max(...T); if (tl > 228) T = sc(T, 228 / tl); if (tl < 190) T = sc(T, 190 / tl);   // le feu, pris à la lumière
             let Bc = avg(3, null); Bc = Bc ? sc(Bc, Math.min(1.25, 175 / Math.max(1, ...Bc))) : W.map((v, j) => Math.round(v * 0.62 + K[j] * 0.38 + (j === 2 ? 8 : 0)));
@@ -8609,9 +8610,9 @@
             const ux = wl ? ca : -sa, uz = wl ? sa : ca, px = -uz, pz = ux, r = Math.min(S, 3) + 0.3;
             const ts = []; for (let t = -L + r; t <= L - r + 0.01; t += r) ts.push(t); if (!ts.length) ts.push(0);
             const vs = []; if (S > r) { for (let v = -(S - r); v <= S - r + 0.01; v += r) vs.push(v); } else vs.push(0);
-            for (const t of ts) for (const v of vs) addObs(x + ux * t + px * v, z + uz * t + pz * v, r);
+            for (const t of ts) for (const v of vs) addObs(x + ux * t + px * v, z + uz * t + pz * v, r).b = 1;   // (marqués : le rectangle du mur fait foi pour qui se déplace pas à pas)
         }
-        function addObs(x, z, r) { const o = { x, z, r }; obs.push(o); const k = ((x + GOFF) / 8 | 0) * 4096 + ((z + GOFF) / 8 | 0); let c = obsGrid.get(k); if (!c) obsGrid.set(k, c = []); c.push(o); }
+        function addObs(x, z, r) { const o = { x, z, r }; obs.push(o); const k = ((x + GOFF) / 8 | 0) * 4096 + ((z + GOFF) / 8 | 0); let c = obsGrid.get(k); if (!c) obsGrid.set(k, c = []); c.push(o); return o; }
         // --- LA VIGNE : des rangs palissés (ceps, piquets tous les 5 m, fil porteur et fils releveurs), une culée à chaque bout (piquet de tête incliné et fil d'ancrage oblique),
         //     une tournière au bout des rangs ; à cheval on ne passe pas d'un rang à l'autre ; chiens et gibier passent dessous (et s'y prennent parfois) ---
         const VINE = { across: 2.6, panel: 5, tour: 4.5, W: 0.5 };
@@ -8873,6 +8874,9 @@
             if (b.front === undefined) b.front = hsh(b.x, b.z, 5) < 0.5 ? 1 : -1;
             const gf = groundHeight(b.x + b.front * (hd + 0.8) * -sa, b.z + b.front * (hd + 0.8) * ca);   // le plancher de plain-pied avec la façade (sur la pente, le soubassement se voit derrière)
             b.gy = mn; b.fl0 = Math.max(0, Math.min(1.2, gf - mn)) + (b.S.st === 'PAVILLON' ? 0.3 : /HANGAR/.test(b.S.st) ? 0.05 : 0.12);
+            if (b.S.st === 'PAVILLON') { const r = k => hsh(b.x, b.z, 120 + k), sb = b.S.garage ? -b.S.garSide * hw * 0.25 : (r(5) - 0.5) * hw * 0.4, f = b.front;   // la terrasse (comme bldPavillon) : on ne la traverse pas non plus
+                const gb = groundHeight(b.x - (-f * (hd + 2)) * sa, b.z + (-f * (hd + 2)) * ca) - b.gy;
+                if (b.fl0 - gb < 0.65) { const v = -f * (hd + 1.6); b.xr = [{ x: b.x + sb * ca - v * sa, z: b.z + sb * sa + v * ca, w: 4.6, d: 3.2, ang: b.ang, r: 2.9, of: b }]; } }
         }
         // --- les murs, les pignons, le toit ---
         function bldWalls(G, b, E, k, col, o) {
@@ -10756,6 +10760,26 @@
             const l = (a, b, t) => a + (b - a) * t;
             return l(l(l(h(0, 0, 0), h(1, 0, 0), u), l(h(0, 1, 0), h(1, 1, 0), u), v), l(l(h(0, 0, 1), h(1, 0, 1), u), l(h(0, 1, 1), h(1, 1, 1), u), v), w);
         }
+        // (v9.51) le grain du pelage du modèle, sans ses taches : la photo d'origine (un chien tricolore) divisée par sa version floue ne garde que le poil ;
+        // le bout du museau (truffe, yeux, lèvres) et le dessous des pieds gardent leur sombre d'origine. Une fois par modèle.
+        function houndGrain(img, P, U, I, mn, mx, uk) {
+            if (img.__grain !== undefined) return img.__grain;
+            try {
+                const W = img.width, H = img.height, mkc = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+                const gc = mkc(), g = gc.getContext('2d'); g.filter = 'grayscale(1)'; g.drawImage(img, 0, 0); g.filter = 'none'; const G = g.getImageData(0, 0, W, H);
+                const bc = mkc(), b = bc.getContext('2d'); b.filter = 'blur(' + Math.max(4, Math.round(W / 64)) + 'px)'; b.drawImage(gc, 0, 0); const Bd = b.getImageData(0, 0, W, H).data;
+                const mc = mkc(), m = mc.getContext('2d'); m.fillStyle = '#fff'; m.strokeStyle = '#fff'; m.lineWidth = 3;
+                const nT = I ? I.count / 3 : P.count / 3, vi = (t, k) => I ? I.getX(t * 3 + k) : t * 3 + k;
+                for (let t = 0; t < nT; t++) { let Y = 0, Z = 0; const uv = [];
+                    for (let k = 0; k < 3; k++) { const i = vi(t, k); Y += (P.getY(i) - mn[1]) / (mx[1] - mn[1]) / 3; Z += (P.getZ(i) - mn[2]) / (mx[2] - mn[2]) / 3; uv.push([U.getX(i) / uk * W, U.getY(i) / uk * H]); }
+                    if (!((Z > 0.905 && Y > 0.7) || Y < 0.035)) continue;
+                    m.beginPath(); m.moveTo(uv[0][0], uv[0][1]); m.lineTo(uv[1][0], uv[1][1]); m.lineTo(uv[2][0], uv[2][1]); m.closePath(); m.fill(); m.stroke(); }
+                const mb = mkc(), mm = mb.getContext('2d'); mm.filter = 'blur(3px)'; mm.drawImage(mc, 0, 0); const Md = mm.getImageData(0, 0, W, H).data, D = G.data;
+                for (let i = 0; i < W * H; i++) { const v = D[i * 4], old = Math.max(0, Math.min(255, ((v * 1.55 / 255 - 0.5) * 1.15 + 0.5) * 255)), det = Math.max(0.5, Math.min(1.22, 1 + 1.9 * (v / Math.max(10, Bd[i * 4]) - 1))), nw = Math.min(255, 236 * det), k = Md[i * 4 + 3] / 255, o = k * old + (1 - k) * nw;
+                    D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = o; D[i * 4 + 3] = 255; }
+                g.putImageData(G, 0, 0); return (img.__grain = gc);
+            } catch (e) { console.warn('grain du pelage', e); return (img.__grain = null); }
+        }
         function houndTexture(tpl, breedKey, variant, coat, coatKey) {   // coat : la robe d'un chien précis (ma meute), coatKey pour la garder
             const key = breedKey + ':' + variant + ':' + HOUND_COLLAR + (coat ? ':' + coatKey : ''); if (HOUND_TEX[key] !== undefined) return HOUND_TEX[key];
             let mesh = null; tpl.scene.traverse(o => { if (!mesh && o.isSkinnedMesh) mesh = o; });
@@ -10803,7 +10827,7 @@
                 return base;
             };
             const pat = document.createElement('canvas'); pat.width = W; pat.height = H; const x = pat.getContext('2d');
-            x.fillStyle = `rgb(${base})`; x.fillRect(0, 0, W, H);
+            // (v9.51) le fond reste vide : les bords des morceaux du patron sont prolongés plus bas, pour que le flou n'y mêle pas de blanc (les veines blanches dans le noir)
             const nT = I ? I.count / 3 : P.count / 3, vi = (t, k) => I ? I.getX(t * 3 + k) : t * 3 + k;
             // chaque triangle est découpé en 16 : la couleur est prise au centre de chaque morceau, les limites des taches suivent le corps
             const N = 6, fillTri = (a, b, c, col) => { x.fillStyle = x.strokeStyle = col; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(c[0], c[1]); x.closePath(); x.fill(); x.stroke(); };
@@ -10819,9 +10843,15 @@
                     if (i + j < N - 1) { const D = at((i + 1) / N, (j + 1) / N), m2 = at((i + 2 / 3) / N, (j + 2 / 3) / N), c2 = colorAt(m2.p[0], m2.p[1], m2.p[2]); fillTri(Bq.u, D.u, Cq.u, `rgb(${c2})`); if (mk && c2 === PCC.B) mkTri(Bq.u, D.u, Cq.u); }
                 }
             }
-            // le grain du pelage d'origine, éclairci, multiplié par la robe ; bords des taches adoucis
+            {   // (v9.51) chaque morceau du patron déborde sur ses voisins vides (2, 4, 8, 16 px), puis le fond de la robe en dessous
+                const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const t2 = tmp.getContext('2d'); x.globalCompositeOperation = 'destination-over';
+                for (const d of [2, 4, 8, 16]) { t2.clearRect(0, 0, W, H); t2.drawImage(pat, 0, 0); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) x.drawImage(tmp, dx * d, dy * d); }
+                x.fillStyle = `rgb(${base})`; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; }
+            // le grain du pelage d'origine, multiplié par la robe ; bords des taches adoucis. (v9.51) Seul le grain fin est gardé : les taches du chien d'origine
+            // (son manteau noir, son feu) ne s'impriment plus sous la nouvelle robe ; la truffe, les yeux, les lèvres et les coussinets gardent leur sombre
+            const grain = houndGrain(img, P, U, I, mn, mx, uk);
             const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
-            o.filter = 'blur(' + (W >= 1024 ? 5 : 3.5) + 'px)'; o.drawImage(pat, 0, 0); o.filter = 'grayscale(1) brightness(1.55) contrast(1.15)'; o.globalCompositeOperation = 'multiply'; o.drawImage(img, 0, 0);
+            o.filter = 'blur(' + (W >= 1024 ? 5 : 3.5) + 'px)'; o.drawImage(pat, 0, 0); o.filter = grain ? 'none' : 'grayscale(1) brightness(1.55) contrast(1.15)'; o.globalCompositeOperation = 'multiply'; o.drawImage(grain || img, 0, 0);
             o.globalCompositeOperation = 'source-over'; o.filter = 'none';
             if (mk) {   // le moucheté lu sur les photos : semé seulement là où la photo est mouchetée
                 const md = mx2.getImageData(0, 0, W, H).data, r2 = mulberry32(W + 77); o.fillStyle = 'rgba(18,18,22,0.6)';
@@ -12407,14 +12437,27 @@
         }
         // le cavalier suit son cheval : au pas, le bassin accompagne le dos ; au trot, il trotte enlevé (il se lève et se rassoit à chaque foulée) ;
         // au galop de chasse, il reste assis, le buste suit le balancier et les mains l'encolure ; au grand galop, il se met en suspension, penché en avant
-        const _rw = new THREE.Vector3();
+        const _rw = new THREE.Vector3(), _rwo = new THREE.Vector3();
+        // (v9.51) il sonne en selle : le bras qui sonne va de la pose des rênes à la trompe (sans quoi riderAnim, joué après, le remettait aux rênes) ;
+        // les deux rênes passent dans l'autre main, qui reste devant le garrot
+        function riderSonne(A, SN, w) {
+            const s = SN.sd, P = SN.P, ns = ['upperarm_' + s, 'lowerarm_' + s, 'hand_' + s], qr = ns.map(n => A.b[n] ? A.b[n].b.quaternion.clone() : null);
+            hset(A, ns[0], P[0], P[1], P[2]); hset(A, ns[1], P[3], 0, 0); hset(A, ns[2], 0, s === 'r' ? -0.9 : 0.9, 0);
+            ns.forEach((n, k) => { const o = A.b[n]; if (o && qr[k]) o.b.quaternion.copy(qr[k].slerp(o.b.quaternion, w)); });
+        }
+        function riderReins(g, A, SN, w) {
+            if (!g.userData.hands || !A.by.hand_l) return; g.updateMatrixWorld(true);
+            for (const [k, n] of [[0, 'hand_l'], [1, 'hand_r']]) { A.by[n].getWorldPosition(_rw); g.worldToLocal(_rw); _rw.add(_rwo.set(0, -0.02, 0.06));
+                if (SN && w > 0.01 && n === 'hand_' + SN.sd) { const o = SN.sd === 'r' ? 'hand_l' : 'hand_r'; A.by[o].getWorldPosition(_rwo); g.worldToLocal(_rwo); _rwo.add(new THREE.Vector3(SN.sd === 'r' ? -0.025 : 0.025, -0.02, 0.06)); _rw.lerp(_rwo, Math.min(1, w * 1.5)); }
+                g.userData.hands[k].copy(_rw); }
+        }
         function riderAnim(g, G) {
             const A = g && g.userData && g.userData.anim; if (!A || !A.mounted) return; const dt = Math.min(0.1, G.dt || 0.016);
+            const LF = g.userData.life, SN = LF && LF.sonA > 0.01 && LF.sonP ? LF.sonP : null, sw = SN ? Math.min(1, LF.sonA) : 0;
             const cur = G.cur || 'idle', act = G.acts && G.acts[cur], d = act && act.getClip().duration, ph = d ? (act.time / d) % 1 : 0, f = ph * Math.PI * 2;
             const w = A.w || (A.w = { walk: 0, trot: 0, canter: 0, gal: 0 }), tg = { walk: cur === 'walk', trot: cur === 'trot', canter: cur === 'canter', gal: cur === 'gallop' || cur === 'sprint' };
             for (const k in w) w[k] += ((tg[k] ? 1 : 0) - w[k]) * Math.min(1, dt * 4);
-            if (G.jumpK != null || (A.jw || 0) > 0.02) { if (riderJump(A, G, dt) > 0.5) { if (g.userData.hands && A.by.hand_l) { g.updateMatrixWorld(true);
-                for (const [k, n] of [[0, 'hand_l'], [1, 'hand_r']]) { A.by[n].getWorldPosition(_rw); g.worldToLocal(_rw); g.userData.hands[k].copy(_rw).add(new THREE.Vector3(0, -0.02, 0.06)); } } return; } }
+            if (G.jumpK != null || (A.jw || 0) > 0.02) { if (riderJump(A, G, dt) > 0.5) { if (SN) riderSonne(A, SN, sw); riderReins(g, A, SN, sw); return; } }
             const post = w.trot * Math.max(0, Math.sin(f)), rock = Math.sin(f);
             const up = post * 0.08 + w.gal * 0.11 + w.canter * 0.018 * (rock + 1) + w.walk * 0.006 * Math.sin(f * 2);
             const fwd = post * 0.05 + w.gal * 0.09 + w.canter * 0.02 * rock;
@@ -12425,11 +12468,11 @@
                 hset(A, 'thigh_' + s, -post * 0.22 + w.gal * 0.12); hset(A, 'calf_' + s, post * 0.25 - w.gal * 0.2); hset(A, 'foot_' + s, w.gal * 0.15 + post * 0.05);
                 const give = (w.canter + w.gal) * 0.27 * Math.sin(f + 1.2) + w.walk * 0.15 * Math.sin(f * 2 + 1) + w.trot * 0.04 * Math.sin(f * 2);   // les mains suivent la bouche du cheval : l'épaule et le coude souples, elles avancent et reviennent avec l'encolure
                 hset(A, 'upperarm_' + s, 0.1 * w.gal + give * 0.75); hset(A, 'lowerarm_' + s, -give * 0.55 - 0.15 * w.gal); hset(A, 'hand_' + s, -give * 0.35);   // le poignet souple, sans casser
+                if (SN && SN.sd === s) riderSonne(A, SN, sw);
             }
             if (A.body) { A.body.position.y = A.y0 + up; A.body.position.z = A.z0 + fwd; }
-            // les rênes partent des mains
-            if (g.userData.hands && A.by.hand_l) { g.updateMatrixWorld(true);
-                for (const [k, n] of [[0, 'hand_l'], [1, 'hand_r']]) { A.by[n].getWorldPosition(_rw); g.worldToLocal(_rw); g.userData.hands[k].copy(_rw).add(new THREE.Vector3(0, -0.02, 0.06)); } }
+            // les rênes partent des mains (en sonnant, toutes deux de la main qui ne sonne pas)
+            riderReins(g, A, SN, sw);
         }
         // =====================================================================
         // --- LA VIE DES GENS : le regard (la tête suit ce qui l'intéresse : l'animal qui passe, les chiens qui chassent, le piqueux, son voisin ;
@@ -12557,7 +12600,7 @@
                     if (!A.mounted) hset(A, 'lowerarm_l', (0.25 + 0.3 * Math.max(0, s3)) * w, 0, 0); nod = 0.05 * Math.sin(L.t * 3.3) * w; }
                 else if (kind === 'SONNE') {   // il sonne (d'après les sonneurs) : droit, la poitrine ouverte, le menton un peu levé ; la trompe à la bouche, tenue à bout de bras, le bras presque tendu ;
                     // à pied l'autre poing sur la hanche ; en selle, assis droit dans sa selle, l'autre main aux rênes (le fouet passé dans la main des rênes)
-                    const sd = L.gaucher ? 'l' : 'r', P = C.son && C.son[sd]; if (P) { if (C.clav) { hset(A, 'clavicle_' + sd, 0, C.clav[sd] * w, 0); L.clav = true; } hset(A, 'hand_' + sd, 0, (sd === 'r' ? -0.9 : 0.9) * w, 0);   // le poignet cassé : le poing vient par-dessus la couronne
+                    const sd = L.gaucher ? 'l' : 'r', P = C.son && C.son[sd]; L.sonP = P ? { sd, P } : null; if (P) { if (C.clav) { hset(A, 'clavicle_' + sd, 0, C.clav[sd] * w, 0); L.clav = true; } hset(A, 'hand_' + sd, 0, (sd === 'r' ? -0.9 : 0.9) * w, 0);   // le poignet cassé : le poing vient par-dessus la couronne
                         hset(A, 'upperarm_' + sd, P[0] * w, P[1] * w, P[2] * w); hset(A, 'lowerarm_' + sd, P[3] * w, 0, 0); }
                     if (!A.mounted) { const o2 = sd === 'r' ? 'l' : 'r', H = C.hip && C.hip[o2]; if (H) { hset(A, 'upperarm_' + o2, H[0] * w, H[1] * w, H[2] * w); hset(A, 'lowerarm_' + o2, H[3] * w, 0, 0); }
                         handCurl(A, sd, 1.5 * w); handCurl(A, o2, 1.25 * w); L.curl = true; }   // la main serrée sur la couronne, l'autre en poing (en selle, les mains sont déjà fermées)
@@ -12577,7 +12620,7 @@
             if (o.breathe && kind !== 'SONNE') hset(A, 'spine_03', 0.014 * Math.sin(L.t * 1.6), 0, 0);   // il respire
             if (kind === 'SONNE' && L.sonW > 0.01) { trompeSonne(g, A, L, L.sonW); L.trDirty = true; }
             else if (L.trDirty) { trompeSonne(g, A, L, 0); L.trDirty = false; }
-            L.sonW = 0;
+            L.sonA = L.sonW; L.sonW = 0;   // (v9.51) le poids de la sonnerie, pour riderAnim : en selle, la main qui sonne quitte les rênes
         }
         // ce qui attire le regard, près d'un point : l'animal qui passe, les chiens qui chassent, le piqueux
         function lifeFocus(x, z, r) {
@@ -13044,7 +13087,7 @@
             return true;
         }
         function extendMainPath(n) {
-            const pf = state.profile;
+            const pf = state.profile, n0 = mainCurve.points.length;
             for (let i = 0; i < n; i++) {
                 const g = pathGen;
                 if (state.parti) {   // il a pris son parti : droit devant ; aux limites du pays, il tourne en arrondi et repart vers l'intérieur
@@ -13079,6 +13122,7 @@
                 }
                 mainCurve.points.push(nextPathPoint(g, pf && pf.habit === 'DROIT' ? 0.35 : 0.8, 10, 15));
             }
+            if (buildings.length) { bldDetourPts(mainCurve.points, n0 - 1); const q = mainCurve.points[mainCurve.points.length - 1]; pathGen.cx = q.x; pathGen.cz = q.z; }   // la voie fait le tour des bâtiments
             mainCurve.arcLengthDivisions = mainCurve.points.length * 10;
             mainCurve.updateArcLengths();
         }
@@ -13092,10 +13136,12 @@
         }
         function rebuildPathTowards(x, z, tx, tz) {
             const a = new THREE.Vector3(x, 0, z), b = new THREE.Vector3(tx, 0, tz);
-            const n = Math.max(2, Math.ceil(a.distanceTo(b) / 15));
-            const pts = [];
-            for (let i = 0; i <= n; i++) pts.push(new THREE.Vector3().lerpVectors(a, b, i / n));
-            pathGen = { cx: tx, cz: tz, dir: b.clone().sub(a).setY(0).normalize() };
+            const rt = buildings.length && occSeg(x, z, tx, tz, 1) ? occRoute(x, z, tx, tz) : null;   // des maisons entre deux : la voie en fait le tour d'un trait
+            const W = rt ? [a, ...rt.map(q => new THREE.Vector3(q.x, 0, q.z))] : [a, b], pts = [a];
+            for (let k = 1; k < W.length; k++) { const n = Math.max(1, Math.ceil(W[k - 1].distanceTo(W[k]) / 15)); for (let i = 1; i <= n; i++) pts.push(new THREE.Vector3().lerpVectors(W[k - 1], W[k], i / n)); }
+            if (rt) b.copy(pts[pts.length - 1]);
+            pathGen = { cx: b.x, cz: b.z, dir: b.clone().sub(pts[Math.max(0, pts.length - 2)]).setY(0).normalize() };
+            bldDetourPts(pts, 0);
             mainCurve = new THREE.CatmullRomCurve3(pts);
             extendMainPath(30);
             state.curveOffset = state.hareDist;
@@ -13600,7 +13646,7 @@
             const gi = (x + GOFF) / 8 | 0, gj = (z + GOFF) / 8 | 0, rp = Math.sqrt(r2);
             for (let a = gi - 1; a <= gi + 1; a++) for (let b = gj - 1; b <= gj + 1; b++) {
                 const c = obsGrid.get(a * 4096 + b); if (!c) continue;
-                for (const o of c) { const dx = x - o.x, dz = z - o.z, rr = rp + o.r; if (dx*dx + dz*dz < rr*rr) return true; }
+                for (const o of c) { if (o.b) continue; const dx = x - o.x, dz = z - o.z, rr = rp + o.r; if (dx*dx + dz*dz < rr*rr) return true; }   // les cercles d'un bâtiment : son rectangle (bldInside) suffit, sinon un cheval restait à 1,2 m du mur
             }
             return false;
         }
@@ -13637,9 +13683,14 @@
         function obsFree(x, z, r) { let ok = true; obsEach(x, z, o => { if (ok) { const dx = x - o.x, dz = z - o.z, rr = r + o.r; if (dx * dx + dz * dz < rr * rr) ok = false; } }); return ok; }
         // les bâtiments, rangés par cases de 32 m : on sort de leur rectangle (les cercles d'obstacles laissent les coins à découvert)
         const BGRID = { f: null, n: -1, m: new Map() };
+        // les emprises au sol : chaque bâtiment, et ce qui en dépasse (la terrasse d'un pavillon)
+        const BCOLS = { n: -1, f: null, L: [] };
+        function bldCols() { if (BCOLS.n !== buildings.length || BCOLS.f !== buildings[0]) { BCOLS.n = buildings.length; BCOLS.f = buildings[0]; BCOLS.L = [];
+                for (const B of buildings) { if (B.S && B.gy === undefined) bldBase(B); BCOLS.L.push(B); if (B.xr) BCOLS.L.push(...B.xr); } BOCC.m = null; }
+            return BCOLS.L; }
         function bldNear(x, z, fn) {
             if (BGRID.n !== buildings.length || BGRID.f !== buildings[0]) { BGRID.m.clear(); BGRID.n = buildings.length; BGRID.f = buildings[0];
-                for (const B of buildings) { const r = B.r + 2; for (let i = Math.floor((B.x - r) / 32); i <= Math.floor((B.x + r) / 32); i++) for (let j = Math.floor((B.z - r) / 32); j <= Math.floor((B.z + r) / 32); j++) { const k = i * 65536 + j; let c = BGRID.m.get(k); if (!c) BGRID.m.set(k, c = []); c.push(B); } } }
+                for (const B of bldCols()) { const r = B.r + 2; for (let i = Math.floor((B.x - r) / 32); i <= Math.floor((B.x + r) / 32); i++) for (let j = Math.floor((B.z - r) / 32); j <= Math.floor((B.z + r) / 32); j++) { const k = i * 65536 + j; let c = BGRID.m.get(k); if (!c) BGRID.m.set(k, c = []); c.push(B); } } }
             const c = BGRID.m.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32)); if (c) for (const B of c) fn(B);
         }
         function bldPush(p, r) {
@@ -13649,6 +13700,91 @@
                 p.x = B.x + nu * ca - nv * sa; p.z = B.z + nu * sa + nv * ca; });
         }
         function bldInside(x, z, m) { let ins = false; bldNear(x, z, B => { if (ins) return; const ca = Math.cos(B.ang), sa = Math.sin(B.ang), dx = x - B.x, dz = z - B.z; ins = Math.abs(dx * ca + dz * sa) < B.w / 2 + (m || 0) && Math.abs(-dx * sa + dz * ca) < B.d / 2 + (m || 0); }); return ins; }
+        // --- CONTOURNER LES BÂTIMENTS : une grille d'un mètre, par paquets de 32 m (seulement là où il y a des bâtiments) ;
+        //     2 = dans le mur (l'emprise + 0,3 m), 1 = la marge qu'on laisse en passant (jusqu'à 1,2 m) ; le chemin se cherche (A*) dans une fenêtre autour du trajet,
+        //     puis on le tend (on ne garde que les coins) : on longe le mur et l'on tourne au coin, au lieu de pousser contre le mur ou de passer au travers
+        const BOCC = { m: null, M: 1.2, W: 0.3 };
+        function boccBuild() { const m = BOCC.m = new Map(), M = BOCC.M;
+            for (const B of bldCols()) { const ca = Math.cos(B.ang), sa = Math.sin(B.ang), hu = B.w / 2, hv = B.d / 2, R = Math.hypot(hu, hv) + M + 1;
+                for (let i = Math.floor(B.x - R); i <= Math.ceil(B.x + R); i++) for (let j = Math.floor(B.z - R); j <= Math.ceil(B.z + R); j++) {
+                    const dx = i + 0.5 - B.x, dz = j + 0.5 - B.z, u = Math.abs(dx * ca + dz * sa), v = Math.abs(-dx * sa + dz * ca);
+                    const lv = u < hu + BOCC.W && v < hv + BOCC.W ? 2 : u < hu + M && v < hv + M ? 1 : 0; if (!lv) continue;
+                    const k = (Math.floor(i / 32) + 4096) * 8192 + Math.floor(j / 32) + 4096; let c = m.get(k); if (!c) m.set(k, c = new Uint8Array(1024));
+                    const q = (i & 31) * 32 + (j & 31); if ((c[q] & 3) < lv) c[q] = (c[q] & 4) | lv; } }
+            for (const o of obs) { if (o.b) continue; const R = o.r + 1.3;   // les troncs près des bâtiments (bit 4) : un cheval ne passe pas entre un arbre et un mur
+                for (let i = Math.floor(o.x - R); i <= Math.floor(o.x + R); i++) for (let j = Math.floor(o.z - R); j <= Math.floor(o.z + R); j++) {
+                    const c = m.get((Math.floor(i / 32) + 4096) * 8192 + Math.floor(j / 32) + 4096); if (!c || Math.hypot(i + 0.5 - o.x, j + 0.5 - o.z) > R) continue; c[(i & 31) * 32 + (j & 31)] |= 4; } } }
+        function occAt(i, j) { if (!BOCC.m) { if (!buildings.length) return 0; bldCols(); if (!BOCC.m) boccBuild(); }
+            const c = BOCC.m.get((Math.floor(i / 32) + 4096) * 8192 + Math.floor(j / 32) + 4096), w = c ? c[(i & 31) * 32 + (j & 31)] : 0, v = w & 3;
+            if (v || !BOCC.fence) return v; return (w & 4) || gardenMap[cellIdx(i + 0.5, j + 0.5)] === 2 ? 2 : 0; }   // (pour un cheval : les clôtures des jardins aussi, on passe aux portails)
+        // le segment touche-t-il un mur (lv 2) ou la marge (lv 1) ?
+        function occSeg(x0, z0, x1, z1, lv) {   // toutes les cases que le segment traverse (sans en sauter une en biais)
+            let i = Math.floor(x0), j = Math.floor(z0); const i1 = Math.floor(x1), j1 = Math.floor(z1), dx = x1 - x0, dz = z1 - z0, si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1;
+            const tdx = dx ? 1 / Math.abs(dx) : Infinity, tdz = dz ? 1 / Math.abs(dz) : Infinity;
+            let tx = dx ? (dx > 0 ? i + 1 - x0 : x0 - i) * tdx : Infinity, tz = dz ? (dz > 0 ? j + 1 - z0 : z0 - j) * tdz : Infinity;
+            for (let n = 0; n < 4000; n++) { if (occAt(i, j) >= lv) return true; if ((i === i1 && j === j1) || (tx > 1 && tz > 1)) return false;
+                if (Math.abs(tx - tz) < 1e-9) { if (occAt(i + si, j) >= lv || occAt(i, j + sj) >= lv) return true; i += si; j += sj; tx += tdx; tz += tdz; }
+                else if (tx < tz) { i += si; tx += tdx; } else { j += sj; tz += tdz; } }
+            return false; }
+        // la case libre la plus proche (en spirale)
+        function occFree(i, j, lv) { if (occAt(i, j) < lv) return [i, j]; for (let r = 1; r < 12; r++) for (let a = -r; a <= r; a++) for (const [di, dj] of [[a, -r], [a, r], [-r, a], [r, a]]) if (occAt(i + di, j + dj) < lv) return [i + di, j + dj]; return null; }
+        // le chemin de (x0, z0) à (x1, z1) autour des bâtiments : les coins à passer, puis le but ; null s'il n'y en a pas dans la fenêtre
+        const _oh = { g: null, f: null, p: null, n: 0 };
+        function occRoute(x0, z0, x1, z1) { return occRoute1(x0, z0, x1, z1, false) || occRoute1(x0, z0, x1, z1, true); }   // une petite fenêtre d'abord ; au bourg, le tour d'un îlot entier
+        function occRoute1(x0, z0, x1, z1, big) {
+            const s0 = occFree(Math.floor(x0), Math.floor(z0), 1), s1 = occFree(Math.floor(x1), Math.floor(z1), 1); if (!s0 || !s1) return null;
+            const pad = big ? 90 : 28, cap = big ? 420 : 260, i0 = Math.min(s0[0], s1[0]) - pad, j0 = Math.min(s0[1], s1[1]) - pad, W = Math.min(cap, Math.max(s0[0], s1[0]) + pad - i0 + 1), H = Math.min(cap, Math.max(s0[1], s1[1]) + pad - j0 + 1), N = W * H;
+            if (s1[0] - i0 >= W || s1[1] - j0 >= H || s0[0] - i0 >= W || s0[1] - j0 >= H) return null;
+            if (_oh.n < N) { _oh.g = new Float32Array(N); _oh.p = new Int32Array(N); _oh.c = new Uint8Array(N); _oh.n = N; }
+            const g = _oh.g, par = _oh.p, cl = _oh.c; g.fill(1e9, 0, N); cl.fill(0, 0, N);
+            const heap = [], hf = [], push = (id, f) => { heap.push(id); hf.push(f); let i = heap.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (hf[q] <= hf[i]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; [hf[q], hf[i]] = [hf[i], hf[q]]; i = q; } };
+            const pop = () => { const top = heap[0], lid = heap.pop(), lf = hf.pop(); if (heap.length) { heap[0] = lid; hf[0] = lf; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < heap.length && hf[a] < hf[m]) m = a; if (b < heap.length && hf[b] < hf[m]) m = b; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; [hf[m], hf[i]] = [hf[i], hf[m]]; i = m; } } return top; };
+            const st = (s0[0] - i0) * H + (s0[1] - j0), en = (s1[0] - i0) * H + (s1[1] - j0), ei = s1[0] - i0, ej = s1[1] - j0, hh = (a, b) => { const dx = Math.abs(a - ei), dz = Math.abs(b - ej); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
+            g[st] = 0; par[st] = -1; push(st, hh(s0[0] - i0, s0[1] - j0)); let found = false, it = 0;
+            while (heap.length && it++ < (big ? 150000 : 40000)) { const id = pop(); if (cl[id]) continue; cl[id] = 1; if (id === en) { found = true; break; }
+                const a = (id / H) | 0, b = id - a * H;
+                for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) { if (!da && !db) continue; const na = a + da, nb = b + db; if (na < 0 || nb < 0 || na >= W || nb >= H) continue;
+                    if (occAt(i0 + na, j0 + nb)) continue; if (da && db && (occAt(i0 + a + da, j0 + b) || occAt(i0 + a, j0 + b + db))) continue;   // pas en diagonale au ras d'un coin
+                    const nid = na * H + nb, ng = g[id] + (da && db ? 1.414 : 1); if (ng < g[nid]) { g[nid] = ng; par[nid] = id; push(nid, ng + hh(na, nb)); } } }
+            if (!found) return null;
+            const cells = []; for (let id = en; id !== -1; id = par[id]) { const a = (id / H) | 0; cells.push([i0 + a + 0.5, j0 + id - a * H + 0.5]); } cells.reverse();
+            const out = []; let cx = x0, cz = z0, k = 0;   // on tend le chemin : du point où l'on est, le coin le plus loin que l'on voit sans toucher la marge
+            while (k < cells.length - 1) { let far = k + 1; for (let q = cells.length - 1; q > k + 1; q--) if (!occSeg(cx, cz, cells[q][0], cells[q][1], 1)) { far = q; break; }
+                if (far === cells.length - 1) break; out.push({ x: cells[far][0], z: cells[far][1] }); cx = cells[far][0]; cz = cells[far][1]; k = far; }
+            const okEnd = occAt(Math.floor(x1), Math.floor(z1)) < 2; out.push(okEnd ? { x: x1, z: z1 } : { x: s1[0] + 0.5, z: s1[1] + 0.5 });
+            return out;
+        }
+        // celui qui va vers (tx, tz) : s'il y a un bâtiment entre deux, le point à viser (le prochain coin) ; sinon null (on va droit)
+        function bldAim(mem, p, tx, tz, fence) {
+            if (!buildings.length) return null;
+            if (fence) { BOCC.fence = true; try { return bldAim(mem, p, tx, tz); } finally { BOCC.fence = false; } }
+            let gx = tx, gz = tz; const d = Math.hypot(tx - p.x, tz - p.z); if (d > 70) { gx = p.x + (tx - p.x) / d * 70; gz = p.z + (tz - p.z) / d * 70; }
+            const R = mem.rt;
+            if (R && R.length && state.elapsed - mem.rtT < 5 && Math.hypot(gx - mem.rgx, gz - mem.rgz) < 6) {
+                while (R.length > 1 && (Math.hypot(R[0].x - p.x, R[0].z - p.z) < 0.9 || !occSeg(p.x, p.z, R[1].x, R[1].z, 1))) R.shift();   // un coin sauté seulement si l'on passe avec toute la marge
+                if ((R.length > 1 || Math.hypot(R[0].x - p.x, R[0].z - p.z) > 0.6) && !occSeg(p.x, p.z, R[0].x, R[0].z, 2)) return R[0];   // écarté de son chemin (un arbre, un autre) au point de ne plus voir le coin : on recalcule
+                mem.rtN = 0;
+            }
+            mem.rt = null;
+            if (!occSeg(p.x, p.z, gx, gz, 2)) return null;
+            if (state.elapsed < (mem.rtN || 0)) return mem.rtL || null;   // pas de nouveau calcul à chaque pas (un chemin introuvable : on réessaie un peu plus tard)
+            const rt = occRoute(p.x, p.z, gx, gz); mem.rtT = state.elapsed; mem.rgx = gx; mem.rgz = gz; mem.rtN = state.elapsed + (rt ? 0.25 : 1);
+            if (!rt) { mem.rtL = null; return null; }
+            mem.rt = rt; mem.rtL = rt[0]; return rt[0];
+        }
+        // une voie tracée d'avance (une suite de points) : les points tombés dans un bâtiment en sortent, et entre deux points on fait le tour par les coins
+        function bldDetourPts(P, from) {
+            if (!buildings.length) return P;
+            for (let k = Math.max(0, from || 0) + 1; k < P.length; k++) { const q = P[k], c = occAt(Math.floor(q.x), Math.floor(q.z)) ? occFree(Math.floor(q.x), Math.floor(q.z), 1) : null; if (c) { q.x = c[0] + 0.5; q.z = c[1] + 0.5; } }
+            for (let k = Math.max(0, from || 0); k < P.length - 1; k++) { const a = P[k], b = P[k + 1];
+                if (!occSeg(a.x, a.z, b.x, b.z, 1)) continue;
+                let rt = occRoute(a.x, a.z, b.x, b.z);
+                if (!rt) for (let rr = 8; rr <= 32 && !rt; rr += 8) for (let q = 0; q < 8 && !rt; q++) { const x = b.x + Math.cos(q * 0.785) * rr, z = b.z + Math.sin(q * 0.785) * rr;   // le point visé est enfermé (une cour) : un point voisin qu'on atteint
+                    if (occAt(Math.floor(x), Math.floor(z)) || Math.abs(x) > CONFIG.pathLimit || Math.abs(z) > CONFIG.pathLimit) continue; rt = occRoute(a.x, a.z, x, z); if (rt) { b.x = x; b.z = z; } }
+                if (!rt || rt.length < 2) continue;
+                const add = rt.slice(0, -1).map(w => new THREE.Vector3(w.x, a.y || 0, w.z)); P.splice(k + 1, 0, ...add); k += add.length; }
+            return P;
+        }
         // se dégager d'un tronc : on sort du cercle par le plus court ; sauf du tronc contre lequel se trouve le but (tx, tz), pour pouvoir l'atteindre
         function obsPush(p, r, tx, tz) {
             for (let it = 0; it < 3; it++) { let moved = false;
@@ -13660,9 +13796,9 @@
         // la direction qui contourne : si un obstacle barre le chemin (sur « la » mètres), on file sur la tangente à son bord ;
         // le côté choisi est gardé tant que c'est le même obstacle (sinon on hésiterait devant le tronc) ;
         // un obstacle contre lequel se trouve le but (à la distance d, si on la donne) ne compte pas : on va jusqu'à lui
-        function obsSteer(mem, x, z, ux, uz, la, r, d) {
+        function obsSteer(mem, x, z, ux, uz, la, r, d, skipB) {
             let best = null, bt = Infinity;
-            obsEach(x, z, o => { const wx = o.x - x, wz = o.z - z, t = wx * ux + wz * uz; if (t <= 0 || t > la + o.r) return;
+            obsEach(x, z, o => { if (skipB && o.b) return; const wx = o.x - x, wz = o.z - z, t = wx * ux + wz * uz; if (t <= 0 || t > la + o.r) return;
                 const tc = Math.min(la, t), cx = wx - ux * tc, cz = wz - uz * tc, R = o.r + r; if (cx * cx + cz * cz >= R * R || t >= bt) return;
                 if (d !== undefined && Math.hypot(x + ux * d - o.x, z + uz * d - o.z) < R) return;
                 bt = t; best = o; });
@@ -13691,11 +13827,12 @@
         }
         // un pas de « step » mètres vers (tx, tz), en contournant les troncs ; renvoie la direction prise
         function obsMove(mem, p, tx, tz, step, r) {
+            const A = bldAim(mem, p, tx, tz); if (A) { tx = A.x; tz = A.z; }   // un bâtiment entre deux : on file au coin
             const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d < 1e-4) return { x: 0, z: 0 };
             const ux = dx / d, uz = dz / d, ghost = obsUnstick(mem, p, step);
             const u = ghost ? { x: ux, z: uz } : obsSteer(mem, p.x, p.z, ux, uz, Math.min(d, 2.5), r, d), st = Math.min(step, d);
             p.x += u.x * st; p.z += u.z * st;
-            if (!ghost) obsPush(p, r, tx, tz);
+            if (!ghost) obsPush(p, r, tx, tz); else if (buildings.length) bldPush(p, r);   // passer outre un tronc, oui ; un mur, jamais
             return u;
         }
         // une place libre autour d'un centre : si l'angle voulu tombe dans un tronc, on tourne un peu, d'un côté puis de l'autre
@@ -13958,6 +14095,7 @@
             if (o.jump || sp < 2.5 || (o.jumpCd || 0) > 0 || jumpKindAt(o.x, o.z)) return false;
             for (let d = 1.2; d <= 3.2; d += 0.4) { const k = jumpKindAt(o.x + dx * d, o.z + dz * d); if (!k || k === 'eau1') continue;
                 let w = 0; for (let e = d; e <= d + 7; e += 0.3) { if (!jumpKindAt(o.x + dx * e, o.z + dz * e)) break; w = e - d; }
+                if (buildings.length && occSeg(o.x, o.z, o.x + dx * (d + w + 1.2), o.z + dz * (d + w + 1.2), 2)) return false;   // jamais d'un saut par-dessus (ou dans) un bâtiment
                 const dur = ({ haie: 0.75, barriere: 0.7, fosse: 0.6, ruisseau: 0.55 }[k] || 0.65) * (sp < 6 ? 1.1 : 1);
                 o.jump = { t: -d / Math.max(sp, 3), dur, h: JUMP_H[k] * (0.85 + Math.min(0.3, sp / 60)), dx, dz, sp: Math.max(sp, (d + w + 1.5) / dur * 0.55), kind: k }; return true; }
             return false;
@@ -13967,6 +14105,7 @@
             for (let d = 0.3; d <= 1.8; d += 0.15) { const k = jumpKindAt(o.x + dx * d, o.z + dz * d); if (k !== 'fosse' && k !== 'barriere') continue;
                 if (k === 'barriere' && d > 0.9) return false;   // on s'approche de la barrière avant de l'enjamber
                 let w = 0; for (let e = d; e <= d + 4; e += 0.15) { if (jumpKindAt(o.x + dx * e, o.z + dz * e) !== k) break; w = e - d; }
+                if (buildings.length && occSeg(o.x, o.z, o.x + dx * (d + w + 1.2), o.z + dz * (d + w + 1.2), 2)) return false;
                 const fosse = k === 'fosse', dur = fosse ? 0.55 : 1.4;
                 o.jump = { foot: true, t: fosse ? -Math.max(0, d - 0.7) / Math.max(sp, 1.5) : 0, dur, h: fosse ? 0.34 : 0.5, dx, dz, sp: fosse ? Math.max(sp, (Math.max(0.7, d) + w + 0.6) / dur) : (d + w + 0.7) / dur, kind: k }; return true; }
             return false;
@@ -21118,8 +21257,10 @@
                         const t = getTerrainData(f.x, f.z);
                         let sp = f.speed * (t.water ? 1 : Math.max(f.mode === 'ARRETER' ? 0.6 : 0.3, f.mounted ? t.horse : t.speed)) * (f.mode === 'SUIVRE' && d > 60 ? 1.8 : f.mode === 'ARRETER' ? 2.2 : f.mode === 'GUIDE' ? (f.mounted ? 1.3 : 1.5) : 1);
                         if (t.water && !(f.jump && f.jump.t >= 0)) sp = wadeV(f.x, f.z, f.mounted ? 1.3 : 1.25, sp, f.mounted ? SWIM_V.CHEVAL : SWIM_V.HOMME, f.mounted ? 14 : 6);   // v9.45 : dans l'eau, selon la profondeur   // (pour arrêter : au grand galop, par les traverses)
-                        let nx = f.x + dx / d * sp * dt, nz = f.z + dz / d * sp * dt;
-                        if (f.mounted && !f.jump) npcJumpCheck(f, dx / d, dz / d, sp); else if (!f.mounted && !f.jump) footJumpCheck(f, dx / d, dz / d, sp);
+                        const fa = bldAim(f.bav || (f.bav = {}), { x: f.x, z: f.z }, f.tx, f.tz, true), fax = fa ? fa.x - f.x : dx, faz = fa ? fa.z - f.z : dz, fal = Math.hypot(fax, faz) || 1;   // une maison entre deux : il en fait le tour
+                        const fu = obsSteer(f.ov || (f.ov = {}), f.x, f.z, fax / fal, faz / fal, 4, 1.25, fal, true);   // (le rayon de isBlocked pour un suiveur, à pied comme à cheval)   // et autour des troncs
+                        let nx = f.x + fu.x * sp * dt, nz = f.z + fu.z * sp * dt;
+                        if (f.mounted && !f.jump) npcJumpCheck(f, fax / fal, faz / fal, sp); else if (!f.mounted && !f.jump) footJumpCheck(f, fax / fal, faz / fal, sp);
                         if (f.jump && f.jump.t >= 0) { nx = f.x + f.jump.dx * f.jump.sp * dt; nz = f.z + f.jump.dz * f.jump.sp * dt; }   // en l'air : il garde sa direction et son élan
                         else if (isBlocked(nx, nz, 1.5, f.mounted)) {
                             let ok = false;
@@ -21131,7 +21272,7 @@
                             if (!ok) { nx = f.x; nz = f.z; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 4 && f.mode === 'MOVE') { f.mode = 'POSTE'; f.stuck = 0; } }
                         }
                         for (const o of followers) { if (o === f) continue; const ex = nx - o.x, ez = nz - o.z, e = Math.hypot(ex, ez); if (e < 3.2 && e > 1e-3) { nx += ex / e * (3.2 - e) * 0.5; nz += ez / e * (3.2 - e) * 0.5; } }   // pas deux cavaliers au même endroit
-                        if (Math.hypot(nx - f.x, nz - f.z) > 0.01) { f.mesh.lookAt(f.tx, f.mesh.position.y, f.tz); f.moving = sp; }
+                        if (Math.hypot(nx - f.x, nz - f.z) > 0.01) { if (fa) f.mesh.lookAt(fa.x, f.mesh.position.y, fa.z); else f.mesh.lookAt(f.tx, f.mesh.position.y, f.tz); f.moving = sp; }
                         f.x = nx; f.z = nz;
                     } else if (f.mode === 'ARRETER') { f.moving = 0; f.mesh.lookAt(H0x(), f.mesh.position.y, H0z()); }   // au point de coupe : il attend les chiens
                     else if (f.mode === 'MOVE') { f.mode = 'POSTE'; f.repost = CONFIG.followerRepost[0] + Math.random() * (CONFIG.followerRepost[1] - CONFIG.followerRepost[0]); }
@@ -21463,6 +21604,7 @@
             const g = { cx: w.mesh.position.x, cz: w.mesh.position.z, dir: d0.normalize() };
             const pts = [new THREE.Vector3(g.cx, 0, g.cz)];
             for (let i = 0; i < nPts; i++) pts.push(nextPathPoint(g, turn, step, step * 0.5));
+            bldDetourPts(pts, 0);   // autour des bâtiments
             w.curve = new THREE.CatmullRomCurve3(pts); w.curve.arcLengthDivisions = pts.length * 10;
             w.curveLen = Math.max(1, w.curve.getLength()); w.along = 0;
         }
@@ -21517,7 +21659,7 @@
                     const lead = G.lead, ap = lead ? lead.mesh.position : hunted, hd = headingOf(lead ? lead.mesh : animalGroup), fx = hd.x, fz = hd.z;
                     const tx = ap.x - fz * w.gOff.side - fx * w.gOff.back, tz = ap.z + fx * w.gOff.side - fz * w.gOff.back, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
                     const base = lead ? (lead.speedNow || 8) : (state.animSpeed || 8), sp = Math.min(24, d * 2.5 + base * 0.95), st = Math.min(d, sp * dt);
-                    if (d > 0.05 && !LT[getLandId(p.x + dx / d * st, p.z + dz / d * st)].water) { p.x += dx / d * st; p.z += dz / d * st; obsPush(p, AN_R); }   // au bois, il passe à côté des troncs
+                    if (d > 0.05 && !LT[getLandId(p.x + dx / d * st, p.z + dz / d * st)].water) obsMove(w.av || (w.av = {}), p, tx, tz, st, AN_R);   // au bois, il passe à côté des troncs ; une maison, il en fait le tour
                     lookFlat(w.mesh, p.x + fx * 3 + dx * 0.3, p.z + fz * 3 + dz * 0.3);
                     w.speedNow = st / dt; w.mesh.visible = true;
                     p.y = groundHeight(p.x, p.z) + (dPl < 250 ? animateGait(w.anim, w.speedNow, dt, null) : 0);
@@ -21530,7 +21672,7 @@
                     const hd = headingOf(animalGroup), fx = hd.x, fz = hd.z;
                     const tx = hunted.x - fz * w.escort.off - fx * 1.5, tz = hunted.z + fx * w.escort.off - fz * 1.5, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
                     const sp = Math.min(22, d * 3 + (state.animSpeed || 8)), st = Math.min(d, sp * dt);
-                    if (d > 0.05) { p.x += dx / d * st; p.z += dz / d * st; obsPush(p, AN_R); lookFlat(w.mesh, p.x + fx, p.z + fz); }
+                    if (d > 0.05) { obsMove(w.av || (w.av = {}), p, tx, tz, st, AN_R); lookFlat(w.mesh, p.x + fx, p.z + fz); }
                     w.speedNow = st / dt; w.mesh.visible = true;
                     p.y = groundHeight(p.x, p.z) + (dPl < 250 ? animateGait(w.anim, w.speedNow, dt, null) : 0);
                     if (p.distanceTo(w.lastEmit) > 0.8) { const f = emitScentPair(p, null, w.key, 1); if (f > 0) logTrail(w.log, p.x, p.z, null, f); w.lastEmit.copy(p); }
