@@ -39,11 +39,12 @@ let bad = 0; const chk = (ok, msg) => { console.log((ok ? 'OK   ' : 'ÉCHEC ') +
     const near = (c) => buildings.filter(C => C !== c.B && Math.hypot(C.x - c.B.x, C.z - c.B.z) < c.B.r + C.r + 3).length;
     const out = { n: cases.length, groupes: cases.filter(c => near(c)).length };
     // 1) le chien
-    let dIn = 0, dFail = 0, dSteps = 0;
+    let dIn = 0, dFail = 0, dSteps = 0, dEnc = 0;
     for (const c of cases) { const P = { x: c.ax, z: c.az }, mem = {}; let ok = false;
+      if (!occRoute(c.ax, c.az, c.bx, c.bz)) { dEnc++; continue; }   // (v9.51) l'arrivée enfermée (une cour d'îlot sans passage) : aucun chien n'y entre, on ne compte pas
       for (let k = 0; k < 900; k++) { state.elapsed += 1 / 30; obsMove(mem, P, c.bx, c.bz, 9 / 30, PR_DOG); dSteps++; if (inside(P.x, P.z)) dIn++; if (Math.hypot(P.x - c.bx, P.z - c.bz) < 0.5) { ok = true; break; } }
       if (!ok) dFail++; }
-    out.chien = { dedans: dIn, bloque: dFail, pas: dSteps };
+    out.chien = { dedans: dIn, bloque: dFail, pas: dSteps, enclos: dEnc };
     // 2) la voie de l'animal (la courbe, pliée comme en jeu)
     let aIn = 0, aPts = 0, aFail = 0;
     let aEnc = 0;
@@ -77,7 +78,7 @@ let bad = 0; const chk = (ok, msg) => { console.log((ok ? 'OK   ' : 'ÉCHEC ') +
   console.log(JSON.stringify(r));
   chk(r.n >= Math.min(N, 20), `${r.n} bâtiments essayés (${r.groupes} dans un groupe serré)`);
   chk(r.chien.dedans === 0, `chien : ${r.chien.dedans} pas dans un bâtiment sur ${r.chien.pas}`);
-  chk(r.chien.bloque === 0, `chien : ${r.chien.bloque} bloqué(s) sur ${r.n} (n'arrive pas de l'autre côté en 30 s)`);
+  chk(r.chien.bloque === 0, `chien : ${r.chien.bloque} bloqué(s) sur ${r.n} (n'arrive pas de l'autre côté en 30 s ; ${r.chien.enclos} arrivée(s) enfermée(s), laissées de côté)`);
   chk(r.animal.dedans === 0, `animal de chasse : ${r.animal.dedans} pas dans un bâtiment sur ${r.animal.pas}`);
   chk(r.animal.pasArrive === 0, `animal de chasse : ${r.animal.pasArrive} voie(s) qui n'arrivent pas de l'autre côté (${r.animal.enclos} arrivée(s) enfermée(s), laissées de côté)`);
   chk(r.faune.dedans === 0, `faune : ${r.faune.dedans} pas dans un bâtiment sur ${r.faune.pas}`);
