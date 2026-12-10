@@ -1,13 +1,14 @@
 // (v9.53) À cheval, on ne traverse pas les bâtiments : le piqueux poussé droit sur un mur au galop (et au pas, et en lacets),
 // sous tous les angles, sur N bâtiments (N=30 par défaut). On compte les pas où le cavalier ou la tête du cheval (1,2 m devant) est dans un mur.
-// Usage : node tests/cheval_batiments.js (FILE= une autre version pour comparer)
+// Usage : node tests/cheval_batiments.js (FILE= une autre version pour comparer) ; pays de boqueteaux (le bocage n'est pas un pays à chevreuil)
 const { chromium } = require('playwright'); const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/'; const N = +process.env.N || 30;
 (async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 900, height: 560 } }); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
   await p.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html'), { timeout: 240000 }); await p.waitForTimeout(200);
-  await p.evaluate(() => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: 'BOCAGE', seed: 5, animal: 'CHEVREUIL', level: 'INTERMEDIAIRE', autostart: true })));
+  await p.evaluate(() => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: 'BOQUETEAUX', seed: 5, animal: 'CHEVREUIL', level: 'INTERMEDIAIRE', autostart: true })));
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
-  await p.evaluate(() => { window.NO_FILM = true; window.NO_HALLALI_SCENE = true; startGame(); }); await p.waitForFunction(() => state.gameStarted && !state.phase, null, { timeout: 300000 });
+  await p.evaluate(() => { window.NO_FILM = true; window.NO_HALLALI_SCENE = true; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
+  await p.waitForFunction(() => !state.phase, null, { timeout: 120000 }).catch(() => {}); await p.evaluate(() => { state.phase = null; });
   const r = await p.evaluate((N) => {
     if (!isMounted() && typeof toggleMount === 'function') toggleMount();
     const c = camera.position, out = { cas: 0, pas: 0, dansMur: 0, teteDansMur: 0, exemples: [], parAllure: {} };

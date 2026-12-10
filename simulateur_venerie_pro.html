@@ -8315,11 +8315,12 @@
             if (k !== DYNRES.k) { DYNRES.k = k; renderer.setPixelRatio(base * k); }
             // (v9.53) toujours trop lent, même l'image allégée : le jeu s'allège vraiment, palier par palier (effets d'image, puis ombres moins souvent recalculées)
             DYNRES.hard = k <= 0.6 && ft > 1 / 24 ? DYNRES.hard + 1 : 0;
-            if (DYNRES.hard >= 2 && DYNRES.lv < 2) { DYNRES.hard = 0; DYNRES.lv++;
+            if (DYNRES.hard >= 2 && DYNRES.lv < 3) { DYNRES.hard = 0; DYNRES.lv++;
                 if (DYNRES.lv === 1 && POST.on) { POST.on = false; showBanner('🖥️ L\'image rame sur cet ordinateur : le jeu coupe les effets d\'image (brume lumineuse, rayons).', 6); }
-                else { DYNRES.lv = 2; DYNRES.shEvery = 3; showBanner('🖥️ L\'image rame encore : les ombres sont recalculées moins souvent.', 6); } }
+                else if (DYNRES.lv <= 2) { DYNRES.lv = 2; DYNRES.shEvery = 3; showBanner('🖥️ L\'image rame encore : les ombres sont recalculées moins souvent.', 6); }
+                else { DYNRES.vegK = 0.6; showBanner('🖥️ L\'image rame toujours : les arbres et buissons lointains ne sont plus dessinés.', 6); } }
             // toujours trop lent : on propose (une fois) un réglage plus léger
-            DYNRES.slow = DYNRES.lv >= 2 && ft > 1 / 22 ? (DYNRES.slow || 0) + 1 : 0;
+            DYNRES.slow = DYNRES.lv >= 3 && ft > 1 / 22 ? (DYNRES.slow || 0) + 1 : 0;
             if (DYNRES.slow >= 3 && !DYNRES.said && GFX_KEY !== 'BAS') { DYNRES.said = true; showBanner(`🖥️ L'image rame toujours : passez les graphismes en « ${GFX_KEY === 'ELEVE' ? 'Moyen' : 'Bas'} » (menu principal) pour une chasse plus fluide. F8 : images par seconde.`, 9); }
         }
         // F8 : les images par seconde, pour savoir ce que donne l'ordinateur (et le dire)
@@ -9247,16 +9248,17 @@
         const STREAM = { t: 0, g: 0 };
         function streamWorld(force) {
             const c = camera.position, needV = [], needG = [];
-            for (const V of VEG_TILES) { const d = Math.hypot(V.cx - c.x, V.cz - c.z);
-                if (!V.mesh) { if (d < V.maxD) needV.push([d, V]); }
+            const vk = DYNRES.vegK || 1;   // (v9.53) l'ordinateur peine : la végétation est dessinée moins loin, et simplifiée plus tôt
+            for (const V of VEG_TILES) { const d = Math.hypot(V.cx - c.x, V.cz - c.z), mD = V.maxD * vk, lD = V.lodD * vk;
+                if (!V.mesh) { if (d < mD) needV.push([d, V]); }
                 else if (d > V.maxD + 200) dropVegTile(V);
-                else if (V.geoLow && (d < (V.hi ? V.lodD + 50 : V.lodD)) !== V.hi) needV.push([d, V]); }   // le niveau de détail change : on reconstruit la tuile
+                else { V.mesh.visible = d < mD + 60; if (V.geoLow && (d < (V.hi ? lD + 50 : lD)) !== V.hi) needV.push([d, V]); } }   // le niveau de détail change : on reconstruit la tuile
             for (const T of groundTiles) { const d = Math.hypot(T.cx - c.x, T.cz - c.z);
                 if (!T.mesh) { if (d < 820) buildGroundMesh(T); else continue; } else if (d > 1100) { dropGroundMesh(T); continue; }
                 if (!T.hi && d < 430) needG.push([d, T]); else if (T.hi && d > 650) groundTileLow(T); }
             needV.sort((a, b) => a[0] - b[0]); needG.sort((a, b) => a[0] - b[0]);
             const t0 = performance.now();   // un peu à chaque image, sans saccade ; tout d'un coup quand on arrive quelque part
-            for (let k = 0; k < needV.length && (force || performance.now() - t0 < 5); k++) buildVegTile(needV[k][1], needV[k][0] < needV[k][1].lodD);
+            for (let k = 0; k < needV.length && (force || performance.now() - t0 < 5); k++) buildVegTile(needV[k][1], needV[k][0] < needV[k][1].lodD * vk);
             for (let k = 0; k < needG.length && (force || (k < 1 && (needG[k][1].job || STREAM.g <= 0))); k++) { if (groundTileHi(needG[k][1], force ? 0 : 4)) STREAM.g = 0.25; }
             grassTick(force); reliefTick(force); bldStream(force);
         }
@@ -14838,6 +14840,10 @@
                 if (mounted) { [cx, cz] = slideMove(cx, cz, cx + S.vx * inc, cz + S.vz * inc, P.radius2); camera.rotation.y += S.turn * (inc / S.dist); }
                 if (k >= 1 || !mounted) state.shove = null;
             }
+            if (mounted && buildings.length) {   // (v9.53) la tête du cheval, 1,3 m devant le cavalier : elle ne rentre pas dans un mur (il s'arrête, ou recule d'autant en tournant contre le mur)
+                const fx = -Math.sin(camera.rotation.y), fz = -Math.cos(camera.rotation.y);
+                if (bldInside(cx + fx * 1.3, cz + fz * 1.3, 0.05)) { for (let t = 0.1; t <= 1.45; t += 0.1) { const x = cx - fx * t, z = cz - fz * t;
+                    if (!bldInside(x + fx * 1.3, z + fz * 1.3, 0.05) && !isBlocked(x, z, P.radius2)) { cx = x; cz = z; state.spd = Math.min(state.spd, 1.5); break; } } } }
             // à cheval devant un fourré : il faut mettre pied à terre
             if (mounted && move.lengthSq() > 0) {
                 const ahead = getTerrainData(cx + move.x * 3, cz + move.z * 3);
