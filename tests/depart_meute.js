@@ -8,6 +8,7 @@ const { chromium } = require('playwright'); const path = require('path'), JEU = 
   await p.addInitScript(() => { new PerformanceObserver(l => { for (const e of l.getEntries()) if (window.__ph) console.log('LT ' + Math.round(e.duration)); }).observe({ type: 'longtask' });
     let last = ''; setInterval(() => { const el = document.getElementById('prep-msg'), t = el ? el.textContent : ''; if (t && t !== last && window.__ph) console.log('MSG ' + t); last = t; }, 40); });
   await p.goto(JEU + 'simulateur_venerie_pro.html', { timeout: 240000 }); await p.waitForFunction(() => window.MODELS_READY, null, { timeout: 300000 });
+  await p.waitForFunction(() => typeof mrDB !== 'undefined' && mrDB, null, { timeout: 60000 });   // (la base de la meute ouverte : sinon l'import n'est pas gardé)
   await p.evaluate(() => { mrClearAll(); openMeute(); }); await p.waitForTimeout(300);
   const inp = await p.$$('#meute-lib input[type=file]'); await inp[0].setInputFiles(D + 'carnet_export.json'); await p.waitForFunction(() => MR.dogs.length > 0, null, { timeout: 20000 }); await p.waitForTimeout(800);
   for (const run of [1, 2]) {
