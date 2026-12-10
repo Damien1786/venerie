@@ -5609,7 +5609,8 @@
             else if (has(/peu marque|tres blanc|presque blanc|blanc pur|peu de noir|peu tache|legerement marque|quelques taches|rares taches|quelques marques/)) C.spots = [C.spots ? C.spots[0] : BL, 1, 0.03];
             else if (has(/marque|tache|panache/) && C.spots) C.spots[1] = Math.max(C.spots[1], 4);
             if (has(/grandes taches|grosses taches|plaques/) && C.spots) C.spots[2] = 0.065; if (has(/petites taches/) && C.spots) C.spots[2] = 0.03;
-            if (C.spots && C.spots[0] === BL && !has(/manteau|selle|dos noir|tricolore/)) { C.mantle = 0; C.mantleK = 0; }   // (v9.53) blanc à taches noires : pas le manteau de la race
+            if (C.spots && C.spots[0] === BL && !has(/manteau|selle|dos noir|tricolore/)) { C.mantle = 0; C.mantleK = 0; }   // (v9.53) blanc à taches noires : pas le manteau de la race…
+            if (C.spots && C.spots[0] === BL && !has(/tricolore|fauve|flancs? feu/)) { C.sideTan = 0; C.bodyTan = 0; C.saddleTan = 0; }   // …ni ses flancs fauves
             if (has(/manteau|selle|dos noir/)) { C.mantle = C.mantle || BL; C.mantleK = has(/grand manteau|dos noir/) ? 1.05 : 0.6; }
             if (has(/mouchet|tiquet|truite|piquet|grivel|pointill/)) C.ticks = has(/tres|fortement|beaucoup/) ? 1.1 : 0.8;
             if (has(/tete noire|tete marquee de noir|tete marquee noir|oreilles noires/)) { C.headBlack = 1; }

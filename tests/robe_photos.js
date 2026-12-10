@@ -34,7 +34,7 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'robe_photos');
     for (const [nm, robe] of CASES) {
       const d = { id: 'test' + nm, name: nm, robe, breed: 'ANGLO_TRI', j: {}, def: [], role: '', pick: true }; MR.dogs.push(d);
       const C0 = mrCoat(robe, 'ANGLO_TRI'), k0 = 'orig-' + nm;
-      if (nm === 'Taches') Object.assign(C0, { mantle: 0, mantleK: 0, headBlack: 1, headTan: 0, cheekTan: 1, spots: [0x161616, 2, 0.065], ticks: 0 });   // (v9.53) fixée ici, pour comparer les versions sur la même robe
+      if (nm === 'Taches') Object.assign(C0, { mantle: 0, mantleK: 0, sideTan: 0, bodyTan: 0, saddleTan: 0, legTan: 0, headBlack: 1, headTan: 0, cheekTan: 1, spots: [0x161616, 2, 0.065], ticks: 0 });   // (v9.53) fixée ici, pour comparer les versions sur la même robe
       for (const v of ['G', 'D', 'F']) mrSetView(d.id, v, toBlob(shoot(C0, k0, v, false)));
       const pc = await mrPhotoRobe(d); d.pc = pc;
       const { coat, key } = mrDogCoat(d);
