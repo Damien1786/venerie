@@ -10,11 +10,11 @@ const { chromium } = require('playwright'); const path = require('path'), JEU = 
   await p.goto(JEU + 'simulateur_venerie_pro.html', { timeout: 240000 }); await p.waitForFunction(() => window.MODELS_READY, null, { timeout: 300000 });
   await p.waitForFunction(() => typeof mrDB !== 'undefined' && mrDB, null, { timeout: 60000 });   // (la base de la meute ouverte : sinon l'import n'est pas gardé)
   await p.evaluate(() => { mrClearAll(); openMeute(); }); await p.waitForTimeout(300);
-  const inp = await p.$$('#meute-lib input[type=file]'); await inp[0].setInputFiles(D + 'carnet_export.json'); await p.waitForFunction(() => MR.dogs.length > 0, null, { timeout: 20000 }); await p.waitForTimeout(800);
+  const inp = await p.$$('#meute-lib input[type=file]'); await inp[0].setInputFiles(D + 'carnet_export.json'); await p.waitForFunction(() => MR.dogs.length > 0, null, { timeout: 20000 }); await p.waitForTimeout(2500);
   for (const run of [1, 2]) {
     await p.evaluate(() => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: 'PLAINE', seed: 3, animal: 'LIEVRE', level: 'DEBUTANT', hareMount: 'PIED', autostart: true })));
     await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
-    await p.waitForFunction(() => MR.dogs.length > 0, null, { timeout: 60000 });
+    await p.waitForFunction(() => MR.dogs.length > 0, null, { timeout: 60000, polling: 1000 });
     await p.evaluate(() => { setPackChoice('MAMEUTE'); window.NO_FILM = true; window.NO_HALLALI_SCENE = true; });
     await p.evaluate(() => window.MODELS_READY); await p.waitForTimeout(500);
     LT.length = 0; MSG.length = 0; const t0 = Date.now();
