@@ -10882,7 +10882,7 @@
             // (son manteau noir, son feu) ne s'impriment plus sous la nouvelle robe ; la truffe, les yeux, les lèvres et les coussinets gardent leur sombre
             const grain = houndGrain(img, P, U, I, mn, mx, uk);
             const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
-            o.filter = 'blur(' + (PCC ? (W >= 1024 ? 2 : 1.4) : W >= 1024 ? 5 : 3.5) + 'px)';   // (v9.53) une robe lue sur photo garde ses taches nettes o.drawImage(pat, 0, 0); o.filter = grain ? 'none' : 'grayscale(1) brightness(1.55) contrast(1.15)'; o.globalCompositeOperation = 'multiply'; o.drawImage(grain || img, 0, 0);
+            o.filter = 'blur(' + (PCC ? (W >= 1024 ? 2 : 1.4) : W >= 1024 ? 5 : 3.5) + 'px)'; o.drawImage(pat, 0, 0); o.filter = grain ? 'none' : 'grayscale(1) brightness(1.55) contrast(1.15)'; o.globalCompositeOperation = 'multiply'; o.drawImage(grain || img, 0, 0);   // (v9.53) une robe lue sur photo garde ses taches nettes (flou réduit)
             o.globalCompositeOperation = 'source-over'; o.filter = 'none';
             if (mk) {   // le moucheté lu sur les photos : semé seulement là où la photo est mouchetée
                 const md = mx2.getImageData(0, 0, W, H).data, r2 = mulberry32(W + 77); o.fillStyle = 'rgba(18,18,22,0.6)';
@@ -10900,7 +10900,7 @@
         // (v9.53) LES ROBES PEINTES, GARDÉES DANS LE NAVIGATEUR : peindre la robe d'un chien prend près d'une seconde ; une meute de 25 chiens à soi,
         // c'était 20 s à chaque départ. Une fois peinte, la robe est gardée (image webp, quelques centaines de ko) et reprise à la chasse suivante.
         // La clé tient compte de la race, de la robe (lue sur les photos ou écrite), du collier et de la taille de l'image : une robe retouchée est repeinte.
-        const HTEX = { v: 'r953b', p: null, have: new Set() };
+        const HTEX = { v: 'r953c', p: null, have: new Set() };
         function htexDb() { if (HTEX.p) return HTEX.p;
             return (HTEX.p = new Promise(res => { try { const r = indexedDB.open('venerie-robes', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } })); }
         function htexKey(key, C, W) { const s = JSON.stringify(C || null); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return HTEX.v + ':' + key + ':' + (h >>> 0).toString(36) + ':' + W; }
