@@ -81,5 +81,6 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `double_clic.js` | Trois clics sur « ENTRER DANS LE BOIS » pendant que les modèles chargent : le bouton passe en « ⏳ », la partie ne démarre qu'une fois et la page ne se recharge pas (`FILE=` une autre version pour comparer) | 3 min |
 | `rejoindre_prise.js` | Loin de la prise (vers 500 m), la touche J ramène le joueur à 15–35 m de l'animal tenu, avant que le valet ne relève | 4 min |
 | `acoups.js` | Les à-coups en chasse : chaque pas de simulation de plus de 40 ms, avec le temps propre de chaque fonction en cause (outil de mesure, pas un test réussi/échoué) | 6 min |
+| `depart_meute.js` | Le départ de la chasse avec ma meute (meute fictive) : aucune longue tâche d'un seul tenant (sinon « Page ne répondant pas »), message de progression (image `captures/depart_meute.png`), puis une seconde chasse où les robes peintes sont reprises de la mémoire du navigateur | 6 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.
