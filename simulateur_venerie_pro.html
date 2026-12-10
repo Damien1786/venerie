@@ -13679,7 +13679,7 @@
             if (t.water === 2 && (!mtd || pondAt(x, z, 1.0))) return true;        // le cheval passe la rivière à la nage (pas le milieu d'un étang)
             if ((mounted === undefined ? isMounted() : mounted) && t.horse === 0 && t.water !== 2) return true;   // fourrés ; l'eau profonde, elle, se passe à la nage
             if (noObs) return false;
-            if (buildings.length && bldInside(x, z, Math.sqrt(r2) * 0.5)) return true;   // les murs, coins compris
+            if (buildings.length && bldInside(x, z, mtd ? 0.95 : Math.sqrt(r2) * 0.5)) return true;   // les murs, coins compris (v9.53 : à cheval, la tête du cheval est à 1,2 m devant le cavalier : on garde un mètre)
             const gi = (x + GOFF) / 8 | 0, gj = (z + GOFF) / 8 | 0, rp = Math.sqrt(r2);
             for (let a = gi - 1; a <= gi + 1; a++) for (let b = gj - 1; b <= gj + 1; b++) {
                 const c = obsGrid.get(a * 4096 + b); if (!c) continue;
@@ -13707,7 +13707,7 @@
             if (cellOk(x, z) && !isBlocked(x, z, r2 * 0.6)) return [x, z];
             if (cellOk(nx, cz) && !isBlocked(nx, cz, r2)) return [nx, cz];
             if (cellOk(cx, nz) && !isBlocked(cx, nz, r2)) return [cx, nz];
-            if (isBlocked(cx, cz, r2) && cellOk(nx, nz)) return [nx, nz];   // déjà coincé : on se dégage
+            if (isBlocked(cx, cz, r2) && cellOk(nx, nz) && !(buildings.length && bldInside(nx, nz, 0.15) && !bldInside(cx, cz, 0.15))) return [nx, nz];   // déjà coincé : on se dégage — (v9.53) mais jamais en entrant dans un mur : c'est par là que le cheval passait au travers des maisons
             return [cx, cz];
         }
         // --- AU BOIS : l'animal et les chiens contournent les troncs, les rochers, les murs (au lieu de passer au travers),
@@ -14787,7 +14787,8 @@
             if (mounted && !(state.jumpT > 0) && VINES.size) { const r = vineHorse(cx, cz, nx, nz); if (r) { nx = r.x; nz = r.z;   // la vigne : on suit les rangs
                 if (r.blocked) { if (!isTrad()) state.hint = 'Vigne : à cheval, on ne traverse pas les rangs — suivez-les jusqu’à la tournière'; const ang = Math.atan2(-r.S.ca * r.dir, -r.S.sa * r.dir); state.hd += Math.max(-1.6 * dt, Math.min(1.6 * dt, wrapAngle(ang - state.hd))); state.spd = Math.min(state.spd, 7); }
                 if (r.culee) vineCuleeHorse(speed); } }
-            if (state.jumpT > 0 || fjOn) { cx = nx; cz = nz; }   // en l'air (ou à cheval sur la barrière) : il passe
+            if ((state.jumpT > 0 || fjOn) && !(buildings.length && bldInside(nx, nz, mounted ? 0.95 : 0.3))) { cx = nx; cz = nz; }   // en l'air (ou à cheval sur la barrière) : il passe — pas par-dessus une maison
+            else if (state.jumpT > 0 || fjOn) { state.spd *= 0.3; }
             else [cx, cz] = slideMove(cx, cz, nx, nz, P.radius2);
             if (state.shove) {   // l'écart, la dérobade : le cheval se jette de côté, en pivotant, sur une fraction de seconde
                 const S = state.shove; S.t += dt; const k = Math.min(1, S.t / S.dur), f = 1 - (1 - k) * (1 - k), inc = (f - S.f) * S.dist; S.f = f;
