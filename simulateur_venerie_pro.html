@@ -18744,7 +18744,8 @@
             if (haut) desc.push(`<div class="car-note">🐎 Lu du haut du cheval : l'empreinte paraît floue. Pied à terre (P) pour la lire de près.</div>`);
             if (far) desc.push(`<div class="car-note">👣 La voie n'était pas sous vos pieds : vous l'avez relevée à quelques pas, là où l'animal est passé.</div>`);
             if (F.length > 1) desc.push(`<div class="car-note">Deux voies se mêlent ici : ${Lv === 'EXPERT' ? 'à vous de reconnaître la vôtre, au pied et à la fraîcheur' : 'la plus chaude n’est pas toujours celle de votre animal'}.</div>`);
-            if (F.length > 1 && F.every(f => f.sp === selectedAnimal && !f.log[f.i].night && state.elapsed - f.log[f.i].t < 400) && state.hasLaunched) desc.push(`<div class="car-note">🔀 Deux ${SP_PIED[selectedAnimal] ? 'pieds de ' + SP_PIED[selectedAnimal] : 'pieds'} qui se séparent : le chassé, qui peine depuis le lancer, et peut-être un animal frais qui l’a relayé — c’est ainsi qu’on reconnaît le change. Suivez le pied fatigué.</div>`);   // (v9.54)
+            if (F.length > 1 && F.every(f => f.sp === selectedAnimal && !f.log[f.i].night && state.elapsed - f.log[f.i].t < 400) && state.hasLaunched) { const tired = F.some(f => (f.main ? (f.log[f.i].e ?? 1) : 1) < 0.6), pp = SP_PIED[selectedAnimal] ? 'pieds de ' + SP_PIED[selectedAnimal] : 'pieds';
+              desc.push(`<div class="car-note">🔀 Deux ${pp} qui se séparent : ${tired ? 'le chassé, qui peine depuis le lancer, et un animal frais qui l’a peut-être relayé — c’est ainsi qu’on reconnaît le change. Suivez le pied fatigué.' : 'à ce moment de la chasse, le chassé ne peine pas encore : on ne les distingue qu’au pied lui-même (taille, forme, comparez au rapport) et à la menée — écoutez lesquels chiens se taisent.'}</div>`); }   // (v9.54)
             { const LG = CAREER.on && CAREER.data && legAlive(CAREER.data) && CAREER.data.leg.sp === selectedAnimal && CAREER.data.leg.markKnown ? CAREER.data.leg : null;   // la marque de la légende : la chasse-t-on, ou un autre ?
               if (LG) desc.push(`<div style="color:#ffcc66">${LG.ic} Votre carnet : le pied ${deL(LG.nom)} — ${LG.pied.markTxt}.${Lv === 'DEBUTANT' && F.some(f => f.main) && state.profile.legende ? ' <b>C’est bien lui que vous chassez.</b>' : ''}</div>`); }
             document.getElementById('loupe-desc').innerHTML = desc.join('');
@@ -19572,7 +19573,7 @@
             if (state.rejoins) J.push(`Vous avez dû rejoindre la chasse ${state.rejoins} fois.`);
             { const vs = C.filter(e => e.k === 'vuesonnee').length, hv = C.filter(e => e.k === 'hourvari' && /reviennent/.test(e.txt)).length;
               if (vs || hv) J.push(`Trompe : ${vs ? `${vs} vue${vs > 1 ? 's' : ''} sonnée${vs > 1 ? 's' : ''} à propos` : ''}${vs && hv ? ', ' : ''}${hv ? `${hv} hourvari${hv > 1 ? 's' : ''} bien sonné${hv > 1 ? 's' : ''}` : ''} — c'est ainsi qu'on aide la meute.`); }
-            { const G = state.chgStats; if (G && (G.stop || G.refus || G.temoins)) J.push(`Au change : ${[G.refus ? `${G.refus} chien${G.refus > 1 ? 's' : ''} sûr${G.refus > 1 ? 's' : ''} l’${G.refus > 1 ? 'ont' : 'a'} refusé d’eux-mêmes` : '', G.temoins ? `${G.temoins} suiveur${G.temoins > 1 ? 's vous ont' : ' vous a'} prévenu` : '', G.stop ? `vous avez repris ${G.stop} chien${G.stop > 1 ? 's' : ''} au change, dont ${G.rallies} ${G.rallies > 1 ? 'ont' : 'a'} rallié votre animal` : ''].filter(Boolean).join(' ; ')}.`); }   // (v9.54)
+            { const G = state.chgStats; if (G && (G.stop || G.refus || G.temoins)) J.push(`Au change : ${[G.refus ? `${G.refus} chien${G.refus > 1 ? 's' : ''} sûr${G.refus > 1 ? 's' : ''} l’${G.refus > 1 ? 'ont' : 'a'} refusé d’eux-mêmes` : '', G.temoins ? `${G.temoins} suiveur${G.temoins > 1 ? 's vous ont' : ' vous a'} prévenu` : '', G.stop ? `vous avez repris ${G.stop} chien${G.stop > 1 ? 's' : ''} au change, ${G.rallies ? `dont ${G.rallies} ${G.rallies > 1 ? 'ont' : 'a'} rallié votre animal` : 'sans qu’aucun ait rallié votre animal'}` : ''].filter(Boolean).join(' ; ')}.`); }   // (v9.54)
             if (state.fausseVue) J.push(`<span style="color:#e0a080">${state.fausseVue} fausse${state.fausseVue > 1 ? 's' : ''} vue${state.fausseVue > 1 ? 's' : ''} : on ne sonne la vue que de ce qu'on a vu.</span>`);
             return `<details open style="margin:10px auto;max-width:900px;text-align:left;background:rgba(0,0,0,0.35);border:1px solid #5a4a30;border-radius:6px;padding:8px 12px">
                 <summary style="cursor:pointer;color:#ffcc66;font-weight:bold">📜 Le récit de la chasse</summary>
@@ -21493,7 +21494,7 @@
         // --- Parler aux suiveurs ---
         function followerSays(f) {
             const T = GAME_TYPES[selectedAnimal], s = f.sight;
-            const cg = f.chg && state.elapsed - f.chg.t < 600 ? (() => { const a = state.elapsed - f.chg.t; return `Au change, ${a < 40 ? "à l'instant" : a < 90 ? 'il y a une minute' : `il y a ${Math.round(a / 60)} minutes`} : ${chgSay(f)} `; })() : '';   // (v9.54)
+            const cg = f.chg && state.elapsed - f.chg.t < 600 ? (() => { const a = state.elapsed - f.chg.t; const t = chgSay(f); return `Au change, ${a < 40 ? "à l'instant" : a < 90 ? 'il y a une minute' : `il y a ${Math.round(a / 60)} minutes`} : ${t[0].toLowerCase() + t.slice(1)} `; })() : '';   // (v9.54)
             if (cg) return cg + (s && state.elapsed - s.t < 600 && s.t > f.chg.t ? ' Et depuis : ' + followerSaysSight(f) : '');
             return followerSaysSight(f);
         }
@@ -21606,7 +21607,7 @@
         }
         function chgSay(f) {
             const g = f.chg, T = GAME_TYPES[selectedAnimal]; if (!g) return '';
-            if (g.wrong) return `Vos chiens se sont coupés en deux, là-bas : les uns partis ${g.dirChg}, les autres ${g.dirMain} ! Je n'ai pas pu voir lesquels tiennent votre animal.`;
+            if (g.wrong) return `Vos chiens se sont coupés en deux, là-bas : ${g.dirMain && g.dirMain !== g.dirChg ? `les uns partis ${g.dirChg}, les autres ${g.dirMain}` : `partis ${g.dirChg} les uns comme les autres, mais à ${g.gap} m d'écart`} ! Je n'ai pas pu voir lesquels tiennent votre animal.`;
             return `${g.n} chiens ont pris ${T.article} frais, ils sont partis ${g.dirChg} !${g.nMain ? (g.dirMain === g.dirChg ? ` Les autres tiennent votre animal, ${g.dirMain} aussi, mais à ${g.gap} m d'eux.` : ` Les autres tiennent votre animal, ${g.dirMain}.`) : ' Toute la meute y est passée !'}`;
         }
         function chgTemoin(E) {

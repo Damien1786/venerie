@@ -15,6 +15,7 @@ const ANIMAL = process.env.ANIMAL || 'CHEVREUIL', NIV = process.env.NIVEAU || 'I
   await p.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html'), { timeout: 240000 }); await p.waitForTimeout(200);
   await p.evaluate(([A, S, L]) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: mapsFor(A)[0], seed: S, animal: A, level: L, autostart: true })), [ANIMAL, +process.env.SEED || 5, NIV]);
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
+  await p.evaluate(T => { window.TEMOIN_FORCE = T; }, process.env.TEMOIN !== '0');
   await p.evaluate(() => { window.NO_FILM = true; window.NO_HALLALI_SCENE = true; window.NO_PERDU = true; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
   const r = await p.evaluate(async () => {
     if (audioCtx.state !== 'running') { try { await audioCtx.resume(); } catch (e) {} }
@@ -47,6 +48,8 @@ const ANIMAL = process.env.ANIMAL || 'CHEVREUIL', NIV = process.env.NIVEAU || 'I
     out.menees = { auChange: cg.length, surLaVoie: mn.length, ecartGroupes: pc && pm ? Math.round(Math.hypot(pc.x - pm.x, pc.z - pm.z)) : null,
       boucleVoie: PACKLOOP.pos ? Math.round(Math.hypot(PACKLOOP.pos.x - pm.x, PACKLOOP.pos.z - pm.z)) : null, boucleChange: PACKLOOP.posC && pc ? Math.round(Math.hypot(PACKLOOP.posC.x - pc.x, PACKLOOP.posC.z - pc.z)) : null,
       niveauChange: +(PACKLOOP.actC || 0).toFixed(2), boucleChangeCreee: !!PACKLOOP.C };
+    // (si le hasard n'a mis aucun suiveur témoin, on en désigne un : TEMOIN=0 pour laisser faire le hasard)
+    if (window.TEMOIN_FORCE && state.chgEp && !state.chgEp.f && f) { state.chgEp.f = f; state.chgEp.at = state.elapsed + 3; state.chgEp.wrong = false; out.temoinForce = true; }
     // 2. le chien sûr
     step(15); out.sage = { mode: sage.mode, surLeChange: !!sage.prey, refus: (state.chgStats || {}).refus || 0 };
     // 4. le témoin
