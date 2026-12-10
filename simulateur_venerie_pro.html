@@ -4541,7 +4541,8 @@
             <div style="color:#eee; font-size: 1.05rem; max-width: 760px; text-align:center; text-shadow: 1px 1px 2px black;">
                 Les chiens le tiennent au ferme. Tournez autour en arc de cercle (<b>Q / D</b>), approchez ou reculez (<b>Z / S</b>).<br>
                 Quand il fait tête aux chiens, glissez-vous <b>au flanc</b>, visez le défaut de l'épaule avec la dague et frappez (<b>ESPACE</b> ou clic). Jamais de face !<br>
-                S'il charge : écartez-vous, ou <b>mettez un arbre entre vous</b>. Trois fois renversé, il faut renoncer. Sanglier, cerf ou loup qui découd les chiens : <b>F</b>, le fusil de vénerie, à quelques mètres, ligne libre de chiens.</div>
+                S'il charge : écartez-vous, ou <b>mettez un arbre entre vous</b>. Trois fois renversé, il faut renoncer. Sanglier, cerf ou loup qui découd les chiens : <b>F</b>, le fusil de vénerie, à quelques mètres, ligne libre de chiens.<br>
+                Une clôture s'enjambe en avançant dessus. Hors d'atteinte ? <b>P</b> : remonter à cheval, puis pied à terre (<b>P</b>) au plus près pour servir.</div>
             <div id="abois-prompt"></div>
             <div id="dodge-prompt">⚠️ IL CHARGE ! ÉCARTEZ-VOUS (Q ou D) OU METTEZ UN ARBRE ENTRE VOUS ⚠️</div>
         </div>
@@ -4608,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.54)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.55)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -13480,7 +13481,7 @@
                 if (B(6) !== !!P[6]) { keys.space = B(6); state.isSniffing = B(6); }
                 if (B(10) !== !!P[10]) HEAR.held = B(10);   // le stick gauche enfoncé : tendre l'oreille
                 if (state.phase === 'HALLALI') { if (down(12)) halKey('ArrowUp'); if (down(13)) halKey('ArrowDown'); if (down(0)) halKey('Space'); if (down(2) || down(3)) halKey('Enter'); if (down(1)) halKey('Escape'); }
-                else if (state.inAbois) { if (down(0)) (state.fusilUp ? fireFusil() : tryServe()); if (down(3)) toggleFusil(); const sx = ax < -0.6 ? -1 : ax > 0.6 ? 1 : 0; if (sx && sx !== GP.dodge) handleDodge(sx); GP.dodge = sx; }
+                else if (state.inAbois) { if (down(0)) (state.fusilUp ? fireFusil() : tryServe()); if (down(3)) toggleFusil(); if (down(1)) toggleMount(); const sx = ax < -0.6 ? -1 : ax > 0.6 ? 1 : 0; if (sx && sx !== GP.dodge) handleDodge(sx); GP.dodge = sx; }
                 else if (!state.phase) {
                     { if (down(12)) adjustEffort(5); if (down(13)) adjustEffort(-5); if (down(14)) rompreChiens(); if (down(15)) truckKey(false); }
                     if (down(0)) jumpKey(); if (down(1)) toggleMount(); if (down(2)) voicePack(); if (down(3)) callPack(); if (down(4)) toggleTrompe(); if (down(5)) packMapKey(); if (down(8)) huntLoupe();
@@ -13751,6 +13752,8 @@
         function dismount() {
             if (!isHorseHunt() || state.onFoot) return;
             state.onFoot = true; state.jumpT = 0; state.jumpDir = null; state.jumpVmin = 0; state.jumpAsk = 0;
+            if (state.aboisLeft) state.aboisLeft.far = true;   // (v9.55) pied à terre près du ferme : on va servir
+            horseView.visible = false;   // (v9.55) aux abois, updatePlayer ne tourne plus : la tête du cheval restait devant les yeux
             const c = camera.position, yaw = camera.rotation.y;
             const hx = c.x + Math.cos(yaw) * 2, hz = c.z - Math.sin(yaw) * 2;
             parkedHorse.position.set(hx, groundHeight(hx, hz), hz); parkedHorse.rotation.y = yaw + Math.PI / 2; parkedHorse.visible = true;
@@ -14011,7 +14014,7 @@
         // Mettre pied à terre / remonter (il faut revenir à son cheval)
         function toggleMount() {
             if (!isHorseHunt()) { showAlert("VOUS CHASSEZ À PIED AUJOURD'HUI"); return; }
-            if (state.inAbois) { showAlert("AUX ABOIS, ON SERT À PIED : VOUS ÊTES DÉJÀ PIED À TERRE"); return; }   // (P remettait en selle sans qu'on le voie : on ne pouvait plus avancer dans le fourré)
+            if (state.inAbois) { aboisRemount(); return; }   // (v9.55) aux abois, P : on revient à son cheval, on remonte (l'animal hors d'atteinte, une clôture), on remet pied à terre plus loin pour servir
             if (isMounted()) { dismount(); return; }
             if (parkedHorse.position.distanceTo(camera.position) < 7) { remount(); showAlert("EN SELLE"); }
             else showAlert("RETOURNEZ À VOTRE CHEVAL POUR REMONTER");
@@ -20350,7 +20353,7 @@
         // L'animal rompt les abois : il recule en tenant tête (ferme roulant) ou, s'il a repris son souffle, il repart pour de bon
         function breakBay(kind, msg) {
             const a = animalGroup.position, c = camera.position;
-            state.bayHold = 0;
+            state.bayHold = 0; state.aboisLeft = null;
             state.animalState = kind === 'ROULANT' ? 'TIRED' : 'FLUSH';
             if (kind === 'ROULANT') { state.enduAnim = Math.max(0, state.enduAnim - 4); state.sprintAnim = Math.max(0, state.sprintAnim - 25); }   // chaque ferme roulant l'use
             state.sprintAnim = kind === 'ROULANT' ? state.sprintAnim : Math.max(state.sprintAnim, 70);
@@ -20738,6 +20741,7 @@
                 }
             } else if (st0 === 'BAYED') {
                 pose = 'STAND';
+                if (state.aboisLeft && distToPlayer > CONFIG.aboisJoinDist + 5) state.aboisLeft.far = true;
                 a.y = wetY(a.x, a.z, groundHeight(a.x, a.z), animObj.mesh ? animObj.mesh.userData.baseY || 0.8 : 0.8);   // (v9.44) aux abois dans l'eau : il y a de l'eau jusqu'au ventre
                 const nh = nearestHound(a, h => h.mode === 'ABOIS');
                 if (!bayLunge(dt, a) && nh) lookFlat(animalGroup, nh.mesh.position.x, nh.mesh.position.z);
@@ -20762,7 +20766,7 @@
                 else if (distToPlayer < CONFIG.aboisJoinDist) {
                     if (state.bayDeep && !state.inBoat) state.hint = "Il tient les abois en eau profonde : allez chercher la barque (N)";
                     else if (fresh) { if (distToPlayer < 20) { bstat('ferme-roulant'); breakBay('ROULANT', "IL A ENCORE DU FOND : IL RELÈVE LES ABOIS ET REPART ! REMONTEZ À CHEVAL, IL VA SE REMETTRE AU FERME PLUS LOIN"); } }
-                    else { startAbois(); return; }
+                    else if (!aboisHeld(distToPlayer)) { startAbois(); return; }
                 }
                 // au ferme, il reprend son souffle : plus on tarde, plus il a de chances de repartir
                 // au ferme mobile, il se bat et s'use ; aux vrais abois, il reprend son souffle : plus on tarde, plus il a de chances de repartir
@@ -23978,7 +23982,7 @@
         const rnd01 = () => Math.random();
         function startAbois() {
             if (state.inAbois) return;
-            state.inAbois = true;
+            state.inAbois = true; state.aboisLeft = null;
             state.animalState = 'BAYED';
             ['top-hud', 'bottom-hud', 'lost-warning', 'context-prompt'].forEach(id => document.getElementById(id).style.display = 'none');
             document.getElementById('abois-ui').style.display = 'flex';
@@ -23999,6 +24003,40 @@
             state.aboisFocus = null; state.aboisFocusTimer = 2; state.dartTimer = 1;
             for (const h of pack) if (onTrueVoie(h) || h.mode === 'ABOIS' || h.mode === 'QUETE' || h.mode === 'RALLIE') setHoundAbois(h);
             if (state.elapsed - (state.hallaliT ?? -1e9) > 90) { state.hallaliT = state.elapsed; playFanfare('HALLALI'); }   // au ferme : l'hallali sur pied
+        }
+        // (v9.55) quitter les abois sans les rompre : les chiens le tiennent toujours, on va chercher son cheval ou passer ailleurs
+        function leaveAbois() {
+            state.inAbois = false; state.fusilUp = false; state.dodgeMove = null;
+            ['top-hud', 'bottom-hud'].forEach(id => document.getElementById(id).style.display = '');
+            ['abois-ui', 'dodge-prompt'].forEach(id => document.getElementById(id).style.display = 'none');
+            document.getElementById('crosshair').classList.remove('abois-active');
+            state.aboisLeft = { t: state.elapsed, far: false };
+            if (state.fj) state.fj.jump = null;
+        }
+        function aboisRemount() {
+            if (!isHorseHunt()) { showAlert("VOUS CHASSEZ À PIED AUJOURD'HUI : ON SERT À PIED"); return; }
+            if (['CHARGE', 'OREILLE', 'CHEVAUCHE'].includes(state.aboisPhase) || state.aboisDown || state.dodgeMove) { showAlert("PAS MAINTENANT : IL EST SUR VOUS !"); return; }
+            const c = camera.position, a = animalGroup.position, H = parkedHorse.position, d = parkedHorse.visible ? Math.hypot(H.x - c.x, H.z - c.z) : Infinity;
+            leaveAbois();
+            if (d < 30) {   // il est à quelques pas, là où on l'a laissé : on y retourne et on remonte
+                c.x = H.x; c.z = H.z; remount(); state.spd = 0; state.gait = 0; state.hd = null; state.autoRide = false;
+                camera.rotation.order = 'YXZ'; camera.rotation.y = Math.atan2(-(a.x - c.x), -(a.z - c.z)); camera.rotation.x = 0; camera.rotation.z = 0;
+                showGait();
+                showAlert("EN SELLE — LES CHIENS LE TIENNENT TOUJOURS : APPROCHEZ, PUIS P POUR METTRE PIED À TERRE ET SERVIR");
+            } else showAlert(`VOUS LAISSEZ LES CHIENS AU FERME ET ALLEZ CHERCHER VOTRE CHEVAL${isFinite(d) && !isTrad() ? ` (${Math.round(d * DIST_K / 10) * 10} M)` : ''} — H POUR LE SIFFLER`);
+            chron('cheval', 'Vous quittez les abois pour reprendre votre cheval', a.x, a.z);
+        }
+        // après avoir quitté les abois : à cheval, ils ne reprennent qu'au pied à terre ; à pied, une fois éloigné, ou tout près après quelques secondes
+        function aboisHeld(d) {
+            const L = state.aboisLeft; if (!L) return false;
+            if (isMounted()) { state.hint = d < 12 ? "Les chiens le tiennent au ferme : P pour mettre pied à terre et servir" : "Les chiens le tiennent au ferme : approchez, puis P pour mettre pied à terre et servir"; return true; }
+            if (L.far || (d < 8 && state.elapsed - L.t > 6)) return false;
+            state.hint = "Les chiens le tiennent au ferme : H pour siffler votre cheval, P pour remonter — ou approchez-le à pied pour reprendre les abois"; return true;
+        }
+        function fenceBetween(x0, z0, x1, z1) {
+            const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.5);
+            for (let i = 1; i < n; i++) { const t = i / n; if (fenceMap[cellIdx(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)]) return true; }
+            return false;
         }
         function exitAbois(broken) {
             state.inAbois = false;
@@ -24164,12 +24202,19 @@
             const r2 = Math.max(1.2, Math.min(40, r + mvR * sp * dt));
             // le pas : d'abord tout droit ; s'il bute (un tronc, un rocher), il glisse — seulement vers l'animal (ou en reculant), seulement en tournant, puis en contournant
             const nx = a.x + Math.cos(ang) * r2, nz = a.z + Math.sin(ang) * r2, a0 = Math.atan2(rz, rx);
-            const tries = [[nx, nz]]; if (mvR || mvT) tries.push(slideMove(c.x, c.z, nx, nz, PLAYER_R2));   // il glisse le long du tronc
-            tries.push([a.x + Math.cos(a0) * r2, a.z + Math.sin(a0) * r2], [a.x + Math.cos(ang) * r, a.z + Math.sin(ang) * r]);
-            if (mvR || mvT) { const sx = nx - c.x, sz = nz - c.z, sl = Math.hypot(sx, sz) || 1; for (const da of [0.6, -0.6, 1.1, -1.1, 1.55, -1.55]) { const cs = Math.cos(da), sn = Math.sin(da); tries.push([c.x + (sx * cs - sz * sn), c.z + (sx * sn + sz * cs)]); } }
-            if (footBlocked(c.x, c.z)) { c.x = nx; c.z = nz; }   // déjà dans un obstacle : on en sort
-            else for (const [tx, tz] of tries) if ((Math.abs(tx - c.x) + Math.abs(tz - c.z)) > 1e-5 && !footBlocked(tx, tz)) { c.x = tx; c.z = tz; break; }
-            if (!state.aboisDown) c.y = playerEyeY(c.x, c.z);
+            // (v9.55) une clôture de pâture entre lui et vous : on l'enjambe en avançant dessus (comme en marchant)
+            const FJ = state.fj || (state.fj = { x: 0, z: 0 }); FJ.x = c.x; FJ.z = c.z;
+            if ((mvR || mvT) && !down && !FJ.jump && !state.inBoat && state.aboisPhase !== 'CHARGE') { const jx = nx - c.x, jz = nz - c.z, jl = Math.hypot(jx, jz); if (jl > 1e-4 && footJumpCheck(FJ, jx / jl, jz / jl, sp) && FJ.jump.kind === 'barriere') showAlert('VOUS ENJAMBEZ LA CLÔTURE'); }
+            if (FJ.jump && FJ.jump.t >= 0) { const J = FJ.jump, ex = c.x + J.dx * J.sp * dt, ez = c.z + J.dz * J.sp * dt; if (!(buildings.length && bldInside(ex, ez, 0.3))) { c.x = ex; c.z = ez; } }
+            else {
+                const tries = [[nx, nz]]; if (mvR || mvT) tries.push(slideMove(c.x, c.z, nx, nz, PLAYER_R2));   // il glisse le long du tronc
+                tries.push([a.x + Math.cos(a0) * r2, a.z + Math.sin(a0) * r2], [a.x + Math.cos(ang) * r, a.z + Math.sin(ang) * r]);
+                if (mvR || mvT) { const sx = nx - c.x, sz = nz - c.z, sl = Math.hypot(sx, sz) || 1; for (const da of [0.6, -0.6, 1.1, -1.1, 1.55, -1.55]) { const cs = Math.cos(da), sn = Math.sin(da); tries.push([c.x + (sx * cs - sz * sn), c.z + (sx * sn + sz * cs)]); } }
+                if (footBlocked(c.x, c.z)) { c.x = nx; c.z = nz; }   // déjà dans un obstacle : on en sort
+                else for (const [tx, tz] of tries) if ((Math.abs(tx - c.x) + Math.abs(tz - c.z)) > 1e-5 && !footBlocked(tx, tz)) { c.x = tx; c.z = tz; break; }
+            }
+            const fjY = footJumpStep(FJ, null, dt);
+            if (!state.aboisDown) c.y = playerEyeY(c.x, c.z) + fjY;
             if (state.inBoat) { state.inBoat.x = c.x; state.inBoat.z = c.z; state.inBoat.mesh.position.set(c.x, waterLevel(c.x, c.z), c.z); }
             r = Math.hypot(c.x - a.x, c.z - a.z);
             const wantYaw = Math.atan2(-(a.x - c.x), -(a.z - c.z));
@@ -24239,6 +24284,7 @@
                 if (dg) { txt = `NE TIREZ PAS — ${dg.name} EST DANS LA LIGNE`; col = '#ff4444'; } else if (d > 9) { txt = `FUSIL ÉPAULÉ — TROP LOIN (${Math.round(d)} M) : APPROCHEZ À QUELQUES MÈTRES`; col = '#ffdd44'; }
                 else { txt = `LIGNE LIBRE, ${Math.round(d)} M — ESPACE : TIREZ (${state.fusilShots ?? 2} CARTOUCHE${(state.fusilShots ?? 2) > 1 ? 'S' : ''})`; col = '#44ff44'; } }
             else if (state.aboisPhase !== 'CHARGE' && !state.fusilUp && ['SANGLIER', 'CERF', 'LOUP'].includes(selectedAnimal) && fusilOk().ok && (state.fusilShots ?? 2) > 0) txt += '  ·  F : fusil de vénerie';
+            if (!state.aboisDown && state.aboisPhase !== 'CHARGE' && !state.fusilUp && s.r > 2.5 && fenceBetween(c.x, c.z, a.x, a.z)) { txt = state.fj && state.fj.jump ? 'Vous enjambez la clôture…' : isHorseHunt() ? "Une clôture vous sépare de lui : avancez dessus (Z) pour l'enjamber — ou P : remonter à cheval" : "Une clôture vous sépare de lui : avancez dessus (Z) pour l'enjamber"; col = '#ffdd44'; }
             if (state.aboisHits) txt += `  ·  renversé ${state.aboisHits}/3`;
             setHud('abois-prompt', 'text', txt); setHud('abois-prompt', 'color', col);
             document.getElementById('crosshair').classList.toggle('abois-active', canServe);
