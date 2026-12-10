@@ -4586,7 +4586,7 @@
             <label>🎺 Trompes <input class="vol-slider" data-k="horns" type="range" min="0" max="200" oninput="setVolume('horns', this.value)"></label>
             <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
         </div>
-        <div class="mount-row" onclick="event.stopPropagation()">🖥️ Graphismes : <button class="btn lvl gfx-btn" data-g="BAS" onclick="setGfx('BAS')">Bas</button><button class="btn lvl gfx-btn" data-g="MOYEN" onclick="setGfx('MOYEN')">Moyen</button><button class="btn lvl gfx-btn" data-g="ELEVE" onclick="setGfx('ELEVE')">Élevé</button> <span id="gfx-note" style="font-size:0.75rem;color:#aaa"></span></div>
+        <div class="mount-row" onclick="event.stopPropagation()">🖥️ Graphismes : <button class="btn lvl gfx-btn" data-g="TRES_BAS" onclick="setGfx('TRES_BAS')" title="Pour les petits portables">Très bas</button><button class="btn lvl gfx-btn" data-g="BAS" onclick="setGfx('BAS')">Bas</button><button class="btn lvl gfx-btn" data-g="MOYEN" onclick="setGfx('MOYEN')">Moyen</button><button class="btn lvl gfx-btn" data-g="ELEVE" onclick="setGfx('ELEVE')">Élevé</button> <span id="gfx-note" style="font-size:0.75rem;color:#aaa"></span></div>
         <div class="mount-row" onclick="event.stopPropagation()" title="La neige tient parfois l'hiver : la voie y est mauvaise, mais le pied se lit partout.">❄️ Neige : <button class="btn lvl neige-btn" data-n="HASARD" onclick="setNeige('HASARD')">Au hasard (l'hiver)</button><button class="btn lvl neige-btn" data-n="TOUJOURS" onclick="setNeige('TOUJOURS')">Toujours</button><button class="btn lvl neige-btn" data-n="JAMAIS" onclick="setNeige('JAMAIS')">Jamais</button></div>
         <div><button class="btn btn-small" onclick="openSoundLib()">🎵 Sons réels (fanfares, récris, pibole)…</button> <button class="btn btn-small" onclick="openModelsLib()">🦌 Modèles 3D…</button> <button class="btn btn-small" onclick="openMeute()">🐕 Ma meute (carnet)…</button></div>
         <p style="font-size:0.8rem; color:#777; margin-top: 10px;">Portez un casque pour l'immersion audio.</p>
@@ -7229,6 +7229,7 @@
         const hsh = (x, z, k) => { const n = Math.sin(x * 12.9898 + z * 78.233 + (k || 0) * 37.719) * 43758.5453; return n - Math.floor(n); };   // un hasard fixe, attaché à un lieu
         // --- RÉGLAGE GRAPHIQUE (menu) : ombres, densité de la végétation, finesse de l'image ---
         const GFX_LEVELS = {
+            TRES_BAS: { name: 'Très bas', pr: 0.75, shadows: 0, veg: 0.3, grass: 0, aa: false, post: 0, smallD: 110, vegK: 0.55, lodK: 0.55, thin: 0.6, bldHD: 170, groundHi: 230 },   // (v9.53) les petits portables : image moins fine, végétation clairsemée et dessinée moins loin, bâtiments et sol détaillés seulement tout près
             BAS:   { name: 'Bas',   pr: 1.0,  shadows: 0, veg: 0.55, grass: 0,   aa: false, post: 0, smallD: 170 },
             MOYEN: { name: 'Moyen', pr: 1.5,  shadows: 1, veg: 0.85, grass: 0.5, aa: false, post: 1, smallD: 250 },
             ELEVE: { name: 'Élevé', pr: 2.0,  shadows: 2, veg: 1.0,  grass: 1.0, aa: true, post: 2, smallD: 420 }
@@ -8338,23 +8339,23 @@
         }
         initPost();
         // la résolution s'adapte : si l'image rame (portable), on la rend un peu moins fine, et on la rend à nouveau fine quand ça va
-        const DYNRES = { k: 1, acc: 0, n: 0, lv: 0, hard: 0, fr: 0, shEvery: 1, fps: 0, ms: 0 };
+        const DYNRES = { k: 1, acc: 0, n: 0, lv: 0, hard: 0, fr: 0, shEvery: 1, fps: 0, ms: 0, vegK: GFX.vegK || 1 };
         function dynResTick(dt) {
             if (DYNRES.shEvery > 1 && renderer.shadowMap.enabled) { renderer.shadowMap.autoUpdate = false; if (++DYNRES.fr % DYNRES.shEvery === 0) renderer.shadowMap.needsUpdate = true; }   // les ombres recalculées une image sur trois
             if (!state.gameStarted || state.isPaused || dt <= 0 || dt > 0.5) return; DYNRES.acc += dt; DYNRES.n++;
             if (DYNRES.acc < 2.5) return; const ft = DYNRES.acc / DYNRES.n; DYNRES.acc = 0; DYNRES.n = 0; DYNRES.fps = 1 / ft; DYNRES.ms = ft * 1000; perfHud();
             const base = Math.min(window.devicePixelRatio || 1, GFX_LEVELS[GFX_KEY].pr); let k = DYNRES.k;
             if (ft > 1 / 28) k = Math.max(0.6, k - 0.08); else if (ft < 1 / 45) k = Math.min(1, k + 0.05);   // (v9.53) on allège dès 28 images par seconde (24 avant)
-            if (k !== DYNRES.k) { DYNRES.k = k; renderer.setPixelRatio(base * k); }
+            if (k !== DYNRES.k) { DYNRES.k = k; renderer.setPixelRatio(Math.max(0.5, base * k)); }   // (v9.53) jamais sous une demi-résolution (Très bas part déjà de 0,75)
             // (v9.53) toujours trop lent, même l'image allégée : le jeu s'allège vraiment, palier par palier (effets d'image, puis ombres moins souvent recalculées)
             DYNRES.hard = k <= 0.6 && ft > 1 / 24 ? DYNRES.hard + 1 : 0;
             if (DYNRES.hard >= 2 && DYNRES.lv < 3) { DYNRES.hard = 0; DYNRES.lv++;
                 if (DYNRES.lv === 1 && POST.on) { POST.on = false; showBanner('🖥️ L\'image rame sur cet ordinateur : le jeu coupe les effets d\'image (brume lumineuse, rayons).', 6); }
                 else if (DYNRES.lv <= 2) { DYNRES.lv = 2; DYNRES.shEvery = 3; showBanner('🖥️ L\'image rame encore : les ombres sont recalculées moins souvent.', 6); }
-                else { DYNRES.vegK = 0.6; showBanner('🖥️ L\'image rame toujours : les arbres et buissons lointains ne sont plus dessinés.', 6); } }
+                else { DYNRES.vegK = Math.min(DYNRES.vegK || 1, 0.6) * (GFX.vegK ? 0.8 : 1); showBanner('🖥️ L\'image rame toujours : les arbres et buissons lointains ne sont plus dessinés.', 6); } }
             // toujours trop lent : on propose (une fois) un réglage plus léger
             DYNRES.slow = DYNRES.lv >= 3 && ft > 1 / 22 ? (DYNRES.slow || 0) + 1 : 0;
-            if (DYNRES.slow >= 3 && !DYNRES.said && GFX_KEY !== 'BAS') { DYNRES.said = true; showBanner(`🖥️ L'image rame toujours : passez les graphismes en « ${GFX_KEY === 'ELEVE' ? 'Moyen' : 'Bas'} » (menu principal) pour une chasse plus fluide. F8 : images par seconde.`, 9); }
+            if (DYNRES.slow >= 3 && !DYNRES.said && GFX_KEY !== 'TRES_BAS') { DYNRES.said = true; showBanner(`🖥️ L'image rame toujours : passez les graphismes en « ${GFX_KEY === 'ELEVE' ? 'Moyen' : GFX_KEY === 'MOYEN' ? 'Bas' : 'Très bas'} » (menu principal) pour une chasse plus fluide. F8 : images par seconde.`, 9); }
         }
         // F8 : les images par seconde, pour savoir ce que donne l'ordinateur (et le dire)
         function perfHud(toggle) {
@@ -9255,7 +9256,7 @@
             for (const t of BLD.tiles.values()) { const G = new BGB(true); for (const b of t.B) bldShell(G, b); t.lo = bldMesh(G, false); scene.add(t.lo); }
         }
         function bldStream(force) {
-            const c = camera.position, HD = GFX.shadows >= 2 ? 520 : GFX.shadows >= 1 ? 400 : 300, need = [], t0 = performance.now();
+            const c = camera.position, HD = GFX.bldHD || (GFX.shadows >= 2 ? 520 : GFX.shadows >= 1 ? 400 : 300), need = [], t0 = performance.now();
             for (const t of BLD.tiles.values()) { const d = Math.hypot(t.cx - c.x, t.cz - c.z) - BLD.T * 0.7;
                 if (t.hi) { if (d > HD + 120) { scene.remove(t.hi); t.hi.traverse(o => { if (o.geometry) o.geometry.dispose(); }); t.hi = null; t.lo.visible = true; } }
                 else if (d < HD) need.push([d, t]); }
@@ -9267,9 +9268,10 @@
         function buildVegTile(V, hi) {
             const old = V.mesh; V.hi = hi || !V.geoLow;
             const g = (V.hi ? V.geo : V.geoLow).clone(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(V.cx, groundHeight(V.cx, V.cz), V.cz), V.r);
-            const mesh = new THREE.InstancedMesh(g, V.mat, V.items.length);
+            let its = GFX.thin && (V.small || !V.hi) ? V.items.filter(it => hsh(it[0], it[1], 61) < GFX.thin) : V.items; if (!its.length) its = V.items.slice(0, 1);   // (v9.53) Très bas : les petites plantes, et les arbres lointains (en forme simplifiée), clairsemés ; de près, la forêt reste entière ; jamais de tuile vide (sans couleurs d’instance, le rendu planterait)
+            const mesh = new THREE.InstancedMesh(g, V.mat, its.length);
             mesh.frustumCulled = true;   // désactivé par défaut sur les objets instanciés dans cette version de Three.js
-            V.items.forEach((it, i) => { if (V.place(vegDM, it) !== true) vegDM.updateMatrix(); mesh.setMatrixAt(i, vegDM.matrix); if (V.colorOf) mesh.setColorAt(i, V.colorOf(it)); });
+            its.forEach((it, i) => { if (V.place(vegDM, it) !== true) vegDM.updateMatrix(); mesh.setMatrixAt(i, vegDM.matrix); if (V.colorOf) mesh.setColorAt(i, V.colorOf(it)); });
             if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
             if (V.mat.alphaTest > 0 && !V.mat.alphaToCoverage) V.mat.alphaToCoverage = true;
             mesh.castShadow = !!V.cast && GFX.shadows >= V.cast && V.hi; mesh.receiveShadow = GFX.shadows >= 2; if (V.depthMat) mesh.customDepthMaterial = V.depthMat;
@@ -9282,16 +9284,16 @@
         function streamWorld(force) {
             const c = camera.position, needV = [], needG = [];
             const vk = DYNRES.vegK || 1;   // (v9.53) l'ordinateur peine : la végétation est dessinée moins loin, et simplifiée plus tôt
-            for (const V of VEG_TILES) { const d = Math.hypot(V.cx - c.x, V.cz - c.z), mD = V.maxD * vk, lD = V.lodD * vk;
+            for (const V of VEG_TILES) { const d = Math.hypot(V.cx - c.x, V.cz - c.z), mD = V.maxD * vk, lD = V.lodD * vk * (GFX.lodK || 1);
                 if (!V.mesh) { if (d < mD) needV.push([d, V]); }
                 else if (d > V.maxD + 200) dropVegTile(V);
                 else { V.mesh.visible = d < mD + 60; if (V.geoLow && (d < (V.hi ? lD + 50 : lD)) !== V.hi) needV.push([d, V]); } }   // le niveau de détail change : on reconstruit la tuile
             for (const T of groundTiles) { const d = Math.hypot(T.cx - c.x, T.cz - c.z);
                 if (!T.mesh) { if (d < 820) buildGroundMesh(T); else continue; } else if (d > 1100) { dropGroundMesh(T); continue; }
-                if (!T.hi && d < 430) needG.push([d, T]); else if (T.hi && d > 650) groundTileLow(T); }
+                const gH = GFX.groundHi || 430; if (!T.hi && d < gH) needG.push([d, T]); else if (T.hi && d > gH + 220) groundTileLow(T); }
             needV.sort((a, b) => a[0] - b[0]); needG.sort((a, b) => a[0] - b[0]);
             const t0 = performance.now();   // un peu à chaque image, sans saccade ; tout d'un coup quand on arrive quelque part
-            for (let k = 0; k < needV.length && (force || performance.now() - t0 < 5); k++) buildVegTile(needV[k][1], needV[k][0] < needV[k][1].lodD * vk);
+            for (let k = 0; k < needV.length && (force || performance.now() - t0 < 5); k++) buildVegTile(needV[k][1], needV[k][0] < needV[k][1].lodD * vk * (GFX.lodK || 1));
             for (let k = 0; k < needG.length && (force || (k < 1 && (needG[k][1].job || STREAM.g <= 0))); k++) { if (groundTileHi(needG[k][1], force ? 0 : 4)) STREAM.g = 0.25; }
             grassTick(force); reliefTick(force); bldStream(force);
         }
@@ -9310,7 +9312,7 @@
             const small = !opts.keepFar && geo.boundingSphere && geo.boundingSphere.radius < 2.6, maxD = small ? Math.min(opts.maxD || 560, GFX.smallD || 560) : (opts.maxD || 560);
             for (const [k, items] of tiles) {
                 const cx = (Math.floor(k / 100) + 0.5) * T - HALF, cz = (k % 100 + 0.5) * T - HALF;
-                VEG_TILES.push({ cx, cz, items, geo, geoLow: opts.low || null, lodD: Math.min(opts.lodD || 200, maxD), maxD, mat, place, colorOf, cast: opts.cast || 0, depthMat: mat.userData.depthMat || null, mesh: null, hi: true, r: T * 0.75 + geo.boundingSphere.radius * 3 + 15 });
+                VEG_TILES.push({ cx, cz, items, geo, geoLow: opts.low || null, lodD: Math.min(opts.lodD || 200, maxD), maxD, mat, place, colorOf, cast: opts.cast || 0, depthMat: mat.userData.depthMat || null, mesh: null, hi: true, small, r: T * 0.75 + geo.boundingSphere.radius * 3 + 15 });
             }
         }
         // --- LES ARBRES, par essence ; leur feuillage suit la saison ---
