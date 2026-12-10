@@ -6695,20 +6695,20 @@
                            sprintMps: 13.5, cruiseMps: 8.5, trotMps: 5, tiredMps: 6.3, sprintDur: 15, fondDur: 520,
                            timeLimit: 1200, timeK: 1, lostLimit: 150, pack: 20, followers: [4, 8], doubleRate: 0.4, doubleLen: [10, 40], remiseChance: 0.6, blasts: 3, prise: 'TERRE' },
             'CHEVREUIL': { name: "Chevreuil", article: "un chevreuil", le: "le chevreuil", scentStr: 1.2, mount: 'CHEVAL', ruse: "NONE",
-                           sprintMps: 24, cruiseMps: 10.5, trotMps: 6, tiredMps: 7, sprintDur: 10, fondDur: 460,
+                           sprintMps: 24, cruiseMps: 10.5, trotMps: 6, tiredMps: 7, sprintDur: 10, fondDur: 350,
                            timeLimit: 1500, timeK: 1, lostLimit: 180, pack: 25, followers: [6, 10], doubleRate: 0.45, doubleLen: [10, 50], remiseChance: 0.4, blasts: 4, prise: 'TERRE' },
             'SANGLIER':  { name: "Sanglier", article: "un sanglier", le: "le sanglier", scentStr: 2.2, mount: 'CHEVAL', ruse: "NONE",
-                           sprintMps: 11.5, cruiseMps: 7.3, trotMps: 5.0, tiredMps: 5.8, sprintDur: 25, fondDur: 790,
+                           sprintMps: 11.5, cruiseMps: 7.3, trotMps: 5.0, tiredMps: 5.8, sprintDur: 25, fondDur: 600,
                            timeLimit: 2700, timeK: 1, lostLimit: 180, pack: 30, followers: [8, 14], doubleRate: 0.12, doubleLen: [10, 25], remiseChance: 0.45, blasts: 5,
                            hasAbois: true, abois: 'DAGUE', turnRate: 2.2, chargeSpeed: 14, bite: 0.0005, biteLabel: 'décousu par le sanglier' },
             'CERF':      { name: "Cerf", article: "un cerf", le: "le cerf", scentStr: 1.5, mount: 'CHEVAL', ruse: "CHANGE",
-                           sprintMps: 18, cruiseMps: 10.5, trotMps: 7, tiredMps: 7.5, sprintDur: 20, fondDur: 950,
+                           sprintMps: 18, cruiseMps: 10.5, trotMps: 7, tiredMps: 7.5, sprintDur: 20, fondDur: 710,
                            timeLimit: 2700, timeK: 1, lostLimit: 210, pack: 40, followers: [14, 20], doubleRate: 0.3, doubleLen: [15, 60], remiseChance: 0.3, blasts: 6,
                            hasAbois: true, abois: 'DAGUE', turnRate: 1.6, chargeSpeed: 12, bite: 0.0003, biteLabel: "touché d'un coup d'andouiller" },
             // Le Graal de la vénerie d'autrefois : le plus résistant, le plus rusé. Un vieux loup se chasse sur plusieurs jours ;
             // un louvard (jeune loup) peut se prendre dans la journée. À la nuit, le loup est « brisé » et l'on reprend la voie à l'aube.
             'LOUP':      { name: "Loup", article: "un loup", le: "le loup", scentStr: 2.0, mount: 'CHEVAL', ruse: "CHANGE",
-                           sprintMps: 14, cruiseMps: 9.2, trotMps: 7.5, tiredMps: 7.5, sprintDur: 20, fondDur: 1100,
+                           sprintMps: 14, cruiseMps: 9.2, trotMps: 7.5, tiredMps: 7.5, sprintDur: 20, fondDur: 820,
                            timeLimit: 2700, timeK: 1, lostLimit: 240, pack: 40, followers: [10, 16], doubleRate: 0.25, doubleLen: [15, 50], remiseChance: 0.15, blasts: 6,
                            hasAbois: true, abois: 'DAGUE', turnRate: 2.6, chargeSpeed: 13, bite: 0.0008, biteLabel: 'mordu par le loup', maxDays: 3, bayOnlyForced: true }
         };
@@ -11056,6 +11056,7 @@
                 G.lieK = acts.lie && acts.lieSide ? (Math.random() < 0.5 ? 'lie' : 'lieSide') : acts.lie ? 'lie' : null; }   // couché en sphinx ou sur le flanc ; fourbu (G.lieDeep), endormi à plat
             else if (acts.lie) { const G = wrap.userData.gltf; G.lieK = 'lie'; G.quickUp = !acts.rise; }   // couchés, d'une pose faite à la main : les cervidés à la reposée, le lièvre au gîte (qui déboule d'un coup), le sanglier à la bauge
             { const G = wrap.userData.gltf; G.mesh = wrap; G.root = root; G.sk = tpl === MODELS.BICHE && tpl.embed === 'Hind' ? 'CERF' : (tpl.cfg && tpl.cfg.slot) || 'CHIEN'; G.sw = 0; swimRig(G, root); }   // v9.46 : la nage
+            if (/^(RedDeerStag|RoeHind|Hind)$/.test(tpl.embed) && acts.gallop) try { cervidRig(wrap.userData.gltf, root, tpl); } catch (e) { console.warn('galop des cervidés', e); }   // v9.56 : les antérieurs au galop
             if (acts.rise) { acts.rise.setLoop(THREE.LoopOnce); acts.rise.clampWhenFinished = true; }
             if (acts.death) { acts.death.setLoop(THREE.LoopOnce); acts.death.clampWhenFinished = true; }   // mis bas : il s'effondre une fois, et reste à terre   // se relever : une fois, de l'arrière d'abord (cervidés), de l'avant (sanglier)
             return { wrap, root };
@@ -11116,6 +11117,7 @@
             G.mixer.update(dt); G.dt = dt;
             if (amp !== 1) strideAmp(G, G.cur, amp, A ? A.getEffectiveWeight() : 1);
             if (G.post) G.post(); if (G.life && !G.limp) G.life(dt);
+            if (G.cv) { G.cv.w += ((G.cur === 'gallop' && !G.swimT ? 1 : 0) - G.cv.w) * Math.min(1, dt * 6); if (G.cv.w > 0.02) cervidForelegs(G); }
             if (G.pg && !G.mc) { G.pg.w += ((G.cur === 'gallop' ? 1 : 0) - G.pg.w) * Math.min(1, dt * 5); if (G.pg.w > 0.02) { const r = gallopOverlay(G, vs, dt); dipApply(G); return r; } }
             if (G.sw > 0.01 && G.swB) { swimOverlay(G, vs, dt); return 0; }
             else if (G.swOn) { G.swOn = false; if (G.root) G.root.rotation.x = 0; }
@@ -11269,6 +11271,67 @@
             if (!b) return; const S = G._ra || (G._ra = {}), r = S[k];
             if (r && b.quaternion.equals(r.w)) b.quaternion.copy(r.base); else S[k] = { base: b.quaternion.clone(), w: new THREE.Quaternion() };
             rotModelX(mesh, b, ang); S[k].w.copy(b.quaternion);
+        }
+        // v9.56 : LES ANTÉRIEURS DES CERVIDÉS AU GALOP. Les clips de galop du cerf et de la biche ramènent l'antérieur vers l'avant le sabot au ras du sol :
+        // l'avant-bras finit à l'horizontale, le canon pendant d'aplomb, et l'animal se reçoit genou plié. On garde du clip le rythme (la phase de chaque
+        // membre) et les postérieurs ; l'antérieur suit un chemin du sabot dessiné d'après les photos de cerfs au galop, résolu en deux segments
+        // (avant-bras, canon), le genou (carpe) pliant toujours vers l'avant : à l'appui, le pied au sol, jambe presque tendue, de 28° devant l'aplomb
+        // à 38° derrière ; au lever, le genou se plie et le pied remonte sous le poitrail ; puis le membre se porte en avant et se tend avant de reprendre terre.
+        function cervidRig(G, root, tpl) {
+            const bn = n => boneOf(root, new RegExp('^' + n + '$')), A = G.acts.gallop, M = G.mixer, legs = [];
+            for (const s of ['L', 'R']) { const sh = bn('UpperArm' + s), el = bn('Forearm' + s), ca = bn('Paw' + s); if (!sh || !el || !ca) return; legs.push({ s, sh, el, ca }); }
+            // debout (au repos), le canon est d'aplomb : le sabot est sous l'os du canon, au sol (y = 0 du modèle)
+            const I = G.acts.idle; for (const k in G.acts) G.acts[k].stop(); if (I) { I.reset(); I.play(); } M.setTime(0); G.mesh.updateMatrixWorld(true);
+            const v = new THREE.Vector3(), q = new THREE.Quaternion(), lp = o => G.mesh.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+            for (const L of legs) { const c = lp(L.ca), e = lp(L.el), h = lp(L.sh); L.ca.getWorldQuaternion(q); const tipW = G.mesh.localToWorld(new THREE.Vector3(c.x, 0, c.z));
+                L.tip = tipW.sub(L.ca.getWorldPosition(v)).applyQuaternion(q.invert()); L.lf = e.distanceTo(c); L.lc = c.y; L.lh = h.distanceTo(e); L.hy = h.y; }
+            // la phase d'appui de chaque antérieur dans le clip : là où son sabot est au plus bas
+            if (I) I.stop(); A.reset(); A.play(); const dur = A.getClip().duration, N = 48;
+            for (const L of legs) L.ys = [];
+            for (let i = 0; i < N; i++) { M.setTime(dur * i / N); G.mesh.updateMatrixWorld(true);
+                for (const L of legs) { L.ca.getWorldQuaternion(q); L.ys.push(G.mesh.worldToLocal(L.ca.getWorldPosition(v).add(L.tip.clone().applyQuaternion(q))).y); } }
+            for (const L of legs) { const y = L.ys, sm = i => y[(i + N - 2) % N] + 2 * y[(i + N - 1) % N] + 3 * y[i] + 2 * y[(i + 1) % N] + y[(i + 2) % N]; let best = 0; for (let i = 1; i < N; i++) if (sm(i) < sm(best)) best = i;
+                L.D = 0.3; L.c0 = ((best / N - L.D / 2) % 1 + 1) % 1; delete L.ys; }   // l'appui : centré sur le point le plus bas du sabot, un petit tiers du cycle
+            A.stop(); A.reset(); if (G.cur && G.acts[G.cur]) { G.acts[G.cur].reset(); G.acts[G.cur].play(); } M.setTime(0);
+            G.cv = { legs, w: 0, sp: bn('Spine'), nk: bn('Neck1') };
+        }
+        const _cvQ = new THREE.Quaternion(), _cvQ2 = new THREE.Quaternion(), _cvV = new THREE.Vector3(), _cvT = new THREE.Vector3();
+        // une courbe par clés (phase → valeur), lissée (cosinus) entre les clés
+        function cvKey(K, s) { for (let i = 1; i < K.length; i++) if (s <= K[i][0]) { const a = K[i - 1], b = K[i], t = (s - a[0]) / Math.max(1e-6, b[0] - a[0]); return a[1] + (b[1] - a[1]) * (0.5 - 0.5 * Math.cos(Math.PI * t)); } return K[K.length - 1][1]; }
+        // l'antérieur hors de l'appui : angle (°, depuis l'aplomb, + vers l'avant) et longueur (fraction de la jambe) du segment coude → sabot
+        const CV_TH = [[0, -38], [0.22, -30], [0.5, 12], [0.78, 42], [1, 28]], CV_R = [[0, 0.98], [0.22, 0.5], [0.5, 0.58], [0.8, 0.97], [1, 0.97]];
+        const CV_HUM = [[0, -55], [0.45, -20], [0.8, 8], [1, -18]];   // l'humérus : il se porte en avant avec le membre
+        function cervidForelegs(G) {
+            const C = G.cv, A = G.acts.gallop, W = C.w, m = G.mesh; if (!A) return;
+            const f = ((A.time / A.getClip().duration) % 1 + 1) % 1;
+            m.updateMatrixWorld(true); const wq = m.getWorldQuaternion(_cvQ2).clone(), FW = new THREE.Vector3(0, 0, 1).applyQuaternion(wq), UP = new THREE.Vector3(0, 1, 0).applyQuaternion(wq), LAT = new THREE.Vector3(1, 0, 0).applyQuaternion(wq);
+            const dirOf = (deg, lat) => { const a = deg * Math.PI / 180, h = Math.sqrt(Math.max(0, 1 - lat * lat)); return new THREE.Vector3().addScaledVector(FW, Math.sin(a) * h).addScaledVector(UP, -Math.cos(a) * h).addScaledVector(LAT, lat); };
+            const aim = (b, segLocal, deg) => {   // tourne l'os pour que son segment pointe à cet angle (dans le plan du corps), en gardant son écart de côté
+                b.getWorldQuaternion(_cvQ); const d = _cvV.copy(segLocal).normalize().applyQuaternion(_cvQ), lat = Math.max(-0.5, Math.min(0.5, d.dot(LAT)));
+                const t = dirOf(deg, lat), dq = new THREE.Quaternion().setFromUnitVectors(d, t), nw = dq.multiply(_cvQ);
+                const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), loc = pq.multiply(nw);
+                b.quaternion.slerp(loc, W); b.updateMatrixWorld(true); };
+            // le clip fait plonger l'avant-main à l'appui (l'épaule tombe d'un quart) : on redresse le rein pour que le garrot reste porté, et l'encolure garde son port
+            if (C.sp && C.legs.length) { let lo = 1e9, hy = 0; for (const L of C.legs) { lo = Math.min(lo, m.worldToLocal(L.sh.getWorldPosition(_cvT)).y); hy = Math.max(hy, L.hy); }
+                const pv = m.worldToLocal(C.sp.getWorldPosition(_cvT)).clone(), sh = m.worldToLocal(C.legs[0].sh.getWorldPosition(new THREE.Vector3())), R = Math.max(0.2, sh.z - pv.z), need = hy * 0.96 - lo;
+                if (need > 0) { const a = -Math.asin(Math.min(0.4, need / R)) * W, rq = new THREE.Quaternion().setFromAxisAngle(LAT, a);
+                    const turn = (b, q) => { b.getWorldQuaternion(_cvQ); const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); b.quaternion.copy(pq.multiply(q.clone().multiply(_cvQ))); b.updateMatrixWorld(true); };
+                    turn(C.sp, rq); if (C.nk) turn(C.nk, rq.clone().invert()); } }
+            for (const L of C.legs) {
+                let u = ((f - L.c0) % 1 + 1) % 1; const st = u < L.D, s = st ? u / L.D : (u - L.D) / (1 - L.D);
+                // l'humérus
+                aim(L.sh, L.el.position, st ? -18 - 37 * s : cvKey(CV_HUM, s));
+                const E = L.el.getWorldPosition(new THREE.Vector3()), Ey = m.worldToLocal(E.clone()).y, Lg = L.lf + L.lc;
+                // le sabot voulu : à l'appui, au sol ; sinon sur son chemin
+                let th, r;
+                if (st) { th = 28 - 66 * s; const c = Math.cos(th * Math.PI / 180); r = Math.min(0.995, Ey / Math.max(0.05, c) / Lg); }
+                else { th = cvKey(CV_TH, s); r = cvKey(CV_R, s); const c = Math.cos(th * Math.PI / 180); if (c > 0.05) r = Math.min(r, Math.max(0.3, (Ey - 0.015 * Lg) / c / Lg)); }   // jamais sous le sol
+                const d = Math.max(Math.abs(L.lf - L.lc) + 0.02 * Lg, Math.min(0.995 * Lg, r * Lg));
+                const al = Math.acos(Math.max(-1, Math.min(1, (L.lf * L.lf + d * d - L.lc * L.lc) / (2 * L.lf * d)))) * 180 / Math.PI;
+                const be = Math.acos(Math.max(-1, Math.min(1, (L.lc * L.lc + d * d - L.lf * L.lf) / (2 * L.lc * d)))) * 180 / Math.PI;
+                aim(L.el, L.ca.position, th + al);   // l'avant-bras, en avant de la ligne coude-sabot : le genou pointe vers l'avant
+                aim(L.ca, L.tip, th - be);           // le canon
+            }
         }
         function gallopOverlay(G, vs, dt) {
             const P = G.pg, m = G.mesh, TW = Math.PI * 2, w = Math.min(1, P.w), B = P.b, R = P.rest;
@@ -13244,7 +13307,7 @@
                 if (pf && state.home) {
                     const hx = state.home.x - g.cx, hz = state.home.z - g.cz, hd = Math.hypot(hx, hz);
                     let want = null;
-                    if (pf.habit === 'BOUCLE') {      // il s'éloigne puis revient vers son lancer, en tournant
+                    if (pf.habit === 'BOUCLE' && selectedAnimal !== 'CERF') {      // il s'éloigne puis revient vers son lancer, en tournant (pas le cerf : il perce d'un massif à l'autre)
                         if (hd > pf.loopR) g.homing = true; else if (hd < 50) g.homing = false;
                         if (g.homing) want = Math.atan2(hz, hx);
                     } else if (state.heading) want = Math.atan2(state.heading.z, state.heading.x);   // il tire droit
@@ -13253,7 +13316,7 @@
                         g.dir.applyAxisAngle(UP, -df * (pf.habit === 'BOUCLE' ? 1 : 0.25));
                     }
                 }
-                mainCurve.points.push(nextPathPoint(g, pf && pf.habit === 'DROIT' ? 0.35 : 0.8, 10, 15));
+                mainCurve.points.push(nextPathPoint(g, pf && (pf.habit === 'DROIT' || selectedAnimal === 'CERF') ? 0.35 : 0.8, 10, 15));
             }
             if (buildings.length) { bldDetourPts(mainCurve.points, n0 - 1); const q = mainCurve.points[mainCurve.points.length - 1]; pathGen.cx = q.x; pathGen.cz = q.z; }   // la voie fait le tour des bâtiments
             mainCurve.arcLengthDivisions = mainCurve.points.length * 10;
@@ -19817,7 +19880,7 @@
             }
             if (relance) return;
             if (B.partiStart) { state.parti = { until: state.elapsed + rnd(B.partiStart[0], B.partiStart[1]) * Math.min(2, carK('parti')), dir: state.heading || { x: 1, z: 0 } }; if (carK('parti') > 1.2) ruseEvent('parti'); }
-            if (selectedAnimal === 'CERF') state.hardeCd = rnd(6, 25);   // d'emblée, il va chercher ses congénères
+            if (selectedAnimal === 'CERF') { state.hardeCd = rnd(6, 25); state.cerfCyc = { mode: 'FREE', at: state.elapsed + rnd(12, 30) }; }   // d'emblée, il va chercher ses congénères
         }
         // il prend son parti : une grande ligne droite, à belle allure
         function startParti(dir, dur, msg) {
@@ -19868,9 +19931,71 @@
             }
             rebuildPathFrom(a.x, a.z, dir);
         }
+        // le cerf chassé : il tire droit, d'un massif à l'autre ou vers ses congénères ; il se fait battre un moment dans l'enceinte qu'il a gagnée
+        // (il y tourne, double, revient sur ses voies), puis il en ressort et retire droit dans une autre direction. Il ne se fait pas lapiner en plaine.
+        function cerfAway() { const v = awayFromPack(), l = Math.hypot(v.x, v.z) || 1; return { x: v.x / l, z: v.z / l }; }
+        function cerfGoal(dir, spread) {
+            const a = animalGroup.position, Lm = CONFIG.pathLimit - 150, pf = state.profile || {}, big = CONFIG.mapSize >= 6000 ? 1 : 0.6, base = Math.atan2(dir.z, dir.x);
+            if (state.hardes && state.hardes.length && state.hardeUses < ((pf.car && pf.car.hardeMax) || 2)) {   // ses congénères d'abord : une harde au repos, devant lui
+                let best = null, bd = 1500 * big;
+                for (const H of state.hardes) { if (!H.members.length || !H.members.every(w => w.mode === 'REST')) continue;
+                    const hx = H.members.reduce((t, w) => t + w.mesh.position.x, 0) / H.members.length, hz = H.members.reduce((t, w) => t + w.mesh.position.z, 0) / H.members.length, d = Math.hypot(hx - a.x, hz - a.z);
+                    if (d < 250 || d > bd || Math.abs(wrapAngle(Math.atan2(hz - a.z, hx - a.x) - base)) > spread) continue; bd = d; best = { x: hx, z: hz, harde: true }; }
+                if (best) return best; }
+            let best = null, bs = -1e9;   // sinon un autre massif, à quelques centaines de mètres
+            for (let k = 0; k < 80; k++) { const an = base + (Math.random() * 2 - 1) * spread, d = rnd(350, 1100) * big, x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d;
+                if (Math.abs(x) > Lm || Math.abs(z) > Lm) continue; const w = woodDensity(x, z); if (w < 0.55) continue;
+                const sc = w + Math.random() * 0.4 - Math.abs(wrapAngle(an - base)) * 0.3; if (sc > bs) { bs = sc; best = { x, z }; } }
+            return best;
+        }
+        function cerfRun(dir, spread, msg) {
+            const a = animalGroup.position, g = cerfGoal(dir, spread), d = g ? { x: g.x - a.x, z: g.z - a.z } : dir, dist = g ? Math.hypot(d.x, d.z) : rnd(400, 700);
+            startParti(d, dist / Math.max(4, GAME_TYPES.CERF.cruiseMps * 0.8) * 1.5 + 30, msg && (g && g.harde ? 'LE CERF TIRE DROIT : IL VA CHERCHER SES CONGÉNÈRES' : msg));
+            state.parti.cyc = true; state.cerfCyc = { mode: 'RUN', goal: g, t0: state.elapsed }; bstat(g && g.harde ? 'cerf-droit-harde' : 'cerf-droit');
+        }
+        function cerfBattu() {
+            const a = animalGroup.position, pf = state.profile || { ruse: 1 }; let c = { x: a.x, z: a.z }, best = woodDensity(a.x, a.z);
+            for (let k = 0; k < 24; k++) { const an = k / 12 * Math.PI * 2, d = k < 12 ? 30 : 65, x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d, w = woodDensity(x, z); if (w > best + 0.05) { best = w; c = { x, z }; } }
+            const L = state.paceLast, arr = L && Math.hypot(a.x - L.x, a.z - L.z) > 0.01 ? { x: a.x - L.x, z: a.z - L.z } : cerfAway(), al = Math.hypot(arr.x, arr.z) || 1;
+            state.ronde = { until: state.elapsed + rnd(60, 170) * Math.min(1.5, pf.ruse) * Math.min(1.6, carK('ronde')), r: rnd(45, 90), c, cerf: true };
+            state.cerfCyc = { mode: 'BATTU', arr: { x: arr.x / al, z: arr.z / al }, dbl: 0, dblAt: state.elapsed + rnd(15, 30), nDbl: Math.random() < 0.5 ? 3 : 2 };
+            rebuildPathFrom(a.x, a.z, new THREE.Vector3(c.x - a.x + arr.x * 5, 0, c.z - a.z + arr.z * 5)); bstat('cerf-battu'); ruseEvent('ronde');
+            if (LVL().hudModes) showAlert("LE CERF SE FAIT BATTRE DANS L'ENCEINTE : IL DOUBLE, REVIENT SUR SES VOIES");
+        }
+        function cerfCycleTick() {
+            const a = animalGroup.position; let C = state.cerfCyc; if (!state.hasLaunched) return;
+            if (!C) C = state.cerfCyc = { mode: 'FREE', at: state.elapsed + 10 };
+            if (state.animalState === 'DOUBLE') return;
+            if (state.changeTarget || state.pairTarget || state.hardeTarget || inHardeRun() || state.inHarde || state.waterTarget || state.refuge || state.animalState !== 'FLUSH') {   // une autre ruse l'emporte
+                if (C.mode === 'BATTU' && state.ronde && state.ronde.cerf && state.animalState === 'FLUSH') state.ronde = null;
+                if (C.mode !== 'FREE') state.cerfCyc = { mode: 'FREE', at: state.elapsed + rnd(15, 35) }; return; }
+            if (C.mode === 'RUN') {
+                if (!state.parti) { if (state.enduAnim >= 25 && woodDensity(a.x, a.z) > 0.5) cerfBattu(); else if (state.enduAnim >= 35) cerfRun(cerfAway(), 1.0); else state.cerfCyc = { mode: 'FREE', at: state.elapsed + 30 }; return; }
+                const g = C.goal; if (!g) return;
+                const dx = g.x - pathGen.cx, dz = g.z - pathGen.cz; if (Math.hypot(dx, dz) > 30) state.parti.dir = { x: dx / Math.hypot(dx, dz), z: dz / Math.hypot(dx, dz) };
+                const d = Math.hypot(g.x - a.x, g.z - a.z);
+                if (g.harde && d < 550) { state.parti = null; state.hardeCd = 0; state.cerfCyc = { mode: 'FREE', at: state.elapsed + 40 }; }   // la harde est là : il va s'y mêler
+                else if (!g.harde && d < 45) { state.parti = null; cerfBattu(); }
+                return; }
+            if (C.mode === 'BATTU') {
+                if (state.ronde && state.ronde.cerf) {   // dans l'enceinte : deux ou trois doubles, des retours sur ses voies
+                    if (state.elapsed > C.dblAt && C.dbl < C.nDbl) { C.dblAt = state.elapsed + rnd(18, 35); startDouble(); if (state.animalState === 'DOUBLE') { C.dbl++; bstat('cerf-double-enceinte'); } }
+                    return; }
+                if (state.enduAnim < 30) { state.cerfCyc = { mode: 'FREE', at: state.elapsed + 30 }; return; }
+                // il sort de l'enceinte par un autre côté : une nouvelle direction, à 60-120° de celle par où il est entré, jamais vers la meute
+                const aw = cerfAway(), base = Math.atan2(C.arr.z, C.arr.x); let nd = null;
+                for (const sg of Math.random() < 0.5 ? [1, -1] : [-1, 1]) { const an = base + sg * rnd(1.05, 2.1), v = { x: Math.cos(an), z: Math.sin(an) }; if (v.x * aw.x + v.z * aw.z > -0.1) { nd = v; break; } }
+                if (!nd) { const an = Math.atan2(aw.z, aw.x) + (Math.random() < 0.5 ? 1 : -1) * 1.05; nd = { x: Math.cos(an), z: Math.sin(an) }; }
+                cerfRun(nd, 0.55, "LE CERF SORT DE L'ENCEINTE ET TIRE DROIT DANS UNE AUTRE DIRECTION"); return; }
+            // libre : un parti donné ailleurs (au sortir de la harde) devient le sien ; sinon il repart droit
+            if (state.parti) { state.cerfCyc = { mode: 'RUN', goal: null, t0: state.elapsed }; return; }
+            if (state.ronde || state.elapsed < C.at || state.enduAnim < 35) return;
+            if (woodDensity(a.x, a.z) > 0.6 && Math.random() < 0.4) cerfBattu(); else cerfRun(cerfAway(), 1.0, 'LE CERF TIRE DROIT : IL PERCE VERS UN AUTRE MASSIF');
+        }
         function behavTick(dt) {
             const B = BEHAV[selectedAnimal], a = animalGroup.position;
             roncierTick(dt);
+            if (selectedAnimal === 'CERF') cerfCycleTick();
             // le lapin : de roncier en roncier — toutes les 30 à 80 s, il gagne un roncier voisin (12 à 60 m) en traversant le dégagé, et y tourne ; il tient un ou deux champs
             if (selectedAnimal === 'LAPIN' && state.ronde && state.hasLaunched) { const R = state.ronde;
                 if (!R.hopAt) R.hopAt = state.elapsed + rnd(30, 80);
@@ -19889,8 +20014,8 @@
                 else if (Math.random() < Math.min(0.97, (B.partiP || 0) * carK('parti')) && state.enduAnim > 35) startParti(awayFromPack(), rnd(240, 600), "LE RENARD PREND SON PARTI : IL FILE DROIT, À GRANDE ALLURE !");
             }
             if (state.parti && (state.elapsed > state.parti.until || state.enduAnim < 30)) {
-                state.parti = null;
-                if (selectedAnimal === 'CERF') { state.waterRunCd = Math.min(state.waterRunCd ?? 40, 4); state.hardeCd = Math.min(state.hardeCd, 50); }   // à l'eau, puis de nouveau le change
+                const P0 = state.parti; state.parti = null;
+                if (selectedAnimal === 'CERF' && !P0.cyc) { state.waterRunCd = Math.min(state.waterRunCd ?? 40, 4); state.hardeCd = Math.min(state.hardeCd, 50); }   // à l'eau, puis de nouveau le change
             }
         }
         // ce qu'il voit : le piqueux, un suiveur — un coup de reins, et souvent un crochet pour s'en écarter
@@ -20708,7 +20833,7 @@
                 if (state.hcBurst > 0) { state.hcBurst -= dt; speed = Math.max(speed, Math.max(type.sprintMps * 0.75, houndV() * 1.45) * animLandK(a.x, a.z)); }   // relancé sous le nez des chiens, il jaillit et reprend un peu d'avance
                 if (type.abois !== 'DAGUE' && state.hasLaunched) breakSight(dt);
                 if (state.crochetBurst > 0) { state.crochetBurst -= dt; speed = Math.max(speed, type.sprintMps * (0.5 + 0.3 * Math.min(1, state.enduAnim / 20))); drain(0.5); }
-                if (pd > 300) { state.enduAnim += rate * 0.5 * dt; if (state.enduAnim > 35) state.animalState = 'FLUSH'; }
+                if (pd > 300) { state.enduAnim = Math.min(state.enduAnimMax, state.enduAnim + rate * 0.5 * dt); if (state.enduAnim > 35) state.animalState = 'FLUSH'; }
                 else drain(0.3);
             } else if (st0 === 'DOUBLE') {
                 speed = updateDouble(dt, type); moved = true;
@@ -20908,6 +21033,7 @@
                 : state.animalState === 'DOUBLE' && state.dbl && state.dbl.contre ? "Reprend sa voie chassée à contre-pied"
                 : state.animalState === 'FLUSH' && state.pace && state.pace.stop > 0 ? "S'arrête, écoute la meute"
                 : state.animalState === 'FLUSH' && state.parti ? "A pris son parti : file droit"
+                : state.animalState === 'FLUSH' && state.ronde && state.ronde.cerf ? "Se fait battre dans l'enceinte : double, revient sur ses voies"
                 : state.animalState === 'FLUSH' && state.ronde ? "Se fait lapiner : tourne en rond dans l'enceinte"
                 : state.animalState === 'DOUBLE' && state.dbl && state.dbl.rail ? "File sur la voie ferrée pour semer la meute"
                 : state.animalState === 'DOUBLE' && state.dbl && state.dbl.road ? "Prend le chemin pour semer la meute"
@@ -23783,7 +23909,7 @@
             const dx = a.x - b.x, dz = a.z - b.z, l = Math.hypot(dx, dz) || 1, c = camera.position;
             const hx = b.x + dx / l * (b.r + 3), hz = b.z + dz / l * (b.r + 3);   // le jardin : contre le mur, derrière la haie
             const dc = Math.hypot(c.x - a.x, c.z - a.z);
-            state.refuge = { kind, x: a.x, z: a.z, hx, hz, b, n: N.n, lieu, t: state.elapsed, st, phase: 'SERRE', t0: state.elapsed, limit: 40 + Math.min(150, dc / 6), stPrev: st };
+            state.refuge = { kind, x: a.x, z: a.z, hx, hz, b, n: N.n, lieu, t: state.elapsed, st, phase: 'SERRE', t0: state.elapsed, limit: 40 + Math.min(150, dc / 6), stPrev: st, e0: state.enduAnim };
             state.animalState = 'REFUGE'; state.refugeGo = null; state.hc = null;
             // les gens, sur le pas de leur porte
             const pdx = c.x - b.x, pdz = c.z - b.z, pl = Math.hypot(pdx, pdz) || 1, ux = pdx / pl, uz = pdz / pl;
@@ -23810,12 +23936,15 @@
             if (h.barkTimer <= 0) { playHoundVoice(h.mesh.position, h.voice, 1, false, false, 'HURLE'); const [a0, a1] = h.voice.interval; h.barkTimer = (a0 + Math.random() * (a1 - a0)) * 1.6; const G = h.mesh.userData.gltf; if (G) G.wag = 1.4; h.recriT = 0.45; }
         }
         // l'animal, dans le jardin : il souffle, immobile (tapi sous la haie, ou debout dans les massifs) ; il reprend un peu de fond
+        // (v9.56) au refuge, l'animal reprend son souffle (la pointe de vitesse revient), mais la fatigue de la chasse reste :
+        // il ne regagne qu'un tiers de ce qu'il avait perdu, 25 points au plus
+        function refugeCap(R) { const M = state.enduAnimMax || 100, e0 = R && R.e0 != null ? R.e0 : state.enduAnim; return Math.min(M, e0 + Math.min(25, (M - e0) / 3)); }
         function refugeHold(dt) {
             const R = state.refuge, a = animalGroup.position; if (!R) { state.animalState = 'TIRED'; return; }
             const dx = R.hx - a.x, dz = R.hz - a.z, d = Math.hypot(dx, dz), v = d > 0.3 ? Math.min(4, d * 1.5) : 0;
             if (v) { a.x += dx / d * v * dt; a.z += dz / d * v * dt; lookFlat(animalGroup, R.hx, R.hz); }
             else if (!R.faced) { R.faced = true; const c = camera.position; lookFlat(animalGroup, c.x, c.z); }
-            state.enduAnim = Math.min(state.enduAnimMax || 100, state.enduAnim + dt * 0.25); state.animSpeed = v;
+            state.enduAnim = Math.min(refugeCap(R), state.enduAnim + dt * 0.12); state.animSpeed = v;   // (v9.56) il reprend son souffle, pas tout son fond
             animalGroup.visible = true;
             if (animObj && animObj.mesh) { const gp = !v && REF_PETIT() ? 'LIE' : null; state.animPose = gp; const lift = animateGait(animObj, v, dt, gp); a.y = groundHeight(a.x, a.z) + (gp ? lift * 0.4 : lift);
                 const G = animObj.mesh.userData.gltf; if (G) { G.tapi = !!gp; G.ecoute = false; G.lookAt = null; } }
@@ -23886,7 +24015,7 @@
         // il repart, reposé : la chasse reprend, avec son avance
         function refugeRelease(R, dir, txt) {
             const a = animalGroup.position; R.hold = false; R.phase = 'RELANCE'; R.relT = state.elapsed;
-            state.enduAnim = Math.min(100, state.enduAnim + 25); state.enduAnimMax = Math.max(state.enduAnimMax || 0, state.enduAnim); state.animalState = 'FLUSH'; state.tiredFor = 0;
+            state.enduAnim = Math.min(refugeCap(R), state.enduAnim + 8); state.sprintAnim = Math.max(state.sprintAnim || 0, 60); state.animalState = state.enduAnim < 25 ? 'TIRED' : 'FLUSH'; state.tiredFor = 0;
             rebuildPathFrom(a.x, a.z, new THREE.Vector3(dir.x, 0, dir.z)); state.relGrace = state.elapsed + 60; state.hotUntil = state.elapsed + 90;
             R.exitIdx = Math.max(0, mainLog.length - 1); R.exitP = { x: a.x, z: a.z };
             chron('refuge', txt, a.x, a.z); refugeUI(); }

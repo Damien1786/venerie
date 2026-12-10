@@ -49,7 +49,7 @@ const CHOIX = (process.env.CHOIX || 'RELANCE,ATTENDRE,GRACE,PARTIR,SERVI').split
       } else if (k === 'ATTENDRE') {
         console.log(await p.evaluate(() => { refugeKey(2); const R = state.refuge; R.waitNeed = 25; const a = animalGroup.position, c = camera.position; c.set(a.x + 140, groundHeight(a.x + 140, a.z) + 1.7, a.z); for (const h of pack) if (h.mode === 'TENU') h.mesh.position.set(c.x, c.y - 1.7, c.z); return `  attendre : phase ${R.phase}`; }));
         await run(p, 30 * 35);
-        console.log(await p.evaluate(() => { const R = state.refuge; return `  après l'attente : phase ${R.phase}, rés. ${R.res}, animal ${state.animalState}, vu par les riverains ${!!R.seen}`; }));
+        console.log(await p.evaluate(() => { const R = state.refuge; return `  après l'attente : phase ${R.phase}, rés. ${R.res}, animal ${state.animalState}, vu par les riverains ${!!R.seen}, fond ${Math.round(state.enduAnim)} (en entrant ${Math.round(R.e0 ?? -1)}, plafond ${Math.round(refugeCap(R))})`; }));
         await p.evaluate(() => { if (state.gameStarted) endGame(false, 'Manqué (test)'); });
       } else {
         console.log(await p.evaluate(() => { refugeKey(3); return `  gracier : phase ${state.refuge.phase}, retraite ${Math.round(state.refuge.retDur)} s`; }));
