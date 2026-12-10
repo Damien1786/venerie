@@ -5632,7 +5632,7 @@
         const MR_TOPZ = [[0.19, 0.72], [0.25, 0.75], [0.3, 0.79], [0.35, 0.81], [0.5, 0.81], [0.65, 0.79], [0.7, 0.81], [0.75, 0.9], [0.8, 0.98], [0.85, 1], [0.9, 0.98], [0.95, 0.88], [1, 0.85]];   // la ligne du dessus du modèle (dos, encolure, crâne)
         function mrTopAt(z) { const T = MR_TOPZ; if (z <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (z <= T[i][0]) { const [z0, y0] = T[i - 1], [z1, y1] = T[i]; return y0 + (y1 - y0) * (z - z0) / (z1 - z0); } return T[T.length - 1][1]; }
         const PC_LIN = Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
-        const PC_ALG = 'a953';   // (v9.53) la version de la lecture des photos : une robe lue avant est signalée « à relire »
+        const PC_ALG = 'a953c';   // (v9.53) la version de la lecture des photos : une robe lue avant est signalée « à relire »
         function pcLab(r, g, b) {
             r = PC_LIN[r]; g = PC_LIN[g]; b = PC_LIN[b];
             const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
@@ -5811,10 +5811,12 @@
                 const r = Math.min(255, Math.round(rgb[i * 4] * G[0])), g = Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), b = Math.min(255, Math.round(rgb[i * 4 + 2] * G[2])), c = pcLab(r, g, b);
                 KK[i] = pcClass(c[0], c[1], c[2], th); KL[i] = c[0]; KC.set([r, g, b, c[1], c[2]], i * 5); }
             {   // (v9.53) l'ombre n'est pas une tache : une plage « noire » dont même les pixels les plus sombres restent gris (ventre, dessous, cuisse à contre-jour) redevient blanche ; le vrai poil noir descend presque au noir pur
-                const seen = new Uint8Array(w * h), kd = th.kd || 17;
+                const seen = new Uint8Array(w * h), kd = th.kd || 17, grey = [], near = new Uint8Array(w * h);
                 for (let i0 = 0; i0 < w * h; i0++) { if (KK[i0] !== 1 || seen[i0]) continue; const st = [i0], mb = []; seen[i0] = 1;
                     while (st.length) { const j = st.pop(); mb.push(j); for (const k of [j - 1, j + 1, j - w, j + w]) if (k >= 0 && k < w * h && !seen[k] && KK[k] === 1) { seen[k] = 1; st.push(k); } }
-                    const Ls = mb.map(j => KL[j]).sort((p, q) => p - q); if (Ls[Math.floor(Ls.length * 0.1)] > kd) for (const j of mb) KK[j] = 0; } }
+                    const Ls = mb.map(j => KL[j]).sort((p, q) => p - q); if (Ls[Math.floor(Ls.length * 0.1)] > kd) grey.push(mb);
+                    else for (const j of mb) { const x = j % w, y = (j - x) / w; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) near[Y * w + X] = 1; } } }
+                for (const mb of grey) if (!mb.some(j => near[j])) for (const j of mb) KK[j] = 0; }   // le noir luisant du dos, séparé du manteau par un reflet, reste noir
             for (let y = y0; y <= y1; y++) for (let x = lo; x <= hi; x++) { const i = y * w + x, k = KK[i]; if (k === 255) continue;
                 const r = KC[i * 5], g = KC[i * 5 + 1], b = KC[i * 5 + 2], c = [KL[i], KC[i * 5 + 3], KC[i * 5 + 4]];
                 if (cls) cls[i] = k; const p = pal[k]; if (!(k === 0 && Math.hypot(c[1], c[2]) > 12)) { p[0] += r; p[1] += g; p[2] += b; p[3]++; }   // le blanc d'une robe est neutre : une main, un reflet de pré ne le teintent pas
@@ -5827,7 +5829,15 @@
             const g2 = g.slice(); for (let cy = 0; cy < PC_H; cy++) for (let cz = 0; cz < PC_W; cz++) { if (g[cy * PC_W + cz] === '.') continue; const n = {};   // le bruit des cases isolées
                 for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const Y = cy + dy, X = cz + dx; if (Y < 0 || X < 0 || Y >= PC_H || X >= PC_W) continue; const ch = g[Y * PC_W + X]; if (ch !== '.') n[ch] = (n[ch] || 0) + 1; }
                 const own = n[g[cy * PC_W + cz]] || 0, bestc = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; if (own <= 2 && n[bestc] >= 5) g2[cy * PC_W + cz] = bestc; }
-            g = g2; let q = []; for (let c = 0; c < g.length; c++) if (g[c] !== '.') q.push(c);   // les cases vides prennent la couleur de la plus proche
+            g = g2;
+            {   // (v9.53) avec le patron fin (96 × 64), un reflet le long du dos laissait de petites traînées blanches dans le noir : une petite plage isolée prend la couleur qui l'entoure (blanc : jusqu'à 12 cases, autres : 4 ; une vraie tache est plus grande)
+                const seen = new Uint8Array(PC_W * PC_H);
+                for (let c0 = 0; c0 < g.length; c0++) { const ch = g[c0]; if (ch === '.' || seen[c0]) continue; const st = [c0], mb = [], nb = {}; seen[c0] = 1;
+                    while (st.length) { const c = st.pop(); mb.push(c); const cz = c % PC_W, cy = (c - cz) / PC_W;
+                        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cz + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= PC_W || Y >= PC_H) continue; const j = Y * PC_W + X, cj = g[j];
+                            if (cj === ch) { if (!seen[j]) { seen[j] = 1; st.push(j); } } else if (cj !== '.') nb[cj] = (nb[cj] || 0) + 1; } }
+                    const best = Object.keys(nb).sort((x, y) => nb[y] - nb[x])[0]; if (best && mb.length <= (ch === 'W' ? 12 : 4)) for (const c of mb) g[c] = best; } }
+            let q = []; for (let c = 0; c < g.length; c++) if (g[c] !== '.') q.push(c);   // les cases vides prennent la couleur de la plus proche
             while (q.length) { const nq = []; for (const c of q) { const cz = c % PC_W, cy = (c - cz) / PC_W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cz + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= PC_W || Y >= PC_H) continue; const j = Y * PC_W + X; if (g[j] === '.') { g[j] = g[c]; nq.push(j); } } } q = nq; }
             const mode = (za, zb, ya, yb2) => { const n = {}; for (let cy = Math.floor(ya * PC_H); cy < Math.ceil(yb2 * PC_H); cy++) for (let cz = Math.floor((za - PC_Z0) / (1 - PC_Z0) * PC_W); cz < Math.ceil((zb - PC_Z0) / (1 - PC_Z0) * PC_W); cz++) { const ch = g[cy * PC_W + cz]; if (ch) n[ch] = (n[ch] || 0) + 1; } return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'W'; };
             return { g: g.join(''), ear: mode(0.8, 0.9, 0.56, 0.86), tail: mode(0.19, 0.3, 0.6, 0.8), pal: pal.map(p => p[3] ? [p[0], p[1], p[2], p[3]] : null), cls, box: [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h], cut: [lo / w, hi / w] };
@@ -10910,7 +10920,7 @@
         // (v9.53) LES ROBES PEINTES, GARDÉES DANS LE NAVIGATEUR : peindre la robe d'un chien prend près d'une seconde ; une meute de 25 chiens à soi,
         // c'était 20 s à chaque départ. Une fois peinte, la robe est gardée (image webp, quelques centaines de ko) et reprise à la chasse suivante.
         // La clé tient compte de la race, de la robe (lue sur les photos ou écrite), du collier et de la taille de l'image : une robe retouchée est repeinte.
-        const HTEX = { v: 'r953d', p: null, have: new Set() };
+        const HTEX = { v: 'r953f', p: null, have: new Set() };
         function htexDb() { if (HTEX.p) return HTEX.p;
             return (HTEX.p = new Promise(res => { try { const r = indexedDB.open('venerie-robes', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } })); }
         function htexKey(key, C, W) { const s = JSON.stringify(C || null); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return HTEX.v + ':' + key + ':' + (h >>> 0).toString(36) + ':' + W; }
@@ -20557,7 +20567,7 @@
                 lookFlat(animalGroup, th.src.x, th.src.z);
                 state.sprintAnim = Math.min(100, state.sprintAnim + dt * 100 / (type.sprintDur * 4));
                 state.enduAnim = Math.min(state.enduAnimMax, state.enduAnim + dt * rate * 0.3);
-                if (pd < 45) { P.stop = 0; P.burst = rnd(2, 4); }
+                if (pd < Math.max(45, (BEHAV[selectedAnimal].stopMin || 0) * 0.7)) { P.stop = 0; P.burst = rnd(2, 4); }   // (v9.53) il repart quand la meute approche (84 m pour un chevreuil), plus à 45 m : chaque arrêt lui mangeait son avance
                 else if (P.stop <= 0) endStop();
             } else if (st0 === 'FLUSH') {
                 const terrain = getTerrainData(a.x, a.z), tf = terrain.water ? 1 : terrain.cover >= 0.5 && COVER_RUN[selectedAnimal] ? Math.max(terrain.anim, COVER_RUN[selectedAnimal]) : terrain.anim;   // au fourré : le lapin file sous les ronces, le sanglier les fend, les chiens s'y empêtrent

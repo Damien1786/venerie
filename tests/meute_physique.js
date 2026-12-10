@@ -1,13 +1,13 @@
 // (v9.53) La meute en chasse, sans le joueur (le piqueux suit seul) : chiens superposés (corps qui se chevauchent : moins de 0,55 m entre deux chiens
 // de côté, moins de 0,95 m l'un derrière l'autre) et chiens « qui courent sur place » (animés au trot ou au galop, mais qui n'avancent pas).
 // On relève, toutes les 0,5 s de chasse, les paires de chiens chevauchées (et leur mode) et les chiens qui courent sur place depuis plus d'une seconde.
-// Usage : node tests/meute_physique.js (ANIMAL=CHEVREUIL, MIN=6 minutes de chasse, FILE= une autre version pour comparer)
+// Usage : node tests/meute_physique.js (ANIMAL=CHEVREUIL, SEED=21, MIN=6 minutes de chasse, FILE= une autre version pour comparer)
 const { chromium } = require('playwright'); const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/';
 const ANIMAL = process.env.ANIMAL || 'CHEVREUIL', MIN = +process.env.MIN || 6;
 (async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 900, height: 560 } }); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
   await p.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html'), { timeout: 240000 }); await p.waitForTimeout(200);
-  await p.evaluate(A => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: pickMapFor(A), seed: 21, animal: A, level: 'INTERMEDIAIRE', autostart: true })), ANIMAL);
+  await p.evaluate(([A, S]) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: pickMapFor(A), seed: S, animal: A, level: 'INTERMEDIAIRE', autostart: true })), [ANIMAL, +process.env.SEED || 21]);
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
   await p.evaluate(() => { window.NO_FILM = true; window.NO_HALLALI_SCENE = true; window.NO_PERDU = true; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
   const r = await p.evaluate((MIN) => {
