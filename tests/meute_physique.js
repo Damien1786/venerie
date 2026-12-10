@@ -11,7 +11,7 @@ const ANIMAL = process.env.ANIMAL || 'CHEVREUIL', MIN = +process.env.MIN || 6;
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
   await p.evaluate(() => { window.NO_FILM = true; window.NO_HALLALI_SCENE = true; window.NO_PERDU = true; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
   const r = await p.evaluate((MIN) => {
-    const out = { allures: {}, allureTot: {}, echant: 0, pairesSuperposees: 0, parMode: {}, surPlace: 0, surPlaceChiens: new Set(), surPlaceMode: {}, lance: false, exemples: [] };
+    const out = { allures: {}, allureTot: {}, echant: 0, pairesSuperposees: 0, parMode: {}, surPlace: 0, surPlaceChiens: new Set(), surPlaceMode: {}, lance: false, exemples: [], avance: [] };
     const last = new Map();
     for (let i = 0; i < 30 * 60 * MIN; i++) {
       if (isMounted()) state.autoRide = true; state.isPaused = false; simStep(1 / 30); state.timeRemaining = Math.max(state.timeRemaining, 3000);
@@ -21,6 +21,7 @@ const ANIMAL = process.env.ANIMAL || 'CHEVREUIL', MIN = +process.env.MIN || 6;
         const G = h.mesh.userData.gltf, anim = G ? G.cur : '?';   // ce qu'on voit : l'animation jouée (trot ou galop) sur un chien qui n'avance pas
         L.run = h.mesh.visible && (anim === 'trot' || anim === 'gallop') && mv < 0.75 * (1 / 30) ? L.run + 1 / 30 : 0;   // (moins de 0,75 m/s)
         if (L.run > 1 && L.run - 1 / 30 <= 1) { out.surPlace++; out.surPlaceChiens.add(h.name); out.surPlaceMode[h.mode] = (out.surPlaceMode[h.mode] || 0) + 1; if (out.exemples.length < 5) out.exemples.push({ t: Math.round(state.elapsed), chien: h.name, mode: h.mode, anim, v: +(h.speedNow || 0).toFixed(1) }); } }
+      if (!(i % 30) && state.hasLaunched && !state.prise && ['FLUSH', 'TIRED'].includes(state.animalState)) out.avance.push(houndLead());   // (v9.53) l'avance de l'animal sur le chien de tête, une fois par seconde
       if (i % 15) continue; out.echant++;
       for (const h of pack) { if (!h.mesh.visible || h.mode === 'CAMION') continue; const G = h.mesh.userData.gltf, g = G ? G.cur : '?', M = out.allures[h.mode] = out.allures[h.mode] || { n: 0, v: 0 };   // les allures, par mode
         M.n++; M.v += h.speedNow || 0; M[g] = (M[g] || 0) + 1; out.allureTot[g] = (out.allureTot[g] || 0) + 1; }
@@ -31,8 +32,8 @@ const ANIMAL = process.env.ANIMAL || 'CHEVREUIL', MIN = +process.env.MIN || 6;
         if ((along / 0.95) ** 2 + (lat / 0.55) ** 2 < 1) { out.pairesSuperposees++; const k = V[a].mode + '/' + V[c].mode; out.parMode[k] = (out.parMode[k] || 0) + 1; }
       }
     }
-    out.surPlaceChiens = [...out.surPlaceChiens].length; for (const k in out.allures) { const M = out.allures[k]; M.v = +(M.v / M.n).toFixed(1); } out.parEchant = +(out.pairesSuperposees / Math.max(1, out.echant)).toFixed(2); return out; }, MIN);
+    out.surPlaceChiens = [...out.surPlaceChiens].length; for (const k in out.allures) { const M = out.allures[k]; M.v = +(M.v / M.n).toFixed(1); } out.parEchant = +(out.pairesSuperposees / Math.max(1, out.echant)).toFixed(2); { const A = out.avance.filter(x => x < 5000).sort((a, b) => a - b); out.avance = A.length ? { n: A.length, mediane: Math.round(A[A.length >> 1]), moyenne: Math.round(A.reduce((s, x) => s + x, 0) / A.length), q90: Math.round(A[Math.floor(A.length * 0.9)]) } : null; } return out; }, MIN);
   console.log(JSON.stringify(r));
   console.log('allures (relevés) :', JSON.stringify(r.allureTot));
   console.log(`superpositions : ${r.parEchant} paire(s) en moyenne à chaque relevé (${r.pairesSuperposees} sur ${r.echant} relevés) ; courir sur place plus d'une seconde : ${r.surPlace} fois (${r.surPlaceChiens} chiens)`);
-  console.log('erreurs :', errs.slice(0, 4)); await b.close(); })();
+  console.log('avance de l\'animal sur le chien de tête (m, animal lancé) :', JSON.stringify(r.avance)); console.log('erreurs :', errs.slice(0, 4)); await b.close(); })();
