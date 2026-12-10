@@ -4608,7 +4608,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.53)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.54)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -6340,7 +6340,7 @@
         }
 
         // --- Voix des chiens : chaque chien a sa voix, grave et tenue chez les vieux, aiguë et hachée chez les jeunes ---
-        let voiceSlots = [];
+        let voiceSlots = [], voiceSlotsC = [];
         // Trois classes de voix, faciles à reconnaître : jeunes = aiguë et hachée, chiens faits = médium, vieux chiens de confiance = grave et tenue
         function voiceClass(age) { return age <= 2 ? 'JEUNE' : age >= 7 ? 'VIEUX' : 'FAIT'; }
         function makeVoice(age) {
@@ -6356,14 +6356,14 @@
         // --- LA MEUTE ENTIÈRE : vos enregistrements de toute la meute, joués en boucle là où chasse la meute ---
         // la menée quand les chiens chassent, la vue quand ils l'ont sous le nez (au relancer, à l'hallali), les abois au ferme ; le volume suit le nombre de chiens
         // qui donnent, la distance, le vent et les bois ; au défaut, la meute se tait. Les voix de synthèse des chiens de la menée se taisent alors.
-        const PACKLOOP = { L: {}, pos: null, act: 0 };
+        const PACKLOOP = { L: {}, pos: null, act: 0, C: null, posC: null, actC: 0 };   // (v9.54) C : la seconde menée, celle des chiens partis au change, à sa place
         const PACK_KEYS = ['MEUTE_MENEE', 'MEUTE_VUE', 'MEUTE_ABOIS'];
         const hasPackLoops = () => !!(customSounds.MEUTE_MENEE || customSounds.MEUTE_VUE);
         function spatialParams(pos, range) {
             const c = camera.position, dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz);
             let wa = 0; const W = state.wind; if (W && d > 15) { const wl = W.length(); if (wl > 0.05) wa = (-dx * W.x - dz * W.z) / (d * wl) * Math.min(1, wl / 3); }
             range *= (1 + 0.4 * wa) * HEAR.k; let fall = Math.max(0, 1 - d / range); fall *= fall; const rel = reliefOcc(c, pos, d);
-            const yaw = camera.rotation.y, pan = d > 0.1 ? Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d)) * 0.8 : 0;
+            const yaw = camera.rotation.y, pan = d > 0.1 ? Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d)) * (0.8 + 0.2 * (HEAR.listen || 0)) : 0;   // (v9.54) l'oreille tendue sépare mieux les deux menées
             let occ = 0; if (d > 25) { for (let k = 1; k <= 5; k++) occ += woodDensity(c.x + dx * k / 6, c.z + dz * k / 6); occ = Math.min(1, occ / 5 * Math.min(1, d / 150)); }
             return { fall: fall * (1 - 0.3 * occ) * (1 - 0.45 * rel), pan, lpf: Math.max(400, (700 + 9000 * fall) * (1 - 0.55 * occ) * (1 + 0.2 * wa) * (1 - 0.6 * rel) * HEAR.wxLp) };
         }
@@ -6386,16 +6386,26 @@
                     src2 = audioCtx.createBufferSource(); src2.buffer = LB; src2.loop = true; src2.playbackRate.value = 0.955; const g2 = audioCtx.createGain(); g2.gain.value = 0.62; src2.connect(g2); g2.connect(lvl); src2.start(0, (off + LB.duration * 0.47) % LB.duration); }
                 PACKLOOP.L[k] = { buf: B, src, src2, lvl, lp, pn, norm: soundGain(B, k, 0.3) * (src2 ? 0.8 : 1), cur: 0 };
             }
+            // (v9.54) la menée du change : le même enregistrement pris ailleurs, un peu plus vif et plus aigu (la voie chaude d'un animal frais),
+            // sans le grave des vieux chiens créancés qui, eux, se taisent sur le change ; elle sonne là où chassent les chiens partis au change
+            const BC = customSounds.MEUTE_MENEE, oC = PACKLOOP.C;
+            if (!oC || oC.buf !== BC) { if (oC) { try { oC.src.stop(); } catch (e) {} PACKLOOP.C = null; }
+                if (BC) { const LB = loopable(BC), src = audioCtx.createBufferSource(); src.buffer = LB; src.loop = true; src.playbackRate.value = 1.07;
+                    const lvl = audioCtx.createGain(); lvl.gain.value = 0; const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 420;
+                    const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 8000; const pn = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+                    src.connect(lvl); lvl.connect(hp); hp.connect(lp); if (pn) { lp.connect(pn); pn.connect(houndBus); } else lp.connect(houndBus);
+                    src.start(0, Math.random() * LB.duration);
+                    PACKLOOP.C = { buf: BC, src, lvl, hp, lp, pn, norm: soundGain(BC, 'MEUTE_MENEE', 0.3), cur: 0 }; } }
         }
-        function packLoopStop() { for (const k in PACKLOOP.L) { try { PACKLOOP.L[k].src.stop(); if (PACKLOOP.L[k].src2) PACKLOOP.L[k].src2.stop(); } catch (e) {} } PACKLOOP.L = {}; PACKLOOP.act = 0; PACKLOOP.pos = null; }
+        function packLoopStop() { for (const k in PACKLOOP.L) { try { PACKLOOP.L[k].src.stop(); if (PACKLOOP.L[k].src2) PACKLOOP.L[k].src2.stop(); } catch (e) {} } PACKLOOP.L = {}; PACKLOOP.act = 0; PACKLOOP.pos = null; if (PACKLOOP.C) { try { PACKLOOP.C.src.stop(); } catch (e) {} PACKLOOP.C = null; } PACKLOOP.actC = 0; PACKLOOP.posC = null; }
         function packLoopTick(dt) {
             if (!hasPackLoops() || audioCtx.state !== 'running' || typeof state === 'undefined' || !state.gameStarted) { if (Object.keys(PACKLOOP.L).length) packLoopStop(); return; }
             packLoopSync();
-            let tM = 0, tV = 0, tA = 0, pos = null;
+            let tM = 0, tV = 0, tA = 0, pos = null, tC = 0, posC = null;
             if (!state.isPaused && !state.phase && !state.joining) {
-                const chase = pack.filter(h => h.mode === 'VOIE'), ab = pack.filter(h => h.mode === 'ABOIS'), grp = ab.length >= Math.max(1, chase.length) ? ab : chase;
+                const chase = pack.filter(h => h.mode === 'VOIE' && !h.prey), chg = pack.filter(h => h.mode === 'VOIE' && h.prey), ab = pack.filter(h => h.mode === 'ABOIS'), grp = ab.length >= Math.max(1, chase.length) ? ab : chase;
                 if (grp.length) {
-                    pos = { x: 0, z: 0 }; for (const h of grp) { pos.x += h.mesh.position.x; pos.z += h.mesh.position.z; } pos.x /= grp.length; pos.z /= grp.length;
+                    pos = { x: 0, z: 0 }; for (const h of grp) { pos.x += h.mesh.position.x; pos.z += h.mesh.position.z; } pos.x /= grp.length; pos.z /= grp.length;   // (v9.54) les seuls chiens de l'animal de chasse : avant, le centre de toute la meute tombait entre les deux menées
                     const frac = Math.min(1, 0.35 + 0.65 * grp.length / Math.max(4, pack.length * 0.6));
                     if (grp === ab) { if (customSounds.MEUTE_ABOIS) tA = frac; else tV = frac; }
                     else { const vue = chase.filter(h => h.atVue).length, hot = state.hotUntil > state.elapsed || !!state.hc || state.hcBurst > 0;
@@ -6404,8 +6414,13 @@
                         if (!state.hasLaunched) tM *= 0.55;   // au rapprocher, sur la voie de la nuit, la meute récrie moins fort
                         if (!customSounds.MEUTE_VUE) { tM += tV; tV = 0; } if (!customSounds.MEUTE_MENEE) tM = 0; }   // sans menée enregistrée, la menée reste aux voix de chaque chien ; l'enregistrement de vue ne joue qu'à vue
                 }
+                if (chg.length && customSounds.MEUTE_MENEE && !state.inAbois) {   // (v9.54) la menée du change, à part : moins fournie (les chiens sûrs n'y donnent pas)
+                    posC = { x: 0, z: 0 }; for (const h of chg) { posC.x += h.mesh.position.x; posC.z += h.mesh.position.z; } posC.x /= chg.length; posC.z /= chg.length;
+                    tC = Math.min(1, 0.3 + 0.7 * chg.length / Math.max(4, pack.length * 0.6)) * 0.9; }
             }
-            PACKLOOP.pos = pos; PACKLOOP.act = tM + tV + tA;
+            PACKLOOP.pos = pos; PACKLOOP.act = tM + tV + tA; PACKLOOP.posC = posC; PACKLOOP.actC = tC;
+            if (PACKLOOP.C) { const o = PACKLOOP.C, spC = posC ? spatialParams(posC, CONFIG.houndHearRange * 1.3) : { fall: 0, pan: 0, lpf: 8000 }, nw = audioCtx.currentTime;
+                o.lvl.gain.setTargetAtTime(tC * spC.fall * o.norm * 1.6, nw, tC > o.cur ? 0.3 : 1.2); o.cur = tC; o.lp.frequency.setTargetAtTime(spC.lpf, nw, 0.3); if (o.pn) o.pn.pan.setTargetAtTime(spC.pan, nw, 0.2); }
             const sp = pos ? spatialParams(pos, CONFIG.houndHearRange * 1.3) : { fall: 0, pan: 0, lpf: 8000 }, now = audioCtx.currentTime;
             for (const [k, t] of [['MEUTE_MENEE', tM], ['MEUTE_VUE', tV], ['MEUTE_ABOIS', tA]]) { const o = PACKLOOP.L[k]; if (!o) continue;
                 o.lvl.gain.setTargetAtTime(t * sp.fall * o.norm * 1.6, now, t > o.cur ? 0.25 : 0.9); o.cur = t;   // le récri part vite ; au défaut, la menée s'éteint plus doucement
@@ -6422,13 +6437,14 @@
             if (audioCtx.state !== 'running') return false;
             if (!v.own && !customHoundVoices.length && PACKLOOP.act > 0.05 && PACKLOOP.pos && Math.hypot(pos.x - PACKLOOP.pos.x, pos.z - PACKLOOP.pos.z) < 90) return true;   // la meute enregistrée chante pour eux
             const now = audioCtx.currentTime;
-            voiceSlots = voiceSlots.filter(t => t > now);
+            voiceSlots = voiceSlots.filter(t => t > now); voiceSlotsC = voiceSlotsC.filter(t => t > now);
+            const SL = chg ? voiceSlotsC : voiceSlots;   // (v9.54) les chiens du change ont leurs voix à eux : la menée du bon animal ne les couvre plus
             const c = camera.position, d = Math.hypot(pos.x - c.x, pos.z - c.z);
             if (d > CONFIG.houndHearRange * HEAR.k) return false;
             const maxV = MAX_VOICES + (vue ? 3 : hot ? 2 : 0);   // à vue, toute la meute donne de la voix
-            if (recri) { if (now - lastRecriAt < 0.15 || voiceSlots.length >= maxV + 1) return false; lastRecriAt = now; }
-            else if (voiceSlots.length >= maxV) return false;
-            else if (voiceSlots.length >= 2 && d > 120 && Math.random() < 0.5 - 0.3 * HEAR.listen) return false; // les chiens lointains se fondent dans la menée (qu'on démêle mieux en écoutant)
+            if (recri) { if (now - lastRecriAt < 0.15 || SL.length >= maxV + 1) return false; lastRecriAt = now; }
+            else if (SL.length >= (chg ? 3 : maxV)) return false;
+            else if (SL.length >= 2 && d > 120 && Math.random() < 0.5 - 0.3 * HEAR.listen) return false; // les chiens lointains se fondent dans la menée (qu'on démêle mieux en écoutant)
             const ch = spatialChain(pos, CONFIG.houndHearRange, houndBus);
             if (ch.fall < 0.004) return false;
             const out = audioCtx.createGain(); out.gain.value = (0.5 + 0.5 * Math.min(1, intensity)) * (muffled ? 0.45 : 1) * (vue ? 2.3 : hot ? 1.8 : howl ? 1.1 : froid ? 0.75 : bal ? 0.55 : chg ? 1.05 : 1);
@@ -6441,7 +6457,7 @@
                     const s = audioCtx.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.97 + Math.random() * 0.06;   // sa voix à lui : on n'en change pas la hauteur
                     if (muffled) { const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; s.connect(lp); lp.connect(out); } else s.connect(out);
                     const dur = buf.duration / s.playbackRate.value, cut = bal ? Math.min(dur, 0.5) : froid ? Math.min(dur, 0.9) : Math.min(dur, 4);
-                    s.start(t); if (cut < dur) { out.gain.setValueAtTime(out.gain.value, t + cut * 0.75); out.gain.linearRampToValueAtTime(0.0001, t + cut); s.stop(t + cut + 0.02); } voiceSlots.push(t + cut);
+                    s.start(t); if (cut < dur) { out.gain.setValueAtTime(out.gain.value, t + cut * 0.75); out.gain.linearRampToValueAtTime(0.0001, t + cut); s.stop(t + cut + 0.02); } SL.push(t + cut);
                     return true; }
             }
             if (customHoundVoices.length) {
@@ -6450,7 +6466,7 @@
                 const s = audioCtx.createBufferSource(); s.buffer = buf; s.playbackRate.value = v.rate * (howl ? 0.72 : hot ? 1.08 : chg ? 1.12 : bal ? 0.95 : 1);
                 if (muffled) { const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; s.connect(lp); lp.connect(out); } else s.connect(out);
                 const dur = buf.duration / s.playbackRate.value, cut = bal ? Math.min(dur, 0.3) : froid ? Math.min(dur, 0.6) : dur;
-                s.start(t); if (cut < dur) { out.gain.setValueAtTime(out.gain.value, t + cut * 0.7); out.gain.linearRampToValueAtTime(0.0001, t + cut); s.stop(t + cut + 0.02); } voiceSlots.push(t + cut);
+                s.start(t); if (cut < dur) { out.gain.setValueAtTime(out.gain.value, t + cut * 0.7); out.gain.linearRampToValueAtTime(0.0001, t + cut); s.stop(t + cut + 0.02); } SL.push(t + cut);
                 return true;
             }
             const nS = howl || froid || bal ? 1 : v.syll + (vue ? 2 : hot ? 1 : chg ? 1 : 0);
@@ -6483,7 +6499,7 @@
                 o.start(t); o.stop(t + L + 0.02); lfo.start(t); lfo.stop(t + L + 0.02);
                 t += L + v.gap * (chg ? 0.6 + Math.random() * 0.8 : 1);
             }
-            voiceSlots.push(t);
+            SL.push(t);
             return true;
         }
 
@@ -13485,7 +13501,7 @@
             if (state.packMapOpen) { if (e.code === 'Escape' || e.key === 'm' || e.key === 'M') { e.preventDefault(); closePackMap(); requestLock(); } return; }
             if (e.code === 'Backquote' && !e.repeat && state.gameStarted && !state.phase) { e.preventDefault(); openFeedLog(); return; }
             if (state.truckMapOpen && e.code === 'Escape') { closeTruckMap(); return; }
-            if (state.dialog && !e.repeat) { const m = /^(Digit|Numpad)([1-5])$/.exec(e.code); if (m) { dialogChoice(+m[2]); return; } }
+            if (state.dialog && !e.repeat) { const m = /^(Digit|Numpad)([1-6])$/.exec(e.code); if (m) { dialogChoice(+m[2]); return; } }
             if (state.refuge && !state.refuge.ended && state.gameStarted && !state.isPaused && !e.repeat && !state.trompeMenu) { const m = /^(Digit|Numpad)([1-3])$/.exec(e.code); if (m && refugeKey(+m[2])) return; }
             if (state.loupe) { if (e.code === 'Escape' || (e.code === 'Enter' && state.loupe.hunt)) closeLoupe(); else if (e.code === 'Enter') loupeBrisee(false); return; }
             if (state.trompeMenu) { e.preventDefault(); if (!e.repeat) trompeMenuKey(e); return; }
@@ -18671,6 +18687,13 @@
         }
         // --- EN CHASSE : mettre pied à terre et lire les voies qui passent là (touche L) ---
         const SP_PIED = { CERF: 'cerf (ou biche)', CHEVREUIL: 'chevreuil', SANGLIER: 'sanglier', LAPIN: 'lapin', LIEVRE: 'lièvre', RENARD: 'renard', LOUP: 'loup' };
+        // (v9.54) le pied dit la fatigue : le chassé qui peine ouvre le pied et appuie, le change frais marque net et léger
+        function piedFatigue(sp, e) {
+            const doigts = ['LIEVRE', 'LAPIN', 'RENARD', 'LOUP'].includes(sp);
+            if (e < 0.3) return doigts ? 'les doigts écartés, l’empreinte appuyée, les bonds raccourcis : un animal sur ses fins' : 'le pied ouvert, les pinces écartées, les os qui marquent, les foulées raccourcies : un animal sur ses fins';
+            if (e < 0.6) return doigts ? 'l’empreinte un peu appuyée : il commence à peiner' : 'les pinces un peu ouvertes, l’empreinte appuyée : il commence à peiner';
+            return doigts ? 'l’empreinte légère, les doigts serrés : un animal frais' : 'le pied net et serré, les foulées longues et légères : un animal frais';
+        }
         function voieAllure(log, i, sp) {
             const a = log[Math.max(0, i - 2)], b = log[Math.min(log.length - 1, i + 2)]; if (!a || !b || a === b || b.t === a.t || a.night) return null;
             const v = Math.hypot(b.x - a.x, b.z - a.z) / Math.max(0.1, b.t - a.t);
@@ -18714,12 +18737,14 @@
                 if (Lv === 'DEBUTANT') id = f.main ? '<span class="car-good">✔ La voie de votre animal de chasse.</span>' : `<span class="car-bad">✗ Ce n'est pas votre animal : ${f.who && f.who.name ? f.who.name : 'un autre animal'}${sameSp ? ' — le change !' : '.'}</span>`;
                 else if (Lv === 'INTERMEDIAIRE') id = !sameSp ? `<span class="car-bad">Ce n'est pas un pied de ${SP_PIED[selectedAnimal]}.</span>` : state.huntSpec || f.main ? `Le pied de votre animal mesurait ≈ ${fr1((state.huntSpec || f.spec).L)} cm au rapport : comparez.` : '';
                 if (f.dogs) id = `<span style="color:#ffd27a">🐕 Les chiens chassent cette voie (${f.dogs}).</span> ` + id;
+                if (sameSp && !pt.night && state.hasLaunched) { const e = f.main ? (pt.e ?? 1) : (f.w && f.w.endu != null ? f.w.endu : 1); id = `<i>${cap1(piedFatigue(f.sp, e))}.</i> ` + id; }   // (v9.54)
                 desc.push(`<div style="margin-bottom:6px">${F.length > 1 ? `<b>Voie ${n + 1}</b> — ` : ''}pied de <b>${SP_PIED[f.sp] || f.sp}</b>${Lv !== 'EXPERT' ? ` · ≈ ${fr1(M.L)} × ${fr1(M.W)} cm` : ''} · ${voieAge(pt)}${al ? ` · ${al}` : ''}${dir ? ` · il allait vers ${dir}` : ''}.<br>${id}</div>`);
             });
             if (soil.note) desc.push(`<div class="car-note">🌱 ${soil.name} : ${soil.note}.</div>`);
             if (haut) desc.push(`<div class="car-note">🐎 Lu du haut du cheval : l'empreinte paraît floue. Pied à terre (P) pour la lire de près.</div>`);
             if (far) desc.push(`<div class="car-note">👣 La voie n'était pas sous vos pieds : vous l'avez relevée à quelques pas, là où l'animal est passé.</div>`);
             if (F.length > 1) desc.push(`<div class="car-note">Deux voies se mêlent ici : ${Lv === 'EXPERT' ? 'à vous de reconnaître la vôtre, au pied et à la fraîcheur' : 'la plus chaude n’est pas toujours celle de votre animal'}.</div>`);
+            if (F.length > 1 && F.every(f => f.sp === selectedAnimal && !f.log[f.i].night && state.elapsed - f.log[f.i].t < 400) && state.hasLaunched) desc.push(`<div class="car-note">🔀 Deux ${SP_PIED[selectedAnimal] ? 'pieds de ' + SP_PIED[selectedAnimal] : 'pieds'} qui se séparent : le chassé, qui peine depuis le lancer, et peut-être un animal frais qui l’a relayé — c’est ainsi qu’on reconnaît le change. Suivez le pied fatigué.</div>`);   // (v9.54)
             { const LG = CAREER.on && CAREER.data && legAlive(CAREER.data) && CAREER.data.leg.sp === selectedAnimal && CAREER.data.leg.markKnown ? CAREER.data.leg : null;   // la marque de la légende : la chasse-t-on, ou un autre ?
               if (LG) desc.push(`<div style="color:#ffcc66">${LG.ic} Votre carnet : le pied ${deL(LG.nom)} — ${LG.pied.markTxt}.${Lv === 'DEBUTANT' && F.some(f => f.main) && state.profile.legende ? ' <b>C’est bien lui que vous chassez.</b>' : ''}</div>`); }
             document.getElementById('loupe-desc').innerHTML = desc.join('');
@@ -19166,7 +19191,7 @@
             if (state.retain) tiredScent *= state.retain.k;
             if (state.troupeau) { const T = state.troupeau, ap = animalGroup.position; if (state.elapsed > T.until) state.troupeau = null; else if (Math.hypot(ap.x - T.x, ap.z - T.z) < T.r) tiredScent *= 0.12; }   // au milieu du bétail, sa voie se perd   // il retient son odeur
             const f = emitScentPair(animalGroup.position, state.hareDist, selectedAnimal, tiredScent);
-            if (f > 0) { logTrail(mainLog, animalGroup.position.x, animalGroup.position.z, state.hareDist, f); if (dbl) mainLog[mainLog.length - 1].dbl = true; }
+            if (f > 0) { logTrail(mainLog, animalGroup.position.x, animalGroup.position.z, state.hareDist, f); const lt = mainLog[mainLog.length - 1]; if (dbl) lt.dbl = true; lt.e = state.enduAnim / (state.enduAnimMax || 100); }   // (v9.54) e : son fond à ce pas-là (le pied du chassé se lit)
             state.lastEmitPos.copy(animalGroup.position);
         }
         // Menace la plus proche : un chien actif ou le piqueux
@@ -19402,6 +19427,7 @@
             T.pp = T.pp || []; if (!T.ppT || state.elapsed - T.ppT > 4) { T.ppT = state.elapsed; T.pp.push([c.x, c.z]); }   // le chemin du piqueux
             if (!state.hasLaunched || state.inAbois || state.animalState === 'BAYED' || state.animalState === 'TERRE') return;
             const act = pack.filter(h => !['REPOS', 'CAMION', 'TENU', 'BOTTE'].includes(h.mode)); if (!act.length) return;
+            try { chgWatch(st); } catch (e) {}   // (v9.54) le change : qui l'a vu, qui prévient
             const onV = act.filter(h => onTrueVoie(h)).length, onC = act.filter(h => h.prey && h.mode === 'VOIE').length, f = huntFront();
             T.distSum = (T.distSum || 0) + Math.hypot(f.x - c.x, f.z - c.z) * st; T.distT = (T.distT || 0) + st;
             if (onV === 0) { T.def = (T.def || 0) + st;
@@ -19522,7 +19548,7 @@
         }
         function fmtDur(s) { s = Math.round(s); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}`; }
         // le récit du soir : la carte de la chasse, ses grandes étapes, et le jugement du maître d'équipage
-        const CHRON_ICON = { refuge: '🏡', grace: '🕊️', debuche: '🌾', hallcour: '🎺', curee: '🍖', honneurs: '🦶', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', botte: '🐕', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
+        const CHRON_ICON = { refus: '🤫', ralliechg: '↩', temoin: '📣', refuge: '🏡', grace: '🕊️', debuche: '🌾', hallcour: '🎺', curee: '🍖', honneurs: '🦶', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', botte: '🐕', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
         function huntStoryHTML() {
             const C = (state.chron || []).filter(e => e.k !== 'voix' || true);
             if (!C.length || !state.hasLaunched) return '';
@@ -19546,6 +19572,7 @@
             if (state.rejoins) J.push(`Vous avez dû rejoindre la chasse ${state.rejoins} fois.`);
             { const vs = C.filter(e => e.k === 'vuesonnee').length, hv = C.filter(e => e.k === 'hourvari' && /reviennent/.test(e.txt)).length;
               if (vs || hv) J.push(`Trompe : ${vs ? `${vs} vue${vs > 1 ? 's' : ''} sonnée${vs > 1 ? 's' : ''} à propos` : ''}${vs && hv ? ', ' : ''}${hv ? `${hv} hourvari${hv > 1 ? 's' : ''} bien sonné${hv > 1 ? 's' : ''}` : ''} — c'est ainsi qu'on aide la meute.`); }
+            { const G = state.chgStats; if (G && (G.stop || G.refus || G.temoins)) J.push(`Au change : ${[G.refus ? `${G.refus} chien${G.refus > 1 ? 's' : ''} sûr${G.refus > 1 ? 's' : ''} l’${G.refus > 1 ? 'ont' : 'a'} refusé d’eux-mêmes` : '', G.temoins ? `${G.temoins} suiveur${G.temoins > 1 ? 's vous ont' : ' vous a'} prévenu` : '', G.stop ? `vous avez repris ${G.stop} chien${G.stop > 1 ? 's' : ''} au change, dont ${G.rallies} ${G.rallies > 1 ? 'ont' : 'a'} rallié votre animal` : ''].filter(Boolean).join(' ; ')}.`); }   // (v9.54)
             if (state.fausseVue) J.push(`<span style="color:#e0a080">${state.fausseVue} fausse${state.fausseVue > 1 ? 's' : ''} vue${state.fausseVue > 1 ? 's' : ''} : on ne sonne la vue que de ce qu'on a vu.</span>`);
             return `<details open style="margin:10px auto;max-width:900px;text-align:left;background:rgba(0,0,0,0.35);border:1px solid #5a4a30;border-radius:6px;padding:8px 12px">
                 <summary style="cursor:pointer;color:#ffcc66;font-weight:bold">📜 Le récit de la chasse</summary>
@@ -19584,7 +19611,7 @@
             debut: ['La journée commence', "Vous êtes le piqueux. Les rapprocheurs suivent la voie de la nuit jusqu'à la remise de l'animal : suivez-les, écoutez leurs récris. La molette règle votre allure, MAJ pour un sprint, M montre la meute : cliquez sur la carte, votre cheval vous y mène."],
             lance: ['Lancé !', "L'animal est debout : la menée redouble. Suivez au plus près sans couper devant les chiens. Si vous le voyez passer, sonnez la vue (G puis 1). X accélère le temps : il revient tout seul à la normale quand il se passe quelque chose."],
             defaut: ['Le défaut', "Les chiens ont perdu la voie : leurs récris deviennent hésitants, ils « balancent ». Portez-vous où ils chassaient en dernier, mettez pied à terre et lisez le pied (L), puis remettez-les à la voix (V). S'il a rusé, sonnez le hourvari (G puis 3)."],
-            change: ['Le change !', "Une partie de la meute chasse un autre animal : les voix deviennent aiguës et désordonnées, les vieux chiens se taisent. Approchez et rompez-les (C), puis ralliez-les sur la tête (R). Un valet posté (Maj+K) arrête aussi les chiens qui changent."],
+            change: ['Le change !', "Une partie de la meute chasse un autre animal : deux menées, de deux endroits — celle du change plus aiguë et désordonnée, sans les vieux chiens, qui se taisent et reviennent (tendez l'oreille : T, maintenu). Un suiveur qui l'a vu crie « Au change ! » : allez lui parler (E). Au point de change, F lit les deux pieds : suivez le pied fatigué. Portez-vous sur les chiens du change, rompez-les (Maj+C), à la botte (Maj+R) si besoin, puis ralliez-les à la menée de votre animal (R). Un suiveur peut aussi les arrêter (Maj+U)."],
             ruse: ['Il ruse', "Chaque animal a son caractère et ses ruses favorites : hourvaris, routes, eau, change… Notez-les : quand vous l'aurez deviné, vous saurez où l'attendre. Le récit du soir vous les rappellera sur la carte."],
             vue: ['Vous l’avez vu !', "Sonnez la vue (G puis 1) : les chiens à portée accourent et reprennent la voie toute chaude. Ne sonnez jamais une vue que vous n'avez pas vue : l'équipage ne le pardonne pas."],
             loin: ['Vous êtes loin', "La chasse s'éloigne. Coupez par les allées et les chemins, écoutez d'où vient la menée, ouvrez la carte (M) et cliquez près des chiens : à cheval, il vous y mène par le plus rapide. En dernier recours, J pour rejoindre la chasse en vous renseignant (cela coûte du temps)."],
@@ -21466,6 +21493,12 @@
         // --- Parler aux suiveurs ---
         function followerSays(f) {
             const T = GAME_TYPES[selectedAnimal], s = f.sight;
+            const cg = f.chg && state.elapsed - f.chg.t < 600 ? (() => { const a = state.elapsed - f.chg.t; return `Au change, ${a < 40 ? "à l'instant" : a < 90 ? 'il y a une minute' : `il y a ${Math.round(a / 60)} minutes`} : ${chgSay(f)} `; })() : '';   // (v9.54)
+            if (cg) return cg + (s && state.elapsed - s.t < 600 && s.t > f.chg.t ? ' Et depuis : ' + followerSaysSight(f) : '');
+            return followerSaysSight(f);
+        }
+        function followerSaysSight(f) {
+            const T = GAME_TYPES[selectedAnimal], s = f.sight;
             if (!s || state.elapsed - s.t > 600) return f.mode === 'SUIVRE' ? "Je vous suis, je n'ai rien vu de nouveau." : "Je n'ai rien vu passer depuis que je suis posté ici.";
             const secs = state.elapsed - s.t, ago = Math.round(secs / 60);
             const when = secs < 40 ? "à l'instant" : secs < 90 ? "il y a une minute" : `il y a ${ago} minutes`;
@@ -21484,6 +21517,9 @@
                 const c = camera.position, W = state.wind, wl = W ? W.length() : 0;
                 const far = state.reports.filter(r => r.f && r.f.sight && state.elapsed - r.t < 180).map(r => { const d = Math.hypot(r.f.x - c.x, r.f.z - c.z);
                     const wa = wl > 0.05 && d > 1 ? ((c.x - r.f.x) * W.x + (c.z - r.f.z) * W.z) / (d * wl) * Math.min(1, wl / 3) : 0; return { r, d, reach: 450 * (1 + 0.35 * wa) }; }).filter(o => o.d < o.reach).pop();
+                const farC = followers.filter(o => o.chg && state.elapsed - o.chg.t < 180).map(o => { const d = Math.hypot(o.x - c.x, o.z - c.z);
+                    const wa = wl > 0.05 && d > 1 ? ((c.x - o.x) * W.x + (c.z - o.z) * W.z) / (d * wl) * Math.min(1, wl / 3) : 0; return { o, d, reach: 450 * (1 + 0.35 * wa) }; }).filter(q => q.d < q.reach).sort((a, b) => b.o.chg.t - a.o.chg.t)[0];
+                if (farC && (!far || farC.o.chg.t > far.r.t)) { playVoice(); const o = farC.o; showBanner(`📣 ${o.name}, de loin : « Au change ! ${chgSay(o)} »${LVL().mapModes ? ' (colonne jaune là où ils l’ont pris)' : ''}`, 9); if (LVL().mapModes) state.guideMark = { x: o.chg.x, z: o.chg.z, f: null }; return; }   // (v9.54)
                 if (far) { shoutToFollower(far.r.f, far.d); return; }
                 showAlert(`AUCUN SUIVEUR À PORTÉE DE VOIX (${Math.round(hail)} M) — U POUR EN APPELER UN`); return;
             }
@@ -21496,6 +21532,7 @@
                 <div class="opt"><b>2</b> Suivez-moi</div>
                 <div class="opt"><b>3</b> Restez ici et surveillez ce passage</div>
                 ${f.sight && state.elapsed - f.sight.t < 600 ? '<div class="opt"><b>4</b> Menez-moi là où vous l\'avez vu</div>' : ''}
+                ${f.chg && state.elapsed - f.chg.t < 600 ? '<div class="opt"><b>6</b> Menez-moi là où les chiens ont pris le change</div>' : ''}
                 <div class="opt"><b>5</b> ou <b>E</b> : merci, au revoir</div>`;
             el.style.display = 'block';
         }
@@ -21523,6 +21560,12 @@
                 state.guideMark = { x: f.sight.x, z: f.sight.z, f };
                 showAlert(`${N} VOUS MÈNE OÙ IL A VU L'ANIMAL — SUIVEZ-LE (COLONNE JAUNE)`);
             } else if (n === 4) return;
+            else if (n === 6 && f.chg && state.elapsed - f.chg.t < 600) {   // (v9.54)
+                for (const o of followers) if (o.mode === 'GUIDE') o.mode = 'POSTE';
+                f.mode = 'GUIDE'; f.held = false; f.guide = { x: f.chg.x, z: f.chg.z, dirName: f.chg.dirChg };
+                state.guideMark = { x: f.chg.x, z: f.chg.z, f };
+                showAlert(`${N} VOUS MÈNE LÀ OÙ LES CHIENS ONT PRIS LE CHANGE — SUIVEZ-LE`);
+            } else if (n === 6) return;
             closeDialog();
         }
         // U : on appelle d'abord le suiveur qui a vu l'animal le plus récemment ; arrivé, demandez-lui de vous y mener (E puis 4)
@@ -21539,6 +21582,59 @@
         // arrivés, ils font claquer le fouet (« Derrière ! ») et tiennent les chiens arrêtés jusqu'à ce que vous veniez les reprendre (ou qu'ils reviennent d'eux-mêmes à la trompe).
         function changeHounds() { return pack.filter(h => h.mode === 'VOIE' && h.prey); }
         function H0x() { const H = changeHounds(); return H.length ? H[0].mesh.position.x : camera.position.x; } function H0z() { const H = changeHounds(); return H.length ? H[0].mesh.position.z : camera.position.z; }
+        // (v9.54) LE TÉMOIN DU CHANGE. Quand des chiens se coupent de la meute sur un animal frais de même espèce, un suiveur posté par là le voit souvent.
+        // Débutant : vous êtes prévenu tout de suite. Intermédiaire : le suiveur crie (« Au change ! ») et, quelques secondes plus tard, ce qu'il a vu s'affiche
+        // (il peut n'avoir pas su dire lesquels tiennent votre animal). Expert : on entend son cri ; pour savoir, il faut aller lui parler (E) ou lui crier de loin.
+        // Tradition : rien à l'écran — le cri, d'où il vient, et ce qu'il vous dira si vous allez le trouver.
+        function chgWatch(st) {
+            const E = state.chgEp, H = pack.filter(h => h.mode === 'VOIE' && h.prey && h.prey.same), L = LVL();
+            if (!E) {
+                if (H.length < 2) { state.chgN2 = 0; return; }
+                state.chgN2 = (state.chgN2 || 0) + st; if (state.chgN2 < 6) return; state.chgN2 = 0;
+                const x = H.reduce((a, h) => a + h.mesh.position.x, 0) / H.length, z = H.reduce((a, h) => a + h.mesh.position.z, 0) / H.length;
+                const N = state.chgEp = { t0: state.elapsed, x, z, n: H.length, quiet: 0, said: false, f: null };
+                if (selectedLevel === 'DEBUTANT') {
+                    const T = pack.filter(h => onTrueVoie(h)).length;
+                    showBanner(`⚠ CHANGE : ${H.length} chiens sont partis sur un animal frais${T ? `, ${T} tiennent votre animal` : ' — toute la meute y est passée'}. Allez les rompre (Maj+C), mettez-les à la botte (Maj+R) et ramenez-les rallier (R) ; ou envoyez un suiveur les arrêter (Maj+U).`, 9);
+                }
+                const cand = followers.filter(f => f.mode !== 'GUIDE').map(f => [f, Math.hypot(f.x - x, f.z - z)]).filter(([f, d]) => d < (f.mounted ? 700 : 450)).sort((a, b) => a[1] - b[1]);
+                if (cand.length && Math.random() < 0.85) { const [f, d] = cand[0]; N.f = f; N.at = state.elapsed + 6 + d / 15 + Math.random() * 10; N.wrong = Math.random() < (L.followerFooled || 0); }
+                return;
+            }
+            if (H.length) { E.quiet = 0; E.n = Math.max(E.n, H.length); } else if ((E.quiet += st) > 30) { state.chgEp = null; return; }
+            if (E.f && !E.said && state.elapsed >= E.at) { E.said = true; chgTemoin(E); }
+        }
+        function chgSay(f) {
+            const g = f.chg, T = GAME_TYPES[selectedAnimal]; if (!g) return '';
+            if (g.wrong) return `Vos chiens se sont coupés en deux, là-bas : les uns partis ${g.dirChg}, les autres ${g.dirMain} ! Je n'ai pas pu voir lesquels tiennent votre animal.`;
+            return `${g.n} chiens ont pris ${T.article} frais, ils sont partis ${g.dirChg} !${g.nMain ? (g.dirMain === g.dirChg ? ` Les autres tiennent votre animal, ${g.dirMain} aussi, mais à ${g.gap} m d'eux.` : ` Les autres tiennent votre animal, ${g.dirMain}.`) : ' Toute la meute y est passée !'}`;
+        }
+        function chgTemoin(E) {
+            const f = E.f, c = camera.position, L = LVL(), H = changeHounds(), M = pack.filter(h => onTrueVoie(h));
+            const avg = A => A.length ? { x: A.reduce((s, h) => s + h.mesh.position.x, 0) / A.length, z: A.reduce((s, h) => s + h.mesh.position.z, 0) / A.length } : null;
+            const pc = avg(H) || { x: E.x + 1, z: E.z }, pm = avg(M);
+            f.chg = { t: state.elapsed, x: E.x, z: E.z, n: E.n, nMain: M.length, gap: pm ? Math.max(30, Math.round(Math.hypot(pc.x - pm.x, pc.z - pm.z) / 10) * 10) : 0, dirChg: bearingName(pc.x - E.x, pc.z - E.z), dirMain: pm ? bearingName(pm.x - E.x, pm.z - E.z) : '', wrong: E.wrong };
+            (state.chgStats || (state.chgStats = { refus: 0, stop: 0, rallies: 0, temoins: 0 })).temoins++;
+            playShoutAt(f.mesh.position);
+            f.pointAt = { x: pc.x, y: groundHeight(pc.x, pc.z) + 0.6, z: pc.z }; f.pointT = state.elapsed + 4; { const P = f.persons || (f.persons = personsOf(f.mesh)); if (P[0]) lifeGesture(P[0], 'POINT', f.pointAt, 3.5); }
+            chron('temoin', `${f.name} a vu ${E.n} chiens prendre le change ${f.chg.dirChg}`, E.x, E.z);
+            const where = `${bearingName(f.x - c.x, f.z - c.z)} de vous`;
+            if (selectedLevel === 'DEBUTANT' || selectedLevel === 'INTERMEDIAIRE') {
+                if (L.mapModes) state.guideMark = { x: E.x, z: E.z, f: null };
+                showBanner(`📣 ${f.name} (suiveur n° ${f.num}), ${where}, crie : « Au change ! ${chgSay(f)} »${L.mapModes ? ' (colonne jaune là où ils l’ont pris)' : ''}`, 10);
+            } else if (!isTrad()) showBanner(`📣 Un cri au loin, ${where} : ${f.name} (suiveur n° ${f.num}) a vu quelque chose. Allez lui parler (E), ou criez-lui de loin.`, 6);
+        }
+        // un homme qui crie de loin (« Au change ! ») : sa voix vient d'où il est, étouffée par le bois et la distance
+        function playShoutAt(pos) {
+            if (audioCtx.state !== 'running') return;
+            const ch = spatialChain(pos, 900, AUDIO_OUT); if (ch.fall < 0.004) return; const t0 = audioCtx.currentTime + 0.05;
+            for (const rep of [0, 0.95]) [[0, 0.2, 300, 330, 1000], [0.24, 0.62, 420, 280, 1600]].forEach(([st, dur, f1, f2, fm]) => {   // « au — chan-ge ! », deux fois
+                const o = audioCtx.createOscillator(), bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+                o.type = 'sawtooth'; o.frequency.setValueAtTime(f1, t0 + rep + st); o.frequency.exponentialRampToValueAtTime(f2, t0 + rep + st + dur);
+                bp.type = 'bandpass'; bp.frequency.value = fm; bp.Q.value = 2.2;
+                g.gain.setValueAtTime(0.0001, t0 + rep + st); g.gain.exponentialRampToValueAtTime(0.7, t0 + rep + st + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + rep + st + dur);
+                o.connect(bp); bp.connect(g); g.connect(ch.input); o.start(t0 + rep + st); o.stop(t0 + rep + st + dur + 0.02); });
+        }
         function sendStopper() {
             const H = changeHounds();
             if (!H.length) { showAlert("PERSONNE N'EST AU CHANGE : LES CHIENS CHASSENT LEUR ANIMAL"); return; }
@@ -21570,7 +21666,7 @@
                 if (dist < 40) {   // le fouet claque : « Derrière ! »
                     playWhip(); const nb = H.filter(h => h.mesh.position.distanceTo(new THREE.Vector3(f.x, h.mesh.position.y, f.z)) < 60);
                     const got = f.stopFail ? nb.filter(() => Math.random() < 0.35) : nb;
-                    for (const h of got) { h.mode = 'ARRETE'; h.holder = f; h.prey = null; h.arreteT = state.elapsed; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; }
+                    for (const h of got) { h.mode = 'ARRETE'; h.holder = f; h.prey = null; h.arreteT = state.elapsed; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; h.chgStop = true; }
                     f.mode = 'TIENT'; f.tienT = state.elapsed; lifeGesture((f.persons || (f.persons = personsOf(f.mesh)))[0], 'SALUE', null, 1.2);
                     const msg = got.length ? `${f.name} : « Derrière ! » — ${got.length} chien${got.length > 1 ? 's' : ''} arrêté${got.length > 1 ? 's' : ''} au change. Venez les reprendre.` : `${f.name} a fait claquer le fouet… les chiens au change lui ont passé sous le nez.`;
                     showBanner(msg, 6); chron('arret', msg, f.x, f.z);
@@ -22077,6 +22173,10 @@
         function startVoie(h, idx, prey, allowContrePied, quiet) {
             const was = h.mode;
             h.mode = 'VOIE'; h.prey = prey || null; h.idx = Math.max(0, idx); h.loseTimer = 0; h.dir = 1;
+            // (v9.54) un chien sûr emporté sur le change s'en aperçoit : au bout de quelques secondes il balance, se tait et revient (chgRefus)
+            h.chgRefusAt = null;
+            if (prey && prey.same && state.hasLaunched) { const sg = h.sag ?? (h.young ? 0.2 : h.age >= 7 ? 0.75 : h.age >= 4 ? 0.6 : 0.45); if (Math.random() < Math.max(0, Math.min(0.8, (sg - 0.5) * 1.6))) h.chgRefusAt = state.elapsed + 5 + Math.random() * 15; }   // vieux chien : 4 sur 10 ; chien fait : moins de 2 sur 10 ; chien créancé de carrière : jusqu'à 8 sur 10
+            if (!prey && h.chgStop) chgRallied(h);   // (v9.54) un chien repris au change retrouve la voie de l'animal de chasse
             // pas de contre-pied quand l'animal vient de partir sous leur nez
             const fresh = state.hasLaunched && animalGroup.visible && h.mesh.position.distanceTo(animalGroup.position) < 120;
             if (allowContrePied && !fresh && !prey && !(h.contreCd > state.elapsed) && Math.random() < contreProba(h, h.idx)) startContre(h);
@@ -22101,6 +22201,28 @@
             h.water = null; h.percer = null;
             startVoie(h, idx, null, false, h.mode === 'VOIE'); h.graceT = 6;
             return true;
+        }
+        // (v9.54) LE CHIEN SÛR REFUSE LE CHANGE : « quand les bons chiens se taisent et que les jeunes crient, méfie-toi ».
+        // Il balance (une voix hésitante), se tait, ralentit, puis rallie les chiens qui tiennent l'animal de chasse, ou revient vers le piqueux.
+        function chgRefus(h) {
+            h.chgRefusAt = null; const hp = h.mesh.position, c = camera.position, L = LVL();
+            playHoundVoice(hp, h.voice, 0.45, false, false, 'BALANCE'); h.barkTimer = 4; h.stunT = 2.5; h.temptCooldown = 45;
+            h.prey = null; h.water = null; h.percer = null; h.dir = 1; h.selfCorr = (h.selfCorr || 0) + 1;
+            let best = null, bd = CONFIG.houndHearRange * HEAR.wx; for (const o of pack) { if (o === h || !onTrueVoie(o) || o.dir < 0) continue; const d = o.mesh.position.distanceTo(hp); if (d < bd) { bd = d; best = o; } }
+            h.mode = 'RALLIE'; h.rallyTo = best;   // personne sur la bonne voie à portée d'oreille : il revient vers vous (RALLIE sans chien à rallier)
+            const S = state.chgStats || (state.chgStats = { refus: 0, stop: 0, rallies: 0, temoins: 0 }); S.refus++;
+            chron('refus', `${h.name} se tait et quitte le change${best ? ' : il rallie la menée de l’animal de chasse' : ' : il revient vers vous'}`, hp.x, hp.z);
+            if (state.elapsed - (state.refusSaid || -99) < 20) return; state.refusSaid = state.elapsed;
+            const near = hp.distanceTo(c) < 250;
+            if (selectedLevel === 'DEBUTANT') showBanner(`🐕 ${h.name}, chien sûr, se tait et ${best ? 'revient à la menée de votre animal' : 'revient vers vous'} : il refuse le change. Les chiens qui crient encore par là sont au change.`, 6);
+            else if (L.hudModes && near) showBanner(`🐕 ${h.name} balance, se tait et ${best ? 'revient en arrière' : 'revient vers vous'}…`, 4);   // à vous d'en tirer la leçon
+        }
+        // (v9.54) un chien arrêté au change (par vous, à la botte ou par un suiveur) a rallié la voie de l'animal de chasse
+        function chgRallied(h) {
+            h.chgStop = false; const S = state.chgStats || (state.chgStats = { refus: 0, stop: 0, rallies: 0, temoins: 0 }); S.rallies++; h.chgRal = (h.chgRal || 0) + 1;
+            const R = state.chgRalN || (state.chgRalN = { n: 0, t: -99 }); if (state.elapsed - R.t > 25) R.n = 0; R.n++; R.t = state.elapsed;
+            const hp = h.mesh.position; if (R.n === 1 || R.n % 3 === 0) chron('ralliechg', `${R.n > 1 ? R.n + ' chiens repris au change ont' : h.name + ', repris au change, a'} rallié la voie de l’animal de chasse`, hp.x, hp.z);
+            if (LVL().hudModes && (R.n === 1 || R.n % 3 === 0)) showBanner(`✔ ${R.n > 1 ? R.n + ' chiens repris au change rallient' : h.name + ', repris au change, rallie'} la menée de votre animal.`, 4);
         }
         // Un chien qui entend ses compagnons chasser juste va les rejoindre (il « rallie à la meute »)
         function tryRallyToPack(h) {
@@ -22370,7 +22492,7 @@
             let nChange = 0, nGood = 0, nContre = 0;
             for (const h of pack) {
                 if (h.mode !== 'VOIE' || h.mesh.position.distanceTo(c) > CONFIG.rompreRange) continue;
-                if (h.prey) { nChange++; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; }
+                if (h.prey) { nChange++; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; h.chgStop = true; }
                 else if (h.dir < 0) { nContre++; h.contreCd = state.elapsed + 40; }   // au contre : c'est la bonne correction
                 else { nGood++; h.rompusATort = (h.rompusATort || 0) + 1; }
                 h.mode = 'RALLIE'; h.prey = null; h.dir = 1;
@@ -22383,7 +22505,7 @@
             else showAlert(`DERRIÈRE ! ${nChange} CHIEN${nChange > 1 ? 'S' : ''} CORRIGÉ${nChange > 1 ? 'S' : ''} AU CHANGE${nGood ? ` — MAIS ${nGood} ÉTAI${nGood > 1 ? 'ENT' : 'T'} SUR LA BONNE VOIE` : ''}`);
             chron('rompre', nGood && !nChange ? `Vous rompez ${nGood} chien${nGood > 1 ? 's' : ''}… sur la bonne voie !` : `Vous rompez ${nChange} chien${nChange > 1 ? 's' : ''} au change${nGood ? ` (et ${nGood} sur la bonne voie)` : ''}`, c.x, c.z);
             state.rompreStats = state.rompreStats || { change: 0, bonne: 0 };
-            state.rompreStats.change += nChange; state.rompreStats.bonne += nGood;
+            state.rompreStats.change += nChange; state.rompreStats.bonne += nGood; if (nChange) (state.chgStats || (state.chgStats = { refus: 0, stop: 0, rallies: 0, temoins: 0 })).stop += nChange;
         }
 
         function nearestHound(pos, filter) {
@@ -22573,6 +22695,8 @@
             moveDog(h, tx, tz, Math.min(CONFIG.houndRallySpeed, Math.max(4, (state.playerSpeed || 0) + 2 + dT * 0.6)) * h.vigor, dt);
             if (!h.botteHold) { for (const o of pack) if (onTrueVoie(o) && o.dir > 0 && o.mesh.position.distanceTo(h.mesh.position) < 90) { h.mode = 'RALLIE'; h.rallyTo = o; break; } return; }
             h.botteChk = (h.botteChk || 0) - dt; if (h.botteChk > 0) return; h.botteChk = 1;
+            if (h.chgStop && LVL().hudModes && state.elapsed - (state.botteRalT || -99) > 60 && pack.some(o => onTrueVoie(o) && o.dir > 0 && o.mesh.position.distanceTo(h.mesh.position) < 130)) {   // (v9.54) ramenés du change près de la bonne menée
+                state.botteRalT = state.elapsed; showBanner('🐕 Les chiens repris au change entendent la menée de votre animal, tout près : R pour les faire rallier (ou V sur la voie).', 6); }
             const hp = h.mesh.position, sag = h.sag ?? (h.young ? 0.2 : h.age >= 5 ? 0.7 : 0.5), wild = (1 - 0.8 * sag) * (h.young ? 1.8 : 1);
             const a = animalGroup.position, dA = state.hasLaunched && !state.refuge ? hp.distanceTo(a) : 1e9;
             let why = null, go = null;
@@ -22595,11 +22719,11 @@
         function botteKey() {
             if (state.recherche || state.prise || state.inAbois) return;
             const c = camera.position, held = pack.filter(h => h.mode === 'BOTTE');
-            let n = 0, nV = 0, nG = 0;
+            let n = 0, nV = 0, nG = 0, nChg = 0;
             for (const h of pack) {
                 if (['ABOIS', 'REPOS', 'TENU', 'CAMION', 'PERDU', 'PRISE', 'HAIE', 'BOTTE'].includes(h.mode)) continue;
                 const d = h.mesh.position.distanceTo(c);
-                if (h.mode === 'VOIE') { if (d > CONFIG.rompreRange * 1.5) continue; nV++; if (huntingAhead(h)) nG++; else if (h.dir < 0) h.contreCd = state.elapsed + 40; }   // au fouet : il faut être sur eux
+                if (h.mode === 'VOIE') { if (d > CONFIG.rompreRange * 1.5) continue; nV++; if (huntingAhead(h)) nG++; else if (h.dir < 0) h.contreCd = state.elapsed + 40; if (h.prey) { h.chgStop = true; h.temptCooldown = 30; nChg++; } }   // au fouet : il faut être sur eux
                 else if (d > (h.mode === 'RALLIE' && !h.rallyTo ? CONFIG.houndHearRange * 0.5 : CONFIG.voiceRange * 2)) continue;   // à la voix : ceux qui vous rallient déjà, d'assez loin
                 h.mode = 'BOTTE'; h.botteHold = true; h.botteChk = 3; h.prey = null; h.water = null; h.percer = null; h.rallyTo = null; h.anchor = null; h.holder = null; h.dir = 1; n++;
             }
@@ -22609,7 +22733,7 @@
             if (!n) { showAlert('À LA BOTTE : AUCUN CHIEN PRÈS DE VOUS — PORTEZ-VOUS SUR LES CHIENS (OU RALLIEZ-LES, R)'); return; }
             playVoice(); if (nV) { playWhip(); setTimeout(() => horseSpook('fouet'), 500); }
             for (const h of pack) if (h.mode === 'BOTTE' && h.mesh.userData.gltf) h.mesh.userData.gltf.headUp = 1.4;
-            S.n++; S.chiens += n; S.bons += nG; state.botteT0 = state.elapsed;
+            S.n++; S.chiens += n; S.bons += nG; state.botteT0 = state.elapsed; if (nChg) (state.chgStats || (state.chgStats = { refus: 0, stop: 0, rallies: 0, temoins: 0 })).stop += nChg;
             const tot = n + held.length;
             showAlert(`DERRIÈRE ! À LA BOTTE : ${tot} CHIEN${tot > 1 ? 'S' : ''} VOUS SUIV${tot > 1 ? 'ENT' : 'IT'} EN MEUTE${nG ? ` (${nG} CHASSAI${nG > 1 ? 'ENT' : 'T'} : L'ANIMAL PREND DU CHAMP)` : ''} — MENEZ-LES OÙ VOUS VOULEZ ; V SUR LA VOIE OU À LA BRISÉE, R POUR RALLIER LA CHASSE, MAJ+R POUR LES DÉCOUPLER ICI`);
             chron('botte', `Vous mettez ${tot} chien${tot > 1 ? 's' : ''} à la botte${nV ? ` (${nV} rompu${nV > 1 ? 's' : ''} au fouet)` : ''}`, c.x, c.z);
@@ -22731,7 +22855,7 @@
                 // des chiens passent devant lui sur le change : il les arrête, au fouet et à la voix, et les renvoie à la tête
                 let r = 0; const lead = state.packLeadHound && onTrueVoie(state.packLeadHound) ? state.packLeadHound : null;
                 for (const h of pack) { if (!(h.mode === 'VOIE' && h.prey) || h.mesh.position.distanceTo(vp) > 45 || (h.valetT || 0) > state.elapsed) continue;
-                    h.valetT = state.elapsed + 60; if (Math.random() < 0.7) { h.prey = null; h.mode = 'RALLIE'; h.rallyTo = lead; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; r++; } }
+                    h.valetT = state.elapsed + 60; if (Math.random() < 0.7) { h.prey = null; h.mode = 'RALLIE'; h.rallyTo = lead; h.chgStop = true; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; r++; } }
                 if (r) { v.cnt.rompus += r; playWhip(); if (state.elapsed - v.rompT > 30) { v.rompT = state.elapsed; showBanner(`${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change et les renvoie à la tête.`, 4); chron('valetrompt', `${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change`, v.x, v.z); } }
             }
         }
@@ -23245,6 +23369,7 @@
                 h.barkTimer -= dt / (state.timeK || 1); h.searchTimer -= dt;   // la voix des chiens reste au rythme réel
                 h.temptCooldown -= dt; h.airCd = (h.airCd || 0) - dt; h.graceT = (h.graceT || 0) - dt; h.stunT = (h.stunT || 0) - dt;
                 if (h.mode === 'VOIE') { if (h.prey) h.tChange = (h.tChange || 0) + dt; else h.tVoie = (h.tVoie || 0) + dt; }
+                if (h.mode === 'VOIE' && h.prey && h.chgRefusAt && state.elapsed > h.chgRefusAt) chgRefus(h);
                 else h.atVue = false;   // seul un chien qui mène peut l'avoir à vue (sinon le drapeau resterait levé depuis la dernière vue)
                 if (h.water && h.water.plan === 'NAGE') h.swam = true;
                 const search = h.searchTimer <= 0;
