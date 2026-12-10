@@ -9284,7 +9284,7 @@
         function streamWorld(force) {
             const c = camera.position, needV = [], needG = [];
             const vk = DYNRES.vegK || 1;   // (v9.53) l'ordinateur peine : la végétation est dessinée moins loin, et simplifiée plus tôt
-            for (const V of VEG_TILES) { const d = Math.hypot(V.cx - c.x, V.cz - c.z), mD = V.maxD * vk, lD = V.lodD * vk * (GFX.lodK || 1);
+            for (const V of VEG_TILES) { const d = Math.hypot(V.cx - c.x, V.cz - c.z), mD = V.maxD * vk, lD = Math.max(GFX.lodK ? 95 : 0, V.lodD * vk * (GFX.lodK || 1));   /* (v9.53) Très bas : jamais moins de 95 m, la tuile où l'on se tient et ses voisines restent détaillées */
                 if (!V.mesh) { if (d < mD) needV.push([d, V]); }
                 else if (d > V.maxD + 200) dropVegTile(V);
                 else { V.mesh.visible = d < mD + 60; if (V.geoLow && (d < (V.hi ? lD + 50 : lD)) !== V.hi) needV.push([d, V]); } }   // le niveau de détail change : on reconstruit la tuile
@@ -9293,7 +9293,7 @@
                 const gH = GFX.groundHi || 430; if (!T.hi && d < gH) needG.push([d, T]); else if (T.hi && d > gH + 220) groundTileLow(T); }
             needV.sort((a, b) => a[0] - b[0]); needG.sort((a, b) => a[0] - b[0]);
             const t0 = performance.now();   // un peu à chaque image, sans saccade ; tout d'un coup quand on arrive quelque part
-            for (let k = 0; k < needV.length && (force || performance.now() - t0 < 5); k++) buildVegTile(needV[k][1], needV[k][0] < needV[k][1].lodD * vk * (GFX.lodK || 1));
+            for (let k = 0; k < needV.length && (force || performance.now() - t0 < 5); k++) buildVegTile(needV[k][1], needV[k][0] < Math.max(GFX.lodK ? 95 : 0, needV[k][1].lodD * vk * (GFX.lodK || 1)));
             for (let k = 0; k < needG.length && (force || (k < 1 && (needG[k][1].job || STREAM.g <= 0))); k++) { if (groundTileHi(needG[k][1], force ? 0 : 4)) STREAM.g = 0.25; }
             grassTick(force); reliefTick(force); bldStream(force);
         }
