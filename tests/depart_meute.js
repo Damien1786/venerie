@@ -13,14 +13,15 @@ const { chromium } = require('playwright'); const path = require('path'), JEU = 
   for (const run of [1, 2]) {
     await p.evaluate(() => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: 'PLAINE', seed: 3, animal: 'LIEVRE', level: 'DEBUTANT', hareMount: 'PIED', autostart: true })));
     await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
+    await p.waitForFunction(() => MR.dogs.length > 0, null, { timeout: 60000 });
     await p.evaluate(() => { setPackChoice('MAMEUTE'); window.NO_FILM = true; window.NO_HALLALI_SCENE = true; });
     await p.evaluate(() => window.MODELS_READY); await p.waitForTimeout(500);
     LT.length = 0; MSG.length = 0; const t0 = Date.now();
     await p.evaluate(() => { window.__ph = 1; startGame(); });
     await p.waitForFunction(() => state.gameStarted, null, { timeout: 400000, polling: 200 }); const dt = (Date.now() - t0) / 1000;
     await p.evaluate(() => { window.__ph = 0; });
-    const r = await p.evaluate(() => ({ n: pack.length, mr: pack.filter(h => h.mr).length, robes: Object.keys(HOUND_TEX).length, gardees: HTEX.have.size }));
-    console.log(`chasse ${run} : départ ${dt.toFixed(1)} s · ${r.n} chiens (${r.mr} de ma meute) · robes ${r.robes} · gardées ${r.gardees} · plus longue tâche ${Math.max(0, ...LT)} ms`);
+    const r = await p.evaluate(() => ({ n: pack.length, mr: pack.filter(h => h.mr).length, robes: Object.keys(HOUND_TEX).length, gardees: HTEX.have.size, reprises: HTEX.got || 0 }));
+    console.log(`chasse ${run} : départ ${dt.toFixed(1)} s · ${r.n} chiens (${r.mr} de ma meute) · robes ${r.robes} (dont ${r.reprises} reprises de la mémoire) · gardées ${r.gardees} · plus longue tâche ${Math.max(0, ...LT)} ms`);
     console.log('   messages :', MSG.filter((m, i) => i % 4 === 0 || /robes|route/.test(m)).join(' | '));
     await p.waitForTimeout(2500);
   }

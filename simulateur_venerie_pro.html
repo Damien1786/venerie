@@ -10890,14 +10890,14 @@
                 const tpl = MODELS.CHIEN, B = BREEDS[huntBreed()]; if (!tpl || !tpl.cfg || !tpl.cfg.hound || !B || B.terrier) return;
                 let mesh = null; tpl.scene.traverse(o => { if (!mesh && o.isSkinnedMesh) mesh = o; }); const img = mesh && [].concat(mesh.material)[0].map && [].concat(mesh.material)[0].map.image; if (!img || !img.width) return;
                 const bk = huntBreed(), collar = CAREER.on && CAREER.data ? (TENUES[CAREER.data.tenue] || TENUES.ROUGE).coat : 0x8e1a17, want = [];
-                const roster = CAREER.run ? CAREER.run.roster : mrFreeOn() ? mrFreeList().map(dg => ({ mr: dg.id })) : null;
+                const roster = CAREER.run ? CAREER.run.roster : PRE_ROSTER;
                 let generic = !roster; for (const dd of roster || []) { const dg = dd && dd.mr ? MR.dogs.find(x => x.id === dd.mr) : null;
                     if (!dg) { generic = true; continue; } const dc = mrDogCoat(dg); if (dc.coat) want.push([bk + ':0:' + collar + ':' + dc.key, dc.coat]); else generic = true; }
                 if (generic) for (let v = 0; v < 3; v++) want.push([bk + ':' + v + ':' + collar, (B.alts && B.alts[v]) || B.coat]);
                 let k = 0; for (const [key, C] of want) { k++; if (HOUND_TEX[key] !== undefined) continue;
                     const pk = htexKey(key, C, img.width), blob = await htexGet(pk); if (!blob) continue;
                     const bm = await createImageBitmap(blob), cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; cv.getContext('2d').drawImage(bm, 0, 0); if (bm.close) bm.close();
-                    const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.encoding = THREE.LinearEncoding; tex.anisotropy = 4; HOUND_TEX[key] = tex; HTEX.have.add(pk);
+                    const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.encoding = THREE.LinearEncoding; tex.anisotropy = 4; HOUND_TEX[key] = tex; HTEX.have.add(pk); HTEX.got = (HTEX.got || 0) + 1;
                     await startYield(`Les robes de la meute : ${k} sur ${want.length}…`); }
             } catch (e) { console.warn('robes gardées', e); }
         }
@@ -17871,6 +17871,7 @@
             generatePath(hx, hz, new THREE.Vector3(hx - px, 0, hz - pz));
             state.timeRemaining = Math.round((type.timeLimit + Math.round((state.nightLen || 0) * 0.5)) * (CAREER.on && CAREER.run && CAREER.run.second ? 0.6 : 1));   // le temps du rapprocher ; le second animal de la journée : l'après-midi seulement
             state.dayTotal = state.timeRemaining; state.duskSaid = 0; state.mapLooks = L.mapLooks || 0; closePackMap(); DUSK.last = -1; setDusk(0);
+            PRE_ROSTER = CAREER.run ? null : mrFreeRoster();   // la liste du jour, tirée une seule fois (pour les robes à reprendre, puis pour la meute)
             await houndTexPrefetch();   // les robes déjà peintes lors d'une chasse précédente, reprises de la mémoire du navigateur
             await initPack();
             if (state.useTruck) placeTruck(px, pz); else { truck.active = false; truck.mesh.visible = false; }
@@ -21804,8 +21805,10 @@
         const pack = [];
         let houndFatigueRate = 0.15;
 
+        let PRE_ROSTER = null;
         async function initPack() {
-            const type = GAME_TYPES[selectedAnimal], roster = CAREER.run ? CAREER.run.roster : mrFreeRoster(), n = roster ? roster.length : type.packRange ? type.packRange[0] + Math.floor(Math.random() * (type.packRange[1] - type.packRange[0] + 1)) : type.pack;   // (au lièvre : 15 à 20 chiens)
+            const pre = PRE_ROSTER; PRE_ROSTER = null;
+            const type = GAME_TYPES[selectedAnimal], roster = CAREER.run ? CAREER.run.roster : pre || mrFreeRoster(), n = roster ? roster.length : type.packRange ? type.packRange[0] + Math.floor(Math.random() * (type.packRange[1] - type.packRange[0] + 1)) : type.pack;   // (au lièvre : 15 à 20 chiens)
             houndFatigueRate = 100 / (Math.max(type.timeLimit, 1800) * 2.2);  // une meute de chiens courants tient plus d'une heure à pleine menée : bien plus que son animal
             const grid = document.getElementById('pack-grid'); grid.innerHTML = '';
             const nYoung = Math.max(1, Math.round(n * CONFIG.youngShare));
