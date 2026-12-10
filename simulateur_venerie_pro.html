@@ -5632,6 +5632,7 @@
         const MR_TOPZ = [[0.19, 0.72], [0.25, 0.75], [0.3, 0.79], [0.35, 0.81], [0.5, 0.81], [0.65, 0.79], [0.7, 0.81], [0.75, 0.9], [0.8, 0.98], [0.85, 1], [0.9, 0.98], [0.95, 0.88], [1, 0.85]];   // la ligne du dessus du modèle (dos, encolure, crâne)
         function mrTopAt(z) { const T = MR_TOPZ; if (z <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (z <= T[i][0]) { const [z0, y0] = T[i - 1], [z1, y1] = T[i]; return y0 + (y1 - y0) * (z - z0) / (z1 - z0); } return T[T.length - 1][1]; }
         const PC_LIN = Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+        const PC_ALG = 'a953';   // (v9.53) la version de la lecture des photos : une robe lue avant est signalée « à relire »
         function pcLab(r, g, b) {
             r = PC_LIN[r]; g = PC_LIN[g]; b = PC_LIN[b];
             const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
@@ -5803,10 +5804,19 @@
             const yb = y1, H = Math.max(1, yb - yt), ht = new Float32Array(w);
             for (let x = lo; x <= hi; x++) { let t = h; for (let k = -2; k <= 2; k++) { const X = x + k; if (X >= lo && X <= hi && top[X] >= 0 && top[X] < t) t = top[X]; } ht[x] = Math.max(0.15, (yb - t) / H); }
             const V = new Float32Array(PC_W * PC_H * 4), pal = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], cls = wantCls ? new Uint8Array(w * h).fill(255) : null;
+            const KL = new Float32Array(w * h), KK = new Uint8Array(w * h).fill(255), KC = new Float32Array(w * h * 5);   // (v9.53) d'abord les classes, pixel par pixel
             for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (!M[i]) continue;
                 if (x < lo || x > hi) { if (cls) cls[i] = 254; continue; }   // la queue
                 if (y - top[x] < 2 || !M[i - 1] || !M[i + 1] || !M[i - w] || !M[i + w]) continue;   // (v9.51) le liseré de la silhouette, mêlé au ciel ou au pré, n'est pas une couleur de robe (le blanc le long du dos)
-                const r = Math.min(255, Math.round(rgb[i * 4] * G[0])), g = Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), b = Math.min(255, Math.round(rgb[i * 4 + 2] * G[2])), c = pcLab(r, g, b), k = pcClass(c[0], c[1], c[2], th);
+                const r = Math.min(255, Math.round(rgb[i * 4] * G[0])), g = Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), b = Math.min(255, Math.round(rgb[i * 4 + 2] * G[2])), c = pcLab(r, g, b);
+                KK[i] = pcClass(c[0], c[1], c[2], th); KL[i] = c[0]; KC.set([r, g, b, c[1], c[2]], i * 5); }
+            {   // (v9.53) l'ombre n'est pas une tache : une plage « noire » dont même les pixels les plus sombres restent gris (ventre, dessous, cuisse à contre-jour) redevient blanche ; le vrai poil noir descend presque au noir pur
+                const seen = new Uint8Array(w * h), kd = th.kd || 17;
+                for (let i0 = 0; i0 < w * h; i0++) { if (KK[i0] !== 1 || seen[i0]) continue; const st = [i0], mb = []; seen[i0] = 1;
+                    while (st.length) { const j = st.pop(); mb.push(j); for (const k of [j - 1, j + 1, j - w, j + w]) if (k >= 0 && k < w * h && !seen[k] && KK[k] === 1) { seen[k] = 1; st.push(k); } }
+                    const Ls = mb.map(j => KL[j]).sort((p, q) => p - q); if (Ls[Math.floor(Ls.length * 0.1)] > kd) for (const j of mb) KK[j] = 0; } }
+            for (let y = y0; y <= y1; y++) for (let x = lo; x <= hi; x++) { const i = y * w + x, k = KK[i]; if (k === 255) continue;
+                const r = KC[i * 5], g = KC[i * 5 + 1], b = KC[i * 5 + 2], c = [KL[i], KC[i * 5 + 3], KC[i * 5 + 4]];
                 if (cls) cls[i] = k; const p = pal[k]; if (!(k === 0 && Math.hypot(c[1], c[2]) > 12)) { p[0] += r; p[1] += g; p[2] += b; p[3]++; }   // le blanc d'une robe est neutre : une main, un reflet de pré ne le teintent pas
                 const u = (x - xr) / (xn - xr || 1), Z = PC_Z0 + (1 - PC_Z0) * u + 0.017 * Math.max(0, Math.min(1, (0.6 - u) / 0.3)), Y0 = (yb - y) / H * mrTopAt(Z) / ht[x], Y = Math.min(0.999, Math.max(0, Y0 > 0.28 ? 0.28 + (Y0 - 0.28) * 0.95 : Y0));   // (v9.51) recalé par l'aller-retour robe rayée → photo → patron : l'arrière-main d'une case plus en avant, le dessus un peu plus bas
                 const cz = Math.min(PC_W - 1, Math.max(0, Math.floor((Z - PC_Z0) / (1 - PC_Z0) * PC_W))), cy = Math.min(PC_H - 1, Math.floor(Y * PC_H)); V[(cy * PC_W + cz) * 4 + k] += c[0] > 40 ? 1 : 0.25; }   // l'ombre (pattes du côté opposé, dessous) compte moins que le poil éclairé
@@ -5844,7 +5854,7 @@
             return { W, K, T, B: Bc };
         }
         async function mrPhotoRobe(d, opt) {   // les photos du chien → d.pc (le patron de ses deux flancs, sa palette, sa face)
-            opt = opt || {}; const V = MRPV[d.id] || {}, old = d.pc || {}, th = Object.assign({ b: mrTicked(d) }, PC_DEF, old.th || {}, opt.th || {}), pc = { v: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), on: true, man: !!opt.man, th }, keep = {};
+            opt = opt || {}; const V = MRPV[d.id] || {}, old = d.pc || {}, th = Object.assign({ b: mrTicked(d) }, PC_DEF, old.th || {}, opt.th || {}), pc = { v: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), alg: PC_ALG, on: true, man: !!opt.man, th }, keep = {};
             for (const v of ['G', 'D']) { if (!V[v]) continue; const img = await mrImg(V[v]); if (!img) continue;
                 const o = (opt.side && opt.side[v]) || old[v] || {}, P = pcPixels(img, 360), M = pcSegment(P, o.ub || null);
                 let head = o.hd || (v === 'G' ? 'L' : 'R'); if (!o.hd) { const gs = pcHeadGuess(M, P.w, P.h); if (gs && gs !== head && opt.guess !== false) head = gs; }   // la photo retournée : la tête est du côté le plus haut
@@ -5971,8 +5981,8 @@
             const el = document.getElementById('meute-body'); if (!el) return;
             const ref = new Date(), sel = (id, f, v) => `<select class="mr-sel" onchange="mrSet('${id}','${f}',this.value)"><option value="">·</option>${[1, 2, 3, 4, 5].map(n => `<option${v != null && mrN5(v) === n ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
             const L = MR.dogs.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-            const nV = L.filter(d => MRV[d.id]).length, nP = L.filter(d => MRP[d.id]).length, nPick = L.filter(d => d.pick !== false).length, nR = L.filter(d => d.pc && d.pc.on && (d.pc.G || d.pc.D)).length;
-            el.innerHTML = `<div class="car-note" style="margin:4px 0">${L.length} chien${L.length > 1 ? 's' : ''} — ${nP} photo${nP > 1 ? 's' : ''}, ${nR} robe${nR > 1 ? 's' : ''} lue${nR > 1 ? 's' : ''} sur les profils, ${nV} avec leur voix — ${nPick} coché${nPick > 1 ? 's' : ''} pour la chasse libre.
+            const nV = L.filter(d => MRV[d.id]).length, nP = L.filter(d => MRP[d.id]).length, nPick = L.filter(d => d.pick !== false).length, nR = L.filter(d => d.pc && d.pc.on && (d.pc.G || d.pc.D)).length; const nOld = L.filter(d => d.pc && !d.pc.man && (d.pc.G || d.pc.D) && d.pc.alg !== PC_ALG).length;   // (v9.53) lues avant la nouvelle lecture des taches
+            el.innerHTML = `<div class="car-note" style="margin:4px 0">${L.length} chien${L.length > 1 ? 's' : ''} — ${nP} photo${nP > 1 ? 's' : ''}, ${nR} robe${nR > 1 ? 's' : ''} lue${nR > 1 ? 's' : ''} sur les profils${nOld ? ` (<b>${nOld} à relire</b> : la lecture des taches noires a changé, cliquez « 🎨 » pour relire les photos)` : ''}, ${nV} avec leur voix — ${nPick} coché${nPick > 1 ? 's' : ''} pour la chasse libre.
                 Race : <select class="car-input" style="width:auto" onchange="mrSet(null,'breed',this.value)">${Object.keys(BREEDS).filter(b => !BREEDS[b].terrier && !BREEDS[b].hidden).map(b => `<option value="${b}"${MR.breed === b ? ' selected' : ''}>${BREEDS[b].name}</option>`).join('')}</select></div>
                 ${L.length ? `<table class="mr-tab"><tr><th>🎯</th><th></th><th>Chien</th><th>Âge</th><th>Robe</th><th title="Lue sur les photos de profil">Robe 3D</th><th>Père × mère · lignée · origine</th>${MR_JUG.map(([f, n]) => `<th title="${MR_JUG_TIP[f] || ''} (1 à 5)" style="cursor:help">${n}</th>`).join('')}<th>Emploi</th><th>Défauts</th><th>Voix</th></tr>
                 ${L.map(d => `<tr><td><input type="checkbox" ${d.pick !== false ? 'checked' : ''} onchange="mrSet('${d.id}','pick',this.checked)" title="À découpler en chasse libre"></td>
@@ -10900,7 +10910,7 @@
         // (v9.53) LES ROBES PEINTES, GARDÉES DANS LE NAVIGATEUR : peindre la robe d'un chien prend près d'une seconde ; une meute de 25 chiens à soi,
         // c'était 20 s à chaque départ. Une fois peinte, la robe est gardée (image webp, quelques centaines de ko) et reprise à la chasse suivante.
         // La clé tient compte de la race, de la robe (lue sur les photos ou écrite), du collier et de la taille de l'image : une robe retouchée est repeinte.
-        const HTEX = { v: 'r953c', p: null, have: new Set() };
+        const HTEX = { v: 'r953d', p: null, have: new Set() };
         function htexDb() { if (HTEX.p) return HTEX.p;
             return (HTEX.p = new Promise(res => { try { const r = indexedDB.open('venerie-robes', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } })); }
         function htexKey(key, C, W) { const s = JSON.stringify(C || null); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return HTEX.v + ':' + key + ':' + (h >>> 0).toString(36) + ':' + W; }
