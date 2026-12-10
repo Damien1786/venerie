@@ -20751,7 +20751,7 @@
                 if (!sprinting) state.sprintAnim = Math.min(100, state.sprintAnim + dt * 100 / (type.sprintDur * 6));
                 // encore frais, serré de près, il distance les chiens qui le voient ; entamé, il ne le peut plus
                 if (P && !sprinting && !(state.crochetBurst > 0)) {
-                    speed *= paceMul() * (state.parti ? B.partiMul || 1 : 1);
+                    speed *= paceMul() * (state.parti ? B.partiMul || 1 : 1) * (state.ronde && state.ronde.cerf ? 0.75 : 1);   // battu dans l'enceinte, il ruse plus qu'il ne fuit
                     // la meute loin derrière : il prend son temps, au trot, l'oreille tendue
                     // l'avance qu'il se contente de garder varie : d'ordinaire assez courte, mais par moments il s'en va (le lièvre surtout)
                     if (B.leadVar && state.elapsed > (state.leadKT || 0)) { state.leadKT = state.elapsed + rnd(50, 140); state.leadK = Math.random() < B.leadVar ? rnd(1.4, 2.2) : 1; }

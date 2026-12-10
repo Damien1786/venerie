@@ -1,14 +1,14 @@
 // (v9.56) Le parcours du cerf chassé : il tire droit (vers un autre massif ou ses congénères), se fait battre un moment dans l'enceinte
 // qu'il gagne (doubles, retours), puis retire droit dans une autre direction ; jamais il ne se fait lapiner en plaine.
 // On lance un cerf, on laisse courir la chasse (temps simulé), et on relève les phases : droites (rectitude, longueur), enceintes (couvert au centre),
-// angle entre la droite d'arrivée et celle de sortie. Usage : node tests/cerf_parcours.js (SEED=…, T=1500 s simulées)
+// angle entre la droite d'arrivée et celle de sortie. Usage : node tests/cerf_parcours.js (SEED=…, T=1500 s simulées, MAP=BOQUETEAUX pour des bois semés en plaine)
 const { chromium } = require('playwright'); const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/';
-const SEED = +(process.env.SEED || 7), T = +(process.env.T || 1500);
+const SEED = +(process.env.SEED || 7), T = +(process.env.T || 1500), MAP = process.env.MAP || '';
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 800, height: 500 } }); const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   await p.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html'), { timeout: 240000 }); await p.waitForTimeout(200);
-  await p.evaluate((S) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: pickMapFor('CERF'), seed: S, animal: 'CERF', level: 'INTERMEDIAIRE', autostart: true })), SEED);
+  await p.evaluate(([S, M]) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: M || pickMapFor('CERF'), seed: S, animal: 'CERF', level: 'INTERMEDIAIRE', autostart: true })), [SEED, MAP]);
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 }); await p.evaluate(() => startGame()); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
   const R = await p.evaluate(async (T) => { state.isPaused = true; for (let i = 0; i < 30 * 3; i++) simStep(1 / 30);
     launchAnimal(true); const ph = [], tr = []; let cur = null;
