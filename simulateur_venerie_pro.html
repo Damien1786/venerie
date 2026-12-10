@@ -250,6 +250,7 @@
         .mr-ph { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; display: block; } .mr-ph0 { opacity: 0.4; } .mr-small { font-size: 0.7rem; color: #ccc; max-width: 190px; min-width: 90px; } .mr-sel { font-size: 0.75rem; background: #222; color: #eee; border: 1px solid #555; }
         #mr-card { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(15,15,15,0.82); border: 1px solid #c9a040; border-radius: 10px; padding: 6px 12px 6px 6px; color: #fff; font-size: 0.95rem; z-index: 40; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
         #mr-card img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; }
+        #mr-card img.pf { width: 124px; height: 82px; }   /* (v9.53) le profil, en largeur */
         #sound-lib { display: none; z-index: 60; max-height: 85vh; overflow-y: auto; text-align: left; }
         #models-lib { display: none; z-index: 60; max-height: 88vh; overflow-y: auto; text-align: left; max-width: 820px; }
         #models-lib table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -6112,12 +6113,22 @@
             if (D.includes('CHANGE') || D.includes('RIOT')) return ['⚠ prend volontiers le change', '#ffb070'];
             if (h.young) return ['jeune chien : à confirmer', '#ffd890'];
             return j > 0.7 ? ['chien sûr : on peut s\'y fier', '#9eff9e'] : j > 0.5 ? ['bon chien', '#d0ffb0'] : ['chien moyen', '#ddd']; }
+        const MR_CROP = new Map();   // (v9.53) la photo de profil recadrée sur le chien (le cadre lu avec la robe), pour la vignette du récri
+        function mrProfilePic(id) {
+            const V = MRPV[id] || {}, v = V.G ? 'G' : V.D ? 'D' : null; if (!v) return null; const url = V[v], k = url + '|' + v;
+            if (MR_CROP.has(k)) return MR_CROP.get(k) || url;
+            const d = MR.dogs.find(x => x.id === id), b = d && d.pc && d.pc[v] && d.pc[v].box; MR_CROP.set(k, null); if (!b) return url;
+            const im = new Image(); im.onload = () => { try { const W = im.naturalWidth, H = im.naturalHeight, m = 0.06, x0 = Math.max(0, b[0] - m), y0 = Math.max(0, b[1] - m), x1 = Math.min(1, b[2] + m), y1 = Math.min(1, b[3] + m);
+                let sw = (x1 - x0) * W, sh = (y1 - y0) * H, cx = (x0 + x1) / 2 * W, cy = (y0 + y1) / 2 * H; const r = 124 / 82; if (sw / sh > r) sh = sw / r; else sw = sh * r;
+                const c = document.createElement('canvas'); c.width = 248; c.height = 164; c.getContext('2d').drawImage(im, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, 248, 164); MR_CROP.set(k, c.toDataURL('image/jpeg', 0.85)); } catch (e) {} };
+            im.src = url; return url;
+        }
         let mrCardT = null;
         function mrRecriCard(h, prey, babil) {
             const L = LVL(); if (!h.mr || !(L.recriInfo || selectedLevel === 'INTERMEDIAIRE')) return false;
             let el = document.getElementById('mr-card'); if (!el) { el = document.createElement('div'); el.id = 'mr-card'; document.body.appendChild(el); }
-            const ph = MRP[h.mr], [v, col] = mrVerdict(h), full = !!L.recriInfo;   // Débutant : le jugement ; Intermédiaire : le nom et la photo, à vous de juger
-            el.innerHTML = `${ph ? `<img src="${ph}">` : '<div class="mr-ph0" style="font-size:2rem">🐕</div>'}<div><b>${esc(h.name)}</b> se récrie${full && babil ? ' — <span style="color:#ff9a7a">sans voie !</span>' : full && prey ? (prey.identified ? (prey.same ? ' — <span style="color:#ffb070">sur le change !</span>' : ' — <span style="color:#ff9a7a">riot !</span>') : '') : ''}${full ? `<br><span style="color:${col}">${v}</span>` : ''}</div>`;
+            const side = mrProfilePic(h.mr), ph = side || MRP[h.mr], [v, col] = mrVerdict(h), full = !!L.recriInfo;   // (v9.53) la photo de profil d'abord : c'est la robe, plus que la tête, qui fait reconnaître un chien qui chasse   // Débutant : le jugement ; Intermédiaire : le nom et la photo, à vous de juger
+            el.innerHTML = `${ph ? `<img src="${ph}"${side ? ' class="pf"' : ''}>` : '<div class="mr-ph0" style="font-size:2rem">🐕</div>'}<div><b>${esc(h.name)}</b> se récrie${full && babil ? ' — <span style="color:#ff9a7a">sans voie !</span>' : full && prey ? (prey.identified ? (prey.same ? ' — <span style="color:#ffb070">sur le change !</span>' : ' — <span style="color:#ff9a7a">riot !</span>') : '') : ''}${full ? `<br><span style="color:${col}">${v}</span>` : ''}</div>`;
             el.style.opacity = 1; clearTimeout(mrCardT); mrCardT = setTimeout(() => { el.style.opacity = 0; }, 2800); feedPush(`🐕 ${h.name} se récrie`); return true;
         }
         // le babillard : il se récrie sans voie, en quête ou au défaut — et les jeunes chiens accourent à sa voix
