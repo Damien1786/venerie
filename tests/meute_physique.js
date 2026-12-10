@@ -18,9 +18,9 @@ const ANIMAL = process.env.ANIMAL || 'CHEVREUIL', MIN = +process.env.MIN || 6;
       if (state.hasLaunched) out.lance = true;
       for (const h of pack) { const p = h.mesh.position, L = last.get(h) || { x: p.x, z: p.z, t: 0, run: 0 };   // courir sur place : animé vite, n'avance pas
         const mv = Math.hypot(p.x - L.x, p.z - L.z); L.x = p.x; L.z = p.z; last.set(h, L);
-        const anim = h.vAnim != null ? h.vAnim : h.speedNow;
-        L.run = h.mesh.visible && anim > 3 && mv < 0.25 * (1 / 30) * 3 ? L.run + 1 / 30 : 0;   // (moins d'un quart de la vitesse du trot)
-        if (L.run > 1 && L.run - 1 / 30 <= 1) { out.surPlace++; out.surPlaceChiens.add(h.name); out.surPlaceMode[h.mode] = (out.surPlaceMode[h.mode] || 0) + 1; if (out.exemples.length < 5) out.exemples.push({ t: Math.round(state.elapsed), chien: h.name, mode: h.mode, anim: +anim.toFixed(1) }); } }
+        const G = h.mesh.userData.gltf, anim = G ? G.cur : '?';   // ce qu'on voit : l'animation jouée (trot ou galop) sur un chien qui n'avance pas
+        L.run = h.mesh.visible && (anim === 'trot' || anim === 'gallop') && mv < 0.75 * (1 / 30) ? L.run + 1 / 30 : 0;   // (moins de 0,75 m/s)
+        if (L.run > 1 && L.run - 1 / 30 <= 1) { out.surPlace++; out.surPlaceChiens.add(h.name); out.surPlaceMode[h.mode] = (out.surPlaceMode[h.mode] || 0) + 1; if (out.exemples.length < 5) out.exemples.push({ t: Math.round(state.elapsed), chien: h.name, mode: h.mode, anim, v: +(h.speedNow || 0).toFixed(1) }); } }
       if (i % 15) continue; out.echant++;
       for (const h of pack) { if (!h.mesh.visible || h.mode === 'CAMION') continue; const G = h.mesh.userData.gltf, g = G ? G.cur : '?', M = out.allures[h.mode] = out.allures[h.mode] || { n: 0, v: 0 };   // les allures, par mode
         M.n++; M.v += h.speedNow || 0; M[g] = (M[g] || 0) + 1; out.allureTot[g] = (out.allureTot[g] || 0) + 1; }

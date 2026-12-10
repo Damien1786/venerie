@@ -8305,24 +8305,40 @@
         }
         initPost();
         // la résolution s'adapte : si l'image rame (portable), on la rend un peu moins fine, et on la rend à nouveau fine quand ça va
-        const DYNRES = { k: 1, acc: 0, n: 0 };
+        const DYNRES = { k: 1, acc: 0, n: 0, lv: 0, hard: 0, fr: 0, shEvery: 1, fps: 0, ms: 0 };
         function dynResTick(dt) {
+            if (DYNRES.shEvery > 1 && renderer.shadowMap.enabled) { renderer.shadowMap.autoUpdate = false; if (++DYNRES.fr % DYNRES.shEvery === 0) renderer.shadowMap.needsUpdate = true; }   // les ombres recalculées une image sur trois
             if (!state.gameStarted || state.isPaused || dt <= 0 || dt > 0.5) return; DYNRES.acc += dt; DYNRES.n++;
-            if (DYNRES.acc < 2.5) return; const ft = DYNRES.acc / DYNRES.n; DYNRES.acc = 0; DYNRES.n = 0;
+            if (DYNRES.acc < 2.5) return; const ft = DYNRES.acc / DYNRES.n; DYNRES.acc = 0; DYNRES.n = 0; DYNRES.fps = 1 / ft; DYNRES.ms = ft * 1000; perfHud();
             const base = Math.min(window.devicePixelRatio || 1, GFX_LEVELS[GFX_KEY].pr); let k = DYNRES.k;
-            if (ft > 1 / 24) k = Math.max(0.6, k - 0.08); else if (ft < 1 / 45) k = Math.min(1, k + 0.05);
+            if (ft > 1 / 28) k = Math.max(0.6, k - 0.08); else if (ft < 1 / 45) k = Math.min(1, k + 0.05);   // (v9.53) on allège dès 28 images par seconde (24 avant)
             if (k !== DYNRES.k) { DYNRES.k = k; renderer.setPixelRatio(base * k); }
-            // toujours trop lent, même l'image allégée : on propose (une fois) un réglage plus léger
-            DYNRES.slow = k <= 0.6 && ft > 1 / 22 ? (DYNRES.slow || 0) + 1 : 0;
-            if (DYNRES.slow >= 4 && !DYNRES.said && GFX_KEY !== 'BAS') { DYNRES.said = true; showBanner(`🖥️ L'image rame sur cet ordinateur : passez les graphismes en « ${GFX_KEY === 'ELEVE' ? 'Moyen' : 'Bas'} » (menu principal) pour une chasse plus fluide.`, 9); }
+            // (v9.53) toujours trop lent, même l'image allégée : le jeu s'allège vraiment, palier par palier (effets d'image, puis ombres moins souvent recalculées)
+            DYNRES.hard = k <= 0.6 && ft > 1 / 24 ? DYNRES.hard + 1 : 0;
+            if (DYNRES.hard >= 2 && DYNRES.lv < 2) { DYNRES.hard = 0; DYNRES.lv++;
+                if (DYNRES.lv === 1 && POST.on) { POST.on = false; showBanner('🖥️ L\'image rame sur cet ordinateur : le jeu coupe les effets d\'image (brume lumineuse, rayons).', 6); }
+                else { DYNRES.lv = 2; DYNRES.shEvery = 3; showBanner('🖥️ L\'image rame encore : les ombres sont recalculées moins souvent.', 6); } }
+            // toujours trop lent : on propose (une fois) un réglage plus léger
+            DYNRES.slow = DYNRES.lv >= 2 && ft > 1 / 22 ? (DYNRES.slow || 0) + 1 : 0;
+            if (DYNRES.slow >= 3 && !DYNRES.said && GFX_KEY !== 'BAS') { DYNRES.said = true; showBanner(`🖥️ L'image rame toujours : passez les graphismes en « ${GFX_KEY === 'ELEVE' ? 'Moyen' : 'Bas'} » (menu principal) pour une chasse plus fluide. F8 : images par seconde.`, 9); }
         }
+        // F8 : les images par seconde, pour savoir ce que donne l'ordinateur (et le dire)
+        function perfHud(toggle) {
+            let el = document.getElementById('perf-hud'); if (toggle) { DYNRES.hud = !DYNRES.hud; try { localStorage.setItem('venerie-perf', DYNRES.hud ? '1' : ''); } catch (e) {} }
+            if (!DYNRES.hud) { if (el) el.style.display = 'none'; return; }
+            if (!el) { el = document.createElement('div'); el.id = 'perf-hud'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:60;font:12px monospace;color:#fff;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:4px;pointer-events:none;white-space:pre'; document.body.appendChild(el); }
+            el.style.display = '';
+            el.textContent = `${DYNRES.fps ? DYNRES.fps.toFixed(0) : '…'} images/s (${DYNRES.ms.toFixed(0)} ms)  ·  ${GFX_LEVELS[GFX_KEY].name}  ·  résolution ${(renderer.getPixelRatio()).toFixed(2)}\n${DYNRES.calls || 0} objets dessinés  ·  ${((DYNRES.tris || 0) / 1000).toFixed(0)} k triangles${DYNRES.lv ? '  ·  allégé ' + DYNRES.lv : ''}`;
+        }
+        try { DYNRES.hud = localStorage.getItem('venerie-perf') === '1'; } catch (e) {}
+        addEventListener('keydown', e => { if (e.code === 'F8' && !e.repeat) { e.preventDefault(); perfHud(true); } });
         function postPass(mat, target) { POST.quad.material = mat; renderer.setRenderTarget(target); renderer.render(POST.scene, POST.cam); }
         const POST_V2 = new THREE.Vector2();
         function postRender() {
-            if (!POST.on) { renderer.render(scene, camera); return; }
+            if (!POST.on) { renderer.render(scene, camera); DYNRES.calls = renderer.info.render.calls; DYNRES.tris = renderer.info.render.triangles; return; }
             renderer.getDrawingBufferSize(POST_V2); const W = POST_V2.x | 0, H = POST_V2.y | 0;
             if (W !== POST.w || H !== POST.h) { POST.w = W; POST.h = H; POST.rt.setSize(W, H); POST.half.setSize(W >> 1, H >> 1); POST.q1.setSize(W >> 2, H >> 2); POST.q2.setSize(W >> 2, H >> 2); POST.rays.setSize(W >> 2, H >> 2); }
-            renderer.setRenderTarget(POST.rt); renderer.render(scene, camera);
+            renderer.setRenderTarget(POST.rt); renderer.render(scene, camera); DYNRES.calls = renderer.info.render.calls; DYNRES.tris = renderer.info.render.triangles;
             // le soleil à l'écran
             const S = POST.sunW, sp = POST.sunScr.copy(camera.position).addScaledVector(S, 100).project(camera);
             camera.getWorldDirection(POST.tmp); const front = POST.tmp.dot(S);
@@ -10913,7 +10929,7 @@
             SANGLIER:  { name: 'Sanglier', h: 0.85, H: 1.0, ref: [1.0, 3.0, 8], tr: 1.8, gal: 4.2 },
             CERF:      { name: 'Cerf', h: 1.25, H: 2.3, ref: [1.4, 3.5, 9.5], tr: 2.4, gal: 5 },
             LOUP:      { name: 'Loup', h: 0.8, H: 0.95, ref: [1.3, 3.0, 8], tr: 2, gal: 4 },
-            CHIEN:     { name: 'Chiens de la meute', h: 0.66, H: 0.85, ref: [1.2, 3.0, 9], tr: 2, gal: 4.5 },
+            CHIEN:     { name: 'Chiens de la meute', h: 0.66, H: 0.85, ref: [1.2, 3.0, 9], tr: 2, gal: 5.5 },   // (v9.53) le chien trotte jusqu'à 5,5 m/s (20 km/h), galope au-delà
             CHEVAL:    { name: 'Chevaux', h: 1.62, H: 2.4, ref: [1.7, 3.5, 10], tr: 2.6, gal: 4.5 }
         };
         // les modèles intégrés (l'ordre compte : le premier qui convient à une espèce l'emporte) : échelle (unités du modèle → m) ; source
@@ -11034,12 +11050,35 @@
             else if (G.cur === 'lie' && G.acts.rise && want !== 'lie') { want = 'rise'; ts = 1; G.riseT = G.acts.rise.getClip().duration; }
             if (want && want !== G.cur) { const a = G.acts[want], b = G.acts[G.cur]; a.enabled = true; a.setEffectiveTimeScale(1); if (want === 'rise' || want === 'death') a.reset(); a.play();
                 if (b) a.crossFadeFrom(b, want === 'rise' ? 0.12 : want === 'death' ? 0.15 : want === 'hang' ? 0.45 : G.cur === 'rise' ? 0.25 : G.cur === 'lie' && G.quickUp ? 0.12 : /^(lie|sit)/.test(want) || /^(lie|sit)/.test(G.cur) ? 0.9 : 0.3, false); G.cur = want; }   // se coucher, se relever (le chien) : sans hâte
-            const A = G.acts[G.cur]; if (A) A.timeScale = ts;
-            G.mixer.update(dt); G.dt = dt; if (G.post) G.post(); if (G.life && !G.limp) G.life(dt);
+            const A = G.acts[G.cur]; let amp = 1;
+            if (G.mc && G.swB && !G.swimT && (G.cur === 'gallop' || G.cur === 'trot')) {   // (v9.53) la foulée s'allonge avec la vitesse : amplitude et cadence se partagent la vitesse
+                const g = G.cur === 'gallop', r = vs / G.ref[g ? 2 : 1]; amp = Math.max(g ? 0.82 : 0.85, Math.min(g ? 1.3 : 1.2, r ** (g ? 0.4 : 0.35)));
+                ts = Math.max(0.6, Math.min(2.2, r / amp)); }
+            if (A) A.timeScale = ts;
+            G.mixer.update(dt); G.dt = dt;
+            if (amp !== 1) strideAmp(G, G.cur, amp, A ? A.getEffectiveWeight() : 1);
+            if (G.post) G.post(); if (G.life && !G.limp) G.life(dt);
             if (G.pg && !G.mc) { G.pg.w += ((G.cur === 'gallop' ? 1 : 0) - G.pg.w) * Math.min(1, dt * 5); if (G.pg.w > 0.02) { const r = gallopOverlay(G, vs, dt); dipApply(G); return r; } }
             if (G.sw > 0.01 && G.swB) { swimOverlay(G, vs, dt); return 0; }
             else if (G.swOn) { G.swOn = false; if (G.root) G.root.rotation.x = 0; }
             dipApply(G); return 0;
+        }
+        // (v9.53) l'amplitude de la foulée : chaque os des membres et du dos s'écarte plus (ou moins) de sa pose moyenne dans la capture.
+        // Au galop de chasse, le chien s'allonge au lieu de mouliner ; au petit galop, la foulée se raccourcit.
+        const STRIDE_BONES = ['Spine', 'Chest', 'ShoulderL', 'UpperArmL', 'ForearmL', 'PawL', 'ShoulderR', 'UpperArmR', 'ForearmR', 'PawR', 'ThighL', 'ShinL', 'FootL', 'ThighR', 'ShinR', 'FootR'];
+        const _saQ = new THREE.Quaternion();
+        function strideMean(G, act) {
+            const M = G._sm || (G._sm = {}); if (M[act] !== undefined) return M[act];
+            const clip = G.acts[act] && G.acts[act].getClip(), out = []; M[act] = out; if (!clip) return out;
+            for (const k of STRIDE_BONES) { const b = G.swB[k]; if (!b) continue; const tr = clip.tracks.find(t => t.name === b.name + '.quaternion'); if (!tr) continue;
+                const V = tr.values, q = new THREE.Quaternion(); let sx = 0, sy = 0, sz = 0, sw = 0;
+                for (let i = 0; i < V.length; i += 4) { const sg = i && V[i] * V[0] + V[i + 1] * V[1] + V[i + 2] * V[2] + V[i + 3] * V[3] < 0 ? -1 : 1; sx += sg * V[i]; sy += sg * V[i + 1]; sz += sg * V[i + 2]; sw += sg * V[i + 3]; }
+                q.set(sx, sy, sz, sw).normalize(); out.push([b, q, /^(Spine|Chest)$/.test(k) ? 0.5 : 1]); }
+            return out;
+        }
+        function strideAmp(G, act, amp, w) {
+            if (!(w > 0.02)) return;
+            for (const [b, q, e] of strideMean(G, act)) { const t = 1 + (amp - 1) * e * Math.min(1, w); _saQ.copy(q).slerp(b.quaternion, t); b.quaternion.copy(_saQ); }
         }
         // un vrai galop, posé sur l'animation du modèle : grandes foulées, membres qui se replient, rein qui se plie, temps de suspension
         const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gax = new THREE.Vector3();
@@ -19248,6 +19287,8 @@
             LOUP:      { varA: 0.04, varT: 30, stop: 0.03, stopMin: 400, stopDur: [3, 5],  scare: 0.3, rabat: 0, partiStart: [1e7, 1e7], partiMul: 1.06 }
         };
         Object.assign(BEHAV.LAPIN, { varA: 0.55, varT: 3, stop: 4.5, stopMin: 25, stopDur: [3, 10], easyLead: 45, scare: 1.4, rabat: 0.05, rabatLen: 200, ronde: [1500, 1800], rondeP: [1, 0.95], rondeR: [16, 32] });
+        // (v9.53) l'animal prend plus d'avance : il ne se remet au trot (et ne s'arrête écouter) que les chiens bien plus loin derrière lui
+        Object.assign(BEHAV.LIEVRE, { easyLead: 180, stopMin: 75 }); Object.assign(BEHAV.CHEVREUIL, { easyLead: 240, stopMin: 120 }); Object.assign(BEHAV.RENARD, { easyLead: 270, stopMin: 130 });
         const rnd = (a, b) => a + Math.random() * (b - a);
         function bstat(k) { const B = state.bstats || (state.bstats = {}); B[k] = (B[k] || 0) + 1; }
         // Le caractère de l'animal : chacun a ses ruses de prédilection, qu'on apprend à reconnaître au fil de la chasse
@@ -23178,7 +23219,9 @@
                         h.retargetTimer = 2 + Math.random() * 2;
                     }
                     if (state.animalState === 'HIDE' && hp.distanceTo(animalGroup.position) < (state.inBush ? CONFIG.bushHoundWind : 20)) { h.tx = animalGroup.position.x; h.tz = animalGroup.position.z; }
-                    moveDog(h, h.tx, h.tz, CONFIG.houndQuestSpeed * CONFIG.questPace * h.vigor, dt);
+                    // (v9.53) en quête, chaque chien alterne : un bout au trot, le nez qui cherche, puis il repart au galop (un quart du temps au trot)
+                    h.qPh = (h.qPh ?? Math.random() * 12) - dt; if (h.qPh < 0) { h.qTr = !h.qTr; h.qPh = h.qTr ? 2.5 + Math.random() * 3.5 : 9 + Math.random() * 12; }
+                    moveDog(h, h.tx, h.tz, CONFIG.houndQuestSpeed * CONFIG.questPace * h.vigor * (h.qTr && !state.hasLaunched ? 0.45 : 1), dt);
                     if (search && !tryPickup(h, CONFIG.houndPickupRadius, 0) && !tryAirScent(h, 0) && state.hasLaunched) tryRallyToPack(h);
                 } else if (h.mode === 'RALLIE' && h.rallyTo && onTrueVoie(h.rallyTo)) {
                     // il rejoint les chiens qui chassent et reprend la voie avec eux
@@ -23195,7 +23238,8 @@
                 } else if (h.mode === 'RALLIE' || h.mode === 'TENU') {
                     h.rallyTo = null;
                     const ang = i * 2.4, rr = 3 + (i % 6);
-                    const d = moveDog(h, cam.x + Math.cos(ang) * rr, cam.z + Math.sin(ang) * rr, CONFIG.houndRallySpeed * h.vigor, dt);
+                    const rx = cam.x + Math.cos(ang) * rr, rz = cam.z + Math.sin(ang) * rr, d0 = Math.hypot(rx - hp.x, rz - hp.z);   // (v9.53) il arrive au galop, finit au trot, puis au pas
+                    const d = moveDog(h, rx, rz, Math.min(CONFIG.houndRallySpeed * h.vigor, 1.2 + d0 * 0.45), dt);
                     if (h.mode === 'RALLIE' && d < 8) {
                         const idx = state.hasLaunched && state.launchIdx != null ? findTrailNear(mainLog, cam.x, cam.z, 25, Math.max(0, state.launchIdx - 3)) : findTrailNear(mainLog, cam.x, cam.z, 10, 0);
                         if (idx >= 0) startVoie(h, idx, null, false);
@@ -23367,11 +23411,15 @@
                 if (LT[getLandId(hp.x, hp.z)].water) h.wet = 1; else if (h.wet) h.wet = Math.max(0, h.wet - dt / 150); wetLook(h.mesh, h.wet || 0);
 
                 // Allures
+                { // (v9.53) l'animation suit ce que le chien fait vraiment : s'il est bloqué (contre un mur, un tronc, un autre chien), il ne court plus sur place
+                  const mv = h._lx == null ? 0 : Math.hypot(hp.x - h._lx, hp.z - h._lz) / Math.max(dt, 1e-3); h._lx = hp.x; h._lz = hp.z;
+                  const want = h.speedNow || 0, real = mv > 30 ? want : Math.min(mv, want + 1);   // (un saut de position, le camion : on garde l'intention)
+                  h.vAnim = h.vAnim == null ? real : h.vAnim + (real - h.vAnim) * Math.min(1, dt * 6); }
                 if (Math.hypot(hp.x - cam.x, hp.z - cam.z) < 260) {
                     // à la botte ou tenu, un chien qui attend sans bouger finit par se coucher (et se relève dès qu'on repart)
                     h.stillT = (h.mode === 'BOTTE' || h.mode === 'TENU') && h.speedNow < 0.2 ? (h.stillT || 0) + dt : 0; if (!h.lieAfter) { h.sitAfter = 3 + Math.random() * 10; h.lieAfter = 25 + Math.random() * 60; }   // il s'assied d'abord, se couche s'il attend longtemps
                     { const G = h.mesh.userData.gltf; if (G) { G.nose = h.nose || 0; const cu = h.mode === 'REPOS' && h.fourbu && h.fourbu.couche || h.mode === 'PERDU' && h.perdu && h.perdu.couche; G.lieDeep = h.mode === 'REPOS' && !cu; G.curl = cu ? 1 : 0; } }   // fourbu : il dort, à plat sur le flanc
-                    { const hg = groundHeight(hp.x, hp.z), gt = animateGait(h, h.speedNow, dt, h.mode === 'REPOS' || h.mode === 'PERDU' && h.perdu && h.perdu.couche ? 'LIE' : (h.windT > 0 || h.smellsAir && h.stillT > 0.8) && h.speedNow < 0.3 ? 'WIND' : h.stillT > h.lieAfter ? 'LIE' : h.stillT > h.sitAfter ? 'SIT' : null), hj = houndJump(h, hp, dt), W = h.wetS || (h.wetS = {});
+                    { const hg = groundHeight(hp.x, hp.z), gt = animateGait(h, h.vAnim, dt, h.mode === 'REPOS' || h.mode === 'PERDU' && h.perdu && h.perdu.couche ? 'LIE' : (h.windT > 0 || h.smellsAir && h.stillT > 0.8) && h.speedNow < 0.3 ? 'WIND' : h.stillT > h.lieAfter ? 'LIE' : h.stillT > h.sitAfter ? 'SIT' : null), hj = houndJump(h, hp, dt), W = h.wetS || (h.wetS = {});
                       if (hj > 0) { hp.y = hg + gt + hj; W.m = 0; }   // en l'air, par-dessus le ruisseau
                       else hp.y = wetY(hp.x, hp.z, hg, h.mesh.userData.baseY || 0.5, W) + (W.m === 2 ? Math.sin(state.elapsed * 6 + hp.x * 0.37) * 0.02 : W.m === 1 ? gt * 0.5 : gt);   // (v9.44) à sec, pieds dans l'eau, ou à la nage
                     }
