@@ -6,7 +6,7 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'robe_photos');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 1400, height: 950 } }); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
-  await p.goto('file://' + path.join(__dirname, '..', 'simulateur_venerie_pro.html'), { timeout: 240000 }); await p.waitForFunction(() => window.MODELS_OK, null, { timeout: 300000 });
+  await p.goto('file://' + path.resolve(__dirname, '..', process.env.FILE || 'simulateur_venerie_pro.html'), { timeout: 240000 }); await p.waitForFunction(() => window.MODELS_OK, null, { timeout: 300000 });
   const res = await p.evaluate(async () => {
     const out = {};
     // --- la scène « photo » : un pré, une haie, un ciel gris ---
@@ -29,7 +29,7 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'robe_photos');
     };
     const toBlob = u => mrDataURLBlob(u);
     // --- les chiens de robe connue ---
-    const CASES = [['Tricolore', 'tricolore, grand manteau noir, tête feu'], ['Blancnoir', 'blanc et noir, très marqué, tête noire, feu pâle aux joues'], ['Orange', 'blanc et orange, taches']];
+    const CASES = [['Tricolore', 'tricolore, grand manteau noir, tête feu'], ['Blancnoir', 'blanc et noir, très marqué, tête noire, feu pâle aux joues'], ['Orange', 'blanc et orange, taches'], ['Taches', 'blanc, quelques taches noires']];   // (v9.53) presque blanc, quelques taches noires : comme la plupart des chiens d'une meute réelle
     MR.dogs = []; out.cases = [];
     for (const [nm, robe] of CASES) {
       const d = { id: 'test' + nm, name: nm, robe, breed: 'ANGLO_TRI', j: {}, def: [], role: '', pick: true }; MR.dogs.push(d);
@@ -41,7 +41,7 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'robe_photos');
       const cls = u => new Promise(res => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = 640; cv.height = 420; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const a = x.getImageData(0, 0, 640, 420).data, K = new Uint8Array(640 * 420);
         for (let i = 0; i < 640 * 420; i++) { const r = a[i * 4], gg = a[i * 4 + 1], bb = a[i * 4 + 2]; if (bb > 150 && r < 120 && gg < 150) { K[i] = 9; continue; } const l = pcLab(r, gg, bb), ch = Math.hypot(l[1], l[2]), hu = Math.atan2(l[2], l[1]) * 57.3; K[i] = ch > 16 && hu > 20 && hu < 105 ? 2 : l[0] < 36 ? 1 : 0; } res(K); }; im.src = u; });
       const agree = {};
-      for (const v of ['G', 'D', 'T']) { const A = await cls(shoot(C0, k0, v, true)), B = await cls(shoot(coat, key, v, true)); let n = 0, ok = 0; for (let i = 0; i < A.length; i++) if (A[i] !== 9 && B[i] !== 9) { n++; if (A[i] === B[i]) ok++; } agree[v] = Math.round(100 * ok / Math.max(1, n)); }
+      for (const v of ['G', 'D', 'T']) { const A = await cls(shoot(C0, k0, v, true)), B = await cls(shoot(coat, key, v, true)); let n = 0, ok = 0, ki = 0, ku = 0; for (let i = 0; i < A.length; i++) if (A[i] !== 9 && B[i] !== 9) { n++; if (A[i] === B[i]) ok++; if (A[i] === 1 && B[i] === 1) ki++; if (A[i] === 1 || B[i] === 1) ku++; } agree[v] = Math.round(100 * ok / Math.max(1, n)); agree['noir' + v] = ku ? Math.round(100 * ki / ku) : null; }   // (v9.53) le noir seul : recouvrement des taches noires (intersection / union)
       // la même robe écrite, sans les photos (pour comparer : ce que donnait la robe écrite)
       out.cases.push({ nm, robe, sides: Object.keys(pc).filter(k => /^[GDF]$/.test(k)), heads: [pc.G && pc.G.head, pc.D && pc.D.head], face: pc.F, pal: pc.pal, agree, thumb: pcThumb(pc),
         photos: ['G', 'D', 'F'].map(v => shoot(C0, k0, v, false)), repaint: ['G', 'D', 'T'].map(v => shoot(coat, key, v, false)), orig: shoot(C0, k0, 'T', false) });
@@ -69,7 +69,7 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'robe_photos');
   });
   const save = (u, n) => fs.writeFileSync(path.join(OUT, n), Buffer.from(u.split(',')[1], 'base64'));
   for (const c of res.cases) { c.photos.forEach((u, i) => save(u, `robe_${c.nm}_photo_${'GDF'[i]}.jpg`)); c.repaint.forEach((u, i) => save(u, `robe_${c.nm}_repeint_${'GDT'[i]}.jpg`)); save(c.orig, `robe_${c.nm}_original_T.jpg`); save(c.thumb, `robe_${c.nm}_patron.png`);
-    console.log(`${c.nm} (« ${c.robe} ») : vues ${c.sides.join('')}, têtes ${c.heads.join('/')}, face ${JSON.stringify(c.face && { blaze: c.face.blaze, brow: c.face.brow })}, accord G ${c.agree.G} % · D ${c.agree.D} % · 3/4 ${c.agree.T} %`); }
+    console.log(`${c.nm} (« ${c.robe} ») : vues ${c.sides.join('')}, têtes ${c.heads.join('/')}, face ${JSON.stringify(c.face && { blaze: c.face.blaze, brow: c.face.brow })}, accord G ${c.agree.G} % · D ${c.agree.D} % · 3/4 ${c.agree.T} % ; taches noires (recouvrement) G ${c.agree.noirG} % · D ${c.agree.noirD} % · 3/4 ${c.agree.noirT} %`); }
   res.orientImg.forEach((u, i) => save(u, `robe_orientation_${'GD'[i]}.jpg`));
   console.log('orientation (flanc gauche feu, droit noir) :', JSON.stringify(res.orient));
   console.log('carnet :', JSON.stringify(res.carnet)); console.log('fichiers :', JSON.stringify(res.files)); console.log('éditeur :', JSON.stringify(res.editor));

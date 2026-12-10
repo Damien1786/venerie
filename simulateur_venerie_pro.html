@@ -5625,7 +5625,7 @@
         // la ligne du dos de la photo calée sur celle du modèle. Chaque case du patron prend la couleur qui domine : blanc, noir, feu, ou moucheté (gris bleu).
         // Le profil gauche peint le flanc gauche du chien, le profil droit le flanc droit ; la face donne la liste (le blanc du chanfrein) et les sourcils feu.
         // =====================================================================
-        const PC_Z0 = 0.19, PC_W = 48, PC_H = 32, PC_DEF = { k: 30, w: 58, t: 15 };   // le patron ; les seuils : L* du noir, L* du blanc, saturation du feu
+        const PC_Z0 = 0.19, PC_W = 96, PC_H = 64, PC_DEF = { k: 30, w: 58, t: 15 };   // le patron ; les seuils : L* du noir, L* du blanc, saturation du feu
         const PC_CL = 'WKTB';   // blanc, noir, feu, moucheté
         const MR_TOPZ = [[0.19, 0.72], [0.25, 0.75], [0.3, 0.79], [0.35, 0.81], [0.5, 0.81], [0.65, 0.79], [0.7, 0.81], [0.75, 0.9], [0.8, 0.98], [0.85, 1], [0.9, 0.98], [0.95, 0.88], [1, 0.85]];   // la ligne du dessus du modèle (dos, encolure, crâne)
         function mrTopAt(z) { const T = MR_TOPZ; if (z <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (z <= T[i][0]) { const [z0, y0] = T[i - 1], [z1, y1] = T[i]; return y0 + (y1 - y0) * (z - z0) / (z1 - z0); } return T[T.length - 1][1]; }
@@ -5871,12 +5871,12 @@
         }
         function pcCompile(pc) {   // pour houndTexture : chaque flanc, la palette en tableaux
             const P = pc.pal || pcPalette([]), col = ch => P[ch] || P.W;
-            const side = s => s && s.g && s.g.length === PC_W * PC_H ? { g: s.g, ear: col(s.ear), tail: col(s.tail) } : null;
+            const side = s => { if (!s || !s.g) return null; const w = s.g.length === 48 * 32 ? 48 : PC_W, h = s.g.length === 48 * 32 ? 32 : PC_H; return s.g.length === w * h ? { g: s.g, w, h, ear: col(s.ear), tail: col(s.tail) } : null; };   // (v9.53) les patrons lus avant (48 × 32) restent bons
             const G = side(pc.G), D = side(pc.D);
             return { L: G || D, R: D || G, W: P.W, B: P.B, col, blaze: pc.F ? pc.F.blaze : 0, hasB: /B/.test((pc.G && pc.G.g || '') + (pc.D && pc.D.g || '')) };
         }
         function pcThumb(pc) {   // la vignette : le flanc droit (ou le gauche), tête à droite, dans la silhouette du modèle
-            const s = pc.D || pc.G, P = pc.pal; if (!s || !P) return ''; const cv = document.createElement('canvas'), k = 2; cv.width = PC_W * k; cv.height = PC_H * k; const x = cv.getContext('2d');
+            const s = pc.D || pc.G, P = pc.pal; if (!s || !P) return ''; const PC_W = s.g.length === 48 * 32 ? 48 : 96, PC_H = PC_W === 48 ? 32 : 64, cv = document.createElement('canvas'), k = 96 / PC_W; cv.width = 96; cv.height = 64; const x = cv.getContext('2d');
             for (let cy = 0; cy < PC_H; cy++) for (let cz = 0; cz < PC_W; cz++) { const Z = PC_Z0 + (cz + 0.5) / PC_W * (1 - PC_Z0), Y = (cy + 0.5) / PC_H;
                 const leg = (Z > 0.19 && Z < 0.33) || (Z > 0.68 && Z < 0.8), inside = Y < mrTopAt(Z) && (Y > 0.44 || leg) && !(Z > 0.86 && Y < 0.7) && !(Z > 0.8 && Y < 0.5);
                 if (!inside) continue; const c = P[s.g[cy * PC_W + cz]] || P.W; x.fillStyle = `rgb(${c})`; x.fillRect(cz * k, (PC_H - 1 - cy) * k, k, k); }
@@ -10827,8 +10827,12 @@
                     if (Z < PC_Z0 && Y > 0.45) return Z < 0.05 ? PCC.W : S.tail;                                          // la queue, au bout blanc
                     if (PCC.blaze && Z > 0.84 && Y > 0.8 && side < PCC.blaze) return PCC.W;                                // la liste
                     if (Z > 0.8 && Z < 0.92 && Y > 0.84 && side > 0.2) return S.ear;                                       // les oreilles
-                    const cz = Math.min(PC_W - 1, Math.max(0, Math.floor((Z - PC_Z0) / (1 - PC_Z0) * PC_W))), cy = Math.min(PC_H - 1, Math.max(0, Math.floor(Y * PC_H)));
-                    return PCC.col(S.g[cy * PC_W + cz]); }
+                    // (v9.53) les quatre cases voisines votent, au prorata de la distance : le bord des taches suit une courbe, pas l'escalier des cases
+                    const w = S.w, h = S.h, fz = Math.max(0, Math.min(w - 1, (Z - PC_Z0) / (1 - PC_Z0) * w - 0.5)), fy = Math.max(0, Math.min(h - 1, Y * h - 0.5)), z0 = Math.floor(fz), y0 = Math.floor(fy), az = fz - z0, ay = fy - y0;
+                    const z1 = Math.min(w - 1, z0 + 1), y1 = Math.min(h - 1, y0 + 1), a = S.g[y0 * w + z0], b = S.g[y0 * w + z1], c = S.g[y1 * w + z0], e = S.g[y1 * w + z1];
+                    if (a === b && a === c && a === e) return PCC.col(a);
+                    const vt = {}; vt[a] = (1 - az) * (1 - ay); vt[b] = (vt[b] || 0) + az * (1 - ay); vt[c] = (vt[c] || 0) + (1 - az) * ay; vt[e] = (vt[e] || 0) + az * ay;
+                    let best = a; for (const k in vt) if (vt[k] > vt[best]) best = k; return PCC.col(best); }
                 if (Z > 0.8 && Z < 0.92 && Y > 0.84 && side > 0.2) return C.earBlack && Y > 0.93 && side < 0.3 ? tan : earC;   // les oreilles (fauves à l'attache chez les « fauve à manteau »)
                 if (C.skullBlack && Z > 0.8 && Z < 0.885 && Y > 0.92 && side < 0.2) return black;                     // le noir qui coiffe le crâne, derrière la liste
                 if (C.cheekTan && Y > 0.76 && Y < 0.86 && Z > 0.89 && Z < 0.97 && side > 0.12) return tan;                                // le feu des joues                                       // les oreilles (pas les côtés de l'encolure)
@@ -10874,7 +10878,7 @@
             // (son manteau noir, son feu) ne s'impriment plus sous la nouvelle robe ; la truffe, les yeux, les lèvres et les coussinets gardent leur sombre
             const grain = houndGrain(img, P, U, I, mn, mx, uk);
             const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
-            o.filter = 'blur(' + (W >= 1024 ? 5 : 3.5) + 'px)'; o.drawImage(pat, 0, 0); o.filter = grain ? 'none' : 'grayscale(1) brightness(1.55) contrast(1.15)'; o.globalCompositeOperation = 'multiply'; o.drawImage(grain || img, 0, 0);
+            o.filter = 'blur(' + (PCC ? (W >= 1024 ? 2 : 1.4) : W >= 1024 ? 5 : 3.5) + 'px)';   // (v9.53) une robe lue sur photo garde ses taches nettes o.drawImage(pat, 0, 0); o.filter = grain ? 'none' : 'grayscale(1) brightness(1.55) contrast(1.15)'; o.globalCompositeOperation = 'multiply'; o.drawImage(grain || img, 0, 0);
             o.globalCompositeOperation = 'source-over'; o.filter = 'none';
             if (mk) {   // le moucheté lu sur les photos : semé seulement là où la photo est mouchetée
                 const md = mx2.getImageData(0, 0, W, H).data, r2 = mulberry32(W + 77); o.fillStyle = 'rgba(18,18,22,0.6)';
@@ -10892,7 +10896,7 @@
         // (v9.53) LES ROBES PEINTES, GARDÉES DANS LE NAVIGATEUR : peindre la robe d'un chien prend près d'une seconde ; une meute de 25 chiens à soi,
         // c'était 20 s à chaque départ. Une fois peinte, la robe est gardée (image webp, quelques centaines de ko) et reprise à la chasse suivante.
         // La clé tient compte de la race, de la robe (lue sur les photos ou écrite), du collier et de la taille de l'image : une robe retouchée est repeinte.
-        const HTEX = { v: 'r953', p: null, have: new Set() };
+        const HTEX = { v: 'r953b', p: null, have: new Set() };
         function htexDb() { if (HTEX.p) return HTEX.p;
             return (HTEX.p = new Promise(res => { try { const r = indexedDB.open('venerie-robes', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } })); }
         function htexKey(key, C, W) { const s = JSON.stringify(C || null); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return HTEX.v + ':' + key + ':' + (h >>> 0).toString(36) + ':' + W; }
@@ -22177,11 +22181,18 @@
         // LES CHIENS NE SE FONDENT PAS : ni les uns dans les autres (au défaut, aux abois, sur la voie, ils se bousculent mais restent côte à côte),
         // ni dans l'animal (sur ses talons, ils le serrent sans passer au travers). Une poussée douce, une fois par image, après leurs pas.
         function packSeparate() {
-            const L = []; for (const h of pack) if (h.mesh.visible && !['CAMION', 'PRISE', 'TENU', 'BOTTE'].includes(h.mode) && !h.hj) L.push(h);
-            const D = 0.82, sep = () => { for (let i = 0; i < L.length; i++) { const p = L[i].mesh.position;
-                for (let j = i + 1; j < L.length; j++) { const q = L[j].mesh.position; let dx = q.x - p.x, dz = q.z - p.z; const d2 = dx * dx + dz * dz; if (d2 >= D * D) continue;
-                    let d = Math.sqrt(d2); if (d < 1e-3) { const a = (i * 7 + j * 13) % 63 / 10; dx = Math.cos(a); dz = Math.sin(a); d = 1; } else { dx /= d; dz /= d; }
-                    const k = (D - Math.min(d, D)) * 0.5; p.x -= dx * k; p.z -= dz * k; q.x += dx * k; q.z += dz * k; } } };
+            const L = []; for (const h of pack) if (h.mesh.visible && !['CAMION', 'PRISE'].includes(h.mode) && !h.hj) L.push(h);   // (v9.53) à la botte et tenus aussi : c'est là qu'ils sont serrés
+            // (v9.53) un chien n'est pas rond : un ovale de 1,0 m de long sur 0,56 m de large, orienté comme les deux chiens ; l'un derrière l'autre, celui de derrière déboîte un peu
+            const DA = 1.0, DL = 0.56, sep = () => { for (let i = 0; i < L.length; i++) { const p = L[i].mesh.position, ya = L[i].mesh.rotation.y;
+                for (let j = i + 1; j < L.length; j++) { const q = L[j].mesh.position; let dx = q.x - p.x, dz = q.z - p.z; const d2 = dx * dx + dz * dz; if (d2 >= DA * DA) continue;
+                    const yb = L[j].mesh.rotation.y; let fx = Math.sin(ya) + Math.sin(yb), fz = Math.cos(ya) + Math.cos(yb); const fl = Math.hypot(fx, fz);
+                    if (fl < 0.3) { fx = 0; fz = 0; } else { fx /= fl; fz /= fl; }   // face à face, ou de travers : un cercle
+                    let d = Math.sqrt(d2); if (d < 1e-3) { const a = (i * 7 + j * 13) % 63 / 10; dx = Math.cos(a) * 1e-3; dz = Math.sin(a) * 1e-3; d = 1e-3; }
+                    const al = dx * fx + dz * fz, la = -dx * fz + dz * fx, e = fl < 0.3 ? d2 / 0.64 : (al / DA) ** 2 + (la / DL) ** 2; if (e >= 1) continue;
+                    const ux = dx / d, uz = dz / d, k = Math.min(0.35, d * (1 / Math.sqrt(Math.max(e, 1e-4)) - 1)) * 0.5;
+                    p.x -= ux * k; p.z -= uz * k; q.x += ux * k; q.z += uz * k;
+                    if (fl >= 0.3 && Math.abs(al) > Math.abs(la)) { const sd = (la >= 0 ? 1 : -1) * k * 0.6, back = al > 0 ? p : q, sg = al > 0 ? -1 : 1;   // à la file : celui de derrière passe à côté
+                        back.x += -fz * sd * sg; back.z += fx * sd * sg; } } } };
             sep(); sep();   // deux passes : un chien écarté d'un autre ne retombe pas sur un troisième
             const a = animalGroup.position, rA = (ANIM_BODY_R[selectedAnimal] || 0.6) + PR_DOG + 0.08;
             const out = () => { if (animalGroup.visible && !state.prise && state.animalState !== 'TERRE') for (const h of L) { const p = h.mesh.position, dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz);
