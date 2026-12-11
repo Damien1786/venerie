@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.59)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.60)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -5796,7 +5796,11 @@
             const [tl] = mass(x0, x0 + Math.floor(span * 0.22)), [tr] = mass(x1 - Math.floor(span * 0.22), x1);
             return Math.abs(tl - tr) > h * 0.08 ? (tl < tr ? 'L' : 'R') : null;
         }
-        function pcSide(P, M, head, th, wantCls) {   // un profil → le patron d'un flanc
+        // (v9.60) les retouches à la main sur une photo : une classe par pixel (0 blanc, 1 noir, 2 feu, 3 moucheté, 9 rien), rangées en plages (« 9k3,1f, »)
+        function pcRle(a) { let s = '', v = a[0], n = 0; for (let i = 0; i <= a.length; i++) { if (i < a.length && a[i] === v) { n++; continue; } s += v + n.toString(36) + ','; if (i < a.length) { v = a[i]; n = 1; } } return s; }
+        function pcUnrle(s, len) { const a = new Uint8Array(len).fill(9); let i = 0; for (const t of String(s || '').split(',')) { if (!t) continue; const v = +t[0], n = parseInt(t.slice(1), 36); if (v >= 0 && v <= 9 && n > 0) a.fill(v, i, Math.min(len, i + n)); i += n; } return a; }
+        function pcPaintOf(o, P) { return o && o.pt && o.pt.w === P.w && o.pt.h === P.h && o.pt.r ? pcUnrle(o.pt.r, P.w * P.h) : null; }
+        function pcSide(P, M, head, th, wantCls, PT) {   // un profil → le patron d'un flanc ; PT : les retouches à la main (elles l'emportent sur la lecture)
             const { w, h, rgb } = P, cnt = new Int32Array(w), top = new Int32Array(w).fill(-1), bot = new Int32Array(w).fill(-1); let x0 = w, x1 = -1, y0 = h, y1 = -1;
             for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M[y * w + x]) { cnt[x]++; if (top[x] < 0) top[x] = y; bot[x] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
             if (x1 - x0 < 12 || y1 - y0 < 8) return null;
@@ -5819,18 +5823,22 @@
                     const Ls = mb.map(j => KL[j]).sort((p, q) => p - q); if (Ls[Math.floor(Ls.length * 0.1)] > kd) grey.push(mb);
                     else for (const j of mb) { const x = j % w, y = (j - x) / w; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) near[Y * w + X] = Math.max(near[Y * w + X], mb.length); } } }
                 for (const mb of grey) { let nb = 0; for (const j of mb) if (near[j] > nb) nb = near[j]; if (mb.length > nb * 0.5) for (const j of mb) KK[j] = 0; } }   // le noir luisant du dos, séparé du manteau par un reflet, reste noir ; l'ombre du ventre, plus grande que la petite tache qu'elle touche, redevient blanche
-            for (let y = y0; y <= y1; y++) for (let x = lo; x <= hi; x++) { const i = y * w + x, k = KK[i]; if (k === 255) continue;
+            const VP = PT ? new Float32Array(PC_W * PC_H * 4) : null;   // (v9.60) les voix des retouches, case par case
+            for (let y = y0; y <= y1; y++) for (let x = lo; x <= hi; x++) { const i = y * w + x, pk = PT && M[i] && PT[i] < 4 ? PT[i] : -1, k = pk >= 0 ? pk : KK[i]; if (k === 255) continue;
                 const r = KC[i * 5], g = KC[i * 5 + 1], b = KC[i * 5 + 2], c = [KL[i], KC[i * 5 + 3], KC[i * 5 + 4]];
-                if (cls) cls[i] = k; const p = pal[k]; if (!(k === 0 && Math.hypot(c[1], c[2]) > 12)) { p[0] += r; p[1] += g; p[2] += b; p[3]++; }   // le blanc d'une robe est neutre : une main, un reflet de pré ne le teintent pas
+                if (cls) cls[i] = k; const p = pal[k]; if (KK[i] !== 255 && (pk < 0 || pk === KK[i]) && !(k === 0 && Math.hypot(c[1], c[2]) > 12)) { p[0] += r; p[1] += g; p[2] += b; p[3]++; }   // le blanc d'une robe est neutre : une main, un reflet de pré ne le teintent pas
                 const u = (x - xr) / (xn - xr || 1), Z = PC_Z0 + (1 - PC_Z0) * u + 0.017 * Math.max(0, Math.min(1, (0.6 - u) / 0.3)), Y0 = (yb - y) / H * mrTopAt(Z) / ht[x], Y = Math.min(0.999, Math.max(0, Y0 > 0.28 ? 0.28 + (Y0 - 0.28) * 0.95 : Y0));   // (v9.51) recalé par l'aller-retour robe rayée → photo → patron : l'arrière-main d'une case plus en avant, le dessus un peu plus bas
-                const cz = Math.min(PC_W - 1, Math.max(0, Math.floor((Z - PC_Z0) / (1 - PC_Z0) * PC_W))), cy = Math.min(PC_H - 1, Math.floor(Y * PC_H)); V[(cy * PC_W + cz) * 4 + k] += c[0] > 40 ? 1 : 0.25; }   // l'ombre (pattes du côté opposé, dessous) compte moins que le poil éclairé
+                const cz = Math.min(PC_W - 1, Math.max(0, Math.floor((Z - PC_Z0) / (1 - PC_Z0) * PC_W))), cy = Math.min(PC_H - 1, Math.floor(Y * PC_H)); V[(cy * PC_W + cz) * 4 + k] += pk >= 0 ? 3 : c[0] > 40 ? 1 : 0.25; if (pk >= 0) VP[(cy * PC_W + cz) * 4 + k] += 1; }   // l'ombre (pattes du côté opposé, dessous) compte moins que le poil éclairé ; une retouche, davantage
             let g = new Array(PC_W * PC_H).fill('.');
             for (let c = 0; c < PC_W * PC_H; c++) { const v = [V[c * 4], V[c * 4 + 1], V[c * 4 + 2], V[c * 4 + 3]], t = v[0] + v[1] + v[2] + v[3]; if (!t) continue;
                 let k = v.indexOf(Math.max(...v)); if (th.b && k === 0 && v[1] / t > 0.14 && v[1] / t < 0.5) k = 3;   // blanc semé de noir : moucheté
                 g[c] = PC_CL[k]; }
+            const lock = new Array(PC_W * PC_H).fill(null);   // (v9.60) une case surtout retouchée garde la couleur peinte : le nettoyage des petites plages ne l'efface pas
+            if (VP) for (let c = 0; c < PC_W * PC_H; c++) { const v = [VP[c * 4], VP[c * 4 + 1], VP[c * 4 + 2], VP[c * 4 + 3]], tp = v[0] + v[1] + v[2] + v[3]; if (!tp) continue;
+                const t = V[c * 4] + V[c * 4 + 1] + V[c * 4 + 2] + V[c * 4 + 3]; if (3 * tp >= 0.5 * t) { lock[c] = PC_CL[v.indexOf(Math.max(...v))]; g[c] = lock[c]; } }
             const g2 = g.slice(); for (let cy = 0; cy < PC_H; cy++) for (let cz = 0; cz < PC_W; cz++) { if (g[cy * PC_W + cz] === '.') continue; const n = {};   // le bruit des cases isolées
                 for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const Y = cy + dy, X = cz + dx; if (Y < 0 || X < 0 || Y >= PC_H || X >= PC_W) continue; const ch = g[Y * PC_W + X]; if (ch !== '.') n[ch] = (n[ch] || 0) + 1; }
-                const own = n[g[cy * PC_W + cz]] || 0, bestc = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; if (own <= 2 && n[bestc] >= 5) g2[cy * PC_W + cz] = bestc; }
+                const own = n[g[cy * PC_W + cz]] || 0, bestc = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; if (own <= 2 && n[bestc] >= 5 && !lock[cy * PC_W + cz]) g2[cy * PC_W + cz] = bestc; }
             g = g2;
             {   // (v9.53) avec le patron fin (96 × 64), un reflet le long du dos laissait de petites traînées blanches dans le noir : une petite plage isolée prend la couleur qui l'entoure (blanc : jusqu'à 12 cases, autres : 4 ; une vraie tache est plus grande)
                 const seen = new Uint8Array(PC_W * PC_H);
@@ -5838,7 +5846,7 @@
                     while (st.length) { const c = st.pop(); mb.push(c); const cz = c % PC_W, cy = (c - cz) / PC_W;
                         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cz + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= PC_W || Y >= PC_H) continue; const j = Y * PC_W + X, cj = g[j];
                             if (cj === ch) { if (!seen[j]) { seen[j] = 1; st.push(j); } } else if (cj !== '.') nb[cj] = (nb[cj] || 0) + 1; } }
-                    const best = Object.keys(nb).sort((x, y) => nb[y] - nb[x])[0]; if (best && mb.length <= (ch === 'W' ? 12 : 4)) for (const c of mb) g[c] = best; } }
+                    const best = Object.keys(nb).sort((x, y) => nb[y] - nb[x])[0]; if (best && mb.length <= (ch === 'W' ? 12 : 4) && !mb.some(c => lock[c])) for (const c of mb) g[c] = best; } }
             let q = []; for (let c = 0; c < g.length; c++) if (g[c] !== '.') q.push(c);   // les cases vides prennent la couleur de la plus proche
             while (q.length) { const nq = []; for (const c of q) { const cz = c % PC_W, cy = (c - cz) / PC_W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cz + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= PC_W || Y >= PC_H) continue; const j = Y * PC_W + X; if (g[j] === '.') { g[j] = g[c]; nq.push(j); } } } q = nq; }
             const mode = (za, zb, ya, yb2) => { const n = {}; for (let cy = Math.floor(ya * PC_H); cy < Math.ceil(yb2 * PC_H); cy++) for (let cz = Math.floor((za - PC_Z0) / (1 - PC_Z0) * PC_W); cz < Math.ceil((zb - PC_Z0) / (1 - PC_Z0) * PC_W); cz++) { const ch = g[cy * PC_W + cz]; if (ch) n[ch] = (n[ch] || 0) + 1; } return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'W'; };
@@ -5870,8 +5878,8 @@
             for (const v of ['G', 'D']) { if (!V[v]) continue; const img = await mrImg(V[v]); if (!img) continue;
                 const o = (opt.side && opt.side[v]) || old[v] || {}, P = pcPixels(img, 360), M = pcSegment(P, o.ub || null);
                 let head = o.hd || (v === 'G' ? 'L' : 'R'); if (!o.hd) { const gs = pcHeadGuess(M, P.w, P.h); if (gs && gs !== head && opt.guess !== false) head = gs; }   // la photo retournée : la tête est du côté le plus haut
-                const R = pcSide(P, M, head, th, !!opt.cls); if (!R) continue;
-                pc[v] = { g: R.g, ear: R.ear, tail: R.tail, head, hd: o.hd || null, ub: o.ub || null, box: R.box }; keep[v] = { P, M, R }; }
+                const PT = pcPaintOf(o, P), R = pcSide(P, M, head, th, !!opt.cls, PT); if (!R) continue;
+                pc[v] = { g: R.g, ear: R.ear, tail: R.tail, head, hd: o.hd || null, ub: o.ub || null, box: R.box }; if (PT && PT.some(k => k < 4)) pc[v].pt = o.pt; keep[v] = { P, M, R, PT }; }
             if (V.F) { const img = await mrImg(V.F); if (img) { const o = old.F || {}, P = pcPixels(img, 300), M = pcSegment(P, (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null), R = pcFace(P, M, th); if (R) { pc.F = Object.assign(R, { ub: (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null }); keep.F = { P, M, R }; } } }
             if (!pc.G && !pc.D) return null;
             pc.pal = pcPalette([keep.G && keep.G.R.pal, keep.D && keep.D.R.pal]);
@@ -5899,11 +5907,11 @@
             const G = side(pc.G), D = side(pc.D);
             return { L: G || D, R: D || G, W: P.W, B: P.B, col, blaze: pc.F ? pc.F.blaze : 0, hasB: /B/.test((pc.G && pc.G.g || '') + (pc.D && pc.D.g || '')) };
         }
-        function pcThumb(pc) {   // la vignette : le flanc droit (ou le gauche), tête à droite, dans la silhouette du modèle
-            const s = pc.D || pc.G, P = pc.pal; if (!s || !P) return ''; const PC_W = s.g.length === 48 * 32 ? 48 : 96, PC_H = PC_W === 48 ? 32 : 64, cv = document.createElement('canvas'), k = 96 / PC_W; cv.width = 96; cv.height = 64; const x = cv.getContext('2d');
+        function pcThumb(pc, v) {   // la vignette : le flanc droit (ou le gauche), tête à droite, dans la silhouette du modèle ; (v9.60) v = 'G' : le flanc gauche, tête à gauche, comme sur sa photo
+            const s = v ? pc[v] : pc.D || pc.G, P = pc.pal, mir = v === 'G'; if (!s || !P) return ''; const PC_W = s.g.length === 48 * 32 ? 48 : 96, PC_H = PC_W === 48 ? 32 : 64, cv = document.createElement('canvas'), k = 96 / PC_W; cv.width = 96; cv.height = 64; const x = cv.getContext('2d');
             for (let cy = 0; cy < PC_H; cy++) for (let cz = 0; cz < PC_W; cz++) { const Z = PC_Z0 + (cz + 0.5) / PC_W * (1 - PC_Z0), Y = (cy + 0.5) / PC_H;
                 const leg = (Z > 0.19 && Z < 0.33) || (Z > 0.68 && Z < 0.8), inside = Y < mrTopAt(Z) && (Y > 0.44 || leg) && !(Z > 0.86 && Y < 0.7) && !(Z > 0.8 && Y < 0.5);
-                if (!inside) continue; const c = P[s.g[cy * PC_W + cz]] || P.W; x.fillStyle = `rgb(${c})`; x.fillRect(cz * k, (PC_H - 1 - cy) * k, k, k); }
+                if (!inside) continue; const c = P[s.g[cy * PC_W + cz]] || P.W; x.fillStyle = `rgb(${c})`; x.fillRect((mir ? PC_W - 1 - cz : cz) * k, (PC_H - 1 - cy) * k, k, k); }
             return cv.toDataURL();
         }
         async function mrPaintRobes(force, ids) {   // toutes les robes d'après les photos (celles réglées à la main sont gardées)
@@ -5915,15 +5923,16 @@
         }
         async function mrPaintRobesBtn() { const r = await mrPaintRobes(false); mrMsg(r.n ? `🎨 ${r.ok} robe${r.ok > 1 ? 's' : ''} lue${r.ok > 1 ? 's' : ''} sur les photos de profil (${r.n - r.ok ? (r.n - r.ok) + ' photo' + (r.n - r.ok > 1 ? 's' : '') + ' illisible' + (r.n - r.ok > 1 ? 's' : '') + ', ' : ''}les robes réglées à la main sont gardées${r.dbt ? `, ${r.dbt} lecture${r.dbt > 1 ? 's' : ''} douteuse${r.dbt > 1 ? 's' : ''} non appliquée${r.dbt > 1 ? 's' : ''} : bouton « ⚠ à vérifier »` : ''}). Vérifiez-les d'un clic sur la vignette.` : '🎨 Aucun chien n\'a de photo de profil (« Profil gauche », « Profil droit » dans le carnet, ou fichiers « Fanfaro_G.jpg », « Fanfaro_D.jpg »).'); }
         // --- l'éditeur de la robe d'un chien ---
-        const RE = { id: null, side: {}, th: null, res: null, drag: null, prev: null, key: null };
+        const RE = { id: null, side: {}, th: null, res: null, drag: null, prev: null, key: null, tool: 'cadre', brush: 8, view: 'turn', pa: {} };   // (v9.60) l'outil (cadre, ou pinceau : 0 blanc, 1 noir, 2 feu, 3 moucheté, 9 gomme), la taille du pinceau, la vue du chien 3D
         async function openRobe(id) {
             const d = MR.dogs.find(x => x.id === id); if (!d) return; RE.id = id; RE.side = {}; RE.th = Object.assign({ b: mrTicked(d) }, PC_DEF, (d.pc && d.pc.th) || {});
-            for (const v of ['G', 'D', 'F']) if (d.pc && d.pc[v]) RE.side[v] = { ub: d.pc[v].ub || null, hd: d.pc[v].hd || null };
+            for (const v of ['G', 'D', 'F']) if (d.pc && d.pc[v]) RE.side[v] = { ub: d.pc[v].ub || null, hd: d.pc[v].hd || null, pt: d.pc[v].pt || null };
+            RE.tool = 'cadre'; RE.pa = {};
             document.getElementById('robe-ed').style.display = 'block'; await robeCompute();
         }
         async function robeCompute() {
             const d = MR.dogs.find(x => x.id === RE.id); if (!d) return; const el = document.getElementById('robe-body'); if (el && !RE.res) el.innerHTML = '<p class="car-note">Lecture des photos…</p>';
-            RE.res = await mrPhotoRobe(d, { th: RE.th, side: RE.side, cls: true, man: true, guess: false }); renderRobe(); robePreview();
+            RE.res = await mrPhotoRobe(d, { th: RE.th, side: RE.side, cls: true, man: true, guess: false }); RE.pa = {}; renderRobe(); robePreview();
         }
         const PC_SHOW = [[245, 245, 245], [20, 20, 20], [215, 120, 40], [120, 140, 170]];
         function renderRobe() {
@@ -5931,14 +5940,20 @@
             const lbl = { G: 'Profil gauche', D: 'Profil droit', F: 'Face' }, th = RE.th;
             el.innerHTML = `<h2 style="color:#ffaa00;margin-top:0">🎨 La robe de ${esc(d.name)} <span style="font-size:0.85rem;color:#ccc">${esc(d.robe || '')}</span></h2>
                 <p class="car-note" style="color:#ccc;font-size:0.82rem">Le jeu détoure le chien sur chaque photo et reporte sa robe sur le chien 3D : le profil gauche peint le flanc gauche, le profil droit le flanc droit, la face donne la liste et les sourcils feu. Les couleurs lues sont posées sur la photo (blanc, <b style="color:#888">noir</b>, <b style="color:#d78a3a">feu</b>, <b style="color:#89a">moucheté</b>) ; la queue, écartée, est hachurée.
-                Si le détourage déborde (une personne, un autre chien, un mur), <b>tracez un cadre autour du chien</b> à la souris. Si la tête est du mauvais côté, retournez-la.</p>
+                Si le détourage déborde (une personne, un autre chien, un mur), <b>tracez un cadre autour du chien</b> à la souris. Si la tête est du mauvais côté, retournez-la.
+                Si une tache est mal lue, <b>prenez le pinceau</b> (noir, feu, blanc, moucheté) et <b>repassez-la sur la photo</b> : vos retouches l'emportent sur la lecture automatique ; la gomme rend la main à la lecture.</p>
                 ${pc && pc.doubt ? `<p style="color:#ffb060;font-size:0.85rem;margin:4px 0">⚠ Lecture douteuse : ${esc(pc.doubt)}. Elle n'a pas été appliquée d'office : tracez un cadre autour du chien, réglez les seuils, puis « Garder cette robe » si le patron est juste.</p>` : ''}
+                <div class="btn-row" style="flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;font-size:0.8rem;margin:4px 0">Outil :
+                    ${[['cadre', '▭ Cadre', '#ffcc00'], [1, '🖌 Noir', '#141414'], [2, '🖌 Feu', '#d7782a'], [0, '🖌 Blanc', '#f0f0f0'], [3, '🖌 Moucheté', '#7890aa'], [9, '⌫ Gomme', '#888']].map(([k, t, c]) => `<button class="btn btn-small${RE.tool === k ? ' sel' : ''}" style="padding:6px 10px;border-left:6px solid ${c}" onclick="robeTool(${typeof k === 'string' ? `'${k}'` : k})">${t}</button>`).join('')}
+                    <label title="Le diamètre du pinceau, en points de la photo">Pinceau <input type="range" min="2" max="40" value="${RE.brush}" oninput="RE.brush=+this.value"> </label>
+                    <button class="btn btn-small" style="padding:6px 10px" onclick="robeClearPaint()" ${['G', 'D'].some(v => RE.side[v] && RE.side[v].pt) ? '' : 'disabled'}>Effacer mes retouches</button></div>
                 <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
                 ${['G', 'D', 'F'].map(v => V[v] ? `<div class="re-view"><b>${lbl[v]}</b>${pc && pc[v] ? '' : ' <span style="color:#ff7a5a">— chien non trouvé</span>'}<br><canvas id="re-cv-${v}" class="re-cv" data-v="${v}"></canvas><br>
                     ${v !== 'F' && pc && pc[v] ? `<button class="btn btn-small" onclick="robeFlip('${v}')">⇆ Tête ${pc[v].head === 'L' ? 'à gauche' : 'à droite'}</button>` : ''}
                     <button class="btn btn-small" onclick="robeAuto('${v}')" title="Oublier le cadre tracé à la main">⟲ Cadre auto</button></div>` : `<div class="re-view" style="opacity:0.5"><b>${lbl[v]}</b><br><span class="car-note">pas de photo</span></div>`).join('')}
                 <div class="re-view"><b>Le chien 3D</b><br><canvas id="re-prev" width="300" height="220" style="width:300px;height:220px;border:1px solid #555;border-radius:6px;background:#c8d0d4"></canvas>
-                    ${pc ? `<br><img src="${pcThumb(pc)}" style="width:192px;image-rendering:pixelated;background:#2a2a2a;border-radius:4px;margin-top:4px" title="Le patron du flanc droit">` : ''}</div></div>
+                    <br>${[['turn', '⟳ Tourner'], ['L', 'Flanc gauche'], ['R', 'Flanc droit'], ['F', 'Face']].map(([k, t]) => `<button class="btn btn-small${RE.view === k ? ' sel' : ''}" style="padding:4px 8px;font-size:0.75rem" onclick="robeView('${k}')">${t}</button>`).join(' ')}
+                    ${pc ? `<br><span style="display:inline-block;text-align:center;margin:4px 6px 0 0">${pc.G ? `<img src="${pcThumb(pc, 'G')}" style="width:144px;image-rendering:pixelated;background:#2a2a2a;border-radius:4px" title="Le patron du flanc gauche"><br>flanc gauche` : '<span class="car-note">flanc gauche :<br>celui du droit</span>'}</span><span style="display:inline-block;text-align:center">${pc.D ? `<img src="${pcThumb(pc, 'D')}" style="width:144px;image-rendering:pixelated;background:#2a2a2a;border-radius:4px" title="Le patron du flanc droit"><br>flanc droit` : '<span class="car-note">flanc droit :<br>celui du gauche</span>'}</span>` : ''}</div></div>
                 <div class="btn-row" style="flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-start;font-size:0.8rem">
                     <label>Noir jusqu'à <input type="range" min="15" max="50" value="${th.k}" onchange="robeTh('k',this.value)"> ${th.k}</label>
                     <label>Blanc dès <input type="range" min="42" max="82" value="${th.w}" onchange="robeTh('w',this.value)"> ${th.w}</label>
@@ -5947,9 +5962,13 @@
                     ${pc && pc.F ? `<span class="car-note">Face : ${pc.F.blaze ? 'liste blanche' : 'pas de liste'}${pc.F.brow ? ', sourcils feu' : ''}</span>` : ''}</div>
                 <div class="btn-row"><button class="btn btn-small" ${pc ? '' : 'disabled'} onclick="robeKeep()">✔ Garder cette robe</button><button class="btn btn-small" onclick="robeWritten()">✎ Robe écrite seulement</button><button class="btn btn-small" onclick="closeRobe()">Fermer</button></div>`;
             for (const v of ['G', 'D', 'F']) { const cv = document.getElementById('re-cv-' + v); if (!cv) continue; const K = R && R.keep[v]; robeDraw(cv, v, K);
-                cv.onmousedown = e => { const b = cv.getBoundingClientRect(); RE.drag = { v, cv, x0: (e.clientX - b.left) / b.width, y0: (e.clientY - b.top) / b.height, x1: null, y1: null }; e.preventDefault(); };
-                cv.onmousemove = e => { if (!RE.drag || RE.drag.v !== v) return; const b = cv.getBoundingClientRect(); RE.drag.x1 = (e.clientX - b.left) / b.width; RE.drag.y1 = (e.clientY - b.top) / b.height; robeDraw(cv, v, K, RE.drag); };
-                cv.onmouseup = cv.onmouseleave = e => { const D = RE.drag; if (!D || D.v !== v) return; RE.drag = null; if (D.x1 == null || Math.abs(D.x1 - D.x0) < 0.08 || Math.abs(D.y1 - D.y0) < 0.08) { robeDraw(cv, v, K); return; }
+                const paint = RE.tool !== 'cadre' && v !== 'F' && K; cv.style.cursor = paint ? 'cell' : 'crosshair'; cv.style.touchAction = 'none';   // (v9.60) au pinceau sur les profils ; la face n'a que le cadre
+                const at = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
+                cv.onpointerdown = e => { const [x, y] = at(e); RE.drag = { v, cv, x0: x, y0: y, x1: null, y1: null, paint }; try { cv.setPointerCapture(e.pointerId); } catch (er) {} if (paint) robeDab(v, K, x, y); e.preventDefault(); };
+                cv.onpointermove = e => { const D = RE.drag; if (!D || D.v !== v) return; const [x, y] = at(e); if (D.paint) { robeDab(v, K, x, y); return; } D.x1 = x; D.y1 = y; robeDraw(cv, v, K, D); };
+                cv.onpointerup = cv.onpointercancel = e => { const D = RE.drag; if (!D || D.v !== v) return; RE.drag = null;
+                    if (D.paint) { const a = RE.pa[v]; if (a) { (RE.side[v] = RE.side[v] || {}).pt = a.some(k => k < 4) ? { w: K.P.w, h: K.P.h, r: pcRle(a) } : null; robeCompute(); } return; }
+                    if (D.x1 == null || Math.abs(D.x1 - D.x0) < 0.08 || Math.abs(D.y1 - D.y0) < 0.08) { robeDraw(cv, v, K); return; }
                     const c = x => Math.max(0, Math.min(1, x)); (RE.side[v] = RE.side[v] || {}).ub = [c(Math.min(D.x0, D.x1)), c(Math.min(D.y0, D.y1)), c(Math.max(D.x0, D.x1)), c(Math.max(D.y0, D.y1))]; robeCompute(); }; }
         }
         function robeDraw(cv, v, K, drag) {   // la photo, les couleurs lues par-dessus, le cadre
@@ -5964,6 +5983,14 @@
             if (ub) { x.strokeStyle = '#ffcc00'; x.lineWidth = 2; x.setLineDash([6, 4]); x.strokeRect(ub[0] * P.w, ub[1] * P.h, (ub[2] - ub[0]) * P.w, (ub[3] - ub[1]) * P.h); x.setLineDash([]); }
             if (R.cut) { x.strokeStyle = 'rgba(255,170,0,0.8)'; x.lineWidth = 1; for (const c of R.cut) { x.beginPath(); x.moveTo(c * P.w, 0); x.lineTo(c * P.w, P.h); x.stroke(); } }
         }
+        function robeDab(v, K, fx, fy) {   // (v9.60) un coup de pinceau sur la photo : la classe dans le masque des retouches, et tout de suite à l'écran
+            const { P } = K, w = P.w, h = P.h, a = RE.pa[v] || (RE.pa[v] = pcPaintOf(RE.side[v], P) || new Uint8Array(w * h).fill(9)), k = RE.tool, r = Math.max(1, RE.brush / 2), cx = fx * w, cy = fy * h;
+            for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(h - 1, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(w - 1, Math.ceil(cx + r)); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) a[y * w + x] = k;
+            const cv = document.getElementById('re-cv-' + v); if (!cv) return; const x = cv.getContext('2d'); x.beginPath(); x.arc(cx, cy, r, 0, 6.283);
+            if (k === 9) { x.strokeStyle = '#ffcc00'; x.lineWidth = 1; x.stroke(); } else { const c = PC_SHOW[k]; x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},0.75)`; x.fill(); } }
+        function robeTool(k) { RE.tool = k; renderRobe(); }
+        function robeView(k) { RE.view = k; if (RE.prev) RE.prev.t = 0; renderRobe(); robePreview(); }
+        function robeClearPaint() { for (const v of ['G', 'D']) if (RE.side[v]) RE.side[v].pt = null; RE.pa = {}; robeCompute(); }
         function robeFlip(v) { const d = MR.dogs.find(x => x.id === RE.id), cur = RE.res && RE.res.pc[v] ? RE.res.pc[v].head : (v === 'G' ? 'L' : 'R'); (RE.side[v] = RE.side[v] || {}).hd = cur === 'L' ? 'R' : 'L'; robeCompute(); }
         function robeAuto(v) { if (RE.side[v]) RE.side[v].ub = null; robeCompute(); }
         function robeTh(k, v) { RE.th[k] = typeof v === 'boolean' ? v : +v; robeCompute(); }
@@ -5975,6 +6002,7 @@
             const d = MR.dogs.find(x => x.id === RE.id), cv = document.getElementById('re-prev'); if (!d || !cv || !RE.res) return;
             if (RE.prev) { cancelAnimationFrame(RE.prev.raf); RE.prev.stop = true; } robeDropTex();
             const dg = Object.assign({}, d, { pc: RE.res.pc }), { coat, key } = mrDogCoat(dg); RE.key = key ? ':' + key : null;
+            if (RE.renderer && RE.renderer.domElement !== cv) { try { RE.renderer.dispose(); RE.renderer.forceContextLoss(); } catch (e) {} RE.renderer = null; }   // (v9.60) l'éditeur redessiné a un nouveau canvas : l'ancien rendu restait accroché au premier, et l'aperçu restait gris
             const R = RE.renderer || (RE.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true })); R.setSize(300, 220, false);
             const S = new THREE.Scene(); S.background = new THREE.Color(0xc8d0d4);
             S.add(new THREE.HemisphereLight(0xe0e8f0, 0x4a4a32, 0.8)); S.add(new THREE.AmbientLight(0xffffff, 0.25)); const L = new THREE.DirectionalLight(0xfff0d8, 0.8); L.position.set(3, 6, 5); S.add(L);
@@ -5982,7 +6010,9 @@
             const m = buildHoundMesh({ breed: d.breed || MR.breed, coat, coatKey: key }); S.add(m);
             const cam = new THREE.PerspectiveCamera(30, 300 / 220, 0.05, 50); cam.position.set(0, 0.62, 2.7); cam.lookAt(0, 0.36, 0);
             const P = RE.prev = { raf: 0, stop: false, t: 0 }; let last = performance.now();
-            const loop = () => { if (P.stop) return; const now = performance.now(); P.t += Math.min(0.05, (now - last) / 1000); last = now; m.rotation.y = Math.PI / 2 + P.t * 0.45; R.render(S, cam); P.raf = requestAnimationFrame(loop); };
+            // (v9.60) tournant, ou arrêté sur un flanc, ou de face (Math.PI / 2 : tête à droite, le flanc droit vers nous)
+            const loop = () => { if (P.stop) return; const now = performance.now(); P.t += Math.min(0.05, (now - last) / 1000); last = now;
+                m.rotation.y = RE.view === 'L' ? -Math.PI / 2 : RE.view === 'R' ? Math.PI / 2 : RE.view === 'F' ? 0.25 : Math.PI / 2 + P.t * 0.45; R.render(S, cam); P.raf = requestAnimationFrame(loop); };
             loop();
         }
         // --- l'écran de la meute ---
