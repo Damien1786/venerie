@@ -4,6 +4,7 @@
 //  - Intermédiaire : le dessin légendé, mais seulement ce qu'on voit ; on juge (qui ? de quand ?) ou l'on demande la réponse ; le bandeau dit « quelque chose » ;
 //  - Expert : ce qu'on voit, sans légende ni nom d'animal ; on juge, puis la réponse vient, légendée ; le guide derrière un bouton ; pas d'étiquettes ;
 //  - Tradition : ni guide ni légendes, même après le jugement ; juste ou faux, et la lecture.
+// (v9.67) un indice déjà lu ne se rejuge pas ; le barème de réputation des lectures (indLectureRep).
 // Usage : node tests/indices_legendes.js [dossier de sortie] ; images : legendes_planche.png (dessins par niveau), legendes_loupe.png (la loupe aux quatre niveaux), legendes_terrain.png
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'), JEU = 'file://' + path.resolve(__dirname, '..') + '/';
 const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'indices_legendes'); fs.mkdirSync(OUT, { recursive: true });
@@ -21,7 +22,7 @@ const A = process.env.ANIMAL || 'CERF', MAP = process.env.MAP || 'GRANDE_FORET',
     const mkSite = (k, n) => { const kk = k === 'ECORCAGE_E' ? 'ECORCAGE' : k, sp = IND_SP[kk] || (k === 'ABROUTI' ? 'LIEVRE' : k === 'RONGE' ? 'LAPIN' : k === 'COUCHE' ? 'CHEVREUIL' : k);
       return { id: 'L' + k, x: c.x + 1, z: c.z + 0.5, kind: kk, sp, typ: k === 'ECORCAGE_E' ? 'E' : k === 'ECORCAGE' ? 'H' : undefined, who: IND_CROTTE.has(k) ? (k === 'CERF' ? 'CERF' : k === 'LIEVRE' ? 'HASE' : k === 'SANGLIER' ? 'GROS' : null) : null,
         t0: state.elapsed - (n % 3 === 0 ? 0.05 : n % 3 === 1 ? 4 : 60) * 3600, terr: 'FUTAIE', ang: 0.4, h: 0.6, dyn: true }; };
-    const open = (s, lv) => { tradition = lv === 'TRADITION'; selectedLevel = lv === 'TRADITION' ? 'EXPERT' : lv; IND.dyn.push(s); state.loupe = null; const o = indLoupe(); IND.dyn.pop(); return o; };
+    const open = (s, lv, keep) => { if (!keep) state.indLus = new Set(); tradition = lv === 'TRADITION'; selectedLevel = lv === 'TRADITION' ? 'EXPERT' : lv; IND.dyn.push(s); state.loupe = null; const o = indLoupe(); IND.dyn.pop(); return o; };
     const D = () => document.getElementById('loupe-desc').innerText, G = () => document.getElementById('loupe-guide').innerText, Fm = () => document.getElementById('loupe-form').innerText;
     const NOMS = /\b(cerfs?|biches?|chevreuils?|brocards?|sangliers?|laies?|lièvres?|hases?|bouquins?|lapins?|renards?|loups?|fumées|moquettes|laissées|frottis|frottoirs?|écorçages?|gîtes?|reposées?|boutis|vermillis|glandée|crottiers?|chevrillards?|ragots?|compagnie)\b/i;
     const cv0 = document.getElementById('loupe-canvas'), show = ['CERF', 'LIEVRE', 'ECORCAGE', 'FROT_ARBRE', 'GITE', 'FROTTOIR'], big = document.createElement('canvas'); big.width = 6 * 210 + 10; big.height = 4 * 232 + 10;
@@ -47,10 +48,19 @@ const A = process.env.ANIMAL || 'CERF', MAP = process.env.MAP || 'GRANDE_FORET',
       const bon = n % 4 !== 3; indJuge('sp', bon ? V.sp : (V.sp === 'CERF' ? 'LAPIN' : 'CERF')); ok(!state.loupe.done, k + ' : jugé sur la moitié'); indJuge('age', V.age);
       ok(bon ? /Bien lu/.test(D()) : /Ce n'est pas cela/.test(D()), k + ' expert : verdict faux ' + D().slice(0, 60)); ok(/🏷/.test(D()) && state.loupe.legend, k + ' expert : la réponse sans légendes'); snap(k, 3, 'Expert, après');
       closeLoupe();
+      // (v9.67) le même indice, rouvert : déjà lu, la réponse sans nouveau jugement
+      { const n0 = state.indJug.n; open(s, 'EXPERT', true); ok(Fm() === '' && /Déjà lu/.test(D()) && /🏷/.test(D()) && state.loupe.legend && state.indJug.n === n0, k + ' : un indice déjà lu se rejuge'); closeLoupe(); }
       // tradition
       open(s, 'TRADITION'); ok(G() === '' && !state.loupe.legend && !NOMS.test(D()), k + ' tradition : guide, légendes ou nom'); indJuge('sp', V.sp); indJuge('age', (V.age + 1) % 4);
       ok(!state.loupe.legend && /🏷/.test(D()) && /à peu près|pas l'âge/.test(D()), k + ' tradition : après jugement ' + D().slice(0, 80)); closeLoupe(); state.isPaused = true; out.n++; });
     out.jug = state.indJug;
+    ok(state.indJug.n === state.indJug.ok + state.indJug.approx + state.indJug.age + state.indJug.faux, 'comptes des lectures : ' + JSON.stringify(state.indJug));
+    // (v9.67) le barème de réputation
+    const R = J => indLectureRep(Object.assign({ n: 0, ok: 0, approx: 0, age: 0, faux: 0, pts: 0 }, J)).d;
+    out.bareme = { aucune: R({}), deux: R({ n: 2, ok: 2, pts: 2 }), trois: R({ n: 3, ok: 3, pts: 3 }), six: R({ n: 6, ok: 6, pts: 6 }), douze: R({ n: 12, ok: 12, pts: 12 }), tradDeux: R({ n: 2, ok: 2, pts: 3 }),
+      approx: R({ n: 6, approx: 6, pts: 3 }), faux3: R({ n: 3, faux: 3 }), faux9: R({ n: 9, faux: 9 }), mixte: R({ n: 9, ok: 6, faux: 3, pts: 6 }) };
+    const B = out.bareme; ok(B.aucune === 0 && B.deux === 0 && B.trois === 0.5 && B.six === 1 && B.douze === 1.5 && B.tradDeux === 0.5 && B.approx === 0.5 && B.faux3 === -0.5 && B.faux9 === -1 && B.mixte === 0.5, 'barème : ' + JSON.stringify(B));
+    ok(/trop peu/.test(indLectureRep({ n: 2, ok: 2, approx: 0, age: 0, faux: 0, pts: 2 }).txt) && /savez lire/.test(indLectureRep({ n: 3, ok: 3, approx: 0, age: 0, faux: 0, pts: 3 }).txt) && /une bête pour une autre/.test(indLectureRep({ n: 3, ok: 0, approx: 0, age: 0, faux: 3, pts: 0 }).txt), 'textes du barème');
     // à cheval, crottes : on ne juge pas (pied à terre d'abord)
     state.onFoot = false; if (isHorseHunt()) { open(mkSite('CERF', 1), 'EXPERT'); ok(Fm() === '' && /Des crottes, vues du haut du cheval/.test(D()), 'à cheval, expert : ' + D()); closeLoupe(); } state.onFoot = true;
     // le bandeau, à deux pas : il nomme l'indice en débutant, pas en intermédiaire

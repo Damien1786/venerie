@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.66)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.67)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -16780,6 +16780,7 @@
                 if (dT > 0) out.piqueux.push(`🗣 Vos « taïaut » et vos fanfares, toujours à propos, ont été remarqués (+${dT} réputation).`);
                 else if (dT < 0) out.piqueux.push(`<span class="car-bad">Des « taïaut » ou des fanfares à contretemps : l'équipage le remarque (${dT} réputation).</span>`);
                 dRep += dT;
+                const IL = indLectureRep(state.indJug); if (IL.txt) { out.piqueux.push(IL.txt); dRep += IL.d; }
             }
             if (win && state.honneurs && !night) {   // les honneurs du pied : l'assistance juge le choix ; l'élu s'en souvient, l'oublié aussi
                 const Hn = state.honneurs, c = Hn.c, top = Hn.top, V = Hn.verdict;
@@ -19079,8 +19080,9 @@
             if (L.jug.sp != null && L.jug.age != null) indReveal(true); else document.getElementById('loupe-form').innerHTML = indJugeHtml(); }
         function indReveal(judged) { const L = state.loupe; if (!L || !L.ind || L.done) return; L.done = true; const s = L.ind, V = indVerdict(s), lv = L.lv;
             let res = '';
-            if (judged) { const okSp = L.jug.sp === V.sp, dA = Math.abs(L.jug.age - V.age), J = state.indJug || (state.indJug = { n: 0, ok: 0 });
-                J.n++; if (okSp && dA === 0) J.ok++;
+            (state.indLus || (state.indLus = new Set())).add(s.id);   // (v9.67) un indice lu ne se rejuge pas
+            if (judged) { const okSp = L.jug.sp === V.sp, dA = Math.abs(L.jug.age - V.age), J = state.indJug || (state.indJug = { n: 0, ok: 0, approx: 0, age: 0, faux: 0, pts: 0 }), kT = lv === 'TRADITION' ? 1.5 : 1;
+                J.n++; if (okSp && dA === 0) { J.ok++; J.pts += kT; } else if (okSp && dA === 1) { J.approx++; J.pts += 0.5 * kT; } else if (okSp) J.age++; else J.faux++;
                 res = okSp && dA === 0 ? '<div class="car-good">✔ Bien lu.</div>' : okSp && dA === 1 ? '<div class="car-good">≈ Le bon animal ; pour l\'âge, à peu près.</div>' : okSp ? '<div class="car-bad">Le bon animal, mais pas l\'âge.</div>' : '<div class="car-bad">✘ Ce n\'est pas cela.</div>';
                 chron('indice', `Vous lisez ${IND_MOT[s.kind]} : ${(IND_ESP.find(e => e[0] === L.jug.sp) || [, '?'])[1].toLowerCase()}, ${IND_QUAND[L.jug.age]} — ${okSp && dA === 0 ? 'juste' : okSp && dA === 1 ? 'à peu près' : 'faux'}`, s.x, s.z); }
             const full = IND_CROTTE.has(s.kind) ? indCrotteTxt(s, lv === 'TRADITION' ? 'EXPERT' : lv) : indOtherTxt(s, lv);
@@ -19088,6 +19090,16 @@
             document.getElementById('loupe-form').innerHTML = '';
             if (lv !== 'TRADITION') indLegendOn(true); }
         function indGuideShow() { document.getElementById('loupe-guide').innerHTML = IND_GUIDE; }
+        // (v9.67) les lectures comptent dans la réputation : un piqueux qui lit juste les fumées, les frottis, les écorçages, on le sait au rendez-vous.
+        // +0,5 par 3 points (lecture juste 1, à peu près 0,5 ; ×1,5 en tradition), au plus +1,5 ; −0,5 par 3 lectures qui se trompent d'animal, au plus −1.
+        // En débutant, on ne juge pas : la lecture est donnée, elle ne compte pas.
+        function indLectureRep(J) { if (!J || !J.n) return { d: 0, txt: '' };
+            const g = Math.min(1.5, Math.floor((J.pts || 0) / 3 + 1e-9) * 0.5), l = Math.min(1, Math.floor((J.faux || 0) / 3) * 0.5), d = g - l;
+            const det = `${J.ok} juste${J.ok > 1 ? 's' : ''}${J.approx ? `, ${J.approx} à peu près` : ''}${J.age ? `, ${J.age} au mauvais âge` : ''}${J.faux ? `, ${J.faux} sur le mauvais animal` : ''}`;
+            const txt = d > 0 ? `🔎 Vos lectures des indices (${det}) : on dit au rendez-vous que vous savez lire le bois (+${String(d).replace('.', ',')} réputation).`
+                : d < 0 ? `<span class="car-bad">🔎 Vos lectures des indices (${det}) : vous prenez une bête pour une autre, on le remarque (${String(d).replace('.', ',')} réputation).</span>`
+                : `🔎 Vos lectures des indices : ${det}${J.pts < 3 ? ' — trop peu pour qu\'on en parle' : ''}.`;
+            return { d, txt }; }
         // sur le terrain, en débutant : une étiquette au-dessus des indices proches (les quatre plus près, à moins de 22 m)
         const IND_TAGS = [];
         function indTagTick() {
@@ -19226,11 +19238,13 @@
             let txt, form = '';
             if (mounted && IND_CROTTE.has(s.kind)) txt = `${lv === 'DEBUTANT' || lv === 'INTERMEDIAIRE' ? cap1(IND_MOT[s.kind]) : 'Des crottes'}, ${s.kind === 'LAPIN' && lv !== 'EXPERT' && lv !== 'TRADITION' ? 'vu' : 'vues'} du haut du cheval : ${IND_AGE_ROUGH[indStage(s)]}, sans doute. <span class="car-note">🐎 Pied à terre (P) pour en juger de près.</span>`;
             else if (lv === 'DEBUTANT') { txt = IND_CROTTE.has(s.kind) ? indCrotteTxt(s, Lv) : indOtherTxt(s, Lv); state.loupe.done = true; }
+            else if (state.indLus && state.indLus.has(s.id)) { state.loupe.done = true; state.loupe.deja = true;
+                txt = `<span class="car-note">Déjà lu.</span> ` + (lv === 'TRADITION' ? indObsTxt(s) : IND_CROTTE.has(s.kind) ? indCrotteTxt(s, Lv) : indOtherTxt(s, Lv)); }
             else { txt = indObsTxt(s); form = null; }
-            document.getElementById('loupe-desc').innerHTML = (lv === 'DEBUTANT' && !(mounted && IND_CROTTE.has(s.kind)) ? `<div class="car-good" style="margin-bottom:4px">🏷 ${indVerdict(s).txt}.</div>` : '') + `<div>🔎 ${txt}</div>`;
+            document.getElementById('loupe-desc').innerHTML = ((lv === 'DEBUTANT' || state.loupe.deja) && !(mounted && IND_CROTTE.has(s.kind)) ? `<div class="car-good" style="margin-bottom:4px">🏷 ${indVerdict(s).txt}.</div>` : '') + `<div>🔎 ${txt}</div>`;
             document.getElementById('loupe-guide').innerHTML = lv === 'DEBUTANT' ? IND_GUIDE : lv !== 'TRADITION' ? '<button class="btn btn-small" onclick="indGuideShow()">📖 Le guide des indices</button>' : '';
             document.getElementById('loupe-form').innerHTML = form === null ? indJugeHtml() : '';
-            if (lv === 'DEBUTANT' || (lv === 'INTERMEDIAIRE' && !mounted)) indLegendOn(true);
+            if (lv === 'DEBUTANT' || (lv === 'INTERMEDIAIRE' && !mounted) || (state.loupe.deja && lv !== 'TRADITION')) indLegendOn(true);
             document.getElementById('loupe-btns').innerHTML = '<button class="btn" onclick="closeLoupe()">✔ VU (Échap)</button>'; document.getElementById('loupe').style.display = 'block';
             chron('indice', `Vous relevez ${lv === 'DEBUTANT' || lv === 'INTERMEDIAIRE' ? IND_MOT[s.kind] : 'un indice'}${IND_CROTTE.has(s.kind) && !mounted && lv === 'DEBUTANT' ? ' (' + IND_AGE_ROUGH[indStage(s)] + ')' : ''}`, s.x, s.z);
             return true; }
@@ -20682,6 +20696,7 @@
             { const vs = C.filter(e => e.k === 'vuesonnee').length, hv = C.filter(e => e.k === 'hourvari' && /reviennent/.test(e.txt)).length;
               if (vs || hv) J.push(`Trompe : ${vs ? `${vs} vue${vs > 1 ? 's' : ''} sonnée${vs > 1 ? 's' : ''} à propos` : ''}${vs && hv ? ', ' : ''}${hv ? `${hv} hourvari${hv > 1 ? 's' : ''} bien sonné${hv > 1 ? 's' : ''}` : ''} — c'est ainsi qu'on aide la meute.`); }
             { const G = state.chgStats; if (G && (G.stop || G.refus || G.temoins)) J.push(`Au change : ${[G.refus ? `${G.refus} chien${G.refus > 1 ? 's' : ''} sûr${G.refus > 1 ? 's' : ''} l’${G.refus > 1 ? 'ont' : 'a'} refusé d’eux-mêmes` : '', G.temoins ? `${G.temoins} suiveur${G.temoins > 1 ? 's vous ont' : ' vous a'} prévenu` : '', G.stop ? `vous avez repris ${G.stop} chien${G.stop > 1 ? 's' : ''} au change, ${G.rallies ? `dont ${G.rallies} ${G.rallies > 1 ? 'ont' : 'a'} rallié votre animal` : 'sans qu’aucun ait rallié votre animal'}` : ''].filter(Boolean).join(' ; ')}.`); }   // (v9.54)
+            { const I = state.indJug; if (I && I.n) J.push(`Indices : ${I.n} lecture${I.n > 1 ? 's' : ''} — ${I.ok} juste${I.ok > 1 ? 's' : ''}${I.approx ? `, ${I.approx} à peu près` : ''}${I.age ? `, ${I.age} au mauvais âge` : ''}${I.faux ? `, ${I.faux} sur le mauvais animal` : ''}.`); }
             if (state.fausseVue) J.push(`<span style="color:#e0a080">${state.fausseVue} fausse${state.fausseVue > 1 ? 's' : ''} vue${state.fausseVue > 1 ? 's' : ''} : on ne sonne la vue que de ce qu'on a vu.</span>`);
             return `<details open style="margin:10px auto;max-width:900px;text-align:left;background:rgba(0,0,0,0.35);border:1px solid #5a4a30;border-radius:6px;padding:8px 12px">
                 <summary style="cursor:pointer;color:#ffcc66;font-weight:bold">📜 Le récit de la chasse</summary>
