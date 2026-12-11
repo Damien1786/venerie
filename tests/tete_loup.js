@@ -1,4 +1,4 @@
-// (v9.58) Le loup de près, sur fond neutre : la tête de profil, de trois-quarts, de face, et le corps entier — pour juger le museau, la truffe et la robe.
+// (v9.58) Le loup de près, sur fond neutre : la tête de profil, de trois-quarts, de face, et le corps entier (de profil, et de trois-quarts avant depuis la v9.59) — pour juger le museau, la truffe, les yeux et la robe.
 // Usage : node tests/tete_loup.js (FILE= pour une autre version, OUT= préfixe des captures) ; captures : captures/tete_loup_<vue>.png
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/';
 const OUT = process.env.OUT || path.resolve(__dirname, '..', 'captures') + '/tete_loup_';
@@ -16,6 +16,7 @@ const OUT = process.env.OUT || path.resolve(__dirname, '..', 'captures') + '/tet
     const shot = (k, dx, dy, dz, D) => { cam.position.set(H.x + dx * D, H.y + dy * D, H.z + 0.12 + dz * D); cam.lookAt(H.x, H.y - 0.02, H.z + 0.12); R.render(sc, cam); out[k] = R.domElement.toDataURL('image/png'); };
     shot('profil', 1, 0.05, 0, 1.1); shot('troisquarts', 0.7, 0.2, 0.7, 1.1); shot('face', 0, 0.1, 1, 1.1);
     cam.position.set(2.6, 0.6, 0.3); cam.lookAt(0, 0.45, 0.1); R.render(sc, cam); out.corps = R.domElement.toDataURL('image/png');
+    cam.position.set(1.9, 0.75, 2.0); cam.lookAt(0, 0.42, 0.15); R.render(sc, cam); out.corps_face = R.domElement.toDataURL('image/png');   // (v9.59) de trois-quarts avant, comme sur les photos de référence
     return out; });
   for (const k in r) fs.writeFileSync(OUT + k + '.png', Buffer.from(r[k].split(',')[1], 'base64'));
   console.log('erreurs', errs.slice(0, 3)); await b.close(); })();
