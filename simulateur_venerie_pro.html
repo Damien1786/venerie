@@ -19943,8 +19943,9 @@
                     if (d < 250 || d > bd || Math.abs(wrapAngle(Math.atan2(hz - a.z, hx - a.x) - base)) > spread) continue; bd = d; best = { x: hx, z: hz, harde: true }; }
                 if (best) return best; }
             let best = null, bs = -1e9;   // sinon un autre massif, à quelques centaines de mètres
-            for (let k = 0; k < 80; k++) { const an = base + (Math.random() * 2 - 1) * spread, d = rnd(350, 1100) * big, x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d;
-                if (Math.abs(x) > Lm || Math.abs(z) > Lm) continue; const w = woodDensity(x, z); if (w < 0.55) continue;
+            for (let k = 0; k < 160; k++) { const sp = k < 80 ? spread : Math.min(2.2, spread * 1.8), an = base + (Math.random() * 2 - 1) * sp, d = rnd(350, 1100) * big, x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d;   // (rien devant : il cherche plus de côté)
+                if (k === 80 && best) break;
+                if (Math.abs(x) > Lm || Math.abs(z) > Lm) continue; const w = woodDensity(x, z); if (w < 0.45) continue;
                 const sc = w + Math.random() * 0.4 - Math.abs(wrapAngle(an - base)) * 0.3; if (sc > bs) { bs = sc; best = { x, z }; } }
             return best;
         }
