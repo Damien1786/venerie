@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.65)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.66)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4668,9 +4668,9 @@
         <div id="trompe-list" style="text-align:left"></div>
     </div>
     <div id="loupe" class="overlay-screen" style="display:none; z-index:62; padding:14px 20px; width:760px">
-        <h2 style="color:#ffaa00;margin:0 0 6px">🔎 Le pied, en gros plan</h2>
+        <h2 id="loupe-title" style="color:#ffaa00;margin:0 0 6px">🔎 Le pied, en gros plan</h2>
         <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;text-align:left">
-            <canvas id="loupe-canvas" width="320" height="320" style="border:1px solid #555;border-radius:6px;max-width:100%"></canvas>
+            <canvas id="loupe-canvas" width="320" height="320" style="border:1px solid #555;border-radius:6px;max-width:100%;align-self:flex-start;flex:none"></canvas>
             <div style="flex:1;min-width:240px">
                 <div id="loupe-desc" style="margin-bottom:8px"></div>
                 <div id="loupe-guide" class="car-note" style="line-height:1.4"></div>
@@ -18926,7 +18926,7 @@
             IND.steam.forEach((sp, i) => { const s = hot[Math.floor(i / 4)]; if (!s) { sp.visible = false; return; } sp.visible = true; const u = sp.userData; u.t = (u.t + dt) % 3; const f = u.t / 3;
                 sp.position.set(s.x + Math.sin(i * 1.7 + u.t) * 0.04, groundHeight(s.x, s.z) + 0.04 + f * 0.35, s.z + Math.cos(i * 2.3 + u.t) * 0.04); sp.scale.setScalar(0.06 + f * 0.18); sp.material.opacity = 0.5 * Math.sin(Math.PI * f) * (1 - indAgeMin(s) / 15); }); }
         function indTick(dt) {
-            if (!state.gameStarted || state.phase === 'BOIS') return;
+            if (!state.gameStarted || state.phase === 'BOIS') { for (const T of IND_TAGS) T.s.visible = false; return; }
             const c = camera.position, cx = Math.floor(c.x / IND.C), cz = Math.floor(c.z / IND.C), key = cx + ',' + cz;
             if (!IND.on) { IND.on = true;   // ses fumées de la nuit, à la reposée (au gîte : ses crottes, un peu plus loin, au gagnage)
                 const a = animalGroup.position, pf = state.profile, far = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN';
@@ -18947,7 +18947,8 @@
             indSteam(dt);
             // à pied, tout près : on le signale (pas en Tradition)
             if (!isTrad() && !state.phase && state.elapsed - IND.hintT > 40 && selectedLevel !== 'EXPERT') { const s = indNear(5); if (s && !IND.seen.has(s.id)) { IND.hintT = state.elapsed; IND.seen.add(s.id);
-                showBanner(`🔎 ${cap1(IND_MOT[s.kind])}, là, ${isMounted() ? 'sous le cheval' : 'à vos pieds'} : ${isMounted() ? 'F pour y jeter un œil, P pour mettre pied à terre et en juger' : 'F pour y regarder de près'}`, 4); } }
+                showBanner(`🔎 ${selectedLevel === 'DEBUTANT' ? cap1(IND_MOT[s.kind]) : 'Quelque chose'}, là, ${isMounted() ? 'sous le cheval' : 'à vos pieds'} : ${isMounted() ? 'F pour y jeter un œil, P pour mettre pied à terre et en juger' : 'F pour y regarder de près'}`, 4); } }
+            indTagTick();
         }
         function indNear(R) { const c = camera.position; let best = null, bd = R * R;
             for (const s of IND.dyn.concat(IND.sites)) { const d = (s.x - c.x) ** 2 + (s.z - c.z) ** 2, big = s.kind.startsWith('FROT') || s.kind === 'ECORCAGE' || s.kind === 'COUCHE' || s.kind === 'MAIS_DEGAT' || s.kind === 'ABROUTI' || s.kind === 'VERMILLIS' ? 2.2 : 1;
@@ -19010,11 +19011,106 @@
             if (s.kind === 'ABROUTI') { const sp = s.sp;
                 return `Une <b>culture broutée</b> par places : les jeunes pousses ${sp === 'LIEVRE' ? '<b>coupées net, en biseau</b> (les incisives du haut tranchent) : un lièvre' : '<b>arrachées, mâchonnées</b>, la coupure déchiquetée (pas d\'incisives en haut) : ' + (sp === 'CERF' ? 'des cerfs ou des biches, les pas larges et profonds' : 'des chevreuils')} — ${d < 2 ? 'les plaies sont vertes et fraîches' : 'les pousses ont jauni au bout'}. <span class="car-note">Coupure nette en biseau : lièvre ou lapin. Coupure mâchée : cerf ou chevreuil.</span>`; }
             return ''; }
+        // ---- (v9.66) les légendes, selon le niveau ----
+        // Débutant : le dessin légendé (des flèches sur ce qu'il faut voir), la lecture toute faite, des étiquettes sur le terrain.
+        // Intermédiaire : le dessin légendé, mais seulement ce qu'on voit ; on juge (qui ? de quand ?) ou l'on demande la réponse.
+        // Expert : ce qu'on voit, sans légende ni nom ; on juge, puis on a la réponse, légendée. Tradition : ni guide ni légendes ; juste ou faux.
+        const IND_QUAND = ["de l'heure", "de la nuit, d'un jour ou deux", 'de quelques jours', 'de semaines, ou plus'];
+        const IND_ESP = [['CERF', 'Cerf, biche'], ['CHEVREUIL', 'Chevreuil'], ['SANGLIER', 'Sanglier'], ['LIEVRE', 'Lièvre'], ['LAPIN', 'Lapin'], ['RENARD', 'Renard'], ['LOUP', 'Loup']];
+        function indAgeCls(s) { if (IND_CROTTE.has(s.kind)) { const st = indStage(s); return st === 'FUMANT' || st === 'CHAUD' || st === 'FRAIS' ? 0 : st === 'NUIT' || st === 'TERNE' ? 1 : st === 'SEC' ? 2 : 3; }
+            if (s.main) return 0; const d = indAgeMin(s) / 1440; return d < 0.1 ? 0 : d < 2 ? 1 : d < 15 ? 2 : 3; }
+        function indVerdict(s) { const w = s.who, sp = s.sp;
+            const qui = IND_CROTTE.has(s.kind) ? (sp === 'CERF' ? (w === 'CERF' ? "un cerf d'âge" : w === 'BICHE' ? 'une biche' : 'une biche ou un jeune cerf') : sp === 'SANGLIER' ? (w === 'GROS' ? 'un gros sanglier' : w === 'ROUSSE' ? 'une bête rousse' : 'une laie ou un ragot')
+                    : sp === 'LIEVRE' ? (w === 'BOUQUIN' ? 'un bouquin, selon les anciens' : w === 'HASE' ? 'une hase, selon les anciens' : 'un trois-quarts') : sp === 'CHEVREUIL' ? 'un chevreuil' : sp === 'LAPIN' ? 'des lapins' : sp === 'RENARD' ? 'un renard' : 'un loup')
+                : { ECORCAGE: 'un cerf ou une biche', FROT_CERF: 'un cerf', FROT_ARBRE: 'un cerf', FROT_CHEV: 'un brocard', FROTTOIR: 'un sanglier', BOUTIS: 'des sangliers', VERMILLIS: 'des sangliers', GLANDEE: 'des sangliers', MAIS_DEGAT: 'une compagnie de sangliers', GITE: 'un lièvre' }[s.kind]
+                  || (s.kind === 'RONGE' ? (sp === 'LAPIN' ? 'le lapin' : 'le lièvre') : s.kind === 'COUCHE' ? (sp === 'CERF' ? 'un cerf ou une biche' : 'un chevreuil') : s.kind === 'ABROUTI' ? (sp === 'LIEVRE' ? 'un lièvre' : sp === 'CERF' ? 'des cerfs ou des biches' : 'des chevreuils') : '');
+            const what = s.kind === 'ECORCAGE' ? (indEcorcDim(s).ete ? "un écorçage d'été" : "un écorçage d'hiver") : IND_MOT[s.kind];
+            return { sp, age: indAgeCls(s), txt: `${cap1(what)} — ${qui} — ${IND_QUAND[indAgeCls(s)]}${s.main ? ' : <b>votre animal de chasse</b>' : ''}` }; }
+        // ce qu'on voit, sans le nom de l'animal ni la conclusion
+        function indObsTxt(s) {
+            const d = indAgeMin(s) / 1440, cm = v => String(Math.round(v * 10) / 10).replace('.', ','), m = v => String(Math.round(v * 100) / 100).replace('.', ',');
+            if (IND_CROTTE.has(s.kind)) { const st = indStage(s), P = s.pel || (s.pel = indPellets(s)), n = P.length, w = s.who, sp = s.sp;
+                const L = P.reduce((a, p) => Math.max(a, p[4] * 2), 0) * 100, D = P[0][2] * 200;
+                const etat = { FUMANT: 'elles fument dans l\'air froid, luisantes de mucus', CHAUD: 'tièdes, luisantes, enduites de mucus', FRAIS: 'luisantes, humides, l\'odeur forte', NUIT: 'le luisant est passé, molles dedans', TERNE: 'une croûte sèche dessus, molles à cœur', SEC: 'sèches, dures, décolorées', VIEUX: 'délavées, elles se délitent, moisies' }[st];
+                const forme = sp === 'CERF' ? (SEASON_KEY === 'AUTOMNE_DEBUT' ? 'molles, collées en grappes' : w === 'CERF' ? 'en olive, sans pointe, un bout creusé en petite coupe' + (s.h > 0.5 ? ', certaines nouées ensemble' : '') : 'en olive, une pointe au bout')
+                    : sp === 'CHEVREUIL' ? 'petites, noires comme de la réglisse, pointues d\'un bout' : sp === 'SANGLIER' ? 'des crottins collés en boudin' + (SEASON_KEY.startsWith('AUTOMNE') ? ', des débris de glands dedans' : ', des fibres et de la terre dedans')
+                    : sp === 'RENARD' ? 'torsadées, terminées en pointe effilée, pleines de poils, d\'os et de pépins, l\'odeur musquée' : sp === 'LOUP' ? 'grosses, presque toutes de poils et d\'éclats d\'os'
+                    : sp === 'LAPIN' ? 'rondes, petites, noires ou verdâtres' : 'des boulettes un peu aplaties de fibres hachées, brun-jaune' + (w === 'BOUQUIN' ? ', un bout pointu' : w === 'HASE' ? ', rondes' : '');
+                const ou = sp === 'LAPIN' || sp === 'RENARD' ? (b => b ? ', sur ' + b.nom : sp === 'RENARD' ? ', posée en évidence' : '')(indMound(s)) : sp === 'LOUP' ? ', au milieu du chemin' : '';
+                const tas = n <= 1 ? 'Une crotte' : sp === 'RENARD' || sp === 'LOUP' ? `Une crotte en ${n} tronçons` : sp === 'SANGLIER' ? 'Un amas' : sp === 'LIEVRE' && w === 'BOUQUIN' ? `${n} crottes éparses` : `Un tas de ${n} crottes`;
+                return `${tas}${ou} : ${forme} ; ≈ ${cm(L)} × ${cm(D)} cm. ${cap1(etat)}.`; }
+            const fr = d < 3 ? 'le bois mis à nu est blanc, humide' : d < 30 ? 'le bois nu a jauni' : d < 150 ? 'la plaie a bruni' : 'la plaie est grise, un bourrelet sur les bords';
+            switch (s.kind) {
+                case 'FROT_CERF': return `Une tige de ${Math.round((0.025 + s.h * 0.02) * 200)} cm, l'écorce arrachée et effilochée de ${m(0.45 + s.h * 0.2)} à ${m(1.3 + s.h * 0.5)} m du sol, sans traces de dents — ${fr}.`;
+                case 'FROT_CHEV': return `Une fine tige de ${Math.round((0.009 + s.h * 0.008) * 200)} cm, l'écorce en lambeaux de ${Math.round((0.1 + s.h * 0.15) * 100)} à ${Math.round((0.5 + s.h * 0.25) * 100)} cm du sol, l'aubier à nu${d < 10 ? ', la terre grattée au pied' : ''} — ${fr}.`;
+                case 'FROT_ARBRE': { const F = indFrotArbreDim(s); return `Un gros ${F.pin ? 'pin' : 'chêne'} isolé de ${Math.round(F.D * 100)} cm, l'écorce usée et polie de ${m(F.h0)} à ${m(F.h1)} m, des entailles en tous sens${F.boue ? ', de la boue plaquée avec des poils gris-brun' : ''} ; le sol piétiné et gratté au pied — ${F.age < 3 ? 'les entailles sont blanches, des copeaux au pied' : F.age < 30 ? 'les entailles ont jauni' : 'les plaies sont grises'}.`; }
+                case 'ECORCAGE': { const F = indEcorcDim(s), E = IND_ESS[F.ess];
+                    return `Une perche (${E[0]}, ${Math.round(F.D * 100)} cm), l'écorce enlevée de ${Math.round(F.hb * 100)} à ${Math.round(F.ht * 100)} cm du sol : ${F.ete ? 'arrachée en longues lanières' + (F.age < 240 ? ', des lambeaux pendus au-dessus' : '') + ', l\'aubier lisse' : 'raclée par petits morceaux, l\'aubier rayé de sillons verticaux larges d\'un centimètre environ'} — ${F.age < 3 ? 'l\'aubier est blanc, humide, collant de sève' : F.age < 30 ? 'l\'aubier a jauni' : F.age < 150 ? 'la plaie a bruni' : 'la plaie est grise, un bourrelet se forme'}${IND_ESS[F.ess][2] && F.age > 2 ? ', de la résine aux bords' : ''}.`; }
+                case 'RONGE': { const F = indEcorcDim(s), E = IND_ESS[F.ess]; return `De jeunes tiges (${E[0]}, ${Math.round(F.D * 100)} cm) entamées au pied jusqu'à ${Math.round(F.ht * 100)} cm du sol, de petites marques fines par paires, en tous sens${F.arc > 5 ? ', certaines tout autour' : ''}${F.lap ? ', des crottes rondes autour' : ', les rameaux voisins coupés net en biseau'} — ${F.age < 3 ? 'le bois est blanc et frais' : F.age < 30 ? 'le bois a jauni' : 'le bois est gris'}.`; }
+                case 'GITE': { const D = indCoucheDim(s); return `Une cuvette ovale de ${Math.round(D.L * 100)} × ${Math.round(D.W * 100)} cm dans l'herbe, l'herbe couchée et la terre lissée, plus creuse à un bout — ${s.main ? 'tiède sous la main, quelques poils' : d < 1 ? 'nette, quelques poils' : d < 7 ? 'l\'herbe commence à se relever' : 'l\'herbe s\'est relevée'}.`; }
+                case 'COUCHE': { const D = indCoucheDim(s), q = s.main ? 'chaude sous la main' : d < 1 ? 'nette' : d < 7 ? 'les feuilles se relèvent' : 'presque effacée';
+                    return s.sp === 'CERF' ? `La litière foulée sur ${Math.round(D.L * 100)} × ${Math.round(D.W * 100)} cm, l'herbe et les feuilles couchées, quelques poils gris-brun — ${q}.` : `Une cuvette ovale de ${Math.round(D.L * 100)} × ${Math.round(D.W * 100)} cm grattée jusqu'à la terre, les feuilles rejetées en bourrelet, quelques poils gris-brun — ${q}.`; }
+                case 'FROTTOIR': return `Un pin, l'écorce lissée et couverte de boue jusqu'à ${m(0.75 + s.h * 0.3)} m, des soies raides collées dedans ; une mare boueuse à côté — ${d < 1 ? 'la boue est humide et luisante' : d < 8 ? 'la boue a séché, grise' : 'une vieille boue craquelée'}.`;
+                case 'BOUTIS': return `La terre retournée par plaques, à la recherche de racines et de vers — ${d < 1 ? 'noire, humide' : d < 7 ? 'séchée dessus' : 'l\'herbe repousse'}.`;
+                case 'VERMILLIS': return `Des sillons tracés dans la prairie — ${d < 1 ? 'tout frais' : d < 7 ? 'séchés dessus' : 'l\'herbe repousse'}.`;
+                case 'GLANDEE': return `Sous les chênes, le tapis de feuilles retourné, des glands épars, d'autres écrasés et mâchés.`;
+                case 'MAIS_DEGAT': return `Des tiges de maïs couchées, des épis égrenés et mâchés, la terre fouillée entre les rangs — ${d < 1 ? 'tout frais' : d < 7 ? 'de quelques jours' : 'il y a un moment'}.`;
+                case 'ABROUTI': return `Une culture broutée par places : les jeunes pousses ${s.sp === 'LIEVRE' ? 'coupées net, en biseau' : 'arrachées, la coupure mâchée, déchiquetée'}${s.sp === 'CERF' ? ', des pas larges et profonds' : s.sp === 'CHEVREUIL' ? ', de petits pas pointus' : ''} — ${d < 2 ? 'les plaies sont vertes' : 'les pousses ont jauni au bout'}.`; }
+            return ''; }
+        // les flèches et les mots, posés sur le dessin (les étiquettes de chaque côté, empilées sans se chevaucher)
+        function indLegend(ctx, S, marks) {
+            ctx.save(); ctx.font = 'bold 11px sans-serif'; ctx.textBaseline = 'middle';
+            for (const side of ['L', 'R']) { let last = -99;
+                for (const M of marks.filter(q => q.side === side && q.t).sort((a, b) => a.y - b.y)) {
+                    const w = ctx.measureText(M.t).width + 8, ly = Math.max(last + 17, Math.min(S * 0.84, Math.max(10, M.y - 14))); last = ly;
+                    const lx = side === 'R' ? Math.max(2, Math.min(S - w - 2, Math.max(M.x + 16, S * 0.53))) : Math.min(S - w - 2, Math.max(2, Math.min(M.x - 16, S * 0.47) - w));
+                    ctx.strokeStyle = 'rgba(255,210,80,0.95)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(M.x, M.y); ctx.lineTo(side === 'R' ? lx : lx + w, ly); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(M.x, M.y, 3.5, 0, 6.283); ctx.stroke();
+                    ctx.fillStyle = 'rgba(15,15,10,0.78)'; ctx.fillRect(lx, ly - 8, w, 16); ctx.fillStyle = '#ffd24a'; ctx.fillText(M.t, lx + 4, ly + 0.5); } }
+            ctx.restore(); }
+        function indLegendOn(on) { const L = state.loupe; if (!L || !L.ind || !L.base) return; const cv = document.getElementById('loupe-canvas'), ctx = cv.getContext('2d');
+            ctx.putImageData(L.base, 0, 0); if (on) indLegend(ctx, cv.width, L.marks); L.legend = on; }
+        // le jugement : qui ? de quand ?
+        function indJugeHtml() { const L = state.loupe, J = L.jug;
+            const b = (k, v, lab) => `<button class="btn btn-small" style="margin:2px;${J[k] === v ? 'background:#ffaa00;color:#000' : ''}" onclick="indJuge('${k}',${typeof v === 'string' ? "'" + v + "'" : v})">${lab}</button>`;
+            return `<div style="text-align:center"><b>Votre lecture</b> — qui est passé ? ${IND_ESP.filter(e => e[0] !== 'LOUP' || selectedAnimal === 'LOUP').map(e => b('sp', e[0], e[1])).join('')}<br>De quand ? ${IND_QUAND.map((q, i) => b('age', i, q)).join('')}
+                ${L.lv === 'INTERMEDIAIRE' ? '<br><button class="btn btn-small" style="margin-top:4px" onclick="indReveal(false)">🏷 La réponse, sans juger</button>' : ''}</div>`; }
+        function indJuge(k, v) { const L = state.loupe; if (!L || !L.ind || L.done) return; L.jug[k] = v;
+            if (L.jug.sp != null && L.jug.age != null) indReveal(true); else document.getElementById('loupe-form').innerHTML = indJugeHtml(); }
+        function indReveal(judged) { const L = state.loupe; if (!L || !L.ind || L.done) return; L.done = true; const s = L.ind, V = indVerdict(s), lv = L.lv;
+            let res = '';
+            if (judged) { const okSp = L.jug.sp === V.sp, dA = Math.abs(L.jug.age - V.age), J = state.indJug || (state.indJug = { n: 0, ok: 0 });
+                J.n++; if (okSp && dA === 0) J.ok++;
+                res = okSp && dA === 0 ? '<div class="car-good">✔ Bien lu.</div>' : okSp && dA === 1 ? '<div class="car-good">≈ Le bon animal ; pour l\'âge, à peu près.</div>' : okSp ? '<div class="car-bad">Le bon animal, mais pas l\'âge.</div>' : '<div class="car-bad">✘ Ce n\'est pas cela.</div>';
+                chron('indice', `Vous lisez ${IND_MOT[s.kind]} : ${(IND_ESP.find(e => e[0] === L.jug.sp) || [, '?'])[1].toLowerCase()}, ${IND_QUAND[L.jug.age]} — ${okSp && dA === 0 ? 'juste' : okSp && dA === 1 ? 'à peu près' : 'faux'}`, s.x, s.z); }
+            const full = IND_CROTTE.has(s.kind) ? indCrotteTxt(s, lv === 'TRADITION' ? 'EXPERT' : lv) : indOtherTxt(s, lv);
+            document.getElementById('loupe-desc').innerHTML = res + `<div class="car-good" style="margin:4px 0">🏷 ${V.txt}.</div>` + (lv === 'TRADITION' ? `<div>🔎 ${indObsTxt(s)}</div>` : `<div>🔎 ${full}</div>`);
+            document.getElementById('loupe-form').innerHTML = '';
+            if (lv !== 'TRADITION') indLegendOn(true); }
+        function indGuideShow() { document.getElementById('loupe-guide').innerHTML = IND_GUIDE; }
+        // sur le terrain, en débutant : une étiquette au-dessus des indices proches (les quatre plus près, à moins de 22 m)
+        const IND_TAGS = [];
+        function indTagTick() {
+            const show = selectedLevel === 'DEBUTANT' && !isTrad() && state.gameStarted && !state.phase && !state.loupe && !(typeof FILM !== 'undefined' && FILM.on) && NAMES.on;
+            let near = [];
+            if (show) { const c = camera.position; for (const s of IND.dyn.concat(IND.sites)) { const d = Math.hypot(s.x - c.x, s.z - c.z); if (d < 22) near.push([s, d]); } near.sort((a, b) => a[1] - b[1]); near = near.slice(0, 4); }
+            for (let i = 0; i < 4; i++) { let T = IND_TAGS[i]; const e = near[i];
+                if (!e) { if (T) T.s.visible = false; continue; }
+                if (!T) { const cv = document.createElement('canvas'); cv.width = 320; cv.height = 80; const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+                    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, fog: false })); sp.renderOrder = 998; scene.add(sp); T = IND_TAGS[i] = { s: sp, cv, tex, key: '' }; }
+                const [s, d] = e, l2 = d < 2.6 ? 'F : de près' : Math.round(d) + ' m', key = s.id + '|' + l2;
+                if (T.key !== key) { T.key = key; const x = T.cv.getContext('2d'); x.clearRect(0, 0, 320, 80); x.textAlign = 'center';
+                    const n1 = '🔎 ' + cap1(s.kind === 'ECORCAGE' ? (indEcorcDim(s).ete ? "écorçage d'été" : "écorçage d'hiver") : IND_MOT[s.kind]);
+                    x.font = 'bold 28px sans-serif'; const w = Math.min(316, Math.max(x.measureText(n1).width, 90) + 26);
+                    x.fillStyle = 'rgba(40,30,5,0.62)'; x.fillRect(160 - w / 2, 4, w, 72); x.fillStyle = '#ffd24a'; x.fillText(n1, 160, 34); x.fillStyle = '#fff'; x.font = '20px sans-serif'; x.fillText(l2, 160, 64); T.tex.needsUpdate = true; }
+                const hy = s.kind === 'ECORCAGE' || s.kind === 'FROT_ARBRE' || s.kind === 'FROT_CERF' ? 2.1 : s.kind === 'FROT_CHEV' || s.kind === 'FROTTOIR' || s.kind === 'RONGE' ? 1.2 : 0.3;
+                T.s.visible = true; T.s.position.set(s.x, groundHeight(s.x, s.z) + hy, s.z); const k = Math.max(0.5, Math.min(5, d * 0.16)); T.s.scale.set(k, k * 0.25, 1); } }
         function indDraw(ctx, S, s, mounted) {
             const st = indStage(s), soil = getTerrainData(s.x, s.z), col = soil.color || [110, 95, 70];
             ctx.fillStyle = `rgb(${col[0] + 20},${col[1] + 18},${col[2] + 12})`; ctx.fillRect(0, 0, S, S);
             for (let i = 0; i < 700; i++) { ctx.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,200'},${0.05 + Math.random() * 0.08})`; ctx.fillRect(Math.random() * S, Math.random() * S, 2 + Math.random() * 4, 2 + Math.random() * 4); }
             let k;   // pixels par cm
+            const MK = IND.marks = [], mk = (x, y, t, side) => MK.push({ x, y, t, side: side || (x < S * 0.5 ? 'R' : 'L') });   // (v9.66) les légendes : un point sur le dessin, un mot
             if (IND_CROTTE.has(s.kind)) {
                 const P = s.pel || (s.pel = indPellets(s)); let ext = 0; for (const p of P) ext = Math.max(ext, Math.hypot(p[0], p[1]) + p[4]); k = S * 0.4 / Math.max(3, ext * 100); if (mounted) k *= 0.6;
                 const c = indColor(s.sp, st), base = `rgb(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0})`, wet = ['FUMANT', 'CHAUD', 'FRAIS'].includes(st), dry = st === 'SEC' || st === 'VIEUX';
@@ -19034,7 +19130,22 @@
                     if ((s.sp === 'RENARD' || s.sp === 'LOUP') && !wet) { ctx.strokeStyle = 'rgba(200,190,170,0.6)'; ctx.lineWidth = 1; for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.moveTo((Math.random() - 0.5) * rx, (Math.random() - 0.5) * ry); ctx.lineTo((Math.random() - 0.5) * rx * 2, (Math.random() - 0.5) * ry * 2); ctx.stroke(); } }   // poils
                     if (s.sp === 'LIEVRE' || s.sp === 'LAPIN') { ctx.strokeStyle = 'rgba(160,140,90,0.5)'; ctx.lineWidth = 1; for (let q = 0; q < 3; q++) { ctx.beginPath(); ctx.moveTo((Math.random() - 0.5) * rx, (Math.random() - 0.5) * ry); ctx.lineTo((Math.random() - 0.5) * rx, (Math.random() - 0.5) * ry); ctx.stroke(); } }   // les fibres
                     ctx.restore(); }
-                if (st === 'FUMANT') { for (let i = 0; i < 9; i++) { const g = ctx.createRadialGradient(S / 2 + (Math.random() - 0.5) * 60, S * 0.3 - i * 8, 1, S / 2, S * 0.3 - i * 8, 40); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, S, S); } }
+                { const p = P[0], x = S / 2 + p[0] * 100 * k, y = S / 2 + p[1] * 100 * k, ry = p[4] * 100 * k, rx = p[2] * 100 * k, cm = v => String(Math.round(v * 10) / 10).replace('.', ',');
+                  const pointe = s.sp === 'CHEVREUIL' || (s.sp === 'CERF' && s.who !== 'CERF') || (s.sp === 'LIEVRE' && s.who === 'BOUQUIN');
+                  mk(x + rx, y, `≈ ${cm(p[4] * 200)} × ${cm(p[2] * 200)} cm`, 'R');
+                  if (s.sp === 'CERF' && SEASON_KEY === 'AUTOMNE_DEBUT') mk(x, y + ry, 'molles, en grappe', 'L');
+                  else if (pointe) mk(x, y - ry, s.sp === 'LIEVRE' ? 'un bout pointu' : 'aiguillon', 'L');
+                  else if (s.sp === 'CERF') mk(x, y + ry * 0.75, 'cupule, sans pointe', 'L');
+                  else if (s.sp === 'SANGLIER') mk(x, y, 'crottins collés en boudin', 'L');
+                  else if (s.sp === 'RENARD' || s.sp === 'LOUP') mk(x - rx * 0.4, y, wet ? 'torsadée, pointe effilée' : 'poils, éclats d\'os', 'L');
+                  else mk(x - rx * 0.3, y, 'fibres végétales', 'L');
+                  if (wet) mk(x - rx * 0.35, y - ry * 0.4, 'luisantes : fraîches', 'L');
+                  else if (st === 'VIEUX') mk(x, y, 'délavées, moisies : vieilles', 'R');
+                  else if (dry) mk(x + rx * 0.1, y + ry * 0.1, 'craquelées, dures : sèches', 'R');
+                  else mk(x + rx * 0.5, y - ry * 0.5, 'ternes, encore molles', 'R');
+                  const far = P.reduce((b, q) => Math.hypot(q[0], q[1]) > Math.hypot(b[0], b[1]) ? q : b, P[0]);
+                  if (P.length > 2) mk(S / 2 + far[0] * 100 * k, S / 2 + far[1] * 100 * k, s.sp === 'LAPIN' ? 'en tas (crottier)' : s.sp === 'LIEVRE' && s.who === 'BOUQUIN' ? 'éparses' : 'en petit tas'); }
+                if (st === 'FUMANT') { mk(S / 2, S * 0.22, 'fument : toutes chaudes', 'R'); for (let i = 0; i < 9; i++) { const g = ctx.createRadialGradient(S / 2 + (Math.random() - 0.5) * 60, S * 0.3 - i * 8, 1, S / 2, S * 0.3 - i * 8, 40); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, S, S); } }
             } else {   // frottis, frottoir : la tige vue de près, la hauteur en cm ; boutis, cultures : vu d'en haut
                 const d = indAgeMin(s) / 1440;
                 if (s.kind === 'ECORCAGE' || s.kind === 'RONGE') { const F = indEcorcDim(s), E = IND_ESS[F.ess], H = F.ro ? 80 : 200, yb = S * 0.93; k = S * 0.85 / H;
@@ -19061,6 +19172,11 @@
                     if (F.age > 150) { ctx.strokeStyle = hx(E[1]); ctx.lineWidth = kk * 0.6; ctx.strokeRect(px0, py0, pw, ph); }   // le bourrelet
                     ctx.restore(); ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(X0, Yt, Wd, Hd);
                     ctx.fillStyle = 'rgba(240,230,200,0.95)'; ctx.fillRect(X0, Yt + Hd + 4, kk * 10, 8); ctx.fillStyle = '#222'; for (let c = 0; c <= 10; c++) ctx.fillRect(X0 + c * kk, Yt + Hd + 4, 1, c % 5 ? 4 : 8); ctx.fillText('10 cm', X0 + kk * 10 + 3, Yt + Hd + 12);
+                    mk(x0 + w, (Y(F.hb) + Y(F.ht)) / 2, `de ${Math.round(F.hb * 100)} à ${Math.round(F.ht * 100)} cm`, 'R');
+                    mk(px0 + pw * 0.5, py0 + ph * 0.18, F.ro ? 'petites dents, par paires' : F.ete ? 'lanières arrachées' : 'sillons d\'incisives (≈ 1 cm)', 'R');
+                    mk(px0 + pw * 0.3, py0 + ph * 0.62, F.age < 3 ? 'aubier blanc, humide : frais' : F.age < 30 ? 'aubier jauni' : F.age < 150 ? 'plaie brunie' : 'plaie grise : ancienne', 'R');
+                    if (E[2] && F.age > 2) mk(px0 + pw, py0 + ph * 0.4, 'résine', 'L');
+                    if (F.age > 150) mk(px0 + pw, py0 + ph * 0.9, 'bourrelet', 'L');
                     k = null; }
                 else if (s.kind === 'FROT_ARBRE') { const F = indFrotArbreDim(s), H = 200; k = S * 0.85 / H; const w = Math.min(S * 0.62, F.D * 100 * k), yb = S * 0.93, x0 = S / 2 - w / 2;
                     ctx.fillStyle = 'rgba(170,190,210,0.5)'; ctx.fillRect(0, 0, S, yb); ctx.fillStyle = F.pin ? '#5a4636' : '#5e5a52'; ctx.fillRect(x0, 0, w, yb);
@@ -19071,6 +19187,8 @@
                     ctx.strokeStyle = F.age < 3 ? '#efe2bc' : F.age < 30 ? '#c4a878' : '#8a7e6c'; ctx.lineCap = 'round'; for (let i = 0; i < 8; i++) { const xx = x0 + w * (0.18 + ((i * 0.618 + s.h) % 1) * 0.64), y0 = F.h0 + 0.15 + ((i * 0.37 + s.h * 3) % 1) * (F.h1 - F.h0 - 0.35), L = 0.18 + ((i * 0.53) % 1) * 0.25;
                         ctx.lineWidth = 2 + (i % 3); ctx.beginPath(); ctx.moveTo(xx, Y(y0)); ctx.lineTo(xx + (i % 2 ? 6 : -5), Y(y0 + L)); ctx.stroke(); }   // les coups d'andouillers
                     ctx.fillStyle = '#4a3c2e'; ctx.fillRect(0, yb, S, S - yb); ctx.fillStyle = '#222'; ctx.font = '11px sans-serif'; for (let cm = 0; cm <= H; cm += 50) { const y = yb - cm * k; ctx.fillRect(10, y, 12, 1); ctx.fillText(cm + ' cm', 24, y + 4); }
+                    mk(x0 + w * 0.88, Y((F.h0 + F.h1) / 2), `écorce polie, ${String(Math.round(F.h0 * 10) / 10).replace('.', ',')} à ${String(Math.round(F.h1 * 10) / 10).replace('.', ',')} m`, 'L');
+                    mk(x0 + w * 0.5, Y(F.h1 - 0.2), 'entailles', 'R'); if (F.boue) mk(x0 + w * 0.5, Y(0.6), 'boue, poils', 'R');
                     k = null; }
                 else if (s.kind === 'FROT_CERF' || s.kind === 'FROT_CHEV' || s.kind === 'FROTTOIR') { const cerf = s.kind === 'FROT_CERF', fro = s.kind === 'FROTTOIR', H = fro ? 130 : cerf ? 200 : 100; k = S * 0.85 / H;
                     const w = (fro ? 40 : cerf ? (0.025 + s.h * 0.02) * 200 : (0.009 + s.h * 0.008) * 200) * k, h0 = (fro ? 15 : (cerf ? 0.45 + s.h * 0.2 : 0.1 + s.h * 0.15) * 100) * k, h1 = (fro ? (0.75 + s.h * 0.3) * 100 : (cerf ? 1.3 + s.h * 0.5 : 0.5 + s.h * 0.25) * 100) * k, yb = S * 0.93;
@@ -19080,9 +19198,17 @@
                     if (!fro && d < 30) { ctx.fillStyle = d < 3 ? '#8a6a48' : '#6a5a48'; for (let i = 0; i < 4; i++) ctx.fillRect(S / 2 - w / 2 + i * w / 4, yb - h0, Math.max(2, w / 6), 8 + i * 5); }
                     if (fro) { ctx.strokeStyle = 'rgba(20,15,10,0.8)'; for (let i = 0; i < 14; i++) { const y = yb - h0 - Math.random() * (h1 - h0); ctx.beginPath(); ctx.moveTo(S / 2 - w / 2 + Math.random() * w, y); ctx.lineTo(S / 2 - w / 2 + Math.random() * w, y - 6); ctx.stroke(); } }   // les soies
                     ctx.fillStyle = '#222'; ctx.font = '11px sans-serif'; for (let cm = 0; cm <= H; cm += H > 150 ? 50 : 25) { const y = yb - cm * k; ctx.fillRect(10, y, 12, 1); ctx.fillText(cm + ' cm', 24, y + 4); }
+                    mk(S / 2 + w / 2, yb - (h0 + h1) / 2, fro ? `boue jusqu'à ${Math.round(h1 / k)} cm` : `écorce à nu, ${Math.round(h0 / k)} à ${Math.round(h1 / k)} cm`, 'R');
+                    if (fro) mk(S / 2, yb - h0 - (h1 - h0) * 0.7, 'soies collées', 'L'); else if (d < 30) mk(S / 2 - w / 2, yb - h0 + 8, 'lambeaux', 'L');
                     k = null; }
-                else if (s.kind === 'GITE' || s.kind === 'COUCHE') { const D = indCoucheDim(s), img = indTex(s.kind === 'GITE' ? 'GITE' : s.sp === 'CERF' ? 'COUCHE_C' : 'COUCHE').image; ctx.globalAlpha = s.main || d < 1 ? 1 : d < 7 ? 0.8 : 0.55; ctx.drawImage(img, 0, 0, S, S); ctx.globalAlpha = 1; k = S / (Math.max(D.L, D.W) * 150); }
-                else { const img = indTex(s.kind).image; ctx.globalAlpha = d < 1 ? 1 : d < 7 ? 0.75 : 0.5; ctx.drawImage(img, 0, 0, S, S); ctx.globalAlpha = 1; k = S / 300; }
+                else if (s.kind === 'GITE' || s.kind === 'COUCHE') { const D = indCoucheDim(s), img = indTex(s.kind === 'GITE' ? 'GITE' : s.sp === 'CERF' ? 'COUCHE_C' : 'COUCHE').image; ctx.globalAlpha = s.main || d < 1 ? 1 : d < 7 ? 0.8 : 0.55; ctx.drawImage(img, 0, 0, S, S); ctx.globalAlpha = 1; k = S / (Math.max(D.L, D.W) * 150);
+                    mk(S * 0.5, S * 0.5, `cuvette ${Math.round(D.L * 100)} × ${Math.round(D.W * 100)} cm`, 'R');
+                    mk(S * 0.36, S * 0.42, s.kind === 'GITE' ? 'herbe couchée, lissée' : s.sp === 'CERF' ? 'litière foulée' : 'grattée jusqu\'à la terre', 'L');
+                    if (s.kind === 'COUCHE' && s.sp !== 'CERF') mk(S * 0.72, S * 0.36, 'feuilles en bourrelet', 'L');
+                    if (s.main) mk(S * 0.55, S * 0.6, 'encore chaude', 'R'); }
+                else { const img = indTex(s.kind).image; ctx.globalAlpha = d < 1 ? 1 : d < 7 ? 0.75 : 0.5; ctx.drawImage(img, 0, 0, S, S); ctx.globalAlpha = 1; k = S / 300;
+                    mk(S * 0.5, S * 0.45, { BOUTIS: 'terre retournée par plaques', VERMILLIS: 'sillons dans l\'herbe', GLANDEE: 'feuilles retournées, glands mâchés', MAIS_DEGAT: 'tiges couchées, épis égrenés', ABROUTI: s.sp === 'LIEVRE' ? 'pousses coupées en biseau' : 'pousses arrachées, mâchées' }[s.kind] || '', 'R');
+                    mk(S * 0.35, S * 0.62, d < 1 ? 'terre fraîche, noire' : d < 7 ? 'séché dessus' : 'l\'herbe repousse', 'L'); }
             }
             if (k) { ctx.fillStyle = 'rgba(240,230,200,0.9)'; ctx.fillRect(S * 0.08, S * 0.9, k * 10, 10); ctx.fillStyle = '#222'; ctx.font = '10px sans-serif';
                 for (let cm = 0; cm <= 10; cm++) { ctx.fillRect(S * 0.08 + cm * k, S * 0.9, 1, cm % 5 ? 5 : 10); if (cm % 5 === 0) ctx.fillText(cm + ' cm', S * 0.08 + cm * k + 2, S * 0.9 - 2); } } }
@@ -19091,17 +19217,22 @@
             <br><b>Frottis</b> : le cerf entre 0,5 et 1,8 m (frayure en juillet-août, marquage au rut), le chevreuil entre 0,1 et 0,75 m sur de fines tiges (frayure en mars-avril), la terre grattée au pied (la régalis). <b>Gîte</b> du lièvre : une cuvette ovale, jamais un terrier. <b>Reposée</b> du chevreuil : une cuvette grattée jusqu'à la terre. <b>Frottoir du cerf</b> : un gros arbre isolé (30 à 50 cm), l'écorce usée et polie jusqu'à 1,8 m, des coups d'andouillers, de la boue au rut ; il y revient chaque année. <b>Écorçage</b> : le cerf et la biche mangent l'écorce des perches de 0,5 à 1,8 m — l'été en longues lanières arrachées vers le haut, l'hiver raclée à petits coups d'incisives (sillons verticaux) ; épicéa, frêne, érable surtout. Le lapin et le lièvre rongent au pied, à fines dents par paires. <b>Frottoir du sanglier</b> : la boue sur un arbre, près de la souille. <b>Boutis</b>, <b>vermillis</b> : la terre fouillée au boutoir. <b>Cultures</b> : coupure nette en biseau, lièvre ou lapin ; mâchée, cerf ou chevreuil.`;
         function indLoupe() {
             const s = indNear(2.6); if (!s) return false;
-            const mounted = isMounted(), Lv = selectedLevel;
-            state.loupe = { hunt: true, ind: s, F: [] }; state.isPaused = true; resetKeys(); if (document.pointerLockElement) document.exitPointerLock();
+            const mounted = isMounted(), lv = isTrad() ? 'TRADITION' : selectedLevel, Lv = lv === 'TRADITION' ? 'EXPERT' : lv;
+            state.loupe = { hunt: true, ind: s, F: [], lv, jug: {}, done: false }; state.isPaused = true; resetKeys(); if (document.pointerLockElement) document.exitPointerLock();
             document.getElementById('pause-screen').style.display = 'none';
-            const cv = document.getElementById('loupe-canvas'); indDraw(cv.getContext('2d'), cv.width, s, mounted);
-            let txt = IND_CROTTE.has(s.kind) ? indCrotteTxt(s, Lv) : indOtherTxt(s, Lv);
-            if (mounted && IND_CROTTE.has(s.kind)) txt = `${cap1(IND_MOT[s.kind])}, ${s.kind === 'LAPIN' ? 'vu' : 'vues'} du haut du cheval : ${IND_AGE_ROUGH[indStage(s)]}, sans doute. <span class="car-note">🐎 Pied à terre (P) pour en juger de près.</span>`;
-            document.getElementById('loupe-desc').innerHTML = `<div>🔎 ${txt}</div>`;
-            document.getElementById('loupe-guide').innerHTML = IND_GUIDE;
-            document.getElementById('loupe-form').innerHTML = '';
+            const ttl = document.getElementById('loupe-title'); if (ttl) ttl.textContent = "🔎 L'indice, de près";
+            const cv = document.getElementById('loupe-canvas'), ctx = cv.getContext('2d'); indDraw(ctx, cv.width, s, mounted);
+            state.loupe.marks = IND.marks || []; state.loupe.base = ctx.getImageData(0, 0, cv.width, cv.height);
+            let txt, form = '';
+            if (mounted && IND_CROTTE.has(s.kind)) txt = `${lv === 'DEBUTANT' || lv === 'INTERMEDIAIRE' ? cap1(IND_MOT[s.kind]) : 'Des crottes'}, ${s.kind === 'LAPIN' && lv !== 'EXPERT' && lv !== 'TRADITION' ? 'vu' : 'vues'} du haut du cheval : ${IND_AGE_ROUGH[indStage(s)]}, sans doute. <span class="car-note">🐎 Pied à terre (P) pour en juger de près.</span>`;
+            else if (lv === 'DEBUTANT') { txt = IND_CROTTE.has(s.kind) ? indCrotteTxt(s, Lv) : indOtherTxt(s, Lv); state.loupe.done = true; }
+            else { txt = indObsTxt(s); form = null; }
+            document.getElementById('loupe-desc').innerHTML = (lv === 'DEBUTANT' && !(mounted && IND_CROTTE.has(s.kind)) ? `<div class="car-good" style="margin-bottom:4px">🏷 ${indVerdict(s).txt}.</div>` : '') + `<div>🔎 ${txt}</div>`;
+            document.getElementById('loupe-guide').innerHTML = lv === 'DEBUTANT' ? IND_GUIDE : lv !== 'TRADITION' ? '<button class="btn btn-small" onclick="indGuideShow()">📖 Le guide des indices</button>' : '';
+            document.getElementById('loupe-form').innerHTML = form === null ? indJugeHtml() : '';
+            if (lv === 'DEBUTANT' || (lv === 'INTERMEDIAIRE' && !mounted)) indLegendOn(true);
             document.getElementById('loupe-btns').innerHTML = '<button class="btn" onclick="closeLoupe()">✔ VU (Échap)</button>'; document.getElementById('loupe').style.display = 'block';
-            chron('indice', `Vous relevez ${IND_MOT[s.kind]}${IND_CROTTE.has(s.kind) && !mounted ? ' (' + IND_AGE_ROUGH[indStage(s)] + ')' : ''}`, s.x, s.z);
+            chron('indice', `Vous relevez ${lv === 'DEBUTANT' || lv === 'INTERMEDIAIRE' ? IND_MOT[s.kind] : 'un indice'}${IND_CROTTE.has(s.kind) && !mounted && lv === 'DEBUTANT' ? ' (' + IND_AGE_ROUGH[indStage(s)] + ')' : ''}`, s.x, s.z);
             return true; }
         // les pieds au sol
         let printMesh = null;
@@ -19733,7 +19864,7 @@
             chron('brisee', `Vous brisez une voie${F_DIR(f)}`, pt.x, pt.z); showAlert('🌿 BRISÉE FAITE : ELLE EST SUR LA CARTE DE LA MEUTE (M)');
         }
         function F_DIR(f) { const d = voieDir(f.log, f.i); return d ? ` (elle va vers ${d})` : ''; }
-        function closeLoupe() { state.loupe = null; document.getElementById('loupe').style.display = 'none'; requestLock(); }
+        function closeLoupe() { state.loupe = null; document.getElementById('loupe').style.display = 'none'; const ttl = document.getElementById('loupe-title'); if (ttl) ttl.textContent = '🔎 Le pied, en gros plan'; requestLock(); }
         // la brisée : une branche cassée, posée sur la voie, pointe vers où va l'animal
         let boisMarks = null;
         function placeBrisee(x, z, dx, dz) {
