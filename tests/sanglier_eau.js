@@ -36,13 +36,14 @@ const MAP = process.env.MAP || 'FORET_SANGLIER', ESSAIS = +(process.env.ESSAIS |
         if (st === 'BAT_EAU') { if (t0 == null) { t0 = state.elapsed; endu0 = state.enduAnim; } if (state.elapsed - t0 > 20) break; }
         if (st === 'BAYED' || st === 'DEAD' || state.prise) break; }
       const a = animalGroup.position, td = getTerrainData(a.x, a.z);
-      return { eauFin: state.eauFin, st, sur: td.name, eau: td.water > 0, marais: td.key === 'MARAIS', gagne: endu0 != null ? +(state.enduAnim - endu0).toFixed(1) : null,
+      return { eauFin: state.eauFin, st, sur: td.name, max: +(state.enduAnimMax - state.enduAnim).toFixed(1), reste: state.waterTarget ? Math.round(Math.hypot(state.waterTarget.x - a.x, state.waterTarget.z - a.z)) : null, eau: td.water > 0, marais: td.key === 'MARAIS', gagne: endu0 != null ? +(state.enduAnim - endu0).toFixed(1) : null,
                chron: (state.chron || []).filter(c => /eau|souille/i.test(c.txt || c.t || '')).map(c => c.txt || c.t).slice(-3), label: document.getElementById('hare-state') ? document.getElementById('hare-state').textContent : '' }; });
     if (r.eauFin) decide++;
     console.log(`essai ${essai} :`, JSON.stringify(r));
+    if (r.st === 'BAYED' && (r.eau || r.marais)) { ok++; console.log('   rejoint par les chiens à l\'eau : au ferme'); continue; }   // les chiens l'ont rejoint à l'eau avant nous : c'est bon
     if (r.st !== 'BAT_EAU') { if (r.eauFin) ko.push(`essai ${essai} : décidé d'aller à l'eau mais n'y est pas (${r.st})`); continue; }
     if (!(r.eau || r.marais)) ko.push(`essai ${essai} : arrêté ni dans l'eau ni au marais (${r.sur})`);
-    if (!(r.gagne > 3)) ko.push(`essai ${essai} : il ne reprend pas de fond à l'eau (${r.gagne})`);
+    if (!(r.gagne > 3) && !(r.max < 0.5)) ko.push(`essai ${essai} : il ne reprend pas de fond à l'eau (${r.gagne})`);
     if (!shot) { shot = true;
       await p.evaluate(() => { const a = animalGroup.position, c = camera.position, ang = 0.7; c.set(a.x + Math.sin(ang) * 9, groundHeight(a.x + Math.sin(ang) * 9, a.z + Math.cos(ang) * 9) + 2.2, a.z + Math.cos(ang) * 9);
         camera.rotation.set(-0.2, Math.atan2(c.x - a.x, c.z - a.z), 0, 'YXZ'); camera.updateMatrixWorld(); animalGroup.visible = true; streamWorld(true); applySky(); renderWorld();
