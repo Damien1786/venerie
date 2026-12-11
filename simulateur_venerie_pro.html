@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.60)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.61)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -11505,6 +11505,131 @@
             if (B.Tail1) { set('Tail1', -0.5); rotModelAxis(m, B.Tail1, AX_Y, w * 0.22 * Math.sin(TW * f)); }   // la queue à plat, en gouvernail
             if (G.root) G.root.rotation.x = S.p * w;   // le corps cabré, l'arrière-main enfoncée
         }
+        // =====================================================================
+        // (v9.61) LES TÊTES DU CERF — d'après « Le cerf » (Rallye Pique Avant Nivernais, rpan.fr, extraits de J. Lavallée, « La chasse à courre en France »)
+        // et « Vieux cerfs et autres ravalants » (Ph. Moës, Chasse & Nature, mars 2005).
+        //  Parties : la meule (couronne, garnie de pierrures), le merrain (perche, perlures et gouttières), l'andouiller de massacre (le premier, en avant,
+        //  recourbé en remontant, « le plus long et le plus meurtrier »), le surandouiller (juste au-dessus, beaucoup plus court), la chevillure (plus longue
+        //  que le surandouiller), la trochure (un quatrième, quelquefois) ; au sommet : la pointe, la fourche (deux), l'empaumure (le merrain s'aplatit en
+        //  main, trois épois ou plus) ou le chandelier (les épois en couronne : « signe assuré de grand vieux cerf »).
+        //  Par l'âge : daguet (dagues), 2e tête « porte six », 3e tête, 4e tête, dix-cors jeunement (6 ans), dix-cors ; « les jeunes cerfs n'ont pas
+        //  d'empaumure, mais quelques andouillers dont l'un excède l'autre ». Le nombre de cors varie d'un cerf à l'autre et d'une année à l'autre
+        //  (14 cors à 5-6 ans est un classique ; « le Pic », dix-cors qui porte 6) ; le surandouiller passe souvent d'un bois à l'autre ;
+        //  à chaque refait, la meule s'élargit, le merrain grossit, perlures et gouttières se creusent. Les pointes blanches ne disent pas l'âge :
+        //  elles ressortent par temps humide, la tête paraît plus neutre par temps sec et de gel (Moës).
+        const TETE_CERF = { DAGUET: [1, 20, 35, 0.55], T2: [3, 45, 60, 0.7], T3: [4, 60, 75, 0.8], T4: [5, 70, 85, 0.9], DCJ: [5, 80, 92, 1.0], DC: [6, 88, 102, 1.1], GVC: [7, 98, 118, 1.25] };   // cors par bois, merrain (cm), force
+        function cerfTete(cls, robust, seed) {
+            const T = TETE_CERF[cls]; if (!T) return null;
+            seed = seed == null ? (Math.random() * 2 ** 31) | 0 : seed; const r = mulberry32(seed ^ 0x5bd1e995), rb = Math.max(0.8, Math.min(1.4, robust || 1));
+            let n = T[0];
+            if (/^(T4|DCJ|DC|GVC)$/.test(cls)) { const v = r(); if (v < 0.18) n--; else if (v > 0.86) n++; }   // un cor de plus ou de moins à chaque bois : la tête varie d'un cerf à l'autre
+            if (cls === 'DC' && r() < 0.08) n = 3;   // un dix-cors qui ne porte que six (sans empaumure)
+            let nL = n, nR = n; if (cls !== 'DAGUET' && cls !== 'DCJ' && r() < 0.35) { if (r() < 0.5) nL++; else nR++; }   // un cor de plus d'un côté : la tête est irrégulière
+            const mer = Math.round(T[1] + (T[2] - T[1]) * Math.min(1, Math.max(0, 0.6 * r() + 0.4 * (rb - 0.8) / 0.6)));
+            return { cls, seed, nL, nR, mer, cors: cls === 'DAGUET' ? 0 : nL + nR };
+        }
+        // la tête d'un trophée ancien (sans tête enregistrée) : refaite d'après ses mensurations
+        function teteOfTrophy(t) {
+            if (t.tete) return t.tete; if (t.sp !== 'CERF' || !TETE_CERF[t.cls]) return null;
+            const m = t.m || {}; let h = 7; for (const ch of String(t.label) + t.date + (t.km || 0)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+            const c = m.cors || 0, tt = cerfTete(t.cls, t.robust, h); if (!tt) return null;
+            if (c >= 2) { tt.nL = Math.ceil(c / 2); tt.nR = Math.floor(c / 2); tt.cors = c; } if (m.merrain) tt.mer = m.merrain; return tt;
+        }
+        // un profil de cerf reçoit sa tête (une fois) ; sa « look » devient la sienne
+        function teteOn(prof, seed) {
+            if (!prof || !prof.cls || !TETE_CERF[prof.cls]) return prof;
+            if (!prof.tete || prof.tete.cls !== prof.cls || seed != null) prof.tete = cerfTete(prof.cls, prof.robust, seed);
+            prof.look = Object.assign({}, prof.look || {}, { tete: prof.tete }); return prof;
+        }
+        // l'ordre des pièces d'un bois : les andouillers du bas, puis le sommet
+        function teteLayout(n, cls, r) {
+            if (cls === 'DAGUET' || n <= 1) return { side: [], top: 'DAGUE', k: 1 };
+            const old = cls === 'DC' || cls === 'GVC';
+            let k = n <= 3 ? 1 : n === 4 ? 2 : n === 5 ? ((cls === 'DCJ' && r() < 0.5) || old ? 3 : 2) : n === 6 ? (old || cls === 'DCJ' ? 3 : 2) : old ? Math.min(5, n - 3) : 3;
+            if (cls === 'GVC' && n >= 6) k = Math.max(4, k);
+            const sn = n - k, side = sn <= 1 ? ['M'] : sn === 2 ? ['M', 'C'] : sn === 3 ? ['M', 'S', 'C'] : ['M', 'S', 'C', 'T'].concat(Array(sn - 4).fill('X'));
+            return { side, k, top: k === 1 ? 'POINTE' : k === 2 ? 'FOURCHE' : cls === 'GVC' && k >= 4 ? 'CHANDELIER' : 'EMPAUMURE' };
+        }
+        const _TV = new THREE.Vector3(), _TW = new THREE.Vector3();
+        // une pièce de bois : un tube effilé, des perlures et des gouttières, la teinte du brun au bout blanc — ajoutée à l'accumulateur A
+        function teteTube(A, pts, r0, r1, o) {
+            o = o || {}; const P = pts.map(p => new THREE.Vector3(p[0], p[1], p[2])), cv = new THREE.CatmullRomCurve3(P), n = o.seg || 10, rs = 7, fr = cv.computeFrenetFrames(n, false), base = A.pos.length / 3;
+            const C0 = o.c0 || A.dark, C1 = A.mid, CT = A.tip, tipL = o.tip == null ? 0.22 : o.tip, rnd = A.r;
+            for (let i = 0; i <= n; i++) {
+                const t = i / n, c = cv.getPointAt(t), N = fr.normals[i], B = fr.binormals[i];
+                let r = r0 + (r1 - r0) * Math.pow(t, o.pw || 1); if (t > 0.88 && o.point !== false) r *= Math.max(0.06, 1 - (t - 0.88) * 7.8);   // la pointe, fermée
+                for (let j = 0; j <= rs; j++) {
+                    const a = j / rs * Math.PI * 2, groove = 1 - A.goutt * (t < 0.85 ? 0.5 + 0.5 * Math.cos(a * 5 + i * 0.3) : 0) * 0.12, perl = t < 0.6 && rnd() < A.perl ? 1.12 : 1;   // gouttières, perlures
+                    const rr = Math.max(0.0008, r * groove * perl), nx = N.x * Math.cos(a) + B.x * Math.sin(a), ny = N.y * Math.cos(a) + B.y * Math.sin(a), nz = N.z * Math.cos(a) + B.z * Math.sin(a);
+                    A.pos.push(c.x + nx * rr, c.y + ny * rr, c.z + nz * rr);
+                    const w = Math.max(0, (t - (1 - tipL)) / tipL), m = Math.min(1, t * 1.6), cc = [0, 1, 2].map(q => (C0[q] * (1 - m) + C1[q] * m) * (1 - w * w) + CT[q] * w * w);
+                    A.col.push(cc[0], cc[1], cc[2]);
+                }
+            }
+            for (let i = 0; i < n; i++) for (let j = 0; j < rs; j++) { const a = base + i * (rs + 1) + j, b = a + rs + 1; A.idx.push(a, b, a + 1, b, b + 1, a + 1); }
+            return cv;
+        }
+        // un bouton : la meule (avec ses pierrures), la paume de l'empaumure, la coupe du chandelier
+        function teteBlob(A, c, rx, ry, rz, col, bumps) {
+            const base = A.pos.length / 3, W = 10, H = 7;
+            for (let i = 0; i <= H; i++) for (let j = 0; j <= W; j++) { const th = i / H * Math.PI, ph = j / W * Math.PI * 2, k = bumps && i > 1 && i < H - 1 && A.r() < bumps ? 1.18 : 1;
+                A.pos.push(c[0] + rx * k * Math.sin(th) * Math.cos(ph), c[1] + ry * Math.cos(th), c[2] + rz * k * Math.sin(th) * Math.sin(ph)); A.col.push(col[0], col[1], col[2]); }
+            for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) { const a = base + i * (W + 1) + j, b = a + W + 1; A.idx.push(a, a + 1, b, b, a + 1, b + 1); }
+        }
+        // un bois entier (s = +1 : le bois gauche, du côté +x), la meule à l'origine ; mètres ; l'avant du cerf vers +z
+        function teteBois(A, tete, s, n, r) {
+            const L = tete.mer / 100, f = (TETE_CERF[tete.cls] || [0, 0, 0, 1])[3], R0 = 0.014 + 0.015 * f * f, lay = teteLayout(n, tete.cls, r);
+            const sp = 0.85 + 0.3 * r(), bk = 0.8 + 0.4 * r(), J = () => (r() - 0.5);
+            if (lay.top === 'DAGUE') {   // les dagues : deux perches presque droites, un peu en arrière et en dehors
+                const q = [[0, 0, 0], [0.05 * s * L, 0.35 * L, -0.08 * L * bk], [0.1 * s * L, 0.7 * L, -0.1 * L * bk], [0.12 * s * L, 0.98 * L, -0.06 * L]];
+                teteBlob(A, [0, 0.004, 0], R0 * 1.25, 0.008, R0 * 1.25, A.dark, 0.3); teteTube(A, q, R0, R0 * 0.45, { seg: 8, tip: 0.3 }); return;
+            }
+            // le merrain : il monte en arrière et en dehors, s'ouvre en lyre, et revient un peu en avant et en dedans au sommet
+            const shp = [[0, 0, 0], [0.1, 0.16, -0.12], [0.24, 0.37, -0.26], [0.37, 0.58, -0.34], [0.44, 0.76, -0.34], [0.41, 0.9, -0.27], [0.32 + 0.06 * J(), 1.0, -0.16]];   // en lyre : le haut revient en dedans
+            let len = 0; for (let i = 1; i < shp.length; i++) len += Math.hypot((shp[i][0] - shp[i - 1][0]) * sp, shp[i][1] - shp[i - 1][1], (shp[i][2] - shp[i - 1][2]) * bk);
+            const k = L / len, P = shp.map(q => [q[0] * sp * s * k, q[1] * k, q[2] * bk * k]);
+            const top = lay.top, crown = top === 'CHANDELIER', endT = crown ? 0.84 : 1;
+            const c0 = new THREE.CatmullRomCurve3(P.map(q => new THREE.Vector3(...q))), Pm = endT < 1 ? Array.from({ length: 7 }, (_, i) => c0.getPointAt(i / 6 * endT).toArray()) : P;
+            teteBlob(A, [0, 0.006, 0], R0 * 1.55, 0.011 + 0.004 * f, R0 * 1.55, A.dark, 0.45);   // la meule et ses pierrures
+            const cv = teteTube(A, Pm, R0, R0 * (crown ? 0.75 : top === 'EMPAUMURE' ? 0.55 : 0.4), { seg: 16, tip: crown ? 0 : 0.12, pw: 0.8 });
+            const at = u => cv.getPointAt(Math.min(1, u / endT)), rAt = u => R0 * (1 - 0.5 * u);
+            // les andouillers, de bas en haut : [hauteur sur le merrain, longueur (en part du merrain), forme (dehors, haut, avant) à mi-longueur puis au bout]
+            const TN = { M: [0.055, 0.34, [0.1, 0.08, 0.55], [0.16, 0.45, 0.88]], S: [0.13, 0.24, [0.12, 0.12, 0.55], [0.15, 0.42, 0.84]], C: [0.42, 0.29, [0.02, 0.2, 0.55], [-0.05, 0.52, 0.84]], T: [0.64, 0.21, [0.06, 0.26, 0.5], [0.02, 0.62, 0.76]], X: [0.55, 0.12, [0.2, 0.25, 0.35], [0.3, 0.55, 0.5]] };
+            const tine = (p, Lt, a, b, rr, tip) => teteTube(A, [p.toArray ? p.toArray() : p, [p.x + a[0] * Lt, p.y + a[1] * Lt, p.z + a[2] * Lt], [p.x + b[0] * Lt, p.y + b[1] * Lt, p.z + b[2] * Lt]], rr, rr * 0.3, { seg: 7, tip: tip || 0.3 });
+            for (const t of lay.side) { const d = TN[t], u = d[0] + 0.02 * J(), p = at(u), Lt = L * d[1] * (tete.cls === 'T2' && t === 'M' ? 0.85 : 1) * (0.87 + 0.26 * r()), rr = rAt(u) * (t === 'M' ? 0.8 : 0.7);
+                tine(p, Lt, [s * d[2][0], d[2][1], d[2][2]], [s * d[3][0], d[3][1], d[3][2]], rr); }
+            if (top === 'FOURCHE') {   // la fourche : un épois part en avant et en dedans sous le bout du merrain (« l'un excède l'autre »)
+                const u = 0.8 + 0.04 * J(), p = at(u), Lt = L * (0.16 + 0.05 * r());
+                tine(p, Lt, [-s * 0.06, 0.4, 0.5], [-s * 0.12, 0.85, 0.5], rAt(u) * 0.7);
+            } else if (top === 'EMPAUMURE') {   // l'empaumure : le haut du merrain s'aplatit en main (plus large que le merrain) ; les épois s'ouvrent en éventail, comme des doigts
+                const u0 = 0.8, q = at(u0), tg = cv.getTangentAt(u0), Rp = rAt(u0);
+                teteBlob(A, [q.x, q.y + 0.03 * L, q.z], Rp * 1.0, Rp * 1.9, Rp * 2.2, A.mid, 0.15);   // la paume, à plat dans le sens de la tête
+                const m = lay.k - 1;   // le bout du merrain est l'un des épois
+                for (let i = 0; i < m; i++) { const f2 = m === 1 ? 0.5 : i / (m - 1), u = u0 + 0.02 + 0.08 * f2, p = at(u), fwd = i % 2 === 0 ? 1 : -0.7, Lt = L * (0.15 + 0.08 * r());
+                    tine(p, Lt, [-s * 0.08 + s * 0.15 * J(), 0.55, 0.5 * fwd], [-s * 0.12, 0.95, 0.55 * fwd + 0.15 * tg.z], Rp * 0.75, 0.35); }
+            } else if (crown) {   // le chandelier : le merrain s'évase en coupe, les épois tout autour, tournés en dehors et vers le ciel
+                const q = at(endT), Rp = rAt(endT) * 1.2;
+                teteBlob(A, [q.x, q.y + 0.012, q.z], Rp * 1.9, Rp * 0.8, Rp * 1.9, A.mid, 0.2);
+                for (let i = 0; i < lay.k; i++) { const a = i / lay.k * Math.PI * 2 + 0.5 * J(), dx = Math.cos(a), dz = Math.sin(a), p = new THREE.Vector3(q.x + dx * Rp * 1.4, q.y + Rp * 0.4, q.z + dz * Rp * 1.4), Lt = L * (0.18 + 0.08 * r());
+                    tine(p, Lt, [dx * 0.45, 0.55, dz * 0.45], [dx * 0.62, 0.92, dz * 0.62], Rp * 0.72, 0.35); }
+            }
+        }
+        // la tête : un maillage par bois (pour les poser chacun sur son pivot) ; side = 'L', 'R' ou rien (les deux, écartés de « gap »)
+        function buildCerfTete(tete, side, gap) {
+            const r = mulberry32(tete.seed | 0), W = typeof state !== 'undefined' ? state.weather : null, wx = W ? W.key : '', wet = /COUVERT|BRUINE|BROUILLARD|NEIGE/.test(wx) || !!(W && W.rain), dry = /SEC|GELEE|BISE/.test(wx);
+            const tone = r(), f = (TETE_CERF[tete.cls] || [0, 0, 0, 1])[3];
+            const mk = s => {
+                const rr = mulberry32((tete.seed | 0) + (s > 0 ? 11 : 23));
+                const A = { pos: [], col: [], idx: [], r: rr, goutt: Math.min(1, 0.2 + 0.6 * f), perl: 0.03 + 0.12 * f,
+                    dark: tone < 0.5 ? [0.2, 0.15, 0.1] : [0.3, 0.23, 0.15], mid: tone < 0.5 ? [0.36, 0.28, 0.19] : [0.46, 0.37, 0.25], tip: wet ? [0.93, 0.9, 0.82] : dry ? [0.62, 0.55, 0.44] : [0.84, 0.79, 0.68] };   // bois noirs et perlés, ou de teinte plus uniforme
+                if (dry) A.dark = A.dark.map((v, i) => v * 0.7 + A.mid[i] * 0.3);
+                teteBois(A, tete, s, s > 0 ? tete.nL : tete.nR, mulberry32((tete.seed | 0) * 7 + (s > 0 ? 1 : 2)));
+                const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(A.col, 3)); g.setIndex(A.idx); g.computeVertexNormals();
+                const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 })); m.castShadow = true; m.name = 'bois' + (s > 0 ? 'L' : 'R'); return m;
+            };
+            if (side === 'L') return mk(1); if (side === 'R') return mk(-1);
+            const g = new THREE.Group(), a = mk(1), b = mk(-1); a.position.x = (gap || 0.12) / 2; b.position.x = -(gap || 0.12) / 2; g.add(a, b); return g;
+        }
         // les bois, selon l'âge : construits par le jeu, posés sur l'os de la tête du modèle
         function buildAntlers(key, look) {
             const g = new THREE.Group();
@@ -11518,6 +11643,7 @@
                 }
                 return g;
             }
+            if (key === 'CERF') { const lk = look || {}, cl = lk.tete ? null : CLASSES.CERF.find(c => c.look === look) || CLASSES.CERF.find(c => c.key === 'DC'), tt = lk.tete || cerfTete(cl.key, 1); return buildCerfTete(tt, null, 0.13); }   // (v9.61)
             const horn = MS(0xb09c74, { roughness: 0.7 }), tip = MS(0xe8e0cc, { roughness: 0.6 }), lk = look || { tines: 4, beam: 0.8, thick: 1 }, nt = lk.tines, th = lk.thick || 1, bl = lk.beam || 0.8;
             for (const sx of [1, -1]) {
                 if (nt === 0) { tube(g, horn, [[0.05 * sx, 0, -0.02], [0.07 * sx, 0.2, -0.06], [0.08 * sx, 0.38, -0.02]], 0.02, 0.006, 5, 5); continue; }
@@ -11773,10 +11899,35 @@
             if (tpl.embed) recolorModel(tpl.embed, root, key);
             const antlers = tpl.embed === 'Stag' ? !look || look.tines >= 0 : (tpl.embed === 'Deer' || tpl.embed === 'RoeHind') && key === 'CHEVREUIL' && (!look || look.tines >= 0);
             if (antlers && tpl.cfg && tpl.cfg.antler) { const hb = boneOf(root, /^Head$/); if (hb) boneMount(wrap, root, hb, tpl.cfg.antler).add(buildAntlers(key, look)); }
-            if (tpl.cfg && tpl.cfg.antlerBones) {   // les bois du modèle, à la taille de l'âge : rien pour la biche, des dagues, puis de plus en plus grands
-                const nt = tplKey === 'BICHE' ? -1 : look ? look.tines : 8, k = nt < 0 ? 0.001 : nt === 0 ? 0.32 : nt <= 4 ? 0.55 : nt <= 6 ? 0.72 : nt <= 8 ? 0.85 : nt <= 10 ? 1.0 : 1.12;
+            if (tpl.cfg && tpl.cfg.antlerBones) {   // (v9.61) les bois du modèle sont effacés (rien pour la biche) ; le cerf reçoit sa tête, bois par bois, sur ses pivots
+                const nt = tplKey === 'BICHE' ? -1 : look ? look.tines : 8;
                 const bs = []; root.traverse(o => { if (o.isBone && /^Antler/i.test(o.name)) bs.push(o); });
-                if (bs.length) { const G = wrap.userData.gltf; G.post = () => { for (const b of bs) b.scale.setScalar(k); }; G.post(); }
+                if (bs.length) { const G = wrap.userData.gltf; G.post = () => { for (const b of bs) b.scale.setScalar(0.001); }; G.post(); }
+                root.traverse(o => { if (!o.isSkinnedMesh || o.geometry.userData.antFix) return; o.geometry.userData.antFix = true;   // les sommets des bois d'origine liés en partie à la tête (plus de la moitié au bois) : rattachés tout entiers à leur bois, qui s'efface
+                    const SI = o.geometry.attributes.skinIndex, SW = o.geometry.attributes.skinWeight, B = o.skeleton.bones; if (!SI || !SW) return;
+                    const one = !SW.normalized ? 1 : SW.array instanceof Uint8Array ? 255 : SW.array instanceof Uint16Array ? 65535 : 1, gi = (A, i) => [A.getX(i), A.getY(i), A.getZ(i), A.getW(i)]; const seed = [];
+                    for (let i = 0; i < SI.count; i++) { const bi = gi(SI, i), w = gi(SW, i); let wa = 0, wt = 0, ba = -1, bw = 0;
+                        for (let k = 0; k < 4; k++) { wt += w[k]; if (B[bi[k]] && /^Antler/i.test(B[bi[k]].name)) { wa += w[k]; if (w[k] > bw) { bw = w[k]; ba = bi[k]; } } }
+                        if (ba >= 0 && wa / (wt || 1) > 0.5) { SI.setXYZW(i, ba, ba, ba, ba); SW.setXYZW(i, one, 0, 0, 0); seed.push(i); } }
+                    // et de proche en proche, ce qui tient encore aux bois au-dessus de leur base (le bas d'un andouiller lié à la tête) — sans descendre dans le crâne ni gagner les oreilles
+                    const P = o.geometry.attributes.position, q = P.normalized ? 32767 : 1, Y = i => P.getY(i) / q, bY = {}, inv = o.bindMatrixInverse;
+                    B.forEach((b, bi) => { if (/^Antler/i.test(b.name)) bY[bi] = new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[bi].clone().invert()).applyMatrix4(inv).y; });
+                    const yb = Math.min(...Object.values(bY)) - 0.004, IX = o.geometry.index, nb = new Map(), weld = new Map(), wk = i => P.getX(i) + ',' + P.getY(i) + ',' + P.getZ(i);
+                    const add = (a, b) => { (nb.get(a) || nb.set(a, []).get(a)).push(b); };
+                    for (let i = 0; i < P.count; i++) { const k = wk(i), j = weld.get(k); if (j == null) weld.set(k, i); else { add(i, j); add(j, i); } }
+                    if (IX) for (let t = 0; t < IX.count; t += 3) { const v = [IX.getX(t), IX.getX(t + 1), IX.getX(t + 2)]; add(v[0], v[1]); add(v[1], v[0]); add(v[1], v[2]); add(v[2], v[1]); add(v[0], v[2]); add(v[2], v[0]); }
+                    const seen = new Set(seed), st = seed.slice(); let nAdd = 0;
+                    while (st.length) { const i = st.pop(), ba = SI.getX(i); for (const j of nb.get(i) || []) { if (seen.has(j) || Y(j) < yb) continue; seen.add(j); st.push(j); SI.setXYZW(j, ba, ba, ba, ba); SW.setXYZW(j, one, 0, 0, 0); nAdd++; } }
+                    o.geometry.userData.antAdd = nAdd;
+                    (SI.data || SI).needsUpdate = true; (SW.data || SW).needsUpdate = true; });
+                const hb = boneOf(root, /^Head$/);
+                if (nt >= 0 && hb && bs.length) {
+                    const cl = look && CLASSES.CERF.find(c => c.look === look || (look.tete && c.key === look.tete.cls)), tt = (look && look.tete) || cerfTete(cl ? cl.key : 'DC', 1), sc = (look && look.scale) || 1;
+                    wrap.updateMatrixWorld(true);
+                    for (const b of bs) { const wp = b.getWorldPosition(new THREE.Vector3()), mp = root.worldToLocal(wp.clone()), L = wp.x > 0, h = boneMount(wrap, root, hb, [mp.x, mp.y - 0.01, mp.z]), m = buildCerfTete(tt, L ? 'L' : 'R');
+                        h.add(m); h.updateMatrixWorld(true); const hq = new THREE.Quaternion(), hs = new THREE.Vector3(); h.matrixWorld.decompose(new THREE.Vector3(), hq, hs);
+                        m.quaternion.copy(hq.invert()).multiply(new THREE.Quaternion().setFromAxisAngle(AX_X, -0.12)); m.scale.setScalar(1 / (Math.abs(hs.x) || 1)); }   // la tête dans le repère du cerf (l'avant vers +z, le haut vers +y), à sa taille vraie ; les pivots un peu penchés en arrière
+                }
             }
             if (SEASON.coldCoat && tpl.cfg && tpl.cfg.src === 'Terra' && /CERF|CHEVREUIL/.test(key)) root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) m.color.setRGB(0.86, 0.84, 0.82); });   // le pelage d'hiver, plus terne
             if (tplKey === 'BICHE' && tpl.embed !== 'Hind') { const bg = bicheGeo(tpl); if (bg) root.traverse(o => { if (o.isSkinnedMesh) o.geometry = bg; }); }
@@ -16345,8 +16496,10 @@
             else if (t.sp === 'SANGLIER') { const k = t.cls; m.kg = Math.round({ ROUSSE: X(25, 45), LAIE: X(55, 90), RAGOT: X(45, 75), TIERS: X(70, 105), QUART: X(95, 135), SOLI: X(115, 175) }[k] || X(60, 110));
                 if (!['LAIE', 'ROUSSE'].includes(k)) { m.def = Math.round({ RAGOT: X(5, 9), TIERS: X(8, 13), QUART: X(12, 18), SOLI: X(16, 25) }[k] || X(8, 15)); m.gres = Math.round(m.def * X(0.5, 0.68)); } }
             else if (t.sp === 'CERF') { const c = CLASSES.CERF.find(x => x.key === t.cls); m.cors = c ? corsOf(c) : 0; if (m.cors && t.cls !== 'DCJ' && r() < 0.35) m.cors += 1;   // un cor de plus d'un côté : la tête est « irrégulière »
+                if (t.tete && t.tete.cls === t.cls) { m.cors = t.tete.cors; m.corsG = t.tete.nL; m.corsD = t.tete.nR; }   // la tête qu'il portait vraiment (celle qu'on a vue au rapproché, à la vue, à l'hallali)
                 m.kg = Math.round({ DAGUET: X(80, 110), T2: X(100, 130), T3: X(120, 150), T4: X(135, 165), DCJ: X(145, 175), DC: X(160, 200), GVC: X(185, 240) }[t.cls] || X(120, 170));
-                m.merrain = Math.round({ DAGUET: X(20, 35), T2: X(45, 60), T3: X(60, 75), T4: X(70, 85), DCJ: X(80, 92), DC: X(88, 102), GVC: X(98, 118) }[t.cls] || 70); }
+                m.merrain = Math.round({ DAGUET: X(20, 35), T2: X(45, 60), T3: X(60, 75), T4: X(70, 85), DCJ: X(80, 92), DC: X(88, 102), GVC: X(98, 118) }[t.cls] || 70);
+                if (t.tete && t.tete.cls === t.cls && t.tete.mer) m.merrain = Math.round(t.tete.mer); }
             return (t.m = m);
         }
         const LIVRES = kg => (kg * 2).toFixed(1).replace('.', ',');
@@ -16373,7 +16526,7 @@
             t.meteo = state.weather ? state.weather.key : null; t.saison = typeof SEASON_KEY !== 'undefined' ? SEASON_KEY : null; t.race = huntBreed();   // le temps, la saison, la meute
             t.relais = !!state.horseSwapped; t.rejoins = state.rejoins || 0; t.tenue = (state.taiautOk || 0) + (state.sonneJuste || 0);   // il s'est hardé, on l'a déhardé
             if (state.bolts) { t.bolts = state.bolts; t.furet = !!state.furetBolt; t.dogBolt = !!state.dogBolt; t.abri = state.abriBolt || null; }
-            t.robust = pf.robust || 1; t.piece = trophyPiece(sp, t.cls, t.male); trophyMeasure(t, Math.random); T.push(t);
+            t.robust = pf.robust || 1; if (sp === 'CERF' && pf.tete && pf.tete.cls === t.cls) t.tete = pf.tete; t.piece = trophyPiece(sp, t.cls, t.male); trophyMeasure(t, Math.random); T.push(t);
             const de = /^(un|une) /.test(t.label) ? "d'" + t.label : /^le /.test(t.label) ? 'du ' + t.label.slice(3) : 'de ' + t.label;
             out.piqueux.push(`🏆 ${t.piece[0].toUpperCase() + t.piece.slice(1)} ${de} rejoint la salle des trophées <span class="car-note">— ${trophyMeasureTxt(t)}</span>.`);
             carTropheeCheck(C, out);
@@ -17491,7 +17644,9 @@
         // son pied, tel qu'il marque cette saison (il grossit encore un peu en vieillissant, puis s'use)
         function legSpec(G) {
             const P = piedSpec(G.sp, { cls: LEG_CLS[G.sp] || null, male: true, age: 'VIEUX' });
-            return Object.assign(P, { L: G.pied.L, W: G.pied.W, mark: G.pied.mark, round: P.round != null ? Math.min(1, P.round + 0.1) : P.round, foulee: P.foulee * 1.04 });
+            const o = Object.assign(P, { L: G.pied.L, W: G.pied.W, mark: G.pied.mark, round: P.round != null ? Math.min(1, P.round + 0.1) : P.round, foulee: P.foulee * 1.04 });
+            if (G.sp === 'CERF') { const r = G.pied.W / G.pied.L; Object.assign(o, { forme: r > 0.89 ? 'CARRE' : r > 0.82 ? 'ROND' : 'LONG', conn: 0, ecart: 0, pleine: false }); }   // son pied ne change pas d'une fois à l'autre
+            return o;
         }
         // le profil du jour où on le chasse : son caractère, aggravé de tout ce qu'il a appris contre vous
         function legProfile(C, base) {
@@ -17506,9 +17661,11 @@
             const old = Math.max(0, G.age - (G.maxAge - 3));   // ses dernières saisons : le fond s'en va, la ruse reste
             const robust = Math.max(p.robust, 1.25) * (1.12 - 0.08 * k) * Math.max(0.78, 1 - 0.06 * old), ruse = Math.min(2.1, (1.7 - 0.35 * k) + 0.06 * Math.min(5, G.escapes));
             const N = cap1(G.nom);
-            return Object.assign(p, { robust, ruse, name: G.nom, legende: true, car, carKnown: G.carKnown, habit: car && car.droit ? 'DROIT' : car && car.boucle ? 'BOUCLE' : p.habit, cls: cl ? cl.key : p.cls, look: cl ? cl.look : p.look, age: 'VIEUX', male: sp === 'CERF' ? true : true,
-                legSpec: legSpec(G), label: `${N} — ${legQui(G)}, la légende du pays${k >= 0.8 ? ' — vous connaissez ses habitudes' : ''}` });
+            return teteOn(Object.assign(p, { robust, ruse, name: G.nom, legende: true, car, carKnown: G.carKnown, habit: car && car.droit ? 'DROIT' : car && car.boucle ? 'BOUCLE' : p.habit, cls: cl ? cl.key : p.cls, look: cl ? cl.look : p.look, age: 'VIEUX', male: sp === 'CERF' ? true : true,
+                legSpec: legSpec(G), label: `${N} — ${legQui(G)}, la légende du pays${k >= 0.8 ? ' — vous connaissez ses habitudes' : ''}` }), sp === 'CERF' ? legTeteSeed(G, C) : null);
         }
+        // sa tête de l'année : la même tout au long d'une saison, refaite (un peu autrement) à la suivante
+        function legTeteSeed(G, C) { let h = 977; for (const ch of String(G.nom) + '|' + (C && C.season)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
         // a-t-on de quoi le reconnaître ? (sa marque est connue dès qu'on a relevé son pied)
         const legMarkKnown = C => legAlive(C) && C.leg.markKnown;
         // est-il au bois aujourd'hui ? (toujours le jour de la journée décisive ; parfois un jour ordinaire, si on le connaît déjà)
@@ -17660,7 +17817,7 @@
         // le dessin de son pied, pour le carnet
         function legPiedImg(G) { try { const cv = document.createElement('canvas'); cv.width = 150; cv.height = 150; const x = cv.getContext('2d');
             x.fillStyle = '#8a7556'; x.fillRect(0, 0, 150, 150); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,200'},${0.05 + Math.random() * 0.08})`; x.fillRect(Math.random() * 150, Math.random() * 150, 2 + Math.random() * 3, 2 + Math.random() * 3); }
-            const P = legSpec(G), k = 150 * 0.55 / Math.max(P.L * (P.sp === 'SANGLIER' ? 1.6 : 1.1), 7); drawPrint(x, P, 75, 68, k, true); return cv.toDataURL(); } catch (e) { return ''; } }
+            const P = legSpec(G), k = 150 * 0.55 / Math.max(printLen(P, true), 7); drawPrint(x, P, 75, 68, k, true); return cv.toDataURL(); } catch (e) { return ''; } }
         function carLegCard(C) {
             const G = C.leg; if (!G) return '';
             const C0 = (CARACTERES[G.sp] || []).find(c => c.k === G.car), les = Object.keys(G.lecons);
@@ -18346,7 +18503,7 @@
         // un pied dans la boue : la terre enfoncée et mouillée, plus sombre autour, et le pied net au fond
         function mudTexture(P) {
             const cv = document.createElement('canvas'); cv.width = 64; cv.height = 96; const ctx = cv.getContext('2d');
-            const k = 54 / Math.max(P.L * (P.sp === 'SANGLIER' ? 1.7 : P.sp === 'LOUP' || P.sp === 'RENARD' ? 1.2 : 1.15), P.W * 1.2) * 0.72;
+            const k = 54 / Math.max(printLen(P), P.W * 1.2) * 0.72;
             const g = ctx.createRadialGradient(32, 42, 2, 32, 42, 30); g.addColorStop(0, 'rgba(38,26,14,0.55)'); g.addColorStop(0.6, 'rgba(46,32,18,0.3)'); g.addColorStop(1, 'rgba(50,36,20,0)');
             ctx.save(); ctx.translate(32, 42); ctx.scale(0.7, 1.15); ctx.translate(-32, -42); ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 96); ctx.restore();
             ctx.strokeStyle = 'rgba(150,120,90,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(32, 42, 18, 30, 0, 0, Math.PI * 2); ctx.stroke();   // le bourrelet de terre chassée
@@ -18370,7 +18527,7 @@
                 hole(48 - 0.068 * u, 192 - 0.43 * u, 0.04 * u, 0.115 * u, -0.08);    // les postérieurs, longs, côte à côte, devant
                 hole(48 + 0.07 * u, 192 - 0.45 * u, 0.04 * u, 0.115 * u, 0.08);
                 return new THREE.CanvasTexture(cv); }
-            cv.width = 64; cv.height = 96; const k = 54 / Math.max(P.L * (P.sp === 'SANGLIER' ? 1.7 : P.sp === 'LOUP' || P.sp === 'RENARD' ? 1.2 : 1.15), P.W * 1.2) * 0.72;
+            cv.width = 64; cv.height = 96; const k = 54 / Math.max(printLen(P), P.W * 1.2) * 0.72;
             hole(32, 42, P.W * k * 0.62, P.L * k * 0.62);
             const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 96; const x2 = c2.getContext('2d'); drawPrint(x2, P, 32, 40, k, true);   // le pied, net au fond du creux, bleui
             x2.globalCompositeOperation = 'source-in'; x2.fillStyle = 'rgba(70,86,116,0.8)'; x2.fillRect(0, 0, 64, 96); ctx.drawImage(c2, 0, 0);
@@ -18409,7 +18566,7 @@
             if (!MUD.geo) { MUD.geo = new THREE.PlaneGeometry(1, 1); MUD.geo.rotateX(-Math.PI / 2); }
             const mat = new THREE.MeshBasicMaterial({ map: SNOW ? snowTexture(spec) : mudTexture(spec), transparent: true, alphaTest: 0.04, depthWrite: false, opacity: 0.95 });
             const mesh = new THREE.InstancedMesh(MUD.geo, mat, MUD.N); mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 1; scene.add(mesh);
-            const k = 54 / Math.max(spec.L * (spec.sp === 'SANGLIER' ? 1.7 : spec.sp === 'LOUP' || spec.sp === 'RENARD' ? 1.2 : 1.15), spec.W * 1.2), SC = 2.4;
+            const k = 54 / Math.max(printLen(spec), spec.W * 1.2), SC = 2.4;
             S = { log, spec, main, w, mesh, n: 0, i0: 0, acc: 0, side: 1, pw: 64 / k / 100 * SC, ph: 96 / k / 100 * SC, half: Math.max(0.25, spec.foulee / 2), lat: spec.W / 100 * SC * 0.7, pts: [] };
             if (SNOW) { S.pw *= 1.25; S.ph *= 1.2; const G = SNOW_GALOP[spec.sp]; if (G) { S.galop = G; S.pw = 0.31 * G * 1.35; S.ph = 0.62 * G * 1.35; S.lat = 0; } }   // le groupe du galop, un peu plus grand que nature
             MUD.sets.push(S); return S; }
@@ -18450,7 +18607,7 @@
             const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
             const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
             for (const c of BOIS.cands.concat(BOIS.riots || [])) {
-                const P = c.spec, k = 54 / Math.max(P.L * (P.sp === 'SANGLIER' ? 1.7 : P.sp === 'LOUP' || P.sp === 'RENARD' ? 1.2 : 1.15), P.W * 1.2), SC = 1.7;   // un peu plus grandes que nature, pour l'œil
+                const P = c.spec, k = 54 / Math.max(printLen(P), P.W * 1.2), SC = 1.7;   // un peu plus grandes que nature, pour l'œil
                 const pw = 64 / k / 100 * SC, ph = 96 / k / 100 * SC, half = P.foulee / 2, lat = P.W / 100 * SC * 0.7;
                 const trails = [{ off: 0, s: 1, ph: 0 }];
                 if (c.comp) for (let t = 0; t < 3; t++) trails.push({ off: (t + 1) * (t % 2 ? 1 : -1) * 0.6, s: 0.7, ph: Math.random() });
@@ -18570,20 +18727,40 @@
         }
         // =====================================================================
         // --- LE PIED : ce que l'on lit dans l'empreinte (taille, forme des pinces, talons, gardes, foulée) ---
-        // Cerf : talon bien marqué chez le mâle ; biche 6-7 × 4-5 cm, pied étroit et pointu ; cerf 8-10 cm et plus, pinces arrondies et usées,
-        //   talons larges, pinces plus écartées avec l'âge. Sanglier : pied rond, gardes qui marquent presque toujours ;
+        // Cerf (rpan.fr « Le cerf », et la planche « Les pieds du cerf ») : on lit toujours le pied de DEVANT et, posé derrière, celui de DERRIÈRE.
+        //   « La connaissance la plus importante : la petitesse du pied de derrière comparé à celui de devant chez le cerf (plus il est petit,
+        //   plus l'animal est âgé) » ; la biche a ses quatre pieds presque égaux, le pied étroit et pointu (6-7 × 4-5 cm).
+        //   Avec l'âge le pied grandit, les pinces s'usent et s'arrondissent, les côtés s'usent et s'élargissent, les talons sont larges et ravalés ;
+        //   les os (les ergots, au-dessus du talon) grossissent et se rapprochent du talon : le vieux cerf est « bas jointé ».
+        //   Les allures : la biche a les quatre pinces ouvertes (pleine, elle pose les pieds de derrière en dehors de ceux de devant) ;
+        //   les jeunes cerfs, les pinces de devant ouvertes et celles de derrière serrées ; le dix-cors marche long et régulier, les pinces
+        //   bien fermées qui « pincent », et pose presque toujours les pinces de derrière sur le talon de devant.
+        //   Le dix-cors et le vieux cerf ont un pied long, rond, ou aussi rond que long (planche, fig. 5 à 10). Une pince plus longue
+        //   que l'autre : « une connaissance ». Dans les marais, le pied reste long et creux, les pinces aiguës, les talons hauts.
+        //   Sanglier : pied rond, gardes qui marquent presque toujours ;
         //   gardes écartées et perpendiculaires chez le mâle, resserrées et obliques chez la laie, pinces de la laie tournées en dedans ;
         //   5-9 cm pour un mâle, 4-6 pour une laie. Loup : 10-12 × 8-10 cm, quatre pelotes et griffes, pas de 0,9 à 1,3 m, en ligne droite.
         // Chevreuil (riot) : 4-5 cm, étroit, très pointu.
         // =====================================================================
         const PIED_CERF = { BICHE: [6.5, 0.64, 0.1, 0.2, 1.05], DAGUET: [7.1, 0.66, 0.2, 0.42, 1.12], T2: [7.7, 0.69, 0.3, 0.55, 1.2], T3: [8.2, 0.71, 0.4, 0.65, 1.27],
                             T4: [8.7, 0.73, 0.52, 0.75, 1.33], DCJ: [9.1, 0.75, 0.62, 0.82, 1.38], DC: [9.6, 0.77, 0.78, 0.9, 1.45], GVC: [10.3, 0.8, 0.92, 1, 1.55] };   // longueur, largeur/longueur, pinces rondes, talons, foulée
+        // le pied de derrière / devant, la distance du pied de derrière (en longueurs de pied), l'ouverture des pinces devant / derrière, les os (taille, jambe)
+        const PIED_CERF2 = { BICHE: [0.97, 0.3, 0.75, 0.7, 0.2, 0.5], DAGUET: [0.95, 0.45, 0.6, 0.2, 0.3, 0.46], T2: [0.93, 0.52, 0.55, 0.15, 0.4, 0.42], T3: [0.91, 0.58, 0.45, 0.12, 0.5, 0.38],
+                             T4: [0.89, 0.64, 0.32, 0.08, 0.62, 0.34], DCJ: [0.87, 0.7, 0.18, 0.05, 0.75, 0.3], DC: [0.85, 0.74, 0.08, 0.03, 0.88, 0.26], GVC: [0.82, 0.77, 0.04, 0.02, 1, 0.21] };
+        const FORME_PIED = { LONG: 'long', ROND: 'rond', CARRE: 'aussi rond que long' };
         const PIED_SANG = { ROUSSE: [4.2, 0.86, 0.5, 0.5, 0.6], LAIE: [5.6, 0.86, 0.55, 0.55, 0.7], RAGOT: [6.3, 0.9, 0.85, 0.75, 0.75],
                             TIERS: [7.2, 0.93, 0.95, 0.85, 0.82], QUART: [8, 0.95, 1.05, 0.95, 0.88], SOLI: [9, 0.98, 1.15, 1, 0.95] };    // longueur, ratio, écart des gardes, rondeur, foulée
         function piedSpec(sp, prof) {
             if (prof && prof.legSpec) return Object.assign({}, prof.legSpec);
             const cls = prof && prof.cls, J = () => (Math.random() - 0.5);
-            if (sp === 'CERF') { const t = PIED_CERF[cls] || PIED_CERF.T3; return { sp, L: t[0] + J() * 0.3, W: t[0] * t[1], round: t[2], talon: t[3], foulee: t[4] + J() * 0.08, spread: 0.08 + 0.25 * t[2], gardes: 0.15 }; }
+            if (sp === 'CERF') { const t = PIED_CERF[cls] || PIED_CERF.T3, u = PIED_CERF2[cls] || PIED_CERF2.T3, L = t[0] + J() * 0.3;
+                // la forme : le dix-cors et le vieux cerf ont un pied long, rond, ou aussi rond que long ; les jeunes, un pied long
+                const forme = ['DC', 'GVC'].includes(cls) ? ['LONG', 'ROND', 'CARRE'][Math.floor(Math.random() * 3)] : cls === 'DCJ' && Math.random() < 0.4 ? 'ROND' : 'LONG';
+                const wr = t[1] + (forme === 'ROND' ? 0.06 : forme === 'CARRE' ? 0.14 : 0) - (forme === 'LONG' && ['DC', 'GVC'].includes(cls) ? 0.03 : 0);
+                const pleine = cls === 'BICHE' && Math.random() < 0.35;   // la biche pleine pose ses pieds de derrière en dehors
+                const conn = ['T4', 'DCJ', 'DC', 'GVC'].includes(cls) && Math.random() < 0.3 ? 0.05 + Math.random() * 0.04 : 0;   // une pince plus longue : une « connaissance »
+                return { sp, L, W: L * wr, round: Math.min(1, t[2] + (forme === 'ROND' || forme === 'CARRE' ? 0.08 : 0)), talon: t[3], foulee: t[4] + J() * 0.08, spread: u[2], gardes: 0.15, forme,
+                         hindF: u[0] + J() * 0.02, recul: u[1] + J() * 0.06, ouvF: u[2], ouvH: u[3], os: u[4], jambe: u[5], ecart: pleine ? 0.5 : 0, pleine, conn }; }
             if (sp === 'SANGLIER') { const t = PIED_SANG[cls] || PIED_SANG.TIERS, laie = cls === 'LAIE' || cls === 'ROUSSE';
                 return { sp, L: t[0] + J() * 0.3, W: t[0] * t[1], gSpread: t[2], round: t[3], foulee: t[4] + J() * 0.06, oblique: laie, inward: cls === 'LAIE', gardes: 1 }; }
             if (sp === 'LOUP') { const L = (prof && prof.male ? 11 : 10) - (prof && prof.age === 'JEUNE' ? 0.9 : 0) + (prof && prof.age === 'VIEUX' ? 0.4 : 0) + J() * 0.4;
@@ -18595,12 +18772,23 @@
             if (sp === 'LAPIN') return { sp: 'LIEVRE', L: 3.9 + J() * 0.4, W: 2.3, foulee: 0.75 + J() * 0.15, claws: true };   // un pied de lièvre en petit   // des pattes velues, étroites, par bonds
             return { sp, L: 6, W: 4, round: 0.3, talon: 0.4, foulee: 1 };
         }
+        // la longueur que couvre le dessin d'un pied (en cm) : le cerf, pied de devant + pied de derrière + les os
+        const cerfPair = P => P.sp === 'CERF' && P.hindF && !P.single;
+        const printSpan = P => cerfPair(P) ? 0.5 + P.recul + P.hindF * 0.5 + P.jambe + 0.12 : 1;
+        function printLen(P, loupe) { return P.L * (P.sp === 'SANGLIER' ? (loupe ? 1.6 : 1.7) : cerfPair(P) ? printSpan(P) * (loupe ? 0.95 : 1.02) : loupe ? 1.1 : P.sp === 'LOUP' || P.sp === 'RENARD' ? 1.2 : 1.15); }
         // dessine l'empreinte, pinces vers le haut, centrée en (cx, cy), k pixels par cm
         function drawPrint(ctx, P, cx, cy, k, soft) {
+            if (cerfPair(P)) {   // le cerf : le pied de derrière, posé derrière celui de devant (sur son talon chez le dix-cors), puis le pied de devant par-dessus
+                const Lh = P.L * P.hindF, top = -P.L / 2, bot = P.recul * P.L + Lh / 2 + P.jambe * P.L + 0.1 * P.L, sh = (top + bot) / 2 * k;
+                const H = Object.assign({}, P, { single: true, L: Lh, W: P.W * P.hindF * (P.ouvH < 0.1 ? 0.96 : 1), spread: P.ouvH, osOn: true, mark: null, conn: 0, isHind: true });
+                drawPrint(ctx, H, cx + (P.ecart || 0) * P.W * k, cy - sh + P.recul * P.L * k, k, soft);
+                drawPrint(ctx, Object.assign({}, P, { single: true, spread: P.ouvF, osOn: false, isFore: true }), cx, cy - sh, k, soft);
+                return;
+            }
             const L = P.L * k, W = P.W * k;
             ctx.save(); ctx.translate(cx, cy);
-            const mud = 'rgba(30,18,8,0.92)', rim = 'rgba(255,240,210,0.18)';
-            const blob = (fn) => { ctx.beginPath(); fn(); ctx.fillStyle = mud; ctx.fill(); ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1, k * 0.12); ctx.stroke(); };
+            const mud = P.isHind ? 'rgba(44,28,14,0.8)' : 'rgba(30,18,8,0.92)', rim = P.isFore ? 'rgba(255,240,210,0.42)' : 'rgba(255,240,210,0.18)';   // le cerf : le pied de devant, par-dessus, garde son bord net
+            const blob = (fn) => { ctx.beginPath(); fn(); ctx.fillStyle = mud; ctx.fill(); ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1, k * (P.isFore ? 0.2 : 0.12)); ctx.stroke(); };
             if (P.sp === 'RENARD') {   // le renard : un petit pied de chien, ovale et étroit ; on peut tracer une croix entre les pelotes ; griffes fines
                 blob(() => { ctx.moveTo(-W * 0.24, L * 0.3); ctx.quadraticCurveTo(0, L * 0.08, W * 0.24, L * 0.3); ctx.quadraticCurveTo(0, L * 0.42, -W * 0.24, L * 0.3); });   // pelote en chevron
                 for (const [x, y, rx, ry] of [[-W * 0.13, -L * 0.3, W * 0.11, L * 0.13], [W * 0.13, -L * 0.3, W * 0.11, L * 0.13], [-W * 0.33, -L * 0.02, W * 0.1, L * 0.12], P.mark === 'TRAVERS' ? [W * 0.43, L * 0.06, W * 0.1, L * 0.12] : [W * 0.33, -L * 0.02, W * 0.1, L * 0.12]])
@@ -18619,10 +18807,11 @@
                     { blob(() => ctx.ellipse(x, y, rx, ry, x * 0.004, 0, Math.PI * 2)); ctx.fillStyle = mud; ctx.beginPath(); ctx.ellipse(x * 1.1, y - ry - L * 0.07, rx * 0.25, ry * 0.3, 0, 0, Math.PI * 2); ctx.fill(); }   // les griffes
                 ctx.restore(); return;
             }
-            const boar = P.sp === 'SANGLIER', gap = W * (boar ? 0.05 : 0.035 + (P.spread || 0) * 0.22), tr = P.round || 0;
+            const cerf2 = P.sp === 'CERF' && P.single, boar = P.sp === 'SANGLIER', gap = W * (boar ? 0.05 : cerf2 ? 0.03 + (P.spread || 0) * 0.05 : 0.035 + (P.spread || 0) * 0.22), tr = P.round || 0;
             for (const s of [-1, 1]) {
+                ctx.save(); if (cerf2) { ctx.translate(s * gap, L * 0.4); ctx.rotate(s * (P.spread || 0) * 0.3 - s * 0.02); ctx.translate(-s * gap, -L * 0.4); }   // les pinces ouvertes : chaque onglon s'écarte autour de son talon
                 // un onglon : bord intérieur presque droit, pointe vers l'avant et vers l'intérieur, bord extérieur bombé, talon arrondi
-                const hw = W / 2 - gap, x0 = s * gap, x1 = s * (gap + hw), top = -L / 2 + (P.mark === 'PINCE' && s > 0 ? L * 0.17 : 0), bot = L / 2;   // la pince cassée : un onglon plus court
+                const hw = W / 2 - gap, x0 = s * gap, x1 = s * (gap + hw), top = -L / 2 + (P.mark === 'PINCE' && s > 0 ? L * 0.17 : 0) - (P.conn && s < 0 ? L * P.conn : 0), bot = L / 2;   // la pince cassée : un onglon plus court ; la connaissance : une pince plus longue
                 const apexX = s * (gap + hw * (P.inward ? 0.02 : 0.08 + 0.4 * tr)), tal = L * (0.1 + 0.12 * (P.talon || 0.5));
                 blob(() => {
                     ctx.moveTo(x0, bot - tal);
@@ -18634,9 +18823,16 @@
                 // le talon, plus large et marqué chez le cerf
                 if (!boar && (P.talon || 0) > 0.3) { ctx.fillStyle = 'rgba(10,5,2,0.6)'; ctx.beginPath(); ctx.ellipse(s * (gap + hw * 0.5), bot - L * 0.13, hw * 0.42 * P.talon, L * 0.11 * P.talon, 0, 0, Math.PI * 2); ctx.fill(); }
                 if (P.mark === 'FENDUE' && s < 0) { ctx.strokeStyle = 'rgba(235,215,175,0.75)'; ctx.lineWidth = Math.max(1, k * 0.16); ctx.beginPath(); ctx.moveTo(s * (gap + hw * 0.42), top + L * 0.12); ctx.quadraticCurveTo(s * (gap + hw * 0.55), top + L * 0.35, s * (gap + hw * 0.5), top + L * 0.58); ctx.stroke(); }   // la pince fendue
+                ctx.restore();
+            }
+            // les os (les ergots) du cerf, derrière le talon : plus gros et plus près du talon avec l'âge (« bas jointé »)
+            if (cerf2 && P.osOn && (soft || P.osVis) && P.os) for (const s of [-1, 1]) {
+                const ox = s * W * (0.3 + 0.05 * P.os), oy = L / 2 + L * P.jambe, r = L * (0.045 + 0.05 * P.os);
+                blob(() => { ctx.ellipse(ox, oy, r * 0.75, r, s * 0.5, 0, Math.PI * 2); });
+                ctx.fillStyle = mud; ctx.beginPath(); ctx.moveTo(ox - s * r * 0.4, oy + r * 0.6); ctx.quadraticCurveTo(ox - s * r * 1.2, oy + r * 1.8, ox - s * r * 0.2, oy + r * 2.1); ctx.quadraticCurveTo(ox, oy + r * 1.2, ox + s * r * 0.3, oy + r * 0.7); ctx.fill();   // la queue de la virgule
             }
             // les gardes
-            if (boar || (soft && (P.gardes || 0) > 0)) {
+            if (boar || (soft && (P.gardes || 0) > 0 && !cerf2)) {
                 const gs = boar ? P.gSpread : 0.35, gy = L / 2 + L * (boar ? 0.32 : 0.45);
                 for (const s of [-1, 1]) if (!(P.mark === 'GARDE' && s > 0)) blob(() => ctx.ellipse(s * W * 0.5 * gs, gy, W * 0.1, L * 0.07, boar && P.oblique ? -s * 0.7 : 0, 0, Math.PI * 2));
             }
@@ -18645,19 +18841,34 @@
         // une texture d'empreinte pour le sol (une par voie)
         function printTexture(P) {
             const cv = document.createElement('canvas'); cv.width = 64; cv.height = 96;
-            const ctx = cv.getContext('2d'), k = 54 / Math.max(P.L * (P.sp === 'SANGLIER' ? 1.7 : P.sp === 'LOUP' || P.sp === 'RENARD' ? 1.2 : 1.15), P.W * 1.2);
+            const ctx = cv.getContext('2d'), k = 54 / Math.max(printLen(P), P.W * 1.2);
             drawPrint(ctx, P, 32, 40, k, false);
             const t = new THREE.CanvasTexture(cv); return t;
         }
         // ce que le piqueux mesure : moins précis quand le pied marque mal
         function measurePied(P, vis) {
             const e = 0.15 + 0.7 * (1 - vis), r = v => v + (Math.random() - 0.5) * 2 * e;
-            return { L: Math.max(2, r(P.L)), W: Math.max(1.5, r(P.W)), foulee: Math.max(0.3, P.foulee + (Math.random() - 0.5) * 0.1 * (1 + e)), err: e };
+            return { L: Math.max(2, r(P.L)), W: Math.max(1.5, r(P.W)), Lh: P.hindF ? Math.max(2, r(P.L * P.hindF)) : null, foulee: Math.max(0.3, P.foulee + (Math.random() - 0.5) * 0.1 * (1 + e)), err: e };
         }
         const fr1 = v => v.toFixed(1).replace('.', ',');
+        // ce qu'on lit dans un pied de cerf (niveau débutant) : les deux pieds, les pinces, les talons, les os, la forme
+        function cerfPiedTxt(P, vis) {
+            if (!P.hindF) return `Pinces ${P.round > 0.6 ? 'arrondies, usées' : P.round > 0.3 ? 'un peu arrondies' : 'pointues'} — talons ${P.talon > 0.7 ? 'larges, bien marqués' : P.talon > 0.4 ? 'assez marqués' : 'étroits, peu marqués'}.`;
+            const a = [];
+            a.push(`pied de derrière ${P.hindF < 0.86 ? '<b>bien plus petit</b> que celui de devant' : P.hindF < 0.92 ? 'un peu plus petit que celui de devant' : 'presque égal à celui de devant'}`);
+            a.push(`pinces ${P.round > 0.6 ? 'usées, arrondies' : P.round > 0.3 ? 'un peu arrondies' : 'pointues'}, talons ${P.talon > 0.7 ? 'larges' : P.talon > 0.4 ? 'assez marqués' : 'étroits'}`);
+            a.push(P.ouvF > 0.5 && P.ouvH > 0.5 ? 'les quatre pinces ouvertes' : P.ouvF > 0.25 ? 'pinces de devant ouvertes, de derrière serrées' : P.ouvF > 0.12 ? 'pinces presque fermées' : 'pinces bien fermées, qui pincent');
+            a.push(P.recul > 0.68 ? 'pinces de derrière posées sur le talon de devant' : P.recul < 0.38 ? 'pied de derrière posé presque dans celui de devant' : 'pied de derrière un peu en arrière de celui de devant');
+            if (P.ecart) a.push('pieds de derrière posés en dehors de ceux de devant');
+            if (P.os && (vis > 0.45 || P.osVis)) a.push(`os ${P.os > 0.7 ? 'gros et tout près du talon : <b>bas jointé</b>' : P.os > 0.4 ? 'bien marqués' : 'petits, loin du talon'}`);
+            if (P.forme && P.forme !== 'LONG') a.push(`pied ${FORME_PIED[P.forme]}`);
+            if (P.conn) a.push('une pince plus longue que l\'autre : une <b>connaissance</b>');
+            return a.join(' — ').replace(/^./, c => c.toUpperCase()) + '.';
+        }
         const PIED_GUIDE = {
-            CERF: `<b>Cerf</b> — la biche a le pied étroit et pointu, 6 à 7 cm, talons peu marqués ; le daguet se distingue mal d'une forte biche.
-                Le cerf : talons larges et bien marqués, pinces qui s'arrondissent et s'usent, pinces plus écartées avec l'âge ; 8 à 10 cm et plus pour un vieux cerf ; la foulée s'allonge avec l'âge.
+            CERF: `<b>Cerf</b> — regardez toujours les <b>deux</b> pieds : celui de devant et, derrière, celui de derrière. « Plus le pied de derrière est petit comparé à celui de devant, plus l'animal est âgé » ; la biche a ses quatre pieds presque égaux, étroits et pointus (6 à 7 cm), les <b>quatre pinces ouvertes</b> — pleine, elle pose les pieds de derrière en dehors.
+                Le jeune cerf : pinces de devant ouvertes, de derrière serrées. Le dix-cors : pied plus grand, pinces usées et arrondies, côtés élargis, talons larges ; il marche long et régulier, <b>les pinces bien fermées qui pincent</b>, et pose presque toujours les pinces de derrière sur le talon de devant.
+                Les <b>os</b> (ergots, derrière le talon) grossissent et se rapprochent du talon avec l'âge : le vieux cerf est « bas jointé ». Pied long, rond, ou aussi rond que long : les trois se voient chez le dix-cors et le vieux cerf. Dans les marais, le pied reste long et creux, pinces aiguës : il trompe sur l'âge.
                 <br>Repères (longueur) : biche ≈6,5 · daguet ≈7 · 2<sup>e</sup> tête ≈7,7 · 3<sup>e</sup> ≈8,2 · 4<sup>e</sup> ≈8,7 · dix-cors jeunement ≈9,1 · dix-cors ≈9,6 · grand vieux cerf ≥10 cm.`,
             SANGLIER: `<b>Sanglier</b> — pied rond, pinces arrondies ; les <b>gardes</b> (ergots) marquent derrière presque toujours.
                 Mâle : gardes écartées, perpendiculaires à l'axe du pied. Laie : gardes resserrées, obliques, pinces tournées en dedans.
@@ -18681,7 +18892,9 @@
             if (BOIS.reports.some(r => r.who === 'vous' && r.cand === o.c)) { showAlert("VOUS AVEZ DÉJÀ BRISÉ CETTE VOIE"); return; }
             const vis = printVis(o.x, o.z);
             if (vis < 0.12) { showAlert("LE PIED NE MARQUE PAS ICI (SOL DUR) : CHERCHEZ UN PEU PLUS LOIN SUR LA VOIE"); return; }
-            const P = o.c.spec, M = measurePied(P, vis), Lv = LVL();
+            const soil0 = getTerrainData(o.x, o.z), marais = o.c.spec.sp === 'CERF' && soil0 && soil0.key === 'MARAIS';
+            const P = marais ? Object.assign({}, o.c.spec, { W: o.c.spec.W * 0.9, round: (o.c.spec.round || 0) * 0.4, talon: Math.min(1, (o.c.spec.talon || 0) + 0.1), osVis: vis > 0.45 })   // le marais : pied long et creux, pinces aiguës, talons hauts
+                                 : Object.assign({}, o.c.spec, { osVis: vis > 0.45 }), M = measurePied(P, vis), Lv = LVL();
             state.loupe = { o, vis, M }; state.isPaused = true; resetKeys();
             if (document.pointerLockElement) document.exitPointerLock();
             document.getElementById('pause-screen').style.display = 'none';
@@ -18690,7 +18903,7 @@
             const soil = getTerrainData(o.x, o.z), col = soil.color || [120, 100, 70];
             ctx.fillStyle = `rgb(${col[0] + 25},${col[1] + 20},${col[2] + 15})`; ctx.fillRect(0, 0, S, S);
             for (let i = 0; i < 900; i++) { ctx.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,200'},${0.05 + Math.random() * 0.08})`; ctx.fillRect(Math.random() * S, Math.random() * S, 2 + Math.random() * 4, 2 + Math.random() * 4); }
-            const k = S * 0.55 / Math.max(P.L * (P.sp === 'SANGLIER' ? 1.6 : 1.1), 7);
+            const k = S * 0.55 / Math.max(printLen(P, true), 7);
             ctx.globalAlpha = 0.45 + 0.55 * vis;
             drawPrint(ctx, P, S / 2, S * 0.44, k, vis > 0.8);
             if (o.c.comp && vis > 0.3) { drawPrint(ctx, Object.assign({}, P, { L: P.L * 0.72, W: P.W * 0.72, gSpread: 0.55, oblique: true }), S * 0.15, S * 0.22, k, false); drawPrint(ctx, Object.assign({}, P, { L: P.L * 0.6, W: P.W * 0.6, gSpread: 0.5, oblique: true }), S * 0.86, S * 0.7, k, false); }
@@ -18700,14 +18913,15 @@
             for (let cm = 0; cm <= 10; cm++) { ctx.fillRect(S * 0.08 + cm * k, S * 0.9, 1, cm % 5 ? 5 : 10); if (cm % 5 === 0) ctx.fillText(cm + ' cm', S * 0.08 + cm * k + 2, S * 0.9 - 2); }
             // ce qu'on lit
             const desc = [];
-            if (selectedLevel !== 'EXPERT') desc.push(`Longueur ≈ <b>${fr1(M.L)} cm</b> · largeur ≈ <b>${fr1(M.W)} cm</b> · foulée ≈ <b>${fr1(M.foulee)} m</b>${M.err > 0.62 ? ' <span class="car-bad">(le pied marque mal : mesures incertaines)</span>' : ''}`);
+            if (selectedLevel !== 'EXPERT') desc.push(`${M.Lh ? 'Pied de devant : ' : ''}longueur ≈ <b>${fr1(M.L)} cm</b> · largeur ≈ <b>${fr1(M.W)} cm</b>${M.Lh ? ` · pied de derrière ≈ <b>${fr1(M.Lh)} cm</b>` : ''} · foulée ≈ <b>${fr1(M.foulee)} m</b>${M.err > 0.62 ? ' <span class="car-bad">(le pied marque mal : mesures incertaines)</span>' : ''}`);
             else desc.push(`Mesurez au double décimètre. La foulée : ≈ ${fr1(M.foulee)} m.`);
             if (selectedLevel === 'DEBUTANT') {
-                if (P.sp === 'CERF') desc.push(`Pinces ${P.round > 0.6 ? 'arrondies, usées' : P.round > 0.3 ? 'un peu arrondies' : 'pointues'} — talons ${P.talon > 0.7 ? 'larges, bien marqués' : P.talon > 0.4 ? 'assez marqués' : 'étroits, peu marqués'} — pinces ${P.spread > 0.2 ? 'écartées' : 'serrées'}.`);
+                if (P.sp === 'CERF') desc.push(cerfPiedTxt(P, vis));
                 if (P.sp === 'SANGLIER') desc.push(`Gardes ${P.gSpread > 0.8 ? 'écartées, perpendiculaires' : 'resserrées, obliques'}${P.inward ? ' — pinces tournées en dedans' : ''}.`);
                 if (P.sp === 'LOUP') desc.push(`Pelotes et griffes bien marquées, pied plus long que large, voie en ligne droite.`);
                 if (P.sp === 'CHEVREUIL') desc.push(`Tout petit pied, étroit et pointu…`);
             }
+            if (marais && selectedLevel !== 'EXPERT') desc.push(`Dans le marais, le pied reste long et creux, les pinces aiguës, les talons hauts : il paraît plus jeune qu'il n'est.`);
             if (o.c.comp && vis > 0.3) desc.push(`On voit d'autres voies, plus petites, mêlées à celle-ci.`);
             const LG = CAREER.on && CAREER.data && legAlive(CAREER.data) && CAREER.data.leg.sp === selectedAnimal ? CAREER.data.leg : null;
             if (LG && LG.markKnown) {   // ce que dit votre carnet du pied de la légende : à vous de comparer
@@ -18922,9 +19136,9 @@
             const cv = document.getElementById('loupe-canvas'), ctx = cv.getContext('2d'), S = cv.width, soil = getTerrainData(c.x, c.z), col = soil.color || [120, 100, 70];
             ctx.fillStyle = `rgb(${col[0] + 25},${col[1] + 20},${col[2] + 15})`; ctx.fillRect(0, 0, S, S);
             for (let i = 0; i < 900; i++) { ctx.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,200'},${0.05 + Math.random() * 0.08})`; ctx.fillRect(Math.random() * S, Math.random() * S, 2 + Math.random() * 4, 2 + Math.random() * 4); }
-            const Lmax = Math.max(...F.map(f => f.spec.L * (f.spec.sp === 'SANGLIER' ? 1.6 : 1.1)), 7), k = S * (F.length > 1 ? 0.36 : 0.55) / Lmax;
+            const Lmax = Math.max(...F.map(f => printLen(f.spec, true)), 7), k = S * (F.length > 1 ? 0.36 : 0.55) / Lmax;
             F.forEach((f, n) => { const pt = f.log[f.i], fresh = pt.night ? 0.35 : Math.max(0.35, 1 - (state.elapsed - pt.t) / 1800);
-                ctx.globalAlpha = (0.45 + 0.55 * vis) * fresh; drawPrint(ctx, f.spec, F.length > 1 ? S * (n ? 0.72 : 0.28) : S / 2, S * 0.44, k, vis > 0.8); ctx.globalAlpha = 1;
+                ctx.globalAlpha = (0.45 + 0.55 * vis) * fresh; drawPrint(ctx, Object.assign({}, f.spec, { osVis: vis > 0.45 }), F.length > 1 ? S * (n ? 0.72 : 0.28) : S / 2, S * 0.44, k, vis > 0.8); ctx.globalAlpha = 1;
                 if (F.length > 1) { ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('Voie ' + (n + 1), S * (n ? 0.62 : 0.18), S * 0.78); } });
             ctx.fillStyle = 'rgba(240,230,200,0.9)'; ctx.fillRect(S * 0.08, S * 0.9, k * 10, 10); ctx.fillStyle = '#222'; ctx.font = '10px sans-serif';
             for (let cm = 0; cm <= 10; cm++) { ctx.fillRect(S * 0.08 + cm * k, S * 0.9, 1, cm % 5 ? 5 : 10); if (cm % 5 === 0) ctx.fillText(cm + ' cm', S * 0.08 + cm * k + 2, S * 0.9 - 2); }
@@ -19476,13 +19690,13 @@
             const label = `${name[0].toUpperCase() + name.slice(1)}${traits ? ' — ' + traits : ''} — ${droit ? "il tire droit, loin de son lancer" : "il boucle et revient vers son lancer"}`;
             const CL = CARACTERES[key], car = main && CL ? CL[Math.floor(r() * CL.length)] : null;
             const habit = car && car.droit ? 'DROIT' : car && car.boucle ? 'BOUCLE' : droit ? 'DROIT' : 'BOUCLE';
-            return { age, male, habit, robust, ruse, loopR, name, label, cls: cls ? cls.key : null, look: cls ? cls.look : null, car };
+            return teteOn({ age, male, habit, robust, ruse, loopR, name, label, cls: cls ? cls.key : null, look: cls ? cls.look : null, car });   // (v9.61) le cerf a sa tête à lui
         }
         // un congénère qui porte la même tête que l'animal de meute (les niveaux élevés en ont)
         function sameClassProfile(key, ref) {
             const p = makeProfile(key); if (!ref || !ref.cls) return p;
             const c = CLASSES[key].find(k => k.key === ref.cls);
-            return Object.assign(p, { cls: c.key, look: c.look, name: className(c), age: c.age, male: c.male == null ? p.male : c.male });
+            return teteOn(Object.assign(p, { cls: c.key, look: c.look, name: className(c), age: c.age, male: c.male == null ? p.male : c.male }));
         }
         // Le crochet : coup de reins de côté, sous le nez du chien, puis une pointe de vitesse
         function crochet(src) {
@@ -22026,7 +22240,7 @@
                                : sp === 'CHEVREUIL' ? (Math.random() < 0.6 ? 'CHEVRETTE' : Math.random() < 0.7 ? 'BROC_D' : 'BROC4')
                                                : (Math.random() < 0.5 ? 'ROUSSE' : Math.random() < 0.75 ? 'LAIE' : 'RAGOT');
                     const c = L.find(q => q.key === pick);
-                    const prof = Object.assign(makeProfile(sp), { cls: c.key, look: c.look, name: className(c) });
+                    const prof = teteOn(Object.assign(makeProfile(sp), { cls: c.key, look: c.look, name: className(c) }));
                     let x = H.x, z = H.z;
                     for (let t = 0; t < 20; t++) { const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 12; x = H.x + Math.cos(a) * r; z = H.z + Math.sin(a) * r; if (!LT[getLandId(x, z)].water && !isBlocked(x, z, 1, false) && (t > 16 || COVER_PREFS[sp][getTerrainData(x, z).key])) break; }
                     const mesh = new THREE.Group(), quad = buildAnimal(mesh, sp, c.look); scene.add(mesh); mesh.position.set(x, groundHeight(x, z), z);
@@ -22102,7 +22316,7 @@
             for (let i = 0; i < n; i++) {
                 const want = ecuyer ? (Math.random() < 0.6 ? 'DAGUET' : 'T2') : sp === 'CERF' ? (Math.random() < 0.65 ? 'BICHE' : 'DAGUET') : sp === 'CHEVREUIL' ? (Math.random() < 0.6 ? 'CHEVRETTE' : 'BROC_D')
                            : Math.random() < 0.55 ? 'ROUSSE' : 'LAIE', c = L.find(k => k.key === want);
-                const prof = Object.assign(makeProfile(sp), { cls: c.key, look: c.look, name: className(c) });
+                const prof = teteOn(Object.assign(makeProfile(sp), { cls: c.key, look: c.look, name: className(c) }));
                 let x = bx, z = bz;
                 for (let t = 0; t < 20; t++) { const a = Math.random() * Math.PI * 2, r = 4 + Math.random() * 9; x = bx + Math.cos(a) * r; z = bz + Math.sin(a) * r; if (!LT[getLandId(x, z)].water && !isBlocked(x, z, 1, false) && (t > 16 || COVER_PREFS[sp][getTerrainData(x, z).key])) break; }
                 const mesh = new THREE.Group(), quad = buildAnimal(mesh, sp, c.look); scene.add(mesh);
@@ -26432,7 +26646,7 @@
                 return p;
             }
             const plaqueLines = t => [(t.label || '').replace(/^(un|une) /, '').replace(/^./, c => c.toUpperCase()).replace(/ \(\d+ cors\)$/, ''), (typeof trophyMeasureTxt === 'function' ? trophyMeasureTxt(t) : ''), `${t.date}${t.season ? ', saison ' + t.season : ''}${t.lieu ? ' · ' + t.lieu : ''}${t.chien ? ' · ' + t.chien : ''}`];
-            const lookOf = t => { const c = t.cls && CLASSES[t.sp] ? CLASSES[t.sp].find(x => x.key === t.cls) : null; return c ? c.look : null; };
+            const lookOf = t => { const c = t.cls && CLASSES[t.sp] ? CLASSES[t.sp].find(x => x.key === t.cls) : null; if (!c) return null; return t.sp === 'CERF' && c.key !== 'BICHE' ? Object.assign({}, c.look, { tete: t.tete || teteOfTrophy(t) }) : c.look; };
             function poseStill(q) { const G = q.userData && q.userData.gltf; if (G) { try { gltfGait(G, 0, 0.02); if (G.mixer) G.mixer.update(0.02); } catch (e) {} } q.updateMatrixWorld(true); }
 
             // --- une tête naturalisée, montée sur écusson : le corps du modèle disparaît dans le mur, seule l'encolure en sort ---
@@ -26477,12 +26691,13 @@
                 const dark = new THREE.MeshStandardMaterial({ color: 0x2e241a, roughness: 0.95 });
                 for (const sx of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), dark); o.scale.set(u * 0.24, u * 0.2, u * 0.1); o.position.set(sx * u * 0.7, y0 - u * 0.62, 0.09 + u * 0.44); g.add(o);
                     const sut = new THREE.Mesh(new THREE.BoxGeometry(u * 0.03, u * 1.6, u * 0.02), dark); sut.position.set(sx * u * 0.06, y0 - u * 1.4, 0.09 + u * 0.45); g.add(sut); }
-                const an = buildAntlers(t.sp, look); an.position.set(0, y0 + ss * 0.5, 0.1 + ss * 0.2); an.rotation.x = cerf ? 0.55 : 0.35;
-                if (cerf) an.scale.set(1.55, 0.82, 1); else an.scale.set(1.3, 1.1, 1);   // ouverts en lyre, comme on les présente
+                const an = buildAntlers(t.sp, look); an.position.set(0, y0 + ss * 0.5, cerf ? 0.1 + ss * 0.5 : 0.1 + ss * 0.2); an.rotation.x = cerf ? 0.62 : 0.35;
+                if (cerf) an.scale.setScalar(0.42); else an.scale.set(1.3, 1.1, 1);   // la tête du cerf, vraie, à l'échelle du massacre (le crâne y est réduit d'autant) ; le brocard ouvert en lyre
                 g.add(an);
                 const pq = plaque(plaqueLines(t), cerf ? 0.36 : 0.26); pq.position.set(0, -sh * 0.5 - 0.1, 0.02); g.add(pq);
                 return g;
             }
+            ROOM.massacre = massacre;   // (pour les essais : voir le massacre seul)
             // --- les défenses du sanglier (et les grès, plus petits), en croix sur l'écusson, baguées de laiton ---
             function defenses(t) {
                 const g = new THREE.Group(), m = mats(), big = 1.7 * (t.cls === 'SOLI' ? 1.25 : t.cls === 'QUART' ? 1.1 : 0.9);
