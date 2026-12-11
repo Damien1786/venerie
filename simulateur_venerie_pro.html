@@ -6836,7 +6836,7 @@
             prevOnVoie: 0, prevDefaut: 0, bienAllerCooldown: 0, hourvariCooldown: 0, followerGlobalCd: 0,
             reports: [],
             boost: 1, rejoins: 0, quietT: 0, defauts: [], joining: false,
-            weather: null, fogCur: 0.015, inCover: 0, roadRuseCooldown: 60, waterRuseUsed: false, inWater: false,
+            weather: null, fogCur: 0.015, inCover: 0, roadRuseCooldown: 60, waterRuseUsed: false, eauFin: false, inWater: false,
             dialog: null, recriInfo: 0
         };
             st.windTarget = st.windAngle;
@@ -7992,6 +7992,8 @@
         const isWaterId = id => LT[id].water > 0;
         const waterTargets = [];   // points d'eau peu profonde (abois dans l'eau, bat-l'eau)
         for (let j = 5; j < MAPN; j += 12) for (let i = 5; i < MAPN; i += 12) if (landMap[j * MAPN + i] === T_.GUE.id) waterTargets.push({ x: i - HALF, z: j - HALF });
+        const souilleTargets = [];   // (v9.62) le marais : la souille où le sanglier sur ses fins va se vautrer et se rafraîchir
+        for (let j = 9; j < MAPN; j += 18) for (let i = 9; i < MAPN; i += 18) if (landMap[j * MAPN + i] === T_.MARAIS.id) souilleTargets.push({ x: i - HALF, z: j - HALF, souille: true });
 
         // 5 bis) Les chemins se tiennent : chaque tronçon de chemin ou d'allée est raccordé au réseau (routes et autres chemins),
         //        les culs-de-sac sont prolongés jusqu'au chemin le plus proche ; un ruisseau se passe à gué. Le camion va ainsi presque partout.
@@ -19889,7 +19891,7 @@
         function carK(kind) { const c = state.profile && state.profile.car; return c && c.m && c.m[kind] != null ? c.m[kind] : 1; }
         // une ruse a joué : on la note au journal de la chasse ; ses ruses signatures finissent par trahir son caractère
         const RUSE_TXT = { troupeau: 'il traverse un troupeau : dans la pâture, sa voie se perd sous celle du bétail', rail: 'il emprunte la voie ferrée désaffectée : sur le ballast et les traverses, la voie ne tient pas', double: 'il revient sur ses pas (hourvari)', rabat: 'il se rabat près de sa voie et laisse passer la meute', remise: 'il se remet dans un fourré', tapi: 'il se tapit, et ne part qu’au nez des chiens',
-            water: "il va à l'eau pour couper sa voie", road: 'il prend la route : la voie ne tient pas', harde: 'il se mêle à une harde', change: 'il va chercher le change', pair: 'il se fait chasser avec un congénère',
+            water: "il va à l'eau pour couper sa voie", eauFin: "il cherche l'eau : sur ses fins, le sanglier, qui ne transpire pas, va se rafraîchir à l'eau ou à la souille", road: 'il prend la route : la voie ne tient pas', harde: 'il se mêle à une harde', change: 'il va chercher le change', pair: 'il se fait chasser avec un congénère',
             ronde: 'il se fait lapiner : il tourne dans son enceinte', parti: 'il prend son parti : il file droit', ferme: 'il tient le ferme devant les chiens', terrier: 'il gagne un terrier' };
         function ruseEvent(kind) {
             const a = animalGroup.position; chron(kind, RUSE_TXT[kind] || kind, a.x, a.z);
@@ -20826,11 +20828,16 @@
                 const th = threatInfo();
                 if (th.d > 40 && th.d < 350 && startRoadRuse()) return;
             }
-            if (!state.waterRuseUsed && state.enduAnim < 40 && type.abois === 'DAGUE') {
-                state.waterRuseUsed = true;   // décidé une seule fois : le cerf va souvent à l'eau, le sanglier plus rarement
-                if (Math.random() < Math.min(0.95, (selectedAnimal === 'CERF' ? 0.6 : 0.3) * carK('waterEnd'))) {
-                    let best = null, bd = 320;
+            const boar = selectedAnimal === 'SANGLIER';
+            if (!state.waterRuseUsed && state.enduAnim < (boar ? 45 : 40) && type.abois === 'DAGUE') {
+                // décidé une seule fois : le cerf va souvent à l'eau ; (v9.62) le sanglier, qui ne transpire pas, cherche l'eau en fin de chasse
+                // presque toujours, et va plus loin la chercher : le ruisseau, l'étang, ou à défaut la souille du marais
+                state.waterRuseUsed = true;
+                if (Math.random() < Math.min(0.95, (selectedAnimal === 'CERF' ? 0.6 : boar ? 0.8 : 0.3) * carK('waterEnd'))) {
+                    let best = null, bd = boar ? 650 : 320;
                     for (const w of waterTargets) { const d = Math.hypot(w.x - a.x, w.z - a.z); if (d < bd) { bd = d; best = w; } }
+                    if (boar) for (const w of souilleTargets) { const d = Math.hypot(w.x - a.x, w.z - a.z) * 1.3; if (d < bd && getLandId(w.x, w.z) === T_.MARAIS.id) { bd = d; best = w; } }   // encore du marais (la génération a pu le recouvrir)   // l'eau vive d'abord, la souille sinon
+                    if (boar && best) { state.waterTarget = best; state.eauFin = true; rebuildPathTowards(a.x, a.z, best.x, best.z); ruseEvent('eauFin'); return; }
                     const pd0 = ponds.map(p => ({ p, d: Math.hypot(p.x - a.x, p.z - a.z) })).sort((u, v) => u.d - v.d)[0];
                     if (selectedAnimal === 'CERF' && pd0 && pd0.d < 380 && Math.random() < 0.5) best = { x: pd0.p.x, z: pd0.p.z };  // au milieu de l'étang : il faudra la barque
                     if (best) { state.waterTarget = best; rebuildPathTowards(a.x, a.z, best.x, best.z); ruseEvent('water'); return; }
@@ -21196,9 +21203,9 @@
                 speed *= tf;
                 if (state.enduAnim < 20) { state.animalState = 'TIRED'; if (!state.refugeTried) refugeSeek(); }
                 // les doubles se font quand il est serré sans être sous la dent
-                if (state.doubleCooldown <= 0 && !state.parti && !state.changeTarget && !state.pairTarget && !state.hardeTarget && Math.random() < type.doubleRate * state.profile.ruse * carK('double') * dt / 60) { const lead = houndLead(); if (lead > (selectedAnimal === 'LAPIN' ? 14 : ruseLead()) && lead < Math.max(pressR(), ruseLead() * 2.5)) startDouble(); }
+                if (state.doubleCooldown <= 0 && !state.parti && !state.changeTarget && !state.pairTarget && !state.hardeTarget && !(state.eauFin && state.waterTarget) && Math.random() < type.doubleRate * state.profile.ruse * carK('double') * dt / 60) { const lead = houndLead(); if (lead > (selectedAnimal === 'LAPIN' ? 14 : ruseLead()) && lead < Math.max(pressR(), ruseLead() * 2.5)) startDouble(); }
                 // hors d'atteinte depuis un moment : il cherche une remise
-                if (state.calmTime > 20 && !state.changeTarget && !state.terrierTarget && !state.hardeTarget && !state.pairTarget && !inHardeRun()) {
+                if (state.calmTime > 20 && !state.changeTarget && !state.terrierTarget && !state.hardeTarget && !state.pairTarget && !inHardeRun() && !state.eauFin) {   // (v9.62) sur ses fins, il va à l'eau, pas au fourré
                     state.remiseCheck -= dt;
                     if (state.remiseCheck <= 0) { state.remiseCheck = 5; if (Math.random() < type.remiseChance * 0.5 * carK('remise')) startRemise(); }
                 }
@@ -21277,12 +21284,12 @@
             } else if (st0 === 'BAT_EAU') {
                 // à l'eau, il souffle ; les chiens qui l'ont rejoint le mettent aux abois
                 pose = 'STAND'; state.batT = (state.batT || 0) + dt;
-                state.enduAnim = Math.min(state.enduAnimMax, state.enduAnim + dt * 0.25 * (state.profile ? state.profile.robust : 1));
+                state.enduAnim = Math.min(state.enduAnimMax, state.enduAnim + dt * (selectedAnimal === 'SANGLIER' ? 0.35 : 0.25) * (state.profile ? state.profile.robust : 1));   // le sanglier, rafraîchi, reprend plus vite
                 const nh = nearestHound(a, h => !h.prey && h.mode !== 'REPOS' && h.mode !== 'TENU' && h.mode !== 'CAMION');
                 if (nh && nh.mesh.position.distanceTo(a) < 12) {
                     state.animalState = 'BAYED'; state.bayTimer = 0;
                     for (const k of pack) if (!k.prey && k.mode !== 'REPOS' && k.mode !== 'TENU' && k.mode !== 'CAMION' && k.mesh.position.distanceTo(a) < 80) setHoundAbois(k);
-                    showAlert("IL TIENT LES ABOIS DANS L'EAU !"); circumstance('BAT_LEAU');
+                    showAlert(selectedAnimal === 'SANGLIER' ? (getTerrainData(a.x, a.z).water > 0 ? "IL TIENT LE FERME DANS L'EAU !" : "IL TIENT LE FERME À LA SOUILLE !") : "IL TIENT LES ABOIS DANS L'EAU !"); circumstance('BAT_LEAU');
                 } else if (distToPlayer < 20 || (state.batT > 120 && state.enduAnim > 35)) {   // dérangé, ou reposé : il repart
                     state.animalState = state.enduAnim > 30 ? 'FLUSH' : 'TIRED';
                     rebuildPathFrom(a.x, a.z, new THREE.Vector3(a.x - camera.position.x, 0, a.z - camera.position.z));
@@ -21444,7 +21451,8 @@
             if (state.waterTarget && (stNow === 'FLUSH' || stNow === 'TIRED') && Math.hypot(state.waterTarget.x - a.x, state.waterTarget.z - a.z) < 3) {
                 state.waterTarget = null;
                 // sur ses fins, il se met à l'eau et y attend les chiens (il n'est aux abois que lorsqu'ils l'ont rejoint)
-                if (type.abois === 'DAGUE' && (stNow === 'TIRED' || (state.enduAnim < 38 && !type.bayOnlyForced))) { state.animalState = 'BAT_EAU'; state.batT = 0; }
+                if (type.abois === 'DAGUE' && (stNow === 'TIRED' || (state.enduAnim < (state.eauFin ? 50 : 38) && !type.bayOnlyForced))) { state.animalState = 'BAT_EAU'; state.batT = 0;
+                    if (state.eauFin) chron('eau', getTerrainData(a.x, a.z).water > 0 ? "Il est à l'eau : il s'y rafraîchit" : "Il se vautre à la souille", a.x, a.z); }
             }
 
             // Ce que le piqueux sait de l'animal dépend du niveau
@@ -21461,6 +21469,7 @@
                 : state.animalState === 'DOUBLE' && state.dbl && state.dbl.rail ? "File sur la voie ferrée pour semer la meute"
                 : state.animalState === 'DOUBLE' && state.dbl && state.dbl.road ? "Prend le chemin pour semer la meute"
                 : state.animalState === 'DOUBLE' && state.dbl && state.dbl.water ? "Prend l'eau"
+                : state.animalState === 'BAT_EAU' && selectedAnimal === 'SANGLIER' ? (getTerrainData(animalGroup.position.x, animalGroup.position.z).water > 0 ? "À l'eau : il se rafraîchit" : "Vautré à la souille")
                 : state.animalState === 'BAYED' && selectedAnimal === 'SANGLIER' ? "Tient le ferme devant la meute"   // (v9.62) le sanglier tient le ferme ; le cerf, les abois
                 : (STATE_LABELS[state.animalState] || state.animalState);
             if (L.hunted === 'ALL') {
