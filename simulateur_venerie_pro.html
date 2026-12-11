@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.61)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.62)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -13725,7 +13725,7 @@
             const trend = EAR.hist.length >= 12 ? d - EAR.hist[0] : 0;   // sur 3 secondes
             const abois = pack.some(h => h.mode === 'ABOIS'), defaut = !abois && !pack.some(h => h.mode === 'VOIE');
             const dist = L === 'DEBUTANT' ? `${Math.round(d / 10) * 10} m` : d < 150 ? 'tout près' : d < 400 ? 'à portée' : d < 700 ? 'loin' : 'très loin';
-            const st = abois ? ' · aux abois !' : defaut ? ' · en défaut' : trend > 12 ? " · elle s'éloigne" : trend < -12 ? ' · elle revient' : '';
+            const st = abois ? (selectedAnimal === 'SANGLIER' ? ' · au ferme !' : ' · aux abois !') : defaut ? ' · en défaut' : trend > 12 ? " · elle s'éloigne" : trend < -12 ? ' · elle revient' : '';
             const side = Math.abs(rel) < 0.45 ? 'devant vous' : Math.abs(rel) > 2.6 ? 'derrière vous' : rel > 0 ? 'sur votre droite' : 'sur votre gauche';
             el.style.display = 'block'; el.style.color = abois ? '#ff9b6b' : defaut ? '#c8c8c8' : '#ffe9b0';
             el.innerHTML = L === 'EXPERT' ? `👂 La menée, ${side}${st}`
@@ -13777,7 +13777,7 @@
         function resetKeys() { for (const k in keys) keys[k] = false; state.isSniffing = false; HEAR.held = false; }
         // --- LES TOUCHES RECONFIGURABLES : la touche choisie est traduite, avant tout, en la touche d'origine de l'action ---
         const KEY_ACTIONS = [['Avancer', 'KeyW'], ['Reculer', 'KeyS'], ['Aller à gauche', 'KeyA'], ['Aller à droite', 'KeyD'], ['Sprint', 'ShiftLeft'], ['Sauter l’obstacle', 'Slash'], ['Revoir la voie (maintenir)', 'Space'],
-            ['Remettre à la voix', 'KeyV'], ['Ralliement (Maj : mettre les chiens à la botte)', 'KeyR'], ['Vue 1re / 3e personne (Maj : rompre au fouet)', 'KeyC'], ['Suivre la meute (à cheval)', 'KeyI'], ['Trompe', 'KeyG'], ['Crier « Taïaut ! »', 'KeyO'], ['Quelle fanfare ? (demander)', 'KeyY'], ['Carte de la meute', 'KeyM'], ['Lire le pied (F aussi)', 'KeyL'], ['Pied à terre / remonter', 'KeyP'],
+            ['Remettre à la voix', 'KeyV'], ['Ralliement (Maj : mettre les chiens à la botte)', 'KeyR'], ['Vue 1re / 3e personne (Maj : rompre au fouet)', 'KeyC'], ['Suivre la meute (à cheval)', 'KeyI'], ['Trompe', 'KeyG'], ['Crier « Taïaut ! » (« Vlô ! » au sanglier)', 'KeyO'], ['Quelle fanfare ? (demander)', 'KeyY'], ['Carte de la meute', 'KeyM'], ['Lire le pied (F aussi)', 'KeyL'], ['Pied à terre / remonter', 'KeyP'],
             ['Camion / relais (Maj : carte, valets)', 'KeyK'], ['Rejoindre la chasse', 'KeyJ'], ['Temps accéléré', 'KeyX'], ['Parler au suiveur', 'KeyE'], ['Appeler un suiveur (Maj : l’envoyer arrêter les chiens au change)', 'KeyU'], ['Siffler le cheval', 'KeyH'], ['Tendre l’oreille (maintenir, à l’arrêt)', 'KeyT'], ['Voie au sol', 'KeyB'], ['Barque (Maj : nom des chiens)', 'KeyN'], ['Creuser (terrier)', 'KeyF'], ['Journal des messages', 'Backquote'], ['Plein écran', 'F2']];
         const KEY_CHAR = { KeyM: 'm', Slash: '!' };
         let KEYMAP = (() => { try { return JSON.parse(localStorage.getItem('venerie-touches') || '{}'); } catch (e) { return {}; } })();   // action (touche d'origine) → touche choisie
@@ -16381,14 +16381,14 @@
             { k: 'LIEVPAYS', n: "Trois territoires", d: "Des lièvres pris sur trois territoires différents.", rep: 3, cash: 700, test: (C, T) => new Set(T.filter(t => t.sp === 'LIEVRE' && t.lieu).map(t => t.lieu)).size >= 3, prog: (C, T) => `${Math.min(3, new Set(T.filter(t => t.sp === 'LIEVRE' && t.lieu).map(t => t.lieu)).size)}/3` },
             { k: 'LIEV25', n: 'Vingt-cinq lièvres', d: "Vingt-cinq lièvres pris : un mur de pieds d'honneur.", rep: 3, cash: 700, test: (C, T) => cnt(T, 'LIEVRE') >= 25, prog: (C, T) => `${Math.min(25, cnt(T, 'LIEVRE'))}/25` },
             // le sanglier
-            { k: 'SANDAGUE', n: 'Servi à la dague', d: "Un sanglier aux abois, servi à la dague.", rep: 2, cash: 400, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.servi === 'DAGUE') },
+            { k: 'SANDAGUE', n: 'Servi à la dague', d: "Un sanglier au ferme, servi à la dague.", rep: 2, cash: 400, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.servi === 'DAGUE') },
             { k: 'SANEPIEU', n: "Reçu à l'épieu", d: "Un sanglier qui charge, reçu à l'épieu : l'arrêt a tenu.", rep: 3, cash: 600, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.servi === 'EPIEU') },
             { k: 'SANOREIL', n: "À l'oreille", d: "Un jeune sanglier saisi à l'oreille, chevauché et servi.", rep: 2, cash: 400, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.servi === 'OREILLE') },
             { k: 'SANMEUTE', n: 'Pris par la meute', d: "Un sanglier forcé et coiffé par les chiens eux-mêmes.", rep: 2, cash: 400, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.servi === 'MEUTE') },
             { k: 'SANEAU', n: "Il a battu l'eau", d: "Un sanglier qui s'est jeté à l'eau, et qu'on a pris malgré tout.", rep: 1, cash: 250, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.eau) },
             { k: 'SANQUART', n: 'Un quartanier', d: "Un sanglier de quatre ans, dans la force de l'âge.", rep: 2, cash: 400, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.cls === 'QUART') },
             { k: 'SAN150', n: 'Un sanglier de 150 kg', d: "Un grand solitaire, d'au moins 150 kg.", rep: 4, cash: 1000, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.m && t.m.kg >= 150), best: T => bestOf(T, 'SANGLIER', 'kg', v => v + ' kg') },
-            { k: 'GRES15', n: 'Des grès de 15 cm', d: "Des grès d'exception, d'au moins 15 cm.", rep: 4, cash: 1000, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.m && t.m.gres >= 15), best: T => bestOf(T, 'SANGLIER', 'gres', v => v + ' cm') },
+            { k: 'CICOR', n: "Médaille d'or", d: "Un sanglier coté au moins 120 points CIC : les armes d'un très grand vieux sanglier.", rep: 4, cash: 1000, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.m && t.m.cic >= 120), best: T => bestOf(T, 'SANGLIER', 'cic', v => String(v).replace('.', ',') + ' points') },
             { k: 'SAN20KM', n: 'Une grande menée au sanglier', d: "Un sanglier pris au bout de plus de 20 km de voie.", rep: 2, cash: 400, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.km >= 20), best: T => bestOf(T, 'SANGLIER', 'km', v => v + ' km') },
             { k: 'SANRAGOT', n: "Un ragot", d: "Un jeune mâle de deux ans, aux défenses qui pointent.", rep: 1, cash: 250, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.cls === 'RAGOT') },
             { k: 'SANTIERS', n: "Un tiers-an", d: "Un sanglier de trois ans.", rep: 1, cash: 300, test: (C, T) => T.some(t => t.sp === 'SANGLIER' && t.cls === 'TIERS') },
@@ -16494,7 +16494,15 @@
             else if (t.sp === 'LOUP') m.kg = Math.round(X(28, 52));
             else if (t.sp === 'CHEVREUIL') { m.kg = Math.round({ CHEVRETTE: X(16, 24), BROC_D: X(15, 21), BROC4: X(19, 26), BROC6: X(22, 31) }[t.cls] || X(17, 26)); m.bois = Math.round({ BROC_D: X(6, 14), BROC4: X(14, 22), BROC6: X(19, 29) }[t.cls] || 0); }
             else if (t.sp === 'SANGLIER') { const k = t.cls; m.kg = Math.round({ ROUSSE: X(25, 45), LAIE: X(55, 90), RAGOT: X(45, 75), TIERS: X(70, 105), QUART: X(95, 135), SOLI: X(115, 175) }[k] || X(60, 110));
-                if (!['LAIE', 'ROUSSE'].includes(k)) { m.def = Math.round({ RAGOT: X(5, 9), TIERS: X(8, 13), QUART: X(12, 18), SOLI: X(16, 25) }[k] || X(8, 15)); m.gres = Math.round(m.def * X(0.5, 0.68)); } }
+                if (!['LAIE', 'ROUSSE'].includes(k)) {   // (v9.62) les armes, mesurées comme pour la cotation CIC (ANCGG) : la défense sortie de la mâchoire, sur sa courbure extérieure
+                    m.def = Math.round({ RAGOT: X(9, 13), TIERS: X(13, 17), QUART: X(16, 21), SOLI: X(19, 26.5) }[k] || X(12, 17));
+                    m.gres = Math.round(m.def * X(0.38, 0.5));   // le grès, plus court, recourbé vers le haut
+                    m.defL = Math.round({ RAGOT: X(13, 17), TIERS: X(17, 21), QUART: X(20, 24), SOLI: X(22, 28.5) }[k] || 18);   // largeur de la défense au plus large, en mm
+                    m.gresC = +({ RAGOT: X(4, 5), TIERS: X(5, 6.2), QUART: X(5.6, 7), SOLI: X(6.4, 8.2) }[k] || 5.5).toFixed(1);   // circonférence d'un grès, en cm
+                    m.table = +({ RAGOT: X(2, 3), TIERS: X(3, 4.2), QUART: X(4.5, 5.6), SOLI: X(5.8, 8) }[k] || 3).toFixed(1);   // la table d'affûtage : ≈ 3,5 cm à 3 ans, 5 à 4 ans, 6 à 5 ans
+                    m.mire = k === 'SOLI' && r() < 0.25;   // miré : les défenses, très recourbées, dépassent les grès
+                    const beau = Math.min(5, Math.round(X(0.5, 4.5))), pen = m.mire ? 2 : m.table < 3 ? 1 : 0;
+                    m.cic = +(m.def + 3 * m.defL + 2 * m.gresC + beau - pen).toFixed(1); } }
             else if (t.sp === 'CERF') { const c = CLASSES.CERF.find(x => x.key === t.cls); m.cors = c ? corsOf(c) : 0; if (m.cors && t.cls !== 'DCJ' && r() < 0.35) m.cors += 1;   // un cor de plus d'un côté : la tête est « irrégulière »
                 if (t.tete && t.tete.cls === t.cls) { m.cors = t.tete.cors; m.corsG = t.tete.nL; m.corsD = t.tete.nR; }   // la tête qu'il portait vraiment (celle qu'on a vue au rapproché, à la vue, à l'hallali)
                 m.kg = Math.round({ DAGUET: X(80, 110), T2: X(100, 130), T3: X(120, 150), T4: X(135, 165), DCJ: X(145, 175), DC: X(160, 200), GVC: X(185, 240) }[t.cls] || X(120, 170));
@@ -16503,10 +16511,12 @@
             return (t.m = m);
         }
         const LIVRES = kg => (kg * 2).toFixed(1).replace('.', ',');
+        // la cotation CIC du sanglier (ANCGG) : homologation à 105 points ; médailles de bronze 110, d'argent 115, d'or 120
+        const cicMedal = p => p >= 120 ? 'médaille d\'or' : p >= 115 ? 'médaille d\'argent' : p >= 110 ? 'médaille de bronze' : p >= 105 ? 'homologable' : '';
         function trophyMeasureTxt(t) {
             const m = trophyMeasure(t), a = [];
             if (m.cors) a.push(`${m.cors} cors`); if (m.merrain) a.push(`merrains ${m.merrain} cm`); if (m.bois) a.push(`bois ${m.bois} cm`);
-            if (m.def) a.push(`défenses ${m.def} cm · grès ${m.gres} cm`);
+            if (m.def) a.push(`défenses ${m.def} cm${m.defL ? ` (${m.defL} mm)` : ''} · grès ${m.gres} cm${m.mire ? ' · miré' : ''}${m.cic ? ` · ${String(m.cic).replace('.', ',')} points CIC${cicMedal(m.cic) ? ' — ' + cicMedal(m.cic) : ''}` : ''}`);
             if (m.kg) a.push(t.sp === 'LIEVRE' || t.sp === 'LAPIN' ? `${String(m.kg).replace('.', ',')} kg (${LIVRES(m.kg)} livres)` : `${String(m.kg).replace('.', ',')} kg`);   // le lièvre et le lapin se pèsent en livres
             return a.join(' · ');
         }
@@ -16881,9 +16891,10 @@
             if (state.rejoins) out.piqueux.push(`<span class="car-bad">Vous avez perdu la chasse et dû la rejoindre ${state.rejoins} fois en vous faisant renseigner : l'équipage le remarque${win ? ' (moins de réputation)' : ''}.</span>`);
             if (state.horseRide && state.horseRide.stats.piqInjury) { P.injury = { why: 'entorse', days: Math.round(5 + Math.random() * 7) }; out.piqueux.push(`<span class="car-bad">🩹 Entorse en tombant : ${P.injury.days} jours, forme limitée à 50 %.</span>`); }
             const nh = state.aboisHits || 0, ab = GAME_TYPES[R.animal].le;   // aux abois : renversé par l'animal
-            if (nh >= 2 && !(P.injury && P.injury.days > 10)) { P.injury = nh >= 3 ? { why: `blessé par ${ab} aux abois`, days: Math.round(12 + Math.random() * 10) } : { why: `contusions (renversé par ${ab})`, days: Math.round(3 + Math.random() * 4) };
-                out.piqueux.push(`<span class="car-bad">🩹 Renversé ${nh} fois aux abois : ${P.injury.why}, ${P.injury.days} jours, forme limitée à 50 %.</span>`); }
-            else if (nh === 1) out.piqueux.push(`Renversé une fois aux abois : quelques bleus, rien de grave.`);
+            const auF = R.animal === 'SANGLIER' ? 'au ferme' : 'aux abois';   // le sanglier tient le ferme
+            if (nh >= 2 && !(P.injury && P.injury.days > 10)) { P.injury = nh >= 3 ? { why: `blessé par ${ab} ${auF}`, days: Math.round(12 + Math.random() * 10) } : { why: `contusions (renversé par ${ab})`, days: Math.round(3 + Math.random() * 4) };
+                out.piqueux.push(`<span class="car-bad">🩹 Renversé ${nh} fois ${auF} : ${P.injury.why}, ${P.injury.days} jours, forme limitée à 50 %.</span>`); }
+            else if (nh === 1) out.piqueux.push(`Renversé une fois ${auF} : quelques bleus, rien de grave.`);
             if (state.servedGun) out.piqueux.push(`Servi au fusil de vénerie${state.aboisHurt ? `, après qu'il eut blessé ${state.aboisHurt > 1 ? state.aboisHurt + ' chiens' : 'un chien'}` : ''} : c'était sage.`);
             if (state.gunDog) out.piqueux.push(`<span class="car-bad">Un coup de fusil a touché ${state.gunDog > 1 ? state.gunDog + ' chiens' : 'un chien'} dans la ligne : l'équipage ne l'oublie pas.</span>`);
             C.caisse -= vet; C.pendingVet = (C.pendingVet || 0) + vet;
@@ -17645,6 +17656,7 @@
         function legSpec(G) {
             const P = piedSpec(G.sp, { cls: LEG_CLS[G.sp] || null, male: true, age: 'VIEUX' });
             const o = Object.assign(P, { L: G.pied.L, W: G.pied.W, mark: G.pied.mark, round: P.round != null ? Math.min(1, P.round + 0.1) : P.round, foulee: P.foulee * 1.04 });
+            if (G.sp === 'SANGLIER') o.conn = 0;   // sa marque, c'est la sienne (pince cassée, garde perdue)
             if (G.sp === 'CERF') { const r = G.pied.W / G.pied.L; Object.assign(o, { forme: r > 0.89 ? 'CARRE' : r > 0.82 ? 'ROND' : 'LONG', conn: 0, ecart: 0, pleine: false }); }   // son pied ne change pas d'une fois à l'autre
             return o;
         }
@@ -18567,7 +18579,7 @@
             const mat = new THREE.MeshBasicMaterial({ map: SNOW ? snowTexture(spec) : mudTexture(spec), transparent: true, alphaTest: 0.04, depthWrite: false, opacity: 0.95 });
             const mesh = new THREE.InstancedMesh(MUD.geo, mat, MUD.N); mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 1; scene.add(mesh);
             const k = 54 / Math.max(printLen(spec), spec.W * 1.2), SC = 2.4;
-            S = { log, spec, main, w, mesh, n: 0, i0: 0, acc: 0, side: 1, pw: 64 / k / 100 * SC, ph: 96 / k / 100 * SC, half: Math.max(0.25, spec.foulee / 2), lat: spec.W / 100 * SC * 0.7, pts: [] };
+            S = { log, spec, main, w, mesh, n: 0, i0: 0, acc: 0, side: 1, pw: 64 / k / 100 * SC, ph: 96 / k / 100 * SC, half: Math.max(0.25, spec.foulee / 2), lat: (spec.voie ? spec.voie / 200 : spec.W / 100 * 0.7) * SC, pts: [] };
             if (SNOW) { S.pw *= 1.25; S.ph *= 1.2; const G = SNOW_GALOP[spec.sp]; if (G) { S.galop = G; S.pw = 0.31 * G * 1.35; S.ph = 0.62 * G * 1.35; S.lat = 0; } }   // le groupe du galop, un peu plus grand que nature
             MUD.sets.push(S); return S; }
         const MUD_M = new THREE.Matrix4(), MUD_Q = new THREE.Quaternion(), MUD_S = new THREE.Vector3(), MUD_P = new THREE.Vector3();
@@ -18608,7 +18620,7 @@
             const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
             for (const c of BOIS.cands.concat(BOIS.riots || [])) {
                 const P = c.spec, k = 54 / Math.max(printLen(P), P.W * 1.2), SC = 1.7;   // un peu plus grandes que nature, pour l'œil
-                const pw = 64 / k / 100 * SC, ph = 96 / k / 100 * SC, half = P.foulee / 2, lat = P.W / 100 * SC * 0.7;
+                const pw = 64 / k / 100 * SC, ph = 96 / k / 100 * SC, half = P.foulee / 2, lat = (P.voie ? P.voie / 200 : P.W / 100 * 0.7) * SC;   // (v9.62) l'écartement de la voie, quand on le connaît
                 const trails = [{ off: 0, s: 1, ph: 0 }];
                 if (c.comp) for (let t = 0; t < 3; t++) trails.push({ off: (t + 1) * (t % 2 ? 1 : -1) * 0.6, s: 0.7, ph: Math.random() });
                 const list = [];
@@ -18737,9 +18749,16 @@
         //   bien fermées qui « pincent », et pose presque toujours les pinces de derrière sur le talon de devant.
         //   Le dix-cors et le vieux cerf ont un pied long, rond, ou aussi rond que long (planche, fig. 5 à 10). Une pince plus longue
         //   que l'autre : « une connaissance ». Dans les marais, le pied reste long et creux, les pinces aiguës, les talons hauts.
-        //   Sanglier : pied rond, gardes qui marquent presque toujours ;
-        //   gardes écartées et perpendiculaires chez le mâle, resserrées et obliques chez la laie, pinces de la laie tournées en dedans ;
-        //   5-9 cm pour un mâle, 4-6 pour une laie. Loup : 10-12 × 8-10 cm, quatre pelotes et griffes, pas de 0,9 à 1,3 m, en ligne droite.
+        //   Sanglier (rapport « Le sanglier : pied, robe, défenses et grès, habitus », d'après l'ONCFS/OFB, l'ANCGG, la Diane des Hauts de Boscorre,
+        //   jyrousseau.com…) : quatre doigts, les deux pinces et, en arrière et sur les côtés, les deux GARDES qui marquent presque toujours ;
+        //   empreinte dans un carré ou un trapèze, plus large en arrière ; largeur ≈ 4 cm (bête rousse), 5-6 (ragot), ≈ 7 (laie adulte),
+        //   6-8 (tiers-an, quartanier), 8-9 cm (vieux sanglier). Mâle âgé : pied large, presque carré, pinces grosses, rondes et serrées,
+        //   gardes épaisses, très écartées (elles débordent la largeur du pied), obliques voire perpendiculaires, PROCHES DU TALON ;
+        //   « rides » entre gardes et talon chez le quartanier, par beau revoir ; son postérieur « retarde » de plus en plus derrière l'antérieur
+        //   (on voit deux paires de gardes). Laie : pied plus étroit, rectangulaire, pinces plus pointues, plus ouvertes, tournées en dedans,
+        //   gardes FINES, RESSERRÉES, DANS LE PROLONGEMENT DES PINCES ; son postérieur se pose presque exactement dans l'antérieur.
+        //   Pied pigache : une pince nettement plus longue que l'autre. Voie (écartement) : 5-10 cm (jeunes), 10-15 (laie), 16-20 cm (grand mâle) ;
+        //   pas de 30 à 40 cm (36-38 chez le grand vieux sanglier). Loup : 10-12 × 8-10 cm, quatre pelotes et griffes, pas de 0,9 à 1,3 m, en ligne droite.
         // Chevreuil (riot) : 4-5 cm, étroit, très pointu.
         // =====================================================================
         const PIED_CERF = { BICHE: [6.5, 0.64, 0.1, 0.2, 1.05], DAGUET: [7.1, 0.66, 0.2, 0.42, 1.12], T2: [7.7, 0.69, 0.3, 0.55, 1.2], T3: [8.2, 0.71, 0.4, 0.65, 1.27],
@@ -18748,8 +18767,11 @@
         const PIED_CERF2 = { BICHE: [0.97, 0.3, 0.75, 0.7, 0.2, 0.5], DAGUET: [0.95, 0.45, 0.6, 0.2, 0.3, 0.46], T2: [0.93, 0.52, 0.55, 0.15, 0.4, 0.42], T3: [0.91, 0.58, 0.45, 0.12, 0.5, 0.38],
                              T4: [0.89, 0.64, 0.32, 0.08, 0.62, 0.34], DCJ: [0.87, 0.7, 0.18, 0.05, 0.75, 0.3], DC: [0.85, 0.74, 0.08, 0.03, 0.88, 0.26], GVC: [0.82, 0.77, 0.04, 0.02, 1, 0.21] };
         const FORME_PIED = { LONG: 'long', ROND: 'rond', CARRE: 'aussi rond que long' };
-        const PIED_SANG = { ROUSSE: [4.2, 0.86, 0.5, 0.5, 0.6], LAIE: [5.6, 0.86, 0.55, 0.55, 0.7], RAGOT: [6.3, 0.9, 0.85, 0.75, 0.75],
-                            TIERS: [7.2, 0.93, 0.95, 0.85, 0.82], QUART: [8, 0.95, 1.05, 0.95, 0.88], SOLI: [9, 0.98, 1.15, 1, 0.95] };    // longueur, ratio, écart des gardes, rondeur, foulée
+        // longueur, largeur/longueur, écart des pointes de gardes (en largeurs de pied), rondeur des pinces, foulée (deux pas, m),
+        // gardes : distance derrière le talon (en longueurs), angle à l'axe (0 dans l'axe, π/2 perpendiculaire), épaisseur ; postérieur : recul, ouverture des pinces ; voie (cm)
+        const PIED_SANG = { ROUSSE: [4.5, 0.88, 0.85, 0.3, 0.5, 0.24, 0.15, 0.15, 0.1, 0.45, 7], LAIE: [7.6, 0.87, 0.98, 0.4, 0.7, 0.21, 0.2, 0.25, 0.06, 0.55, 13],
+                            RAGOT: [6.1, 0.9, 1.02, 0.55, 0.66, 0.17, 0.55, 0.5, 0.14, 0.3, 12], TIERS: [7.1, 0.93, 1.12, 0.7, 0.72, 0.13, 0.9, 0.7, 0.22, 0.2, 14],
+                            QUART: [7.9, 0.95, 1.22, 0.85, 0.74, 0.1, 1.1, 0.85, 0.3, 0.12, 16], SOLI: [8.9, 0.97, 1.3, 1, 0.76, 0.08, 1.3, 1, 0.38, 0.08, 18] };
         function piedSpec(sp, prof) {
             if (prof && prof.legSpec) return Object.assign({}, prof.legSpec);
             const cls = prof && prof.cls, J = () => (Math.random() - 0.5);
@@ -18761,8 +18783,10 @@
                 const conn = ['T4', 'DCJ', 'DC', 'GVC'].includes(cls) && Math.random() < 0.3 ? 0.05 + Math.random() * 0.04 : 0;   // une pince plus longue : une « connaissance »
                 return { sp, L, W: L * wr, round: Math.min(1, t[2] + (forme === 'ROND' || forme === 'CARRE' ? 0.08 : 0)), talon: t[3], foulee: t[4] + J() * 0.08, spread: u[2], gardes: 0.15, forme,
                          hindF: u[0] + J() * 0.02, recul: u[1] + J() * 0.06, ouvF: u[2], ouvH: u[3], os: u[4], jambe: u[5], ecart: pleine ? 0.5 : 0, pleine, conn }; }
-            if (sp === 'SANGLIER') { const t = PIED_SANG[cls] || PIED_SANG.TIERS, laie = cls === 'LAIE' || cls === 'ROUSSE';
-                return { sp, L: t[0] + J() * 0.3, W: t[0] * t[1], gSpread: t[2], round: t[3], foulee: t[4] + J() * 0.06, oblique: laie, inward: cls === 'LAIE', gardes: 1 }; }
+            if (sp === 'SANGLIER') { const t = PIED_SANG[cls] || PIED_SANG.TIERS, L = t[0] + J() * 0.35, male = !['LAIE', 'ROUSSE'].includes(cls);
+                const pigache = ['TIERS', 'QUART', 'SOLI'].includes(cls) && Math.random() < 0.2 ? 0.08 + Math.random() * 0.05 : 0;   // le pied pigache : une pince plus longue
+                return { sp, L, W: L * t[1], gSpread: t[2] + J() * 0.06, round: t[3], foulee: t[4] + J() * 0.06, gY: t[5], gAng: t[6], gThick: t[7], recul: t[8] + J() * 0.04, hindF: 0.94, spread: t[9],
+                         inward: cls === 'LAIE', rides: ['QUART', 'SOLI'].includes(cls), voie: t[10] + J() * 2, conn: pigache, pigache: pigache > 0, gardes: 1, male }; }
             if (sp === 'LOUP') { const L = (prof && prof.male ? 11 : 10) - (prof && prof.age === 'JEUNE' ? 0.9 : 0) + (prof && prof.age === 'VIEUX' ? 0.4 : 0) + J() * 0.4;
                 return { sp, L, W: L * 0.8, foulee: 0.95 + (L - 9) * 0.12 + J() * 0.08, claws: true }; }
             if (sp === 'CHEVREUIL') { const t = { CHEVRETTE: [4.3, 0.62, 0, 0.72], BROC_D: [4.5, 0.64, 0.05, 0.74], BROC4: [4.9, 0.66, 0.15, 0.8], BROC6: [5.3, 0.69, 0.28, 0.86] }[cls] || [4.7, 0.65, 0.1, 0.78], v = prof && prof.age === 'VIEUX' ? 0.2 : 0;
@@ -18773,16 +18797,19 @@
             return { sp, L: 6, W: 4, round: 0.3, talon: 0.4, foulee: 1 };
         }
         // la longueur que couvre le dessin d'un pied (en cm) : le cerf, pied de devant + pied de derrière + les os
-        const cerfPair = P => P.sp === 'CERF' && P.hindF && !P.single;
-        const printSpan = P => cerfPair(P) ? 0.5 + P.recul + P.hindF * 0.5 + P.jambe + 0.12 : 1;
-        function printLen(P, loupe) { return P.L * (P.sp === 'SANGLIER' ? (loupe ? 1.6 : 1.7) : cerfPair(P) ? printSpan(P) * (loupe ? 0.95 : 1.02) : loupe ? 1.1 : P.sp === 'LOUP' || P.sp === 'RENARD' ? 1.2 : 1.15); }
+        const cerfPair = P => (P.sp === 'CERF' || P.sp === 'SANGLIER') && P.hindF && !P.single;   // le pied de devant et celui de derrière
+        const pairTail = P => P.sp === 'SANGLIER' ? (P.gY || 0.2) + 0.16 : P.jambe + 0.1;   // ce qui dépasse derrière le talon : les gardes, les os
+        const printSpan = P => cerfPair(P) ? 0.5 + P.recul + P.hindF * 0.5 + pairTail(P) + 0.02 : 1;
+        function printLen(P, loupe) { return P.L * (cerfPair(P) ? printSpan(P) * (loupe ? 0.95 : 1.02) * (P.sp === 'SANGLIER' ? 1.12 : 1) : P.sp === 'SANGLIER' ? (loupe ? 1.6 : 1.7) : cerfPair(P) ? printSpan(P) * (loupe ? 0.95 : 1.02) : loupe ? 1.1 : P.sp === 'LOUP' || P.sp === 'RENARD' ? 1.2 : 1.15); }
         // dessine l'empreinte, pinces vers le haut, centrée en (cx, cy), k pixels par cm
         function drawPrint(ctx, P, cx, cy, k, soft) {
-            if (cerfPair(P)) {   // le cerf : le pied de derrière, posé derrière celui de devant (sur son talon chez le dix-cors), puis le pied de devant par-dessus
-                const Lh = P.L * P.hindF, top = -P.L / 2, bot = P.recul * P.L + Lh / 2 + P.jambe * P.L + 0.1 * P.L, sh = (top + bot) / 2 * k;
-                const H = Object.assign({}, P, { single: true, L: Lh, W: P.W * P.hindF * (P.ouvH < 0.1 ? 0.96 : 1), spread: P.ouvH, osOn: true, mark: null, conn: 0, isHind: true });
+            if (cerfPair(P)) {   // le cerf : le pied de derrière, posé derrière celui de devant (sur son talon chez le dix-cors), puis le pied de devant par-dessus ;
+                                 // le sanglier : le postérieur, plus étroit, posé dans l'antérieur (laie) ou qui « retarde » derrière lui (vieux mâle)
+                const boarP = P.sp === 'SANGLIER', Lh = P.L * P.hindF, top = -P.L / 2, bot = P.recul * P.L + Lh / 2 + pairTail(P) * P.L, sh = (top + bot) / 2 * k;
+                const H = boarP ? Object.assign({}, P, { single: true, L: Lh, W: P.W * 0.86, spread: (P.spread || 0) * 0.6, outward: true, inward: false, mark: P.mark === 'GARDE' ? 'GARDE' : null, conn: 0, isHind: true })
+                                : Object.assign({}, P, { single: true, L: Lh, W: P.W * P.hindF * (P.ouvH < 0.1 ? 0.96 : 1), spread: P.ouvH, osOn: true, mark: null, conn: 0, isHind: true });
                 drawPrint(ctx, H, cx + (P.ecart || 0) * P.W * k, cy - sh + P.recul * P.L * k, k, soft);
-                drawPrint(ctx, Object.assign({}, P, { single: true, spread: P.ouvF, osOn: false, isFore: true }), cx, cy - sh, k, soft);
+                drawPrint(ctx, Object.assign({}, P, { single: true, spread: boarP ? P.spread : P.ouvF, osOn: false, isFore: true, rides: boarP && P.recul < 0.2 ? P.rides : false }), cx, cy - sh, k, soft);   // les rides se lisent derrière le dernier talon
                 return;
             }
             const L = P.L * k, W = P.W * k;
@@ -18807,9 +18834,11 @@
                     { blob(() => ctx.ellipse(x, y, rx, ry, x * 0.004, 0, Math.PI * 2)); ctx.fillStyle = mud; ctx.beginPath(); ctx.ellipse(x * 1.1, y - ry - L * 0.07, rx * 0.25, ry * 0.3, 0, 0, Math.PI * 2); ctx.fill(); }   // les griffes
                 ctx.restore(); return;
             }
-            const cerf2 = P.sp === 'CERF' && P.single, boar = P.sp === 'SANGLIER', gap = W * (boar ? 0.05 : cerf2 ? 0.03 + (P.spread || 0) * 0.05 : 0.035 + (P.spread || 0) * 0.22), tr = P.round || 0;
+            const cerf2 = P.sp === 'CERF' && P.single, boar = P.sp === 'SANGLIER', gap = W * (boar ? 0.04 + (P.spread || 0) * 0.04 : cerf2 ? 0.03 + (P.spread || 0) * 0.05 : 0.035 + (P.spread || 0) * 0.22), tr = P.round || 0;
             for (const s of [-1, 1]) {
-                ctx.save(); if (cerf2) { ctx.translate(s * gap, L * 0.4); ctx.rotate(s * (P.spread || 0) * 0.3 - s * 0.02); ctx.translate(-s * gap, -L * 0.4); }   // les pinces ouvertes : chaque onglon s'écarte autour de son talon
+                ctx.save();
+                if (boar && P.single) { const a = (P.spread || 0) * 0.22 + (P.outward ? 0.06 : 0) - (P.inward ? 0.1 : 0); ctx.translate(s * gap, L * 0.42); ctx.rotate(s * a); ctx.translate(-s * gap, -L * 0.42); }   // ouvertes, tournées en dedans (laie) ou en dehors (postérieur)
+                if (cerf2) { ctx.translate(s * gap, L * 0.4); ctx.rotate(s * (P.spread || 0) * 0.3 - s * 0.02); ctx.translate(-s * gap, -L * 0.4); }   // les pinces ouvertes : chaque onglon s'écarte autour de son talon
                 // un onglon : bord intérieur presque droit, pointe vers l'avant et vers l'intérieur, bord extérieur bombé, talon arrondi
                 const hw = W / 2 - gap, x0 = s * gap, x1 = s * (gap + hw), top = -L / 2 + (P.mark === 'PINCE' && s > 0 ? L * 0.17 : 0) - (P.conn && s < 0 ? L * P.conn : 0), bot = L / 2;   // la pince cassée : un onglon plus court ; la connaissance : une pince plus longue
                 const apexX = s * (gap + hw * (P.inward ? 0.02 : 0.08 + 0.4 * tr)), tal = L * (0.1 + 0.12 * (P.talon || 0.5));
@@ -18817,8 +18846,12 @@
                     ctx.moveTo(x0, bot - tal);
                     ctx.lineTo(x0, top + L * (0.1 + 0.1 * tr));
                     ctx.quadraticCurveTo(x0 + s * hw * 0.02, top, apexX, top);
+                    if (boar) {   // le sanglier : un cœur, la pointe en avant, le plus large en arrière, le talon rond et large
+                        ctx.bezierCurveTo(s * (gap + hw * (0.6 + 0.3 * tr)), top + L * (0.04 + 0.06 * tr), x1 + s * hw * 0.06, top + L * 0.5, x1, bot - L * 0.12);
+                        ctx.bezierCurveTo(x1 - s * hw * 0.04, bot + L * 0.06, x0 + s * hw * 0.2, bot + L * 0.06, x0, bot - tal);
+                    } else {
                     ctx.bezierCurveTo(s * (gap + hw * (0.75 + 0.25 * tr)), top + L * (0.06 + 0.06 * tr), x1, top + L * 0.42, x1, bot - L * 0.2);
-                    ctx.bezierCurveTo(x1, bot + L * 0.03, x0 + s * hw * 0.25, bot + L * 0.03, x0, bot - tal);
+                    ctx.bezierCurveTo(x1, bot + L * 0.03, x0 + s * hw * 0.25, bot + L * 0.03, x0, bot - tal); }
                 });
                 // le talon, plus large et marqué chez le cerf
                 if (!boar && (P.talon || 0) > 0.3) { ctx.fillStyle = 'rgba(10,5,2,0.6)'; ctx.beginPath(); ctx.ellipse(s * (gap + hw * 0.5), bot - L * 0.13, hw * 0.42 * P.talon, L * 0.11 * P.talon, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -18832,9 +18865,18 @@
                 ctx.fillStyle = mud; ctx.beginPath(); ctx.moveTo(ox - s * r * 0.4, oy + r * 0.6); ctx.quadraticCurveTo(ox - s * r * 1.2, oy + r * 1.8, ox - s * r * 0.2, oy + r * 2.1); ctx.quadraticCurveTo(ox, oy + r * 1.2, ox + s * r * 0.3, oy + r * 0.7); ctx.fill();   // la queue de la virgule
             }
             // les gardes
-            if (boar || (soft && (P.gardes || 0) > 0 && !cerf2)) {
+            if (boar && P.gAng != null) {   // le sanglier : la garde, une virgule derrière le talon — fine et dans l'axe (laie), épaisse, écartée, oblique à perpendiculaire et près du talon (vieux mâle)
+                const th = P.gThick || 0.5, gy = L / 2 + L * P.gY, rx = W * (0.05 + 0.06 * th), ry = L * (0.1 + 0.02 * th);
+                for (const s of [-1, 1]) if (!(P.mark === 'GARDE' && s > 0)) {
+                    const gx = s * (W * 0.5 * P.gSpread - rx * 0.6);
+                    blob(() => ctx.ellipse(gx, gy, rx, ry, -s * P.gAng, 0, Math.PI * 2));
+                    ctx.fillStyle = 'rgba(8,4,2,0.55)'; ctx.beginPath(); ctx.ellipse(gx + s * rx * 0.15, gy + ry * 0.2, rx * 0.5, ry * 0.55, -s * P.gAng, 0, Math.PI * 2); ctx.fill();   // la pointe, plus enfoncée
+                }
+                if (P.rides && soft) { ctx.strokeStyle = 'rgba(235,215,175,0.55)'; ctx.lineWidth = Math.max(1, k * 0.1);   // les rides entre les gardes et le talon (quartanier, par beau revoir)
+                    for (let i = 0; i < 3; i++) { const y = L / 2 + L * (0.015 + i * 0.022); ctx.beginPath(); ctx.moveTo(-W * 0.24, y); ctx.quadraticCurveTo(0, y + L * 0.012, W * 0.24, y); ctx.stroke(); } }
+            } else if (boar || (soft && (P.gardes || 0) > 0 && !cerf2)) {
                 const gs = boar ? P.gSpread : 0.35, gy = L / 2 + L * (boar ? 0.32 : 0.45);
-                for (const s of [-1, 1]) if (!(P.mark === 'GARDE' && s > 0)) blob(() => ctx.ellipse(s * W * 0.5 * gs, gy, W * 0.1, L * 0.07, boar && P.oblique ? -s * 0.7 : 0, 0, Math.PI * 2));
+                for (const s of [-1, 1]) if (!(P.mark === 'GARDE' && s > 0)) blob(() => ctx.ellipse(s * W * 0.5 * gs, gy, W * 0.1, L * 0.07, 0, 0, Math.PI * 2));
             }
             ctx.restore();
         }
@@ -18848,7 +18890,7 @@
         // ce que le piqueux mesure : moins précis quand le pied marque mal
         function measurePied(P, vis) {
             const e = 0.15 + 0.7 * (1 - vis), r = v => v + (Math.random() - 0.5) * 2 * e;
-            return { L: Math.max(2, r(P.L)), W: Math.max(1.5, r(P.W)), Lh: P.hindF ? Math.max(2, r(P.L * P.hindF)) : null, foulee: Math.max(0.3, P.foulee + (Math.random() - 0.5) * 0.1 * (1 + e)), err: e };
+            return { L: Math.max(2, r(P.L)), W: Math.max(1.5, r(P.W)), Lh: P.hindF && P.sp === 'CERF' ? Math.max(2, r(P.L * P.hindF)) : null, voie: P.voie ? Math.max(4, r(P.voie) + (Math.random() - 0.5) * 2 * e) : null, foulee: Math.max(0.3, P.foulee + (Math.random() - 0.5) * 0.1 * (1 + e)), err: e };
         }
         const fr1 = v => v.toFixed(1).replace('.', ',');
         // ce qu'on lit dans un pied de cerf (niveau débutant) : les deux pieds, les pinces, les talons, les os, la forme
@@ -18865,14 +18907,28 @@
             if (P.conn) a.push('une pince plus longue que l\'autre : une <b>connaissance</b>');
             return a.join(' — ').replace(/^./, c => c.toUpperCase()) + '.';
         }
+        // ce qu'on lit dans un pied de sanglier (niveau débutant)
+        function sanglierPiedTxt(P, vis) {
+            if (P.gAng == null) return `Gardes ${P.gSpread > 0.8 ? 'écartées' : 'resserrées'}.`;
+            const a = [];
+            a.push(P.gThick > 0.6 ? 'gardes <b>épaisses, très écartées</b>, qui débordent la largeur du pied' : P.gThick > 0.35 ? 'gardes assez fortes, un peu écartées' : 'gardes <b>fines, resserrées</b>, qui ne dépassent guère le pied');
+            a.push(P.gAng > 1 ? 'presque perpendiculaires à l\'axe' : P.gAng > 0.5 ? 'obliques' : 'dans le prolongement des pinces');
+            a.push(P.gY < 0.12 ? 'tout près du talon' : P.gY < 0.18 ? 'assez près du talon' : 'loin derrière le talon');
+            a.push(P.round > 0.75 ? 'pied large, presque carré, pinces grosses, rondes et serrées' : P.inward ? 'pied plus étroit, pinces pointues, ouvertes et tournées en dedans' : P.round < 0.4 ? 'petit pied, pinces pointues' : 'pinces assez rondes');
+            a.push(P.recul > 0.25 ? 'le postérieur <b>retarde</b> derrière l\'antérieur : on voit deux paires de gardes' : P.recul > 0.12 ? 'le postérieur un peu en arrière de l\'antérieur' : 'le postérieur posé presque exactement dans l\'antérieur');
+            if (P.rides && vis > 0.6) a.push('des <b>rides</b> entre les gardes et le talon');
+            if (P.pigache) a.push('une pince plus longue que l\'autre : <b>pied pigache</b>');
+            return a.join(' — ').replace(/^./, c => c.toUpperCase()) + '.';
+        }
         const PIED_GUIDE = {
             CERF: `<b>Cerf</b> — regardez toujours les <b>deux</b> pieds : celui de devant et, derrière, celui de derrière. « Plus le pied de derrière est petit comparé à celui de devant, plus l'animal est âgé » ; la biche a ses quatre pieds presque égaux, étroits et pointus (6 à 7 cm), les <b>quatre pinces ouvertes</b> — pleine, elle pose les pieds de derrière en dehors.
                 Le jeune cerf : pinces de devant ouvertes, de derrière serrées. Le dix-cors : pied plus grand, pinces usées et arrondies, côtés élargis, talons larges ; il marche long et régulier, <b>les pinces bien fermées qui pincent</b>, et pose presque toujours les pinces de derrière sur le talon de devant.
                 Les <b>os</b> (ergots, derrière le talon) grossissent et se rapprochent du talon avec l'âge : le vieux cerf est « bas jointé ». Pied long, rond, ou aussi rond que long : les trois se voient chez le dix-cors et le vieux cerf. Dans les marais, le pied reste long et creux, pinces aiguës : il trompe sur l'âge.
                 <br>Repères (longueur) : biche ≈6,5 · daguet ≈7 · 2<sup>e</sup> tête ≈7,7 · 3<sup>e</sup> ≈8,2 · 4<sup>e</sup> ≈8,7 · dix-cors jeunement ≈9,1 · dix-cors ≈9,6 · grand vieux cerf ≥10 cm.`,
-            SANGLIER: `<b>Sanglier</b> — pied rond, pinces arrondies ; les <b>gardes</b> (ergots) marquent derrière presque toujours.
-                Mâle : gardes écartées, perpendiculaires à l'axe du pied. Laie : gardes resserrées, obliques, pinces tournées en dedans.
-                <br>Repères (longueur) : bête rousse ≈4 · laie ≈5,5 · ragot ≈6,3 · tiers-an ≈7,2 · quartanier ≈8 · vieux solitaire ≥9 cm.`,
+            SANGLIER: `<b>Sanglier</b> — les <b>gardes</b> (les deux doigts de côté, en arrière) marquent presque toujours : c'est ce qui le sépare du cerf (dont les os ne marquent qu'en sol mou, dans l'axe) et du chevreuil. Pied dans un carré, plus large en arrière.
+                <b>Mâle âgé</b> : pied large, presque carré, pinces grosses, rondes et serrées ; gardes épaisses, très écartées (elles débordent le pied), obliques ou perpendiculaires, <b>près du talon</b> ; des rides entre gardes et talon chez le quartanier ; le postérieur retarde derrière l'antérieur (deux paires de gardes) ; voie large.
+                <b>Laie</b> : pied plus étroit, rectangulaire, pinces pointues, ouvertes, tournées en dedans ; gardes <b>fines, resserrées, dans le prolongement des pinces</b> ; postérieur posé dans l'antérieur ; souvent des pieds de marcassins autour. Une grande laie peut avoir le pied plus fort qu'un jeune mâle : regardez les gardes.
+                <br>Repères (largeur) : bête rousse ≈4 · ragot ≈5,5 · laie ≈6,5-7 · tiers-an ≈6,5 · quartanier ≈7,5 · vieux sanglier 8-9 cm. Voie : 7 (jeunes) · 12-15 (laie) · 16-20 cm (grand mâle).`,
             CHEVREUIL: `<b>Chevreuil</b> — un petit pied fendu, étroit et pointu, 4 à 5,5 cm. La chevrette a le pied le plus fin et le plus pointu ; le brocard l'a plus fort, et les pinces s'arrondissent avec l'âge.
                 <br>Repères (longueur) : chevrette ≈4,3 · brocard d'un an ≈4,5 · brocard ≈4,9 · vieux brocard ≥5,3 cm. Au galop, les pinces s'écartent et les gardes marquent.`,
             LIEVRE: `<b>Lièvre</b> — pas de pelotes nettes : le pied est velu, l'empreinte allongée aux bords flous. Au bond, les postérieurs (longs, 5 à 6 cm) se posent <b>devant</b> les antérieurs.
@@ -18906,23 +18962,26 @@
             const k = S * 0.55 / Math.max(printLen(P, true), 7);
             ctx.globalAlpha = 0.45 + 0.55 * vis;
             drawPrint(ctx, P, S / 2, S * 0.44, k, vis > 0.8);
-            if (o.c.comp && vis > 0.3) { drawPrint(ctx, Object.assign({}, P, { L: P.L * 0.72, W: P.W * 0.72, gSpread: 0.55, oblique: true }), S * 0.15, S * 0.22, k, false); drawPrint(ctx, Object.assign({}, P, { L: P.L * 0.6, W: P.W * 0.6, gSpread: 0.5, oblique: true }), S * 0.86, S * 0.7, k, false); }
+            if (o.c.comp && vis > 0.3 && P.sp === 'SANGLIER') {   // une compagnie : des pieds de bêtes rousses et de marcassins mêlés à la voie
+                const R0 = piedSpec('SANGLIER', { cls: 'ROUSSE' }), M0 = Object.assign({}, R0, { L: 3.3 + Math.random() * 0.4, gSpread: 0.75, gThick: 0.05, single: true });
+                drawPrint(ctx, Object.assign(R0, { single: true }), S * 0.15, S * 0.24, k, false); drawPrint(ctx, Object.assign({}, M0, { W: M0.L * 0.86 }), S * 0.86, S * 0.66, k, false); drawPrint(ctx, Object.assign({}, M0, { W: M0.L * 0.86 }), S * 0.8, S * 0.2, k, false);
+            } else if (o.c.comp && vis > 0.3) { drawPrint(ctx, Object.assign({}, P, { L: P.L * 0.72, W: P.W * 0.72, gSpread: 0.55, oblique: true }), S * 0.15, S * 0.22, k, false); drawPrint(ctx, Object.assign({}, P, { L: P.L * 0.6, W: P.W * 0.6, gSpread: 0.5, oblique: true }), S * 0.86, S * 0.7, k, false); }
             ctx.globalAlpha = 1;
             // le double décimètre
             ctx.fillStyle = 'rgba(240,230,200,0.9)'; ctx.fillRect(S * 0.08, S * 0.9, k * 10, 10); ctx.fillStyle = '#222'; ctx.font = '10px sans-serif';
             for (let cm = 0; cm <= 10; cm++) { ctx.fillRect(S * 0.08 + cm * k, S * 0.9, 1, cm % 5 ? 5 : 10); if (cm % 5 === 0) ctx.fillText(cm + ' cm', S * 0.08 + cm * k + 2, S * 0.9 - 2); }
             // ce qu'on lit
             const desc = [];
-            if (selectedLevel !== 'EXPERT') desc.push(`${M.Lh ? 'Pied de devant : ' : ''}longueur ≈ <b>${fr1(M.L)} cm</b> · largeur ≈ <b>${fr1(M.W)} cm</b>${M.Lh ? ` · pied de derrière ≈ <b>${fr1(M.Lh)} cm</b>` : ''} · foulée ≈ <b>${fr1(M.foulee)} m</b>${M.err > 0.62 ? ' <span class="car-bad">(le pied marque mal : mesures incertaines)</span>' : ''}`);
+            if (selectedLevel !== 'EXPERT') desc.push(`${M.Lh ? 'Pied de devant : ' : ''}longueur ≈ <b>${fr1(M.L)} cm</b> · largeur ≈ <b>${fr1(M.W)} cm</b>${M.Lh ? ` · pied de derrière ≈ <b>${fr1(M.Lh)} cm</b>` : ''} · foulée ≈ <b>${fr1(M.foulee)} m</b>${M.voie ? ` · voie ≈ <b>${Math.round(M.voie)} cm</b>` : ''}${M.err > 0.62 ? ' <span class="car-bad">(le pied marque mal : mesures incertaines)</span>' : ''}`);
             else desc.push(`Mesurez au double décimètre. La foulée : ≈ ${fr1(M.foulee)} m.`);
             if (selectedLevel === 'DEBUTANT') {
                 if (P.sp === 'CERF') desc.push(cerfPiedTxt(P, vis));
-                if (P.sp === 'SANGLIER') desc.push(`Gardes ${P.gSpread > 0.8 ? 'écartées, perpendiculaires' : 'resserrées, obliques'}${P.inward ? ' — pinces tournées en dedans' : ''}.`);
+                if (P.sp === 'SANGLIER') desc.push(sanglierPiedTxt(P, vis));
                 if (P.sp === 'LOUP') desc.push(`Pelotes et griffes bien marquées, pied plus long que large, voie en ligne droite.`);
                 if (P.sp === 'CHEVREUIL') desc.push(`Tout petit pied, étroit et pointu…`);
             }
             if (marais && selectedLevel !== 'EXPERT') desc.push(`Dans le marais, le pied reste long et creux, les pinces aiguës, les talons hauts : il paraît plus jeune qu'il n'est.`);
-            if (o.c.comp && vis > 0.3) desc.push(`On voit d'autres voies, plus petites, mêlées à celle-ci.`);
+            if (o.c.comp && vis > 0.3) desc.push(P.sp === 'SANGLIER' ? `Des pieds de bêtes rousses et de marcassins mêlés à celle-ci : une compagnie — et sans doute une laie.` : `On voit d'autres voies, plus petites, mêlées à celle-ci.`);
             const LG = CAREER.on && CAREER.data && legAlive(CAREER.data) && CAREER.data.leg.sp === selectedAnimal ? CAREER.data.leg : null;
             if (LG && LG.markKnown) {   // ce que dit votre carnet du pied de la légende : à vous de comparer
                 desc.push(`<span style="color:#ffcc66">${LG.ic} Votre carnet : le pied ${deL(LG.nom)} — ≈ ${fr1(LG.pied.L)} cm sur ${fr1(LG.pied.W)}, ${LG.pied.markTxt}.</span>`);
@@ -18940,10 +18999,13 @@
         }
         // --- « TAÏAUT ! » : on vient de voir l'animal (à la vue, au relancer). Les chiens à portée de voix reprennent la voie chaude,
         //     les suiveurs proches se rapprochent pour serrer la chasse. Crié à tort, les chiens viennent pour rien.
+        //     (v9.62) Pour le sanglier, le veneur qui le voit par corps crie « Vlô ! » (« Vloo ») : deux temps, le second long et tombant.
+        const criVue = () => selectedAnimal === 'SANGLIER' ? 'Vlô-o !' : 'Taïaut !';
         function playTaiaut() {
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const t0 = audioCtx.currentTime;
-            [[0, 0.12, 300, 280, 1100], [0.16, 0.15, 360, 420, 2200], [0.34, 0.75, 450, 300, 800]].forEach(([st, dur, f1, f2, fm]) => {   // « ta — ï — aut »
+            (selectedAnimal === 'SANGLIER' ? [[0, 0.14, 330, 380, 1300], [0.18, 0.95, 430, 260, 700]]   // « vl — ôôô »
+                : [[0, 0.12, 300, 280, 1100], [0.16, 0.15, 360, 420, 2200], [0.34, 0.75, 450, 300, 800]]).forEach(([st, dur, f1, f2, fm]) => {   // « ta — ï — aut »
                 const o = audioCtx.createOscillator(), bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
                 o.type = 'sawtooth'; o.frequency.setValueAtTime(f1, t0 + st); o.frequency.exponentialRampToValueAtTime(f2, t0 + st + dur);
                 bp.type = 'bandpass'; bp.frequency.value = fm; bp.Q.value = 2.2;
@@ -18955,21 +19017,21 @@
             if (!state.gameStarted || state.phase || state.inAbois) return;
             const c = camera.position, now = state.elapsed;
             if (state.taiautT != null && now - state.taiautT < 8) { showAlert("VOUS VENEZ DE CRIER : LAISSEZ-LEUR LE TEMPS"); return; }
-            state.taiautT = now; playTaiaut(); showBanner('🗣 « Taïaut ! »', 2.5);
+            state.taiautT = now; playTaiaut(); showBanner(`🗣 « ${criVue()} »`, 2.5);
             const act = pack.filter(h => !['REPOS', 'CAMION', 'TENU', 'BOTTE', 'ABOIS'].includes(h.mode)), heard = h => h.mesh.position.distanceTo(c) < CONFIG.houndHearRange * HEAR.wx * 0.7;
             const sv = state.lastSeen;
             if (!state.hasLaunched || !sv || now - sv.t > 12 || Math.hypot(sv.x - c.x, sv.z - c.z) > 120) {
-                state.taiautFaux = (state.taiautFaux || 0) + 1; chron('taiautfaux', 'Vous criez « Taïaut ! »… sans l’avoir vu', c.x, c.z);
+                state.taiautFaux = (state.taiautFaux || 0) + 1; chron('taiautfaux', `Vous criez « ${criVue()} »… sans l’avoir vu`, c.x, c.z);
                 for (const h of act) if (heard(h) && !onTrueVoie(h)) { h.mode = 'RALLIE'; h.rallyTo = null; h.prey = null; }
-                showAlert("TAÏAUT… MAIS VOUS NE L'AVEZ PAS VU : LES CHIENS VIENNENT À VOUS POUR RIEN"); return;
+                showAlert(`${criVue().toUpperCase().replace(' !', '')}… MAIS VOUS NE L'AVEZ PAS VU : LES CHIENS VIENNENT À VOUS POUR RIEN`); return;
             }
             const idx = findTrailNear(mainLog, sv.x, sv.z, 25, 0, 0.02); let n2 = 0;
             if (idx >= 0) for (const h of act) { if (!heard(h) || (onTrueVoie(h) && h.idx >= idx - 10)) continue; startVoie(h, idx, null, false, n2 > 2); h.mesh.position.lerp(new THREE.Vector3(sv.x, h.mesh.position.y, sv.z), 0.12); h.graceT = 6; h.encT = now + 35; n2++; }
             const near = followers.filter(f => f.mode !== 'GUIDE' && Math.hypot(f.x - c.x, f.z - c.z) < 350).sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z)).slice(0, 3);
             for (const f of near) { f.mode = 'SUIVRE'; f.held = false; f.followUntil = state.elapsed + 75; }   // ils accourent, puis repartent cadrer
             state.taiautOk = (state.taiautOk || 0) + 1; state.hotUntil = now + 30;
-            chron('taiaut', `« Taïaut ! » : ${n2} chien${n2 > 1 ? 's' : ''} reprennent la voie chaude${near.length ? `, ${near.length} suiveur${near.length > 1 ? 's' : ''} se rapprochent` : ''}`, sv.x, sv.z);
-            showAlert(`TAÏAUT ! ${n2 ? n2 + ' CHIEN' + (n2 > 1 ? 'S' : '') + ' REPRENNENT LA VOIE CHAUDE' : 'LA MEUTE EST DÉJÀ DESSUS'}${near.length ? ' — LES SUIVEURS SE RAPPROCHENT' : ''}`);
+            chron('taiaut', `« ${criVue()} » : ${n2} chien${n2 > 1 ? 's' : ''} reprennent la voie chaude${near.length ? `, ${near.length} suiveur${near.length > 1 ? 's' : ''} se rapprochent` : ''}`, sv.x, sv.z);
+            showAlert(`${criVue().toUpperCase()} ${n2 ? n2 + ' CHIEN' + (n2 > 1 ? 'S' : '') + ' REPRENNENT LA VOIE CHAUDE' : 'LA MEUTE EST DÉJÀ DESSUS'}${near.length ? ' — LES SUIVEURS SE RAPPROCHENT' : ''}`);
         }
         // --- LA TROMPE : les fanfares de circonstance, sonnées par le piqueux, ont un effet sur la meute et sur l'équipage ---
         // les fanfares que le piqueux peut sonner ; les quatre premières agissent sur la meute, les autres renseignent l'équipage
@@ -18983,7 +19045,7 @@
             ['BAT_LEAU', "il se jette à l'eau"],
             ['HALLALI', "sur pied : il tient le ferme devant les chiens, ou ils vont le prendre (hallali courant)"],
             ['HALLALI_TERRE', "par terre : il est pris ou servi"]];
-        const TROMPE_VOIX = [{ k: 'V_TAIAUT', name: '« Taïaut ! »', d: "à la voix : vous venez de voir l'animal (à la vue, au relancer) — touche O", fn: () => crierTaiaut() },
+        const TROMPE_VOIX = [{ k: 'V_TAIAUT', name: '« Taïaut ! » (« Vlô ! » au sanglier)', d: "à la voix : vous venez de voir l'animal (à la vue, au relancer) — touche O ; au sanglier, le veneur crie « Vlô ! »", fn: () => crierTaiaut() },
             { k: 'V_HOURVARI', name: '« Hourvari ! »', d: "à la voix : il a fait un retour, les chiens reviennent à la ruse", n: 3 },
             { k: 'V_RALLIE', name: 'Rallier les chiens', d: "à la voix : les chiens perdus viennent à la tête (ou à vous) — touche R", n: 4 },
             { k: 'V_PIBOLE', name: 'Piboler', d: "appeler un chien égaré qui hurle au perdu : s'il l'entend (≈ 1 km, selon le vent et le relief), il répond et revient", fn: () => piboler() }];
@@ -19664,7 +19726,7 @@
             const male = key === 'CERF' ? true : key === 'LOUP' ? r() < 0.6 : r() < 0.5;
             const piedL = key === 'LIEVRE' && hareMount === 'PIED';   // le lièvre devant une petite meute à pied (bassets, beagles) : il n'est pas bousculé, il tourne court dans son canton
             const droitBase = { LAPIN: 0.05, LIEVRE: piedL ? 0.07 : 0.15, RENARD: 0.35, CHEVREUIL: 0.15, SANGLIER: 0.75, CERF: 0.45, LOUP: 0.8 }[key];
-            const droit = r() < droitBase + (male && age === 'VIEUX' ? 0.35 : 0);   // les vieux mâles tirent souvent droit
+            let droit = r() < droitBase + (male && age === 'VIEUX' ? 0.35 : 0);   // les vieux mâles tirent souvent droit
             const bigA = key === 'CERF' || key === 'SANGLIER' || key === 'CHEVREUIL' || key === 'LOUP';
             let robust = (age === 'JEUNE' ? 0.85 : age === 'VIEUX' ? (bigA ? 1.04 : 1.12) : 1.0) * (0.9 + r() * (bigA ? 0.2 : 0.25));   // un vieux grand animal a plus de ruse que de fond
             let ruse = (age === 'JEUNE' ? 0.7 : age === 'VIEUX' ? 1.4 : 1.0) * (0.85 + r() * 0.3);
@@ -19683,6 +19745,11 @@
                 LOUP: male ? { JEUNE: "un louvard", ADULTE: "un loup", VIEUX: "un vieux loup" } : { JEUNE: "une jeune louve", ADULTE: "une louve", VIEUX: "une vieille louve" }
             };
             const cls = pickClass(key, age, male, main);
+            if (key === 'SANGLIER' && cls) {   // (v9.62) d'après le rapport sur le sanglier : chacun sa façon de se faire chasser
+                if (cls.key === 'RAGOT' || cls.key === 'TIERS') droit = r() < 0.9;                  // les plus longues fuites, les plus droites
+                else if (cls.key === 'LAIE') droit = r() < 0.4;                                     // la laie, prudente, revient volontiers sur ses voies
+                else if (cls.key === 'SOLI') robust *= 0.88;                                        // le vieux solitaire armé se fait battre peu et va volontiers au ferme
+            }
             const name = cls ? className(cls) : NAMES[key][age];
             const big = CONFIG.mapSize >= 6000 ? 1 : 0.6;   // les grands animaux bouclent bien plus large que les petits
             const loopR = { LAPIN: 45 + r() * 55, LIEVRE: piedL ? 115 + r() * 95 : 160 + r() * 140, RENARD: 250 + r() * 150, CHEVREUIL: 250 + r() * 170, SANGLIER: (450 + r() * 300) * big, CERF: (600 + r() * 350) * big, LOUP: (700 + r() * 400) * big }[key];
@@ -20170,7 +20237,8 @@
             if (!TUTOR_ON || TUTOR_SEEN.has(id) || !TIPS[id] || !state.gameStarted || state.phase) return;
             TUTOR_SEEN.add(id); try { localStorage.setItem('venerie-conseils-vus', JSON.stringify([...TUTOR_SEEN])); } catch (e) {}
             if (document.getElementById('tip-panel').style.display === 'block') { tipQueue.push(id); return; }
-            document.getElementById('tip-title').textContent = TIPS[id][0]; document.getElementById('tip-text').textContent = TIPS[id][1];
+            const tp = id === 'abois' && selectedAnimal === 'SANGLIER' ? ['Au ferme', "Le sanglier tient le ferme : il fait tête aux chiens, adossé, et charge ceux qui l'approchent. Approchez à pied, guettez le moment où il présente le flanc, et servez-le à la dague (ESPACE ou clic). Esquivez ses charges avec gauche / droite."] : TIPS[id];   // (v9.62) « ferme » pour le sanglier
+            document.getElementById('tip-title').textContent = tp[0]; document.getElementById('tip-text').textContent = tp[1];
             document.getElementById('tip-panel').style.display = 'block'; clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 16000);
         }
         function hideTip() { document.getElementById('tip-panel').style.display = 'none'; clearTimeout(tipTimer); const n = tipQueue.shift(); if (n) { TUTOR_SEEN.delete(n); setTimeout(() => showTip(n), 600); } }
@@ -20899,7 +20967,7 @@
         // Fanfares de circonstance, sonnées par le piqueux s'il en est témoin, sinon par un suiveur muni d'une trompe
         function circumstance(key) {
             const a = animalGroup.position;
-            if (key === 'ABOIS') { chron('abois', 'Il tient les abois', a.x, a.z); key = 'HALLALI'; if (state.elapsed - (state.hallaliT ?? -1e9) < 90) return; state.hallaliT = state.elapsed; }   // au ferme : l'hallali sur pied
+            if (key === 'ABOIS') { chron('abois', selectedAnimal === 'SANGLIER' ? 'Il tient le ferme' : 'Il tient les abois', a.x, a.z); key = 'HALLALI'; if (state.elapsed - (state.hallaliT ?? -1e9) < 90) return; state.hallaliT = state.elapsed; }   // au ferme : l'hallali sur pied
             else if (key === 'HALLALI') { if (state.elapsed - (state.hallaliT ?? -1e9) < 90) return; state.hallaliT = state.elapsed; chron('hallcour', "L'hallali courant : il est sur ses fins, les chiens sur ses talons", a.x, a.z); }
             else if (key === 'BAT_LEAU') chron('eau', "Il bat l'eau", a.x, a.z);
             else if (key === 'DEBUCHE') chron('debuche', 'Il débuche : il quitte le bois pour la plaine', a.x, a.z);
@@ -21244,7 +21312,7 @@
                     if (distToPlayer < CONFIG.aboisJoinDist) state.hint = "Il tient le ferme à la bauge : restez à cheval, il va débourrer — plus il y a de chiens, plus vite";
                 }
                 else if (distToPlayer < CONFIG.aboisJoinDist) {
-                    if (state.bayDeep && !state.inBoat) state.hint = "Il tient les abois en eau profonde : allez chercher la barque (N)";
+                    if (state.bayDeep && !state.inBoat) state.hint = `Il tient ${selectedAnimal === 'SANGLIER' ? 'le ferme' : 'les abois'} en eau profonde : allez chercher la barque (N)`;
                     else if (fresh) { if (distToPlayer < 20) { bstat('ferme-roulant'); breakBay('ROULANT', "IL A ENCORE DU FOND : IL RELÈVE LES ABOIS ET REPART ! REMONTEZ À CHEVAL, IL VA SE REMETTRE AU FERME PLUS LOIN"); } }
                     else if (!aboisHeld(distToPlayer)) { startAbois(); return; }
                 }
@@ -21393,6 +21461,7 @@
                 : state.animalState === 'DOUBLE' && state.dbl && state.dbl.rail ? "File sur la voie ferrée pour semer la meute"
                 : state.animalState === 'DOUBLE' && state.dbl && state.dbl.road ? "Prend le chemin pour semer la meute"
                 : state.animalState === 'DOUBLE' && state.dbl && state.dbl.water ? "Prend l'eau"
+                : state.animalState === 'BAYED' && selectedAnimal === 'SANGLIER' ? "Tient le ferme devant la meute"   // (v9.62) le sanglier tient le ferme ; le cerf, les abois
                 : (STATE_LABELS[state.animalState] || state.animalState);
             if (L.hunted === 'ALL') {
                 setHud('hare-status', 'text', `Comportement: ${label}`);
@@ -24147,7 +24216,7 @@
                         if (!forced) ruseEvent('ferme');
                         state.animalState = 'BAYED'; state.bayTimer = 0; state.bayHold = 0; state.enduAnim = Math.max(0, state.enduAnim - 5);
                         for (const k of pack) if ((onTrueVoie(k) || k.mode === 'QUETE') && k.mesh.position.distanceTo(animalGroup.position) < 150) setHoundAbois(k);
-                        showAlert("AUX ABOIS ! VENEZ SERVIR L'ANIMAL");
+                        showAlert(selectedAnimal === 'SANGLIER' ? "IL TIENT LE FERME ! VENEZ LE SERVIR" : "AUX ABOIS ! VENEZ SERVIR L'ANIMAL");
                         circumstance('ABOIS');
                     }
                 }
@@ -24508,14 +24577,14 @@
                 showGait();
                 showAlert("EN SELLE — LES CHIENS LE TIENNENT TOUJOURS : APPROCHEZ, PUIS P POUR METTRE PIED À TERRE ET SERVIR");
             } else showAlert(`VOUS LAISSEZ LES CHIENS AU FERME ET ALLEZ CHERCHER VOTRE CHEVAL${isFinite(d) && !isTrad() ? ` (${Math.round(d * DIST_K / 10) * 10} M)` : ''} — H POUR LE SIFFLER`);
-            chron('cheval', 'Vous quittez les abois pour reprendre votre cheval', a.x, a.z);
+            chron('cheval', `Vous quittez ${selectedAnimal === 'SANGLIER' ? 'le ferme' : 'les abois'} pour reprendre votre cheval`, a.x, a.z);
         }
         // après avoir quitté les abois : à cheval, ils ne reprennent qu'au pied à terre ; à pied, une fois éloigné, ou tout près après quelques secondes
         function aboisHeld(d) {
             const L = state.aboisLeft; if (!L) return false;
             if (isMounted()) { state.hint = d < 12 ? "Les chiens le tiennent au ferme : P pour mettre pied à terre et servir" : "Les chiens le tiennent au ferme : approchez, puis P pour mettre pied à terre et servir"; return true; }
             if (L.far || (d < 8 && state.elapsed - L.t > 6)) return false;
-            state.hint = "Les chiens le tiennent au ferme : H pour siffler votre cheval, P pour remonter — ou approchez-le à pied pour reprendre les abois"; return true;
+            state.hint = "Les chiens le tiennent au ferme : H pour siffler votre cheval, P pour remonter — ou approchez-le à pied pour y revenir"; return true;
         }
         function fenceBetween(x0, z0, x1, z1) {
             const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.5);
