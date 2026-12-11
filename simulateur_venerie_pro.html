@@ -20668,7 +20668,7 @@
                     const atP = h => Math.hypot(h.mesh.position.x - R.P.x, h.mesh.position.z - R.P.z) < 30, lead = hs.some(atP);
                     const behind = hs.some(h => !atP(h) && ((onTrueVoie(h) && h.idx <= R.oldIdx + 2) || h.mesh.position.distanceTo(a) < 35));
                     const dmin = hs.reduce((m, h) => Math.min(m, h.mesh.position.distanceTo(a)), 1e9);
-                    if (R.t > 5 && lead && !behind && dmin > 24) startContrePied();
+                    if (R.t > 5 && lead && !behind && dmin > (selectedAnimal === 'LAPIN' || state.enduAnim < 20 ? 24 : 45)) startContrePied();   // (v9.57) il laisse les chiens s'éloigner avant de reprendre sa voie (24 → 45 m ; le lapin et l'animal sur ses fins : 24)
                     else if (R.t > 100 && dmin > 50) startContrePied();
                     else if (R.t > 160 && dmin > 25) {   // la meute bat les environs sans le trouver : il s'en va de son côté, loin d'elle
                         const pc = packCentroid() || camera.position; state.rabat = null; state.animalState = 'FLUSH'; bstat('rabat-s-en-va');
