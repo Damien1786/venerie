@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.64)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.65)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -11539,6 +11539,7 @@
         }
         // un profil de cerf reçoit sa tête (une fois) ; sa « look » devient la sienne
         function teteOn(prof, seed) {
+            if (prof && prof.look && prof.look.tines >= 0 && ['BROC_D', 'BROC4', 'BROC6'].includes(prof.cls)) prof.look = Object.assign({}, prof.look, { roe: roePhase(prof.look.tines, SEASON_KEY, ((prof.robust || 1) * 977.31) % 1, prof.age) });   // (v9.65)
             if (!prof || !prof.cls || !TETE_CERF[prof.cls]) return prof;
             if (!prof.tete || prof.tete.cls !== prof.cls || seed != null) prof.tete = cerfTete(prof.cls, prof.robust, seed);
             prof.look = Object.assign({}, prof.look || {}, { tete: prof.tete }); return prof;
@@ -11632,19 +11633,32 @@
             if (side === 'L') return mk(1); if (side === 'R') return mk(-1);
             const g = new THREE.Group(), a = mk(1), b = mk(-1); a.position.x = (gap || 0.12) / 2; b.position.x = -(gap || 0.12) / 2; g.add(a, b); return g;
         }
+        // (v9.65) le cycle des bois du brocard, d'après le dossier : il les jette en octobre-novembre (les jeunes jusqu'en décembre), les refait
+        // sous velours pendant l'hiver, les fraye en mars-avril (les vieux d'abord, les jeunes jusqu'en juin) ; bois durs de mai à septembre.
+        // u : un tirage propre à l'animal. Rend { ph: 'DUR' | 'JETE' | 'VELOURS' | 'FRAYE', f : la part repoussée }.
+        function roePhase(bt, sk, u, age) { if (bt == null || bt < 0) return null; u = u == null ? 0.5 : u;
+            if (sk === 'AUTOMNE_DEBUT') return { ph: 'DUR', f: 1 };
+            if (sk === 'AUTOMNE') return bt >= 1 && u < 0.6 ? { ph: 'JETE', f: 0 } : { ph: 'DUR', f: 1 };
+            if (sk === 'HIVER') return bt === 0 && u < 0.5 ? { ph: 'JETE', f: 0 } : { ph: 'VELOURS', f: bt === 0 ? 0.15 + u * 0.2 : 0.3 + u * 0.35 };
+            if (sk === 'FIN_HIVER') return bt >= 2 && (age === 'VIEUX' || u < 0.3) ? { ph: 'FRAYE', f: 1 } : { ph: 'VELOURS', f: bt === 0 ? 0.5 + u * 0.25 : 0.75 + u * 0.2 };
+            return { ph: 'DUR', f: 1 }; }
+        const ROE_TXT = { DUR: 'bois durs, frayés', JETE: 'bois jetés : on ne voit que les pivots', VELOURS: 'bois qui repoussent sous velours', FRAYE: 'bois tout juste frayés, des lambeaux de velours' };
+        // les bois du brocard, posés en (oy, oz) sur la tête : durs, tombés (les pivots), sous velours (courts, gros, bouts ronds), frayés de frais
+        function roeAntlerDraw(par, bt, oy, oz, R) { const ph = R ? R.ph : 'DUR', f = R ? R.f : 1;
+            const horn = MS(ph === 'FRAYE' ? 0xb8a07a : 0x8f7a58), vel = MS(0x6e5a4a, { roughness: 1 }), pivot = MS(0x5e4a3a, { roughness: 1 }), scar = MS(0xb09878, { roughness: 0.9 });
+            for (const sx of [1, -1]) {
+                if (ph === 'JETE') { ell(par, pivot, 0.025 * sx, oy + 0.012, oz, 0.019, 0.02, 0.019); ell(par, scar, 0.025 * sx, oy + 0.031, oz, 0.013, 0.005, 0.013); continue; }   // le pivot, la plaie de la chute
+                const m = ph === 'VELOURS' ? vel : horn, Lb = (bt === 0 ? 0.12 : 0.2) * (ph === 'VELOURS' ? Math.max(0.12, f) : 1), r1 = ph === 'VELOURS' ? 0.011 : 0.005;
+                tube(par, m, [[0.025 * sx, oy, oz], [0.035 * sx, oy + Lb * 0.5, oz - 0.01], [0.03 * sx, oy + Lb, oz + 0.02 * Math.min(1, f)]], ph === 'VELOURS' ? 0.015 : 0.013, r1, 5, 5);
+                if (ph === 'VELOURS') ell(par, vel, 0.03 * sx, oy + Lb, oz + 0.02 * Math.min(1, f), 0.012, 0.013, 0.012);   // le bout rond, mou
+                if (bt >= 1 && (ph !== 'VELOURS' || f > 0.55)) { const k = ph === 'VELOURS' ? (f - 0.55) / 0.45 : 1; tube(par, m, [[0.032 * sx, oy + Lb * 0.5, oz - 0.01], [0.035 * sx, oy + Lb * (0.5 + 0.12 * k), oz - 0.01 + 0.06 * k]], ph === 'VELOURS' ? 0.009 : 0.007, ph === 'VELOURS' ? 0.007 : 0.003, 4, 3); }   // andouiller d'avant
+                if (bt >= 2 && (ph !== 'VELOURS' || f > 0.75)) { const k = ph === 'VELOURS' ? (f - 0.75) / 0.25 : 1; tube(par, m, [[0.034 * sx, oy + Lb * 0.78, oz - 0.005], [0.036 * sx, oy + Lb * (0.78 + 0.1 * k), oz - 0.005 - 0.055 * k]], ph === 'VELOURS' ? 0.008 : 0.006, ph === 'VELOURS' ? 0.006 : 0.003, 4, 3); }   // andouiller d'arrière
+                if (ph === 'FRAYE') for (let i = 0; i < 2; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.07), MS(0x7a4a3a, { side: THREE.DoubleSide })); q.position.set(0.04 * sx, oy + Lb * (0.35 + i * 0.3), oz); q.rotation.set(0.3, 0, 0.4 * sx); par.add(q); }   // des lambeaux de velours
+                ell(par, ph === 'VELOURS' ? vel : horn, 0.025 * sx, oy + 0.004, oz, 0.018, 0.012, 0.018); } }
         // les bois, selon l'âge : construits par le jeu, posés sur l'os de la tête du modèle
         function buildAntlers(key, look) {
             const g = new THREE.Group();
-            if (key === 'CHEVREUIL') {
-                const horn = MS(0x8f7a58), bt = look ? look.tines : 1, Lb = bt === 0 ? 0.12 : 0.2;
-                for (const sx of [1, -1]) {
-                    tube(g, horn, [[0.025 * sx, 0, 0], [0.035 * sx, Lb * 0.5, -0.01], [0.03 * sx, Lb, 0.02]], 0.013, 0.005, 5, 5);
-                    if (bt >= 1) tube(g, horn, [[0.032 * sx, Lb * 0.5, -0.01], [0.035 * sx, Lb * 0.62, 0.05]], 0.007, 0.003, 4, 3);
-                    if (bt >= 2) tube(g, horn, [[0.034 * sx, Lb * 0.78, -0.005], [0.036 * sx, Lb * 0.88, -0.06]], 0.006, 0.003, 4, 3);
-                    ell(g, horn, 0.025 * sx, 0.004, 0, 0.018, 0.012, 0.018);
-                }
-                return g;
-            }
+            if (key === 'CHEVREUIL') { roeAntlerDraw(g, look ? look.tines : 1, 0, 0, look && look.roe); return g; }
             if (key === 'CERF') { const lk = look || {}, cl = lk.tete ? null : CLASSES.CERF.find(c => c.look === look) || CLASSES.CERF.find(c => c.key === 'DC'), tt = lk.tete || cerfTete(cl.key, 1); return buildCerfTete(tt, null, 0.13); }   // (v9.61)
             const horn = MS(0xb09c74, { roughness: 0.7 }), tip = MS(0xe8e0cc, { roughness: 0.6 }), lk = look || { tines: 4, beam: 0.8, thick: 1 }, nt = lk.tines, th = lk.thick || 1, bl = lk.beam || 0.8;
             for (const sx of [1, -1]) {
@@ -12173,13 +12187,7 @@
                 ell(head, white, 0, -0.09, 0.17, 0.022, 0.012, 0.02);              // le menton blanc
                 for (const sx of [1, -1]) { ell(head, eye, 0.05 * sx, 0.01, 0.05, 0.014, 0.014, 0.014); ell(head, fur2, 0.06 * sx, 0.07, -0.02, 0.018, 0.075, 0.035, -0.35, 0, -0.55 * sx); }
                 const bt = look ? look.tines : 1;   // -1 : chevrette, sans bois ; 0 : dagues ; 1 : quatre-cors ; 2 : six-cors
-                if (bt >= 0) for (const sx of [1, -1]) {
-                    const Lb = bt === 0 ? 0.12 : 0.2;
-                    tube(head, horn, [[0.025 * sx, 0.06, -0.01], [0.035 * sx, 0.06 + Lb * 0.5, -0.02], [0.03 * sx, 0.06 + Lb, 0.01]], 0.013, 0.005, 5, 5);
-                    if (bt >= 1) tube(head, horn, [[0.032 * sx, 0.06 + Lb * 0.5, -0.02], [0.035 * sx, 0.06 + Lb * 0.62, 0.04]], 0.007, 0.003, 4, 3);   // andouiller d'avant
-                    if (bt >= 2) tube(head, horn, [[0.034 * sx, 0.06 + Lb * 0.78, -0.015], [0.036 * sx, 0.06 + Lb * 0.88, -0.07]], 0.006, 0.003, 4, 3); // andouiller d'arrière
-                    ell(head, horn, 0.025 * sx, 0.065, -0.01, 0.018, 0.012, 0.018);  // la meule
-                }
+                if (bt >= 0) roeAntlerDraw(head, bt, 0.06, -0.01, look && look.roe);   // (v9.65) selon la saison : durs, jetés, sous velours
                 tail = new THREE.Group(); tail.position.set(0, 0.06, -0.43); torso.add(tail); ell(tail, white, 0, 0, 0, 0.02, 0.03, 0.015);
                 legs = legSet(g,
                     { x: 0.075, z: 0.25, up: 0.47, low: 0.16, r0: 0.06, r1: 0.022, r2: 0.017, foot: 0.04, hoof: 1, mat: fur, lowMat: fur2, footMat: dark, base: 0.03, kb: 0, front: true, kf: 1.6 },
@@ -16494,7 +16502,8 @@
             else if (t.sp === 'LAPIN') m.kg = +X(1.1, 2.3).toFixed(2);
             else if (t.sp === 'RENARD') m.kg = +X(4.5, 9.5).toFixed(1);
             else if (t.sp === 'LOUP') m.kg = Math.round(X(28, 52));
-            else if (t.sp === 'CHEVREUIL') { m.kg = Math.round({ CHEVRETTE: X(16, 24), BROC_D: X(15, 21), BROC4: X(19, 26), BROC6: X(22, 31) }[t.cls] || X(17, 26)); m.bois = Math.round({ BROC_D: X(6, 14), BROC4: X(14, 22), BROC6: X(19, 29) }[t.cls] || 0); }
+            else if (t.sp === 'CHEVREUIL') { m.kg = Math.round({ CHEVRETTE: X(17, 25), BROC_D: X(15, 21), BROC4: X(20, 27), BROC6: X(23, 32) }[t.cls] || X(17, 26)); m.bois = Math.round({ BROC_D: X(6, 14), BROC4: X(14, 22), BROC6: X(19, 29) }[t.cls] || 0);
+                if (t.roe === 'JETE') m.bois = 0; else if (t.roe === 'VELOURS') { m.bois = Math.round(m.bois * (t.roeF || 0.5)); m.velours = true; } }
             else if (t.sp === 'SANGLIER') { const k = t.cls; m.kg = Math.round({ ROUSSE: X(25, 45), LAIE: X(55, 90), RAGOT: X(45, 75), TIERS: X(70, 105), QUART: X(95, 135), SOLI: X(115, 175) }[k] || X(60, 110));
                 if (!['LAIE', 'ROUSSE'].includes(k)) {   // (v9.62) les armes, mesurées comme pour la cotation CIC (ANCGG) : la défense sortie de la mâchoire, sur sa courbure extérieure
                     m.def = Math.round({ RAGOT: X(9, 13), TIERS: X(13, 17), QUART: X(16, 21), SOLI: X(19, 26.5) }[k] || X(12, 17));
@@ -16517,7 +16526,7 @@
         const cicMedal = p => p >= 120 ? 'médaille d\'or' : p >= 115 ? 'médaille d\'argent' : p >= 110 ? 'médaille de bronze' : p >= 105 ? 'homologable' : '';
         function trophyMeasureTxt(t) {
             const m = trophyMeasure(t), a = [];
-            if (m.cors) a.push(`${m.cors} cors`); if (m.merrain) a.push(`merrains ${m.merrain} cm`); if (m.bois) a.push(`bois ${m.bois} cm`);
+            if (m.cors) a.push(`${m.cors} cors`); if (m.merrain) a.push(`merrains ${m.merrain} cm`); if (m.bois) a.push(`bois ${m.bois} cm${m.velours ? ' (sous velours)' : ''}`); else if (t.sp === 'CHEVREUIL' && t.roe === 'JETE') a.push('bois jetés');
             if (m.def) a.push(`défenses ${m.def} cm${m.defL ? ` (${m.defL} mm)` : ''} · grès ${m.gres} cm${m.mire ? ' · miré' : ''}${m.cic ? ` · ${String(m.cic).replace('.', ',')} points CIC${cicMedal(m.cic) ? ' — ' + cicMedal(m.cic) : ''}` : ''}`);
             if (m.kg) a.push(t.sp === 'LIEVRE' || t.sp === 'LAPIN' ? `${String(m.kg).replace('.', ',')} kg (${LIVRES(m.kg)} livres)` : `${String(m.kg).replace('.', ',')} kg`);   // le lièvre et le lapin se pèsent en livres
             return a.join(' · ');
@@ -16529,6 +16538,7 @@
                 sth: R.special === 'STHUBERT', invite: R.invite || null, def: (state.defauts || []).length, km: +(state.hareDist * DIST_K / 1000).toFixed(1), min: Math.round(mins),
                 season: C.season, date: carDateObj(C).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }), lieu: (typeof MAP !== 'undefined' && MAP.name) || '', chien: ((msg || '').match(/^(\S+) et la meute/) || [])[1] || null };
             if (sp === 'LOUP') t.jour = state.wolfDay || 1;
+            if (sp === 'CHEVREUIL' && pf.look && pf.look.roe) { t.roe = pf.look.roe.ph; t.roeF = +pf.look.roe.f.toFixed(2); }   // (v9.65) l'état de ses bois
             t.servi = /oreille/i.test(msg || '') ? 'OREILLE' : /épieu/i.test(msg || '') ? 'EPIEU' : /dague/i.test(msg || '') ? 'DAGUE' : 'MEUTE';   // comment il a fini
             if (state.changeUses) t.change = state.changeUses;
             if (sp === 'LIEVRE' || sp === 'LAPIN') t.aPied = !isMounted();
@@ -16538,7 +16548,7 @@
             t.meteo = state.weather ? state.weather.key : null; t.saison = typeof SEASON_KEY !== 'undefined' ? SEASON_KEY : null; t.race = huntBreed();   // le temps, la saison, la meute
             t.relais = !!state.horseSwapped; t.rejoins = state.rejoins || 0; t.tenue = (state.taiautOk || 0) + (state.sonneJuste || 0);   // il s'est hardé, on l'a déhardé
             if (state.bolts) { t.bolts = state.bolts; t.furet = !!state.furetBolt; t.dogBolt = !!state.dogBolt; t.abri = state.abriBolt || null; }
-            t.robust = pf.robust || 1; if (sp === 'CERF' && pf.tete && pf.tete.cls === t.cls) t.tete = pf.tete; t.piece = trophyPiece(sp, t.cls, t.male); trophyMeasure(t, Math.random); T.push(t);
+            t.robust = pf.robust || 1; if (sp === 'CERF' && pf.tete && pf.tete.cls === t.cls) t.tete = pf.tete; t.piece = t.roe === 'JETE' ? 'le pied' : trophyPiece(sp, t.cls, t.male); trophyMeasure(t, Math.random); T.push(t);   // (v9.65) bois jetés : on lui fait les honneurs du pied
             const de = /^(un|une) /.test(t.label) ? "d'" + t.label : /^le /.test(t.label) ? 'du ' + t.label.slice(3) : 'de ' + t.label;
             out.piqueux.push(`🏆 ${t.piece[0].toUpperCase() + t.piece.slice(1)} ${de} rejoint la salle des trophées <span class="car-note">— ${trophyMeasureTxt(t)}</span>.`);
             carTropheeCheck(C, out);
@@ -18624,17 +18634,17 @@
             BLE: 'C', COLZA: 'C', SEMIS: 'C', LUZERNE: 'C', MOUTARDE: 'C', PHACELIE: 'C', MAIS: 'M', CHAUME_MAIS: 'M', MARAIS: 'W', CHEMIN: 'R',
             CHAUME_BLE: 'O', LABOUR: 'O', DECHAUMAGE: 'O', BETTERAVE: 'O', BETT_ARR: 'O', TOURNESOL: 'O', VIGNE: 'O', EPANDAGE: 'O' };
         const IND_W = {   // ce qu'on trouve, selon le sol
-            F: [['CERF', 3], ['CHEVREUIL', 3], ['SANGLIER', 2.5], ['RENARD', 0.8], ['LIEVRE', 0.3], ['FROT_CERF', 1.3], ['FROT_CHEV', 1.6], ['BOUTIS', 2], ['GLANDEE', 1.2], ['FROTTOIR', 4], ['FROT_ARBRE', 0.35], ['LOUP', 1]],
-            P: [['LIEVRE', 3], ['FROT_ARBRE', 0.1], ['LAPIN', 1.4], ['RENARD', 1.5], ['CHEVREUIL', 1], ['VERMILLIS', 1.6], ['BOUTIS', 0.6], ['SANGLIER', 0.4], ['CERF', 0.4]],
-            C: [['LIEVRE', 3], ['CHEVREUIL', 2], ['ABROUTI', 3], ['CERF', 0.8], ['RENARD', 0.5], ['LAPIN', 0.4]],
+            F: [['CERF', 3], ['CHEVREUIL', 3], ['SANGLIER', 2.5], ['RENARD', 0.8], ['LIEVRE', 0.3], ['FROT_CERF', 1.3], ['FROT_CHEV', 1.6], ['BOUTIS', 2], ['GLANDEE', 1.2], ['FROTTOIR', 4], ['FROT_ARBRE', 0.35], ['ECORCAGE', 0.5], ['RONGE', 0.25], ['COUCHE', 0.8], ['LOUP', 1]],
+            P: [['LIEVRE', 3], ['GITE', 0.9], ['FROT_ARBRE', 0.1], ['RONGE', 0.35], ['LAPIN', 1.4], ['RENARD', 1.5], ['CHEVREUIL', 1], ['VERMILLIS', 1.6], ['BOUTIS', 0.6], ['SANGLIER', 0.4], ['CERF', 0.4]],
+            C: [['LIEVRE', 3], ['GITE', 1], ['CHEVREUIL', 2], ['ABROUTI', 3], ['CERF', 0.8], ['RENARD', 0.5], ['LAPIN', 0.4]],
             M: [['SANGLIER', 2.2], ['MAIS_DEGAT', 3], ['CHEVREUIL', 0.5], ['LIEVRE', 0.8], ['CERF', 0.5]],
             W: [['SANGLIER', 2], ['FROTTOIR', 1.2], ['CERF', 0.6], ['RENARD', 0.5]],
             R: [['RENARD', 3], ['LOUP', 2], ['LIEVRE', 0.5], ['CHEVREUIL', 0.5], ['SANGLIER', 0.5]],
-            O: [['LIEVRE', 3], ['RENARD', 1], ['CHEVREUIL', 1.2], ['CERF', 0.4], ['SANGLIER', 0.5]] };
+            O: [['LIEVRE', 3], ['GITE', 0.8], ['RENARD', 1], ['CHEVREUIL', 1.2], ['CERF', 0.4], ['SANGLIER', 0.5]] };
         const IND_CROTTE = new Set(['CERF', 'CHEVREUIL', 'SANGLIER', 'RENARD', 'LIEVRE', 'LAPIN', 'LOUP']);
-        const IND_SP = { FROT_ARBRE: 'CERF', FROT_CERF: 'CERF', FROT_CHEV: 'CHEVREUIL', FROTTOIR: 'SANGLIER', BOUTIS: 'SANGLIER', VERMILLIS: 'SANGLIER', GLANDEE: 'SANGLIER', MAIS_DEGAT: 'SANGLIER' };
+        const IND_SP = { GITE: 'LIEVRE', ECORCAGE: 'CERF', FROT_ARBRE: 'CERF', FROT_CERF: 'CERF', FROT_CHEV: 'CHEVREUIL', FROTTOIR: 'SANGLIER', BOUTIS: 'SANGLIER', VERMILLIS: 'SANGLIER', GLANDEE: 'SANGLIER', MAIS_DEGAT: 'SANGLIER' };
         const IND_MOT = { CERF: 'des fumées', CHEVREUIL: 'des moquettes', SANGLIER: 'des laissées', RENARD: 'des laissées', LOUP: 'des laissées', LIEVRE: 'des crottes', LAPIN: 'un crottier',
-            FROT_CERF: 'un frottis', FROT_ARBRE: 'un frottoir de cerf', FROT_CHEV: 'un frottis', FROTTOIR: 'un frottoir', BOUTIS: 'des boutis', VERMILLIS: 'des vermillis', GLANDEE: 'une glandée fouillée', MAIS_DEGAT: 'du maïs ravagé', ABROUTI: 'une culture broutée' };
+            FROT_CERF: 'un frottis', FROT_ARBRE: 'un frottoir de cerf', ECORCAGE: 'un écorçage', RONGE: 'une écorce rongée', GITE: 'un gîte de lièvre', COUCHE: 'une reposée', FROT_CHEV: 'un frottis', FROTTOIR: 'un frottoir', BOUTIS: 'des boutis', VERMILLIS: 'des vermillis', GLANDEE: 'une glandée fouillée', MAIS_DEGAT: 'du maïs ravagé', ABROUTI: 'une culture broutée' };
         const indCold = () => { const wk = state.weather && state.weather.key; return ['GELEE', 'BISE', 'NEIGE', 'BROUILLARD'].includes(wk) || SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER' || (SEASON_KEY === 'AUTOMNE' && wk !== 'SEC'); };
         // l'âge apparent, en minutes : la pluie délave et défait, le vent sec dessèche, le froid conserve
         function indAgeMin(s) { const W = state.weather || {}, wk = W.key; let k = W.rain ? 1.8 : (wk === 'SEC' || wk === 'BISE' || wk === 'VENT') ? 1.4 : 1; if (wk === 'GELEE' || wk === 'NEIGE' || SEASON_KEY === 'HIVER') k *= 0.7;
@@ -18643,9 +18653,15 @@
             return m < 15 ? (indCold() ? 'FUMANT' : 'CHAUD') : m < 120 ? 'FRAIS' : m < 720 ? 'NUIT' : m < 4320 ? 'TERNE' : m < 17280 ? 'SEC' : 'VIEUX'; }
         const IND_COL = {   // [frais, terne, sec, vieux]
             CERF: [0x16110d, 0x2e251c, 0x5c4c3a, 0x8a7c66], CHEVREUIL: [0x120e0b, 0x2a221a, 0x584a3a, 0x86786a], SANGLIER: [0x15110d, 0x2c241c, 0x4e4236, 0x7a6e60],
-            RENARD: [0x2a241e, 0x3e352c, 0x7a7064, 0xb4aca0], LOUP: [0x26211c, 0x3a332c, 0x7e766a, 0xbcb4a8], LIEVRE: [0x4e4426, 0x655830, 0x9a8a5e, 0xb8a882], LAPIN: [0x2e2618, 0x463a26, 0x7a6a4c, 0x9c8e72] };
+            RENARD: [0x2a241e, 0x3e352c, 0x7a7064, 0xb4aca0], LOUP: [0x26211c, 0x3a332c, 0x7e766a, 0xbcb4a8], LIEVRE: [0x584826, 0x6e5c32, 0xa0905e, 0xc0b088], LAPIN: [0x2e2618, 0x463a26, 0x7a6a4c, 0x9c8e72] };
         function indColor(sp, st) { const C = IND_COL[sp] || IND_COL.CERF, i = st === 'FUMANT' || st === 'CHAUD' || st === 'FRAIS' ? 0 : st === 'NUIT' ? 0.5 : st === 'TERNE' ? 1 : st === 'SEC' ? 2 : 3;
             const a = new THREE.Color(C[Math.floor(i)]), b = new THREE.Color(C[Math.ceil(i)]); return a.lerp(b, i - Math.floor(i)); }
+        // (v9.65) le lapin fait son crottier sur une butte (taupinière, fourmilière) ; le renard pose ses laissées en évidence (taupinière, pierre, milieu du chemin)
+        function indMound(s) { if (s.dyn) return null;
+            if (s.kind === 'LAPIN') return { R: 0.17 + s.h * 0.08, H: 0.08 + s.h * 0.06, nom: s.h < 0.5 ? 'une taupinière' : 'une vieille fourmilière', fourmi: s.h >= 0.5 };
+            if (s.kind === 'RENARD') return s.h < 0.35 ? { R: 0.15, H: 0.07, nom: 'une taupinière' } : s.h < 0.6 ? { R: 0.14, H: 0.1, nom: 'une pierre', pierre: true } : null;
+            return null; }
+        function indMoundY(m, dx, dz) { if (!m) return 0; const r = Math.hypot(dx, dz); return m.pierre ? (r < m.R * 0.8 ? m.H : 0) : m.H * Math.max(0, 1 - (r / m.R) ** 2); }
         // l'animal et sa classe, tirés du lieu
         function indWho(sp, r) { const u = r(40);
             if (sp === 'CERF') return u < 0.35 ? 'CERF' : u < 0.8 ? 'BICHE' : 'JEUNE';
@@ -18659,9 +18675,9 @@
             const heap = (n, R, d, ell, flat, stack) => { for (let i = 0; i < n; i++) { const ang = r(i) * 6.283, rr = R * Math.sqrt(r(i + 90)), dd = d * (0.88 + 0.24 * r(i + 180));
                 add(Math.cos(ang) * rr, Math.sin(ang) * rr, dd / 2, dd / 2 * flat, dd / 2 * ell, r(i + 270) * 6.283, stack ? Math.max(0, (1 - rr / R)) * dd * stack : 0); } };
             const sp = s.sp, w = s.who;
-            if (sp === 'LIEVRE') { if (w === 'BOUQUIN') for (let i = 0; i < 4 + Math.floor(r(1) * 5); i++) add((r(i + 3) - 0.5) * 0.5, (r(i + 33) - 0.5) * 0.5, 0.0068, 0.006, 0.0082, r(i + 63) * 6.3);   // petites, un peu pointues, éparses
-                else if (w === 'HASE') heap(8 + Math.floor(r(1) * 12), 0.06, 0.0165, 1.0, 0.78, 0.8);   // plus grosses, rondes, un peu aplaties, en petit tas
-                else heap(6 + Math.floor(r(1) * 8), 0.05, 0.0095, 1.05, 0.85, 0.6); }   // le levraut : petites
+            if (sp === 'LIEVRE') { if (w === 'BOUQUIN') for (let i = 0; i < 4 + Math.floor(r(1) * 5); i++) add((r(i + 3) - 0.5) * 0.5, (r(i + 33) - 0.5) * 0.5, 0.0078, 0.0066, 0.0094, r(i + 63) * 6.3);   // petites, un peu pointues, éparses
+                else if (w === 'HASE') heap(8 + Math.floor(r(1) * 12), 0.06, 0.0185, 1.0, 0.78, 0.8);   // plus grosses, rondes, un peu aplaties, en petit tas
+                else heap(6 + Math.floor(r(1) * 8), 0.05, 0.0118, 1.05, 0.85, 0.6); }   // le trois-quarts (lièvre de l'année) : plus petites
             else if (sp === 'LAPIN') heap(35 + Math.floor(r(1) * 40), 0.11, 0.0092, 1.0, 0.95, 1.6);   // le crottier, sur une petite butte
             else if (sp === 'CHEVREUIL') heap(20 + Math.floor(r(1) * 25), 0.07, 0.0085, 1.45, 0.85, 1.2);
             else if (sp === 'CERF') { const big = w === 'CERF', d = big ? 0.0155 : w === 'BICHE' ? 0.0125 : 0.011, troche = SEASON_KEY === 'AUTOMNE_DEBUT';
@@ -18684,6 +18700,8 @@
                 const nearW = g === 'F' && [...waterTargets, ...souilleTargets].some(w => Math.abs(w.x - x) < 35 && Math.abs(w.z - z) < 35);
                 const L = IND_W[g].map(([k, w]) => { const sp = IND_SP[k] || k;
                     if (k === 'LOUP' && selectedAnimal !== 'LOUP') w = 0; if (k === 'FROTTOIR' && g === 'F' && !nearW) w = 0; if (k === 'GLANDEE' && !(SEASON_KEY === 'AUTOMNE' || SEASON_KEY === 'AUTOMNE_DEBUT')) w = 0;
+                    if (k === 'ECORCAGE') w *= t.key === 'REGEN' ? 1.6 : t.key === 'FUTAIE' || t.key === 'SOUSBOIS' || t.key === 'FOURRE' ? 1 : 0;   // les perches, les jeunes peuplements
+                    if (k === 'RONGE') w *= (SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER' ? 1 : 0.25) * (g === 'F' ? (t.key === 'HAIE' || t.key === 'LANDE' || t.key === 'REGEN' || t.key === 'FOURRE' ? 1 : 0) : t.key === 'FOSSE' || woodDensity(x, z) > 0.05 ? 1 : 0.2);
                     if (k === 'LAPIN' && g === 'P' && woodDensity(x, z) < 0.08) w *= 0.3;
                     if (sp === selectedAnimal) w *= 1.6; return [k, w]; });
                 let tot = 0; for (const q of L) tot += q[1]; let u = r(3 + i * 9) * tot, kind = L[0][0]; for (const q of L) { u -= q[1]; if (u <= 0) { kind = q[0]; break; } }
@@ -18691,8 +18709,14 @@
                 let ageH = IND_CROTTE.has(kind) ? (uA < 0.35 ? 1.5 + uA / 0.35 * 10 : uA < 0.6 ? 12 + (uA - 0.35) / 0.25 * 60 : 72 + (uA - 0.6) / 0.4 * 400)
                                                   : (uA < 0.3 ? 4 + uA / 0.3 * 44 : 48 + (uA - 0.3) / 0.7 * 1400);
                 if (kind === 'FROT_ARBRE' && !(SEASON_KEY === 'AUTOMNE_DEBUT' || SEASON_KEY === 'AUTOMNE')) ageH = Math.max(ageH, 24 * (25 + rs(9) * 60));   // l'hiver, ce sont les marques du rut passé
-                const sp = kind === 'ABROUTI' ? (rs(6) < 0.45 ? 'CHEVREUIL' : rs(6) < 0.7 ? 'CERF' : 'LIEVRE') : IND_SP[kind] || kind;
-                const s = { id: `${cx},${cz},${i}`, x, z, kind, sp, who: IND_CROTTE.has(kind) ? indWho(sp, rs) : null, t0: state.elapsed - ageH * 3600, terr: t.key, ang: rs(7) * 6.283, h: rs(8) };
+                if (kind === 'FROT_CHEV' && SEASON_KEY !== 'FIN_HIVER') ageH = Math.max(ageH, 24 * (35 + rs(9) * 120));   // (v9.65) le brocard fraye au printemps, marque jusqu'en août
+                if (kind === 'FROT_CERF' && (SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER')) ageH = Math.max(ageH, 24 * (60 + rs(9) * 90));   // le cerf fraye en juillet-août et marque au rut
+                let typ = null;   // (v9.65) l'écorçage : d'hiver (raclé, frais en saison froide) ou d'été (lanières, vieux de quelques mois quand on chasse)
+                if (kind === 'ECORCAGE') { const hiv = SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER'; typ = rs(11) < (hiv ? 0.75 : 0.4) ? 'H' : 'E';
+                    if (typ === 'E') ageH = Math.max(ageH, 24 * (hiv ? 150 + rs(9) * 70 : 35 + rs(9) * 90)); else if (!hiv) ageH = Math.max(ageH, 24 * (200 + rs(9) * 150)); }
+                if (kind === 'RONGE' && !(SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER')) ageH = Math.max(ageH, 24 * (200 + rs(9) * 120));   // hors l'hiver : l'hiver passé
+                const sp = kind === 'ABROUTI' ? (rs(6) < 0.45 ? 'CHEVREUIL' : rs(6) < 0.7 ? 'CERF' : 'LIEVRE') : kind === 'RONGE' ? (rs(6) < 0.5 ? 'LAPIN' : 'LIEVRE') : kind === 'COUCHE' ? (rs(6) < 0.65 ? 'CHEVREUIL' : 'CERF') : IND_SP[kind] || kind;
+                const s = { id: `${cx},${cz},${i}`, x, z, kind, sp, who: IND_CROTTE.has(kind) ? indWho(sp, rs) : null, t0: state.elapsed - ageH * 3600, terr: t.key, ang: rs(7) * 6.283, h: rs(8) }; if (typ) s.typ = typ;
                 if (kind === 'FROTTOIR' || kind === 'FROT_ARBRE') { const w = [...waterTargets, ...souilleTargets].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; s.souille = w ? { x: w.x, z: w.z } : null; }
                 out.push(s);
             }
@@ -18706,6 +18730,11 @@
             const s = { id: 'd' + IND.dyn.length, x, z, kind: sp, sp, who, t0: state.elapsed - (ageMin || 0) * 60, terr: getTerrainData(x, z).key, ang: Math.random() * 6.283, h: Math.random(), main: !!main, dyn: true };
             IND.dyn.push(s); IND.dirty = true; return s; }
         // ---- le rendu ----
+        // (v9.65) le gîte (la forme) du lièvre : une cuvette ovale de 25-35 cm, l'herbe couchée, la terre lissée, ouverte à l'arrière ;
+        // la reposée du chevreuil : une cuvette ovale grattée jusqu'à la terre (60-90 × 40-55 cm) ; celle du cerf, plus grande, la litière foulée.
+        function indCoucheDim(s) { if (s.kind === 'GITE') return { L: 0.27 + s.h * 0.08, W: 0.15 + s.h * 0.04 };
+            return s.sp === 'CERF' ? { L: 1.2 + s.h * 0.4, W: 0.75 + s.h * 0.25 } : { L: 0.6 + s.h * 0.3, W: 0.4 + s.h * 0.15 }; }
+        function indCouche(s) { const D = indCoucheDim(s), k = s.kind === 'GITE' ? 'GITE' : s.sp === 'CERF' ? 'COUCHE_C' : 'COUCHE', m = indDecal(s.x, s.z, Math.max(D.L, D.W) * 1.5, k, s.ang); return m; }
         function indTex(kind) { if (IND.tex[kind]) return IND.tex[kind];
             const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), rnd = mulberry32(kind.length * 977 + 13);
             const blob = (cx, cy, rx, ry, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, rnd() * 3, 0, 6.283); x.fill(); };
@@ -18720,6 +18749,16 @@
                 for (let i = 0; i < 30; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 46; blob(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 8 + rnd() * 10, 5 + rnd() * 7, `rgba(${ri(62, 78)},${ri(50, 60)},${ri(38, 44)},0.55)`); }
                 for (let i = 0; i < 16; i++) { const cx = 20 + rnd() * 88, cy = 20 + rnd() * 88, a = rnd() * 6.283, c = Math.cos(a), sn = Math.sin(a); x.fillStyle = 'rgba(30,24,18,0.85)';
                     for (const sg of [-1, 1]) { x.beginPath(); x.ellipse(cx + sg * 2.2 * sn, cy - sg * 2.2 * c, 1.8, 4.2, a, 0, 6.283); x.fill(); } } }
+            else if (kind === 'GITE' || kind === 'COUCHE' || kind === 'COUCHE_C') {   // une cuvette ovale, plus longue que large, dans le décalque carré (grand axe en y)
+                const gi = kind === 'GITE', ce = kind === 'COUCHE_C', ry = 42, rx = gi ? 24 : ce ? 28 : 28, g = x.createRadialGradient(64, 64, 4, 64, 64, ry);
+                x.save(); x.translate(64, 64); x.scale(rx / ry, 1); x.translate(-64, -64);
+                g.addColorStop(0, gi ? 'rgba(96,82,52,0.9)' : ce ? 'rgba(78,62,40,0.75)' : 'rgba(58,44,30,0.95)'); g.addColorStop(0.7, gi ? 'rgba(120,108,66,0.75)' : ce ? 'rgba(96,78,50,0.6)' : 'rgba(76,60,40,0.85)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+                x.fillStyle = g; x.beginPath(); x.arc(64, 64, ry, 0, 6.283); x.fill(); x.restore();
+                x.lineCap = 'round'; for (let i = 0; i < (gi ? 46 : 30); i++) { const a = rnd() * 6.283, r0 = 0.2 + rnd() * 0.6, ex = Math.cos(a) * rx, ey = Math.sin(a) * ry;   // l'herbe couchée en rond / la litière repoussée sur les bords
+                    x.strokeStyle = gi ? `rgba(${ri(130, 160)},${ri(130, 150)},${ri(70, 90)},0.8)` : `rgba(${ri(110, 140)},${ri(78, 96)},${ri(44, 56)},0.85)`; x.lineWidth = gi ? 1.2 : 2.5;
+                    x.beginPath(); x.moveTo(64 + ex * r0, 64 + ey * r0); x.lineTo(64 + ex * (r0 + 0.35) + Math.sin(a) * 5, 64 + ey * (r0 + 0.35) - Math.cos(a) * 5); x.stroke(); }
+                if (!gi) for (let i = 0; i < 26; i++) { const a = rnd() * 6.283, d = 1.02 + rnd() * 0.25; blob(64 + Math.cos(a) * rx * d, 64 + Math.sin(a) * ry * d, 3 + rnd() * 4, 2 + rnd() * 2, `rgba(${ri(100, 130)},${ri(70, 90)},${ri(40, 52)},0.9)`); }   // le bourrelet de feuilles grattées
+                x.strokeStyle = 'rgba(150,140,125,0.7)'; x.lineWidth = 0.7; for (let i = 0; i < 14; i++) { const px = 64 + (rnd() - 0.5) * rx, py = 64 + (rnd() - 0.5) * ry; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (rnd() - 0.5) * 6, py + (rnd() - 0.5) * 6); x.stroke(); } }   // des poils
             else if (kind === 'GLANDEE') {   // sous les chênes : la litière brune fouillée par places, des glands
                 for (let i = 0; i < 90; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 54; blob(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 3 + rnd() * 5, 1.8 + rnd() * 2.5, `rgba(${ri(110, 150)},${ri(78, 105)},${ri(40, 58)},0.85)`); }
                 for (let i = 0; i < 8; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 38; blob(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 6 + rnd() * 7, 4 + rnd() * 5, `rgba(${ri(42, 55)},${ri(33, 42)},${ri(24, 30)},0.9)`); }
@@ -18742,12 +18781,12 @@
             const R = cerf ? 0.025 + s.h * 0.02 : 0.009 + s.h * 0.008, H = cerf ? 3 + s.h * 2 : 1.6 + s.h;
             const bark = M(0x5a4a3a), wood = new THREE.MeshStandardMaterial({ color: fresh ? 0xe8dcb6 : age < 20 ? 0xc0aa82 : 0x8a7e6a, roughness: 0.7 });
             const st = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.5, R, H, 6), bark); st.position.y = H / 2; g.add(st);
-            const h0 = cerf ? 0.45 + s.h * 0.2 : 0.2 + s.h * 0.1, h1 = cerf ? 1.3 + s.h * 0.5 : 0.6 + s.h * 0.25, rr = R * (1 - 0.5 * (h0 + h1) / 2 / H);
+            const h0 = cerf ? 0.45 + s.h * 0.2 : 0.1 + s.h * 0.15, h1 = cerf ? 1.3 + s.h * 0.5 : 0.5 + s.h * 0.25, rr = R * (1 - 0.5 * (h0 + h1) / 2 / H);
             const band = new THREE.Mesh(new THREE.CylinderGeometry(rr * 1.05, rr * 1.08, h1 - h0, 7), wood); band.position.y = (h0 + h1) / 2; g.add(band);
             if (age < 30) for (let i = 0; i < (cerf ? 5 : 3); i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(rr * 1.4, 0.12 + s.h * 0.1), new THREE.MeshStandardMaterial({ color: fresh ? 0x8a6a48 : 0x6a5a48, side: THREE.DoubleSide, roughness: 1 }));
                 const a = i * 2.1 + s.ang; q.position.set(Math.cos(a) * rr * 1.2, h0 - 0.04 - i * 0.015, Math.sin(a) * rr * 1.2); q.rotation.set(0.25, a, 0.1); g.add(q); }
             for (let i = 0; i < 3; i++) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.15, R * 0.3, H * 0.3, 4), bark); const a = i * 2.3 + s.ang; tw.position.set(Math.cos(a) * H * 0.07, H * (0.72 + i * 0.08), Math.sin(a) * H * 0.07); tw.rotation.set(Math.sin(a) * 0.8, 0, Math.cos(a) * 0.8); g.add(tw); }
-            if (!cerf && age < 10) g.add(indDecal(0, 0, 0.7, 'BOUTIS', s.ang));   // le brocard gratte aussi le sol au pied du plant (la régalade)
+            if (!cerf && age < 10) g.add(indDecal(0, 0, 0.7, 'BOUTIS', s.ang));   // le brocard gratte aussi le sol au pied du plant (la régalis)
             g.position.set(s.x, groundHeight(s.x, s.z), s.z); return g; }
         // le frottoir : un pin, la boue de la souille jusqu'à la hauteur du dos, l'écorce lissée, des soies collées ; la souille à côté
         function indEcorce() {   // l'écorce du pin : plaques grises, crevasses sombres
@@ -18788,13 +18827,76 @@
                     const mud = new THREE.Mesh(new THREE.CylinderGeometry(rr * 1.045, rr * 1.05, hh, 10, 1, true, s.ang - 0.6 + ((i * 0.37) % 1) * 0.5 - 0.25, 0.7 + ((i * 0.29) % 1) * 0.6), mm); mud.position.y = y0 + hh / 2; g.add(mud); } }
             g.position.set(s.x, groundHeight(s.x, s.z), s.z);
             const W = new THREE.Group(); W.add(g); W.add(indDecal(s.x + Math.sin(s.ang) * 0.9, s.z + Math.cos(s.ang) * 0.9, 1.8, 'PIETINE', s.ang)); return W; }
+        // (v9.65) l'écorçage : le cerf (et la biche) arrache ou racle l'écorce des perches pour la manger, de 0,5 à 1,8 m.
+        // L'été, la sève décolle l'écorce : il la pince à la base et tire vers le haut, de longues lanières restent pendues au-dessus de la plaie, l'aubier lisse.
+        // L'hiver (près de 80 % des dégâts), l'écorce tient : il la racle par petits morceaux, l'aubier garde les sillons verticaux des incisives du bas.
+        // Épicéa, frêne, érable surtout ; hêtre l'été ; pin, douglas ; le chêne peu. La résine coule, un bourrelet se forme, la pourriture entre (cœur rouge de l'épicéa).
+        // RONGE : le lapin et le lièvre rongent au pied (jusqu'à 30-40 cm, plus haut sur la neige), à petites marques fines par paires.
+        function indEcorcDim(s) { const age = indAgeMin(s) / 1440, f = k => (s.h * k) % 1;
+            if (s.kind === 'RONGE') { const lap = s.sp === 'LAPIN', u = f(5.3);
+                return { age, ro: true, lap, ete: false, ess: u < 0.45 ? 'FRUITIER' : u < 0.75 ? 'CHARME' : 'FRENE', D: 0.025 + f(3.1) * 0.045, hb: 0.02, ht: lap ? 0.15 + f(7.7) * 0.22 : 0.25 + f(7.7) * 0.3, arc: 2.2 + f(2.3) * 4, n: 2 + Math.floor(f(9.1) * 3) }; }
+            const ete = s.typ === 'E', u = f(5.3), plant = s.terr === 'REGEN' || s.terr === 'FOURRE';   // les plantations : résineux ; la futaie : feuillus
+            const ess = plant ? (ete ? (u < 0.45 ? 'EPICEA' : u < 0.6 ? 'DOUGLAS' : u < 0.8 ? 'FRENE' : 'HETRE') : (u < 0.5 ? 'EPICEA' : u < 0.7 ? 'DOUGLAS' : u < 0.85 ? 'PIN' : 'FRENE'))
+                              : (ete ? (u < 0.35 ? 'HETRE' : u < 0.65 ? 'FRENE' : u < 0.85 ? 'ERABLE' : 'EPICEA') : (u < 0.35 ? 'FRENE' : u < 0.6 ? 'ERABLE' : u < 0.85 ? 'EPICEA' : 'PIN'));
+            const hb = 0.45 + f(7.7) * 0.4, ht = Math.min(1.8, hb + (ete ? 0.55 + f(3.3) * 0.6 : 0.3 + f(3.3) * 0.5));
+            return { age, ro: false, ete, ess, D: 0.08 + f(3.1) * 0.08, hb, ht, arc: ete ? 1.8 + f(2.3) * 1.8 : 1.2 + f(2.3) * 1.4, n: 1 }; }
+        const IND_ESS = { EPICEA: ['épicéa', 0x5e4c44, 1], DOUGLAS: ['douglas', 0x5a4a40, 1], PIN: ['pin', 0x6a5040, 1], FRENE: ['frêne', 0x86847a, 0], ERABLE: ['érable', 0x7e766a, 0], HETRE: ['hêtre', 0x9c9c94, 0], FRUITIER: ['jeune fruitier', 0x5e4a3e, 0], CHARME: ['charme', 0x7c7e76, 0] };
+        function indPlaieTex(t) { const key = 'PLAIE_' + t; if (IND.tex[key]) return IND.tex[key];
+            const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), rnd = mulberry32(t.charCodeAt(0) * 131 + 7);
+            x.fillStyle = '#f2f0ea'; x.fillRect(0, 0, 128, 128); x.lineCap = 'round';
+            for (let i = 0; i < 40; i++) { x.strokeStyle = `rgba(150,140,120,${0.15 + rnd() * 0.2})`; x.lineWidth = 0.6; const px = rnd() * 128; x.beginPath(); x.moveTo(px, 0); x.lineTo(px + (rnd() - 0.5) * 4, 128); x.stroke(); }   // les fibres du bois
+            if (t === 'H') for (let r = 0; r < 6; r++) for (let i = 0; i < 14; i++) { const px = i * 9.1 + rnd() * 3, py = r * 21 + rnd() * 6, L = 8 + rnd() * 12;   // le raclage d'hiver : les sillons verticaux des incisives, par rangées
+                x.strokeStyle = 'rgba(70,58,44,0.75)'; x.lineWidth = 2 + rnd(); x.beginPath(); x.moveTo(px, py); x.lineTo(px + (rnd() - 0.5) * 1.5, py + L); x.stroke();
+                x.strokeStyle = 'rgba(255,255,250,0.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px + 1.6, py); x.lineTo(px + 1.6, py + L); x.stroke();
+                if (rnd() < 0.12) { x.fillStyle = 'rgba(60,44,34,0.9)'; x.fillRect(px - 2, py + L, 5 + rnd() * 5, 3 + rnd() * 6); } }   // un reste d'écorce
+            else if (t === 'R') for (let i = 0; i < 90; i++) { const px = rnd() * 124, py = rnd() * 124, a = (rnd() - 0.5) * 1.2 + (rnd() < 0.5 ? 0 : 1.4);   // les rongeurs : marques fines, courtes, par paires
+                for (const d of [0, 2.2]) { x.strokeStyle = 'rgba(80,66,50,0.7)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px + d * Math.cos(a), py - d * Math.sin(a)); x.lineTo(px + d * Math.cos(a) + 5 * Math.sin(a), py - d * Math.sin(a) + 5 * Math.cos(a)); x.stroke(); } }
+            const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; return (IND.tex[key] = tx); }
+        function indBarkMat(ess) { const key = 'BARK_' + ess; if (IND.tex[key]) return IND.tex[key];
+            if (!IND.tex.BARKG) { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const x = cv.getContext('2d'), rnd = mulberry32(57); x.fillStyle = '#b0b0b0'; x.fillRect(0, 0, 64, 256);
+                for (let i = 0; i < 160; i++) { const v = 120 + Math.round(rnd() * 90); x.fillStyle = `rgb(${v},${v},${v})`; const px = rnd() * 64, py = rnd() * 256, w = 3 + rnd() * 6, h = 4 + rnd() * 10; x.fillRect(px, py, w, h); x.fillRect(px - 64, py, w, h); }   // écailles, lenticelles
+                x.strokeStyle = 'rgba(40,40,40,0.55)'; x.lineWidth = 1; for (let i = 0; i < 7; i++) { let px = rnd() * 64; x.beginPath(); x.moveTo(px, 0); for (let y = 0; y <= 256; y += 12) { px += (rnd() - 0.5) * 3; x.lineTo(px, y); } x.stroke(); }
+                const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 6); IND.tex.BARKG = t; }
+            const c = new THREE.Color(IND_ESS[ess][1]).multiplyScalar(1.45); return (IND.tex[key] = new THREE.MeshStandardMaterial({ map: IND.tex.BARKG, color: c, roughness: 0.95 })); }
+        function indPlaieCol(F) { const a = F.age; return a < 3 ? 0xf0e4c2 : a < 30 ? 0xd4c098 : a < 120 ? 0xa89274 : 0x948c80; }   // blanc, jauni, bruni, gris
+        function indEcorcage(s) { const F = indEcorcDim(s), W = new THREE.Group(), E = IND_ESS[F.ess], conif = E[2] === 1, hiv = SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER';
+            for (let j = 0; j < F.n; j++) { const g = new THREE.Group(), R = F.D / 2 * (j ? 0.7 + ((j * 0.43) % 1) * 0.5 : 1), H = F.ro ? 1.6 + s.h * 1.4 : conif ? 7 + s.h * 3 : 8 + s.h * 3;
+                const ox = j ? Math.cos(s.ang + j * 2.1) * (0.18 + j * 0.12) : 0, oz = j ? Math.sin(s.ang + j * 2.1) * (0.18 + j * 0.12) : 0;
+                const bark = F.ess === 'PIN' ? new THREE.MeshStandardMaterial({ map: indEcorce(), roughness: 0.95 }) : indBarkMat(F.ess);
+                const tr = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.35, R, H, 9), bark); tr.position.y = H / 2; g.add(tr);
+                if (F.ro) { for (let i = 0; i < 4; i++) { const a = i * 1.7 + s.ang, tw = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.005, 0.35, 4), bark); tw.position.set(Math.cos(a) * 0.07, H * (0.6 + i * 0.09), Math.sin(a) * 0.07); tw.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); g.add(tw); } }
+                else if (conif) { const cr = new THREE.Mesh(new THREE.ConeGeometry(1.3, H * 0.65, 8), M(F.ess === 'PIN' ? 0x34502a : 0x24402a)); cr.position.y = H * 0.68; g.add(cr); }
+                else { const marc = F.ess === 'HETRE' && hiv, cr = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 6), M(marc ? 0x9a6a3a : SEASON_KEY === 'AUTOMNE' ? 0x8a7a2a : 0x4a6a2a)); cr.scale.y = 1.3; cr.position.y = H * 0.82;   // le jeune hêtre garde l'hiver ses feuilles sèches
+                    if (hiv && !marc) { cr.material = cr.material.clone(); cr.material.transparent = true; cr.material.opacity = 0.3; } g.add(cr); }
+                const yb = F.hb, yt = F.ht, rr = R * (1 - 0.65 * ((yb + yt) / 2) / H), arc = Math.min(6.283, F.arc * (j ? 0.6 : 1)), a0 = s.ang - arc / 2 + j * 1.1;
+                const tx = indPlaieTex(F.ro ? 'R' : F.ete ? 'E' : 'H').clone(); tx.needsUpdate = true; tx.repeat.set(Math.max(1, arc * rr / (F.ro ? 0.05 : 0.12)), Math.max(1, (yt - yb) / (F.ro ? 0.05 : 0.12)));
+                const pm = new THREE.MeshStandardMaterial({ map: tx, color: indPlaieCol(F), roughness: F.age < 3 ? 0.4 : 0.85, side: THREE.DoubleSide });
+                const pl = new THREE.Mesh(new THREE.CylinderGeometry(rr * 1.03, rr * 1.035, yt - yb, 16, 1, true, a0, arc), pm); pl.position.y = (yb + yt) / 2; g.add(pl);
+                if (!F.ro && F.ete && F.age < 240) { const nL = F.age < 60 ? 6 : 3, bm = new THREE.MeshStandardMaterial({ color: E[1], roughness: 1, side: THREE.DoubleSide });   // les lanières pendues au-dessus de la plaie
+                    for (let i = 0; i < nL; i++) { const a = a0 + (i + 0.5) / nL * arc, L = (0.2 + ((i * 0.37 + s.h) % 1) * 0.25) * (F.age < 60 ? 1 : 0.6), q = new THREE.Mesh(new THREE.PlaneGeometry(0.035 + ((i * 0.53) % 1) * 0.025, L), bm);
+                        q.position.set(Math.sin(a) * rr * 1.09, yt - L / 2 + 0.02, Math.cos(a) * rr * 1.09); q.rotation.set(0.12 + ((i * 0.29) % 1) * 0.2, a, ((i * 0.71) % 1 - 0.5) * 0.5); g.add(q); } }
+                if (!F.ro && !F.ete && F.age < 20) { const cm = M(E[1]);   // l'hiver : les morceaux d'écorce tombés au pied
+                    for (let i = 0; i < 9; i++) { const a = s.ang + ((i * 0.61) % 1 - 0.5) * 1.6, d = R + 0.06 + ((i * 0.37) % 1) * 0.35, c = new THREE.Mesh(new THREE.PlaneGeometry(0.03 + ((i * 0.43) % 1) * 0.05, 0.02 + ((i * 0.77) % 1) * 0.04), cm);
+                        c.rotation.set(-Math.PI / 2, 0, i * 1.3); c.position.set(Math.sin(a) * d, groundHeight(s.x + ox + Math.sin(a) * d, s.z + oz + Math.cos(a) * d) - groundHeight(s.x + ox, s.z + oz) + 0.015, Math.cos(a) * d); g.add(c); } }
+                if (conif && F.age > 2) { const rm = new THREE.MeshStandardMaterial({ color: F.age < 40 ? 0xe8d49a : 0xeae6da, roughness: F.age < 40 ? 0.2 : 0.9, transparent: F.age < 40, opacity: 0.85 });   // la résine : en larmes aux bords, puis en croûte blanche
+                    for (let i = 0; i < 12; i++) { const side = i % 3, a = side === 0 ? a0 : side === 1 ? a0 + arc : a0 + ((i * 0.618) % 1) * arc, y = side === 2 ? yt : yb + ((i * 0.37 + s.h) % 1) * (yt - yb), r = 0.005 + ((i * 0.53) % 1) * 0.006;
+                        const d = new THREE.Mesh(new THREE.SphereGeometry(r, 5, 4), rm); d.scale.y = 1.5 + ((i * 0.29) % 1) * 2; d.position.set(Math.sin(a) * rr * 1.05, y - r * d.scale.y * 0.6, Math.cos(a) * rr * 1.05); g.add(d); } }
+                if (F.age > 150) { const bm = M(E[1]);   // le bourrelet de cicatrisation sur les bords
+                    for (const a of [a0, a0 + arc]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(rr * 1.07, rr * 1.07, yt - yb, 6, 1, true, a - 0.07, 0.14), bm); b.position.y = (yb + yt) / 2; g.add(b); } }
+                g.position.set(s.x + ox, groundHeight(s.x + ox, s.z + oz), s.z + oz); W.add(g); }
+            return W; }
         // les troncs des frottoirs arrêtent comme les autres arbres (cercles de obsGrid), et ne gênent plus quand la case est déchargée
         function indObs(s, on) {
-            if (on) { if (!s.ob && (s.kind === 'FROT_ARBRE' || s.kind === 'FROTTOIR')) s.ob = addObs(s.x, s.z, s.kind === 'FROTTOIR' ? 0.28 : indFrotArbreDim(s).D / 2 + 0.12); return; }
+            if (on) { if (!s.ob && (s.kind === 'FROT_ARBRE' || s.kind === 'FROTTOIR' || s.kind === 'ECORCAGE')) s.ob = addObs(s.x, s.z, s.kind === 'FROTTOIR' ? 0.28 : s.kind === 'ECORCAGE' ? indEcorcDim(s).D / 2 + 0.1 : indFrotArbreDim(s).D / 2 + 0.12); return; }
             if (!s.ob) return; const o = s.ob, k = ((o.x + GOFF) / 8 | 0) * 4096 + ((o.z + GOFF) / 8 | 0), c = obsGrid.get(k); if (c) { const i = c.indexOf(o); if (i >= 0) c.splice(i, 1); }
             const i = obs.indexOf(o); if (i >= 0) obs.splice(i, 1); s.ob = null; }
         function indBuild(s) {   // les objets d'un indice (hors crottes, qui sont dans l'instancié)
             if (s.kind === 'FROT_ARBRE') return indFrotArbre(s);
+            if (s.kind === 'ECORCAGE' || s.kind === 'RONGE') return indEcorcage(s);
+            if (s.kind === 'GITE' || s.kind === 'COUCHE') return indCouche(s);
+            if (s.kind === 'LAPIN' || s.kind === 'RENARD') { const m = indMound(s); if (!m) return null;
+                const g = m.pierre ? new THREE.DodecahedronGeometry(1, 0) : new THREE.SphereGeometry(1, 12, 6, 0, 6.283, 0, Math.PI / 2), o = new THREE.Mesh(g, M(m.pierre ? 0x8a8478 : m.fourmi ? 0x6e5636 : 0x4e3e2e));
+                o.scale.set(m.R, m.pierre ? m.H * 0.6 : m.H, m.R * (m.pierre ? 0.8 : 1)); o.position.set(s.x, groundHeight(s.x, s.z) + (m.pierre ? m.H * 0.4 : -0.005), s.z); o.rotation.y = s.ang; return o; }
             if (s.kind === 'FROT_CERF' || s.kind === 'FROT_CHEV') return indFrottis(s);
             if (s.kind === 'FROTTOIR') return indFrottoir(s);
             if (s.kind === 'BOUTIS' || s.kind === 'VERMILLIS' || s.kind === 'GLANDEE') return indDecal(s.x, s.z, s.kind === 'VERMILLIS' ? 3 + s.h * 2 : 1.6 + s.h * 2, s.kind, s.ang);
@@ -18811,9 +18913,9 @@
             const Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(); let n = 0;
             for (const s of IND.sites.concat(IND.dyn)) { if (!IND_CROTTE.has(s.kind) && s.kind !== 'GLANDEE') continue;
                 if (!s.pel) s.pel = indPellets(s);
-                const st = indStage(s), col = s.kind === 'GLANDEE' ? new THREE.Color(0x7a5a30) : indColor(s.sp, st), ca = Math.cos(s.ang), sa = Math.sin(s.ang), y0 = groundHeight(s.x, s.z);
+                const st = indStage(s), col = s.kind === 'GLANDEE' ? new THREE.Color(0x7a5a30) : indColor(s.sp, st), ca = Math.cos(s.ang), sa = Math.sin(s.ang), y0 = groundHeight(s.x, s.z), mo = indMound(s);
                 for (const p of s.pel) { if (n >= IND.cap) break; const dx = p[0] * ca - p[1] * sa, dz = p[0] * sa + p[1] * ca;
-                    P.set(s.x + dx, y0 + p[3] * 0.85 + p[6], s.z + dz); E.set(0, p[5] + s.ang, 0); Q.setFromEuler(E); S.set(p[2], p[3], p[4]);
+                    P.set(s.x + dx, y0 + p[3] * 0.85 + p[6] + indMoundY(mo, dx, dz), s.z + dz); E.set(0, p[5] + s.ang, 0); Q.setFromEuler(E); S.set(p[2], p[3], p[4]);
                     Mx.compose(P, Q, S); IND.pel.setMatrixAt(n, Mx); IND.pel.setColorAt(n, col); n++; } s.stage = st; }
             IND.pel.count = n; IND.pel.instanceMatrix.needsUpdate = true; if (IND.pel.instanceColor) IND.pel.instanceColor.needsUpdate = true; IND.dirty = false; }
         // la vapeur au-dessus des crottes chaudes, par temps froid
@@ -18829,7 +18931,10 @@
             if (!IND.on) { IND.on = true;   // ses fumées de la nuit, à la reposée (au gîte : ses crottes, un peu plus loin, au gagnage)
                 const a = animalGroup.position, pf = state.profile, far = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN';
                 if (pf && IND_CROTTE.has(selectedAnimal)) { const an = Math.random() * 6.283, d = far ? 8 + Math.random() * 15 : 1.5 + Math.random() * 3; indDrop(selectedAnimal, a.x + Math.cos(an) * d, a.z + Math.sin(an) * d, pf, 60 + Math.random() * 200, true); } }
-            if (state.hasLaunched && !IND.prevLaunched && state.profile && Math.random() < 0.6) { const a = animalGroup.position; indDrop(selectedAnimal, a.x, a.z, state.profile, 0, true); }   // il se vide au lancer
+            if (state.hasLaunched && !IND.prevLaunched && state.profile) { const a = animalGroup.position, sp = selectedAnimal;
+                if (sp === 'LIEVRE' || sp === 'CHEVREUIL' || sp === 'CERF') { const o = { id: 'g' + IND.dyn.length, x: a.x, z: a.z, kind: sp === 'LIEVRE' ? 'GITE' : 'COUCHE', sp, t0: state.elapsed, terr: getTerrainData(a.x, a.z).key, ang: animalGroup.rotation.y, h: Math.random(), main: true, dyn: true };   // (v9.65) le gîte, la reposée qu'il vient de quitter
+                    if (!getTerrainData(a.x, a.z).water) { o.obj = indBuild(o); if (o.obj) scene.add(o.obj); IND.dyn.push(o); } }
+                if (Math.random() < 0.6) indDrop(sp, a.x + (sp === 'LIEVRE' ? 0.5 : 0), a.z, state.profile, 0, true); }   // il se vide au lancer
             IND.prevLaunched = state.hasLaunched;
             for (const w of wildlife) if (!w._indDone && w.mode === 'FLEE') { w._indDone = true; if (Math.random() < 0.4) indDrop(w.key, w.mesh.position.x, w.mesh.position.z, w.profile, 0, false); }
             if (key !== IND.lastCell) { IND.lastCell = key; const want = new Set(), n = Math.ceil(IND.R / IND.C);
@@ -18845,7 +18950,7 @@
                 showBanner(`🔎 ${cap1(IND_MOT[s.kind])}, là, ${isMounted() ? 'sous le cheval' : 'à vos pieds'} : ${isMounted() ? 'F pour y jeter un œil, P pour mettre pied à terre et en juger' : 'F pour y regarder de près'}`, 4); } }
         }
         function indNear(R) { const c = camera.position; let best = null, bd = R * R;
-            for (const s of IND.dyn.concat(IND.sites)) { const d = (s.x - c.x) ** 2 + (s.z - c.z) ** 2, big = s.kind.startsWith('FROT') || s.kind === 'MAIS_DEGAT' || s.kind === 'ABROUTI' || s.kind === 'VERMILLIS' ? 2.2 : 1;
+            for (const s of IND.dyn.concat(IND.sites)) { const d = (s.x - c.x) ** 2 + (s.z - c.z) ** 2, big = s.kind.startsWith('FROT') || s.kind === 'ECORCAGE' || s.kind === 'COUCHE' || s.kind === 'MAIS_DEGAT' || s.kind === 'ABROUTI' || s.kind === 'VERMILLIS' ? 2.2 : 1;
                 if (d < bd * big && (!best || d / big < best.d)) best = { s, d: d / big }; }
             return best ? best.s : null; }
         // ---- à la loupe (F) ----
@@ -18864,12 +18969,12 @@
                 a.push('<span class="car-note">« Plus le cerf est gros, plus ses fumées sont nouées et formées, et moins elles ont d\'aiguillon » ; mais des biches en jettent aussi d\'aiguillonnées en plateaux : ce n\'est qu\'un indice.</span>'); }
             else if (s.sp === 'CHEVREUIL') a.push(`Des <b>moquettes</b> : petites (≈ ${mm(sz)} × ${mm(dia)} cm), noires comme de la réglisse, pointues d'un bout, en petit tas. On ne distingue pas sûrement le brocard de la chevrette à ses moquettes.`);
             else if (s.sp === 'SANGLIER') a.push(`Des <b>laissées</b> en boudin de crottins agglomérés, ≈ ${mm(dia)} cm d'épaisseur : ${w === 'GROS' ? 'un gros sanglier' : w === 'ROUSSE' ? 'une bête rousse' : 'une laie ou un ragot'}. ${SEASON_KEY.startsWith('AUTOMNE') ? 'Des débris de glands et de châtaignes dedans.' : 'Des fibres, des racines et de la terre dedans.'}`);
-            else if (s.sp === 'RENARD') a.push(`Des <b>laissées de renard</b>, torsadées, ≈ ${mm(dia)} cm d'épaisseur, terminées en <b>pointe effilée</b>, pleines de poils, d'os et de pépins — posées en évidence, sur une motte ou au milieu du chemin : il marque son territoire.`);
+            else if (s.sp === 'RENARD') a.push(`Des <b>laissées de renard</b>, torsadées, ≈ ${mm(dia)} cm d'épaisseur, terminées en <b>pointe effilée</b>, pleines de poils, d'os et de pépins — longues de 8 à 10 cm, posées en évidence, ${(m => m ? 'sur ' + m.nom : 'au milieu du chemin')(indMound(s))}, l'odeur musquée, forte : il marque son territoire.`);
             else if (s.sp === 'LOUP') a.push(`Des <b>laissées de loup</b> : grosses (≈ ${mm(dia)} cm d'épaisseur), faites presque toutes de poils et d'éclats d'os, au milieu du chemin, à un carrefour.`);
-            else if (s.sp === 'LAPIN') a.push(`Un <b>crottier</b> : un tas de crottes rondes et petites (≈ ${mm(dia)} cm), plus foncées que celles du lièvre, sur une petite butte — le lapin y revient marquer son canton.`);
-            else if (s.sp === 'LIEVRE') { a.push(`Des <b>crottes de lièvre</b> : boulettes de fibres végétales hachées, brun-olive, ≈ ${mm(dia)} cm.`);
-                const tip = w === 'BOUQUIN' ? 'petites, un peu <b>pointues</b> d\'un bout, sèches, <b>éparses</b> : selon les anciens, un <b>bouquin</b>' : w === 'HASE' ? 'plus <b>grosses</b>, <b>rondes</b>, un peu aplaties, <b>en petit tas</b> : selon les anciens, une <b>hase</b>' : 'toutes <b>petites</b> : un <b>levraut</b> de l\'année';
-                if (Lv !== 'EXPERT') a.push(cap1(tip) + '.'); else a.push(w === 'LEVRAUT' ? 'Toutes petites.' : w === 'BOUQUIN' ? 'Petites, pointues d\'un bout, éparses.' : 'Grosses, rondes, en petit tas.');
+            else if (s.sp === 'LAPIN') { const m = indMound(s); a.push(`Un <b>crottier</b> : un tas de crottes rondes et petites (≈ ${mm(dia)} cm, de 0,6 à 1 cm), noires ou verdâtres, plus foncées que celles du lièvre, ${m ? 'sur ' + m.nom : 'sur une petite butte'} — le lapin y revient marquer son canton ; le terrier n'est pas loin.`); }
+            else if (s.sp === 'LIEVRE') { a.push(`Des <b>crottes de lièvre</b> : boulettes un peu aplaties de fibres végétales hachées, brun-jaune (elles pâlissent en paille en séchant), ≈ ${mm(dia)} cm, éparses — le lièvre n'a pas de crottier.`);
+                const tip = w === 'BOUQUIN' ? 'petites, un peu <b>pointues</b> d\'un bout, sèches, <b>éparses</b> : selon les anciens, un <b>bouquin</b>' : w === 'HASE' ? 'plus <b>grosses</b>, <b>rondes</b>, un peu aplaties, <b>en petit tas</b> : selon les anciens, une <b>hase</b>' : 'plus <b>petites</b> : un <b>trois-quarts</b>, un lièvre de l\'année';
+                if (Lv !== 'EXPERT') a.push(cap1(tip) + '.'); else a.push(w === 'LEVRAUT' ? 'Plus petites.' : w === 'BOUQUIN' ? 'Petites, pointues d\'un bout, éparses.' : 'Grosses, rondes, en petit tas.');
                 a.push('<span class="car-note">Les crottiers disent : petites et pointues, le bouquin ; grosses et rondes, la hase. D\'autres guides disent l\'inverse : un indice, pas une preuve.</span>'); }
             a.push(`<div style="margin-top:6px">⏱ ${Lv === 'EXPERT' ? IND_AGE_TXT[st].replace(/ — .*$/, '') : IND_AGE_TXT[st]}.</div>`);
             if (Lv === 'DEBUTANT' && s.main) a.push('<div class="car-good">✔ Ce sont celles de votre animal de chasse.</div>');
@@ -18880,7 +18985,23 @@
             if (s.kind === 'FROT_CERF') return `Un <b>frottis de cerf</b> : l'écorce arrachée de ${mm(0.45 + s.h * 0.2)} à ${mm(1.3 + s.h * 0.5)} m de haut sur une tige de ${Math.round((0.025 + s.h * 0.02) * 200)} cm — ${d < 2 ? 'le bois mis à nu est blanc, humide, les lanières pendent fraîches' : d < 15 ? 'le bois nu a jauni, les lanières sèchent' : 'la plaie est grise, ses bords se referment en bourrelet'}. Il frotte ses bois pour en ôter le velours, puis au rut il marque ainsi les arbres. <span class="car-note">Au-dessus d'un mètre, c'est le cerf ; le chevreuil frotte plus bas, sur de plus fines tiges.</span>`;
             if (s.kind === 'FROT_ARBRE') { const F = indFrotArbreDim(s);
                 return `Un <b>frottoir de cerf</b> : un gros ${F.pin ? 'pin' : 'chêne'} isolé de ${Math.round(F.D * 100)} cm de diamètre, l'écorce usée et polie de ${mm(F.h0)} à ${mm(F.h1)} m, labourée de coups d'andouillers — ${F.age < 3 ? 'les entailles sont <b>blanches, humides</b>, des copeaux d\'écorce au pied : de cette nuit ou d\'hier' : F.age < 30 ? 'les entailles ont jauni, l\'écorce polie brille encore' : 'les plaies sont grises, la marque date d\'un rut passé'}${F.boue ? ' ; de la <b>boue de souille</b> plaquée sur le tronc, des poils gris-brun pris dedans : il sortait de la souille' : ''}. Le sol est piétiné et gratté au pied. Le cerf s'y frotte le corps, l'encolure et les bois, surtout de la fin de l'été au rut ; il y laisse son odeur et revient d'année en année au même arbre. <span class="car-note">La hauteur de l'usure dit sa taille : jusqu'à 1,8 m, un grand cerf. Le frottis, lui, est sur une jeune tige ; le frottoir, sur un arbre qu'il ne peut ni plier ni casser.</span>`; }
-            if (s.kind === 'FROT_CHEV') return `Un <b>frottis de chevreuil</b> : une fine tige (${Math.round((0.009 + s.h * 0.008) * 200)} cm) dont l'écorce pend en lambeaux de ${Math.round((0.2 + s.h * 0.1) * 100)} à ${Math.round((0.6 + s.h * 0.25) * 100)} cm du sol, l'aubier à nu — ${fr}. Le brocard marque son territoire${d < 10 ? ', et il a gratté le sol au pied (la régalade)' : ''}.`;
+            if (s.kind === 'ECORCAGE') { const F = indEcorcDim(s), E = IND_ESS[F.ess], conif = E[2] === 1, cm = v => Math.round(v * 100);
+                const etat = F.age < 3 ? "l'aubier est <b>blanc, humide, collant de sève</b> : de cette nuit ou d'hier" : F.age < 30 ? "l'aubier a jauni" + (conif ? ', la résine perle en larmes aux bords' : '') + ' : de quelques jours, de quelques semaines'
+                    : F.age < 150 ? "la plaie a bruni" + (conif ? ', la résine a coulé en traînées' : '') + ' : de quelques mois' : 'la plaie est grise, un <b>bourrelet</b> se forme sur les bords' + (conif ? ', la résine a séché en croûte blanche' : '') + ' : une marque ancienne';
+                const T = F.ete ? `Un <b>écorçage d'été</b> sur un ${E[0]} de ${cm(F.D)} cm : l'écorce arrachée en <b>longues lanières</b>, de ${cm(F.hb)} à ${cm(F.ht)} cm du sol${F.age < 240 ? ', des lambeaux encore pendus au-dessus de la plaie' : ''} ; l'aubier lisse, presque sans trace de dents. En été la sève décolle l'écorce : le cerf la pince à la base entre ses incisives du bas et le bourrelet du haut, et tire vers le haut.`
+                    : `Un <b>écorçage d'hiver</b> sur un ${E[0]} de ${cm(F.D)} cm : l'écorce <b>raclée par petits morceaux</b>, de ${cm(F.hb)} à ${cm(F.ht)} cm du sol, l'aubier rayé de <b>sillons verticaux</b> serrés — les incisives du bas (le cerf n'en a pas en haut)${F.age < 20 ? ', des morceaux d\'écorce tombés au pied' : ''}. L'hiver, l'écorce tient au bois : il ne peut que la racler.`;
+                return `${T} — ${etat}. ${F.ess === 'EPICEA' && F.age > 150 ? 'Par la plaie, la pourriture gagne le cœur (le « cœur rouge » de l\'épicéa). ' : ''}Cerfs et biches écorcent surtout l'hiver, quand l'herbe manque, là où ils sont nombreux ou dérangés.
+                    <span class="car-note">Jusqu'à 1,8 m (plus haut sur la neige), le plus souvent vers un mètre, sur des perches de 10 à 15 cm : épicéa, frêne et érable d'abord, le hêtre l'été, peu le chêne. Le lapin et le lièvre rongent au pied, à petites dents fines ; le chevreuil n'écorce guère. Le frottis, lui, est fait aux bois : écorce effilochée, sans traces de dents.</span>`; }
+            if (s.kind === 'RONGE') { const F = indEcorcDim(s), E = IND_ESS[F.ess], cm = v => Math.round(v * 100);
+                return `${F.n > 2 ? 'Plusieurs jeunes tiges' : 'De jeunes tiges'} (${E[0]}, ${cm(F.D)} cm) <b>rongées au pied</b>, jusqu'à ${cm(F.ht)} cm du sol${F.arc > 5 ? ', certaines tout autour (annelées : elles sècheront)' : ''} : de petites marques fines, <b>par paires</b>, en tous sens — ${F.age < 3 ? 'le bois est blanc et frais' : F.age < 30 ? 'le bois a jauni' : 'le bois est gris : de l\'hiver passé'}. ${F.lap ? 'Le <b>lapin</b> : tout bas, au ras du sol, près des terriers, ses crottes autour.' : 'Le <b>lièvre</b> : un peu plus haut, et les rameaux voisins coupés net en biseau.'}
+                    <span class="car-note">Lapin et lièvre rongent l'hiver, quand la neige ou le gel couvrent l'herbe : le lapin jusqu'à 30-40 cm, le lièvre jusqu'à 50-60 cm, plus haut quand la neige les porte. Le cerf, lui, écorce plus haut et à larges sillons.</span>`; }
+            if (s.kind === 'GITE') { const D = indCoucheDim(s), cm = v => Math.round(v * 100);
+                return `Un <b>gîte</b> (la forme) de lièvre : une cuvette ovale de ${cm(D.L)} × ${cm(D.W)} cm, l'herbe couchée et la terre lissée par le corps, plus profonde à l'arrière où reposent les hanches — ${s.main ? '<b>encore tiède</b>, quelques poils : il vient d\'en partir' : d < 1 ? 'nette, quelques poils : occupée aujourd\'hui ou cette nuit' : d < 7 ? 'l\'herbe commence à se relever' : 'l\'herbe s\'est relevée : un vieux gîte'}. Le lièvre y passe le jour, tapi, le dos au vent, et en change souvent ; il n'a jamais de terrier.
+                    <span class="car-note">Le lapin, lui, vit au terrier (la rabouillère pour les petits) et gratte le sol par places (les grattis).</span>`; }
+            if (s.kind === 'COUCHE') { const D = indCoucheDim(s), cm = v => Math.round(v * 100), cerf = s.sp === 'CERF';
+                return cerf ? `Une <b>reposée de cerf</b> : la litière foulée sur ${cm(D.L)} × ${cm(D.W)} cm, l'herbe et les feuilles couchées, quelques poils gris-brun — ${s.main ? '<b>encore chaude</b> : il vient d\'en partir' : d < 1 ? 'de la journée' : d < 7 ? 'de quelques jours' : 'ancienne'}. Des fumées sont souvent à côté, jetées au lever.`
+                    : `Une <b>reposée de chevreuil</b> (sa couche) : une cuvette ovale de ${cm(D.L)} × ${cm(D.W)} cm, <b>grattée jusqu'à la terre</b>, les feuilles rejetées en bourrelet sur les bords, quelques poils gris-brun — ${s.main ? '<b>encore chaude</b> : il vient d\'en partir' : d < 1 ? 'de la journée' : d < 7 ? 'de quelques jours' : 'ancienne'}. Le chevreuil gratte du pied avant de se coucher ; il en a plusieurs dans son canton, souvent au pied d'un arbre ou d'un buisson. <span class="car-note">Celle du cerf est plus grande, la litière foulée plutôt que grattée.</span>`; }
+            if (s.kind === 'FROT_CHEV') return `Un <b>frottis de chevreuil</b> : une fine tige (${Math.round((0.009 + s.h * 0.008) * 200)} cm) dont l'écorce pend en lambeaux de ${Math.round((0.1 + s.h * 0.15) * 100)} à ${Math.round((0.5 + s.h * 0.25) * 100)} cm du sol, l'aubier à nu — ${fr}. Le brocard marque son territoire${d < 10 ? ', et il a gratté le sol au pied (la <b>régalis</b>)' : ''}. <span class="car-note">Il fraye ses bois en mars-avril (les vieux d'abord, les jeunes jusqu'en juin) puis marque son canton jusqu'en août : en saison de chasse, ce sont surtout de vieux frottis — sauf en fin d'hiver, quand les vieux brocards commencent à frayer.</span>`;
             if (s.kind === 'FROTTOIR') return `Un <b>frottoir</b> : un pin, l'écorce lissée et couverte de boue jusqu'à ${mm(0.75 + s.h * 0.3)} m, des soies collées dedans — ${d < 1 ? 'la boue est encore <b>humide et luisante</b> : un sanglier sortait de la souille il y a peu' : d < 8 ? 'la boue a séché, grise' : 'une vieille boue craquelée'}. Le sanglier se roule dans la souille, puis vient s'y frotter ; ${s.souille ? 'la souille est à deux pas' : 'la souille est à côté'}. <span class="car-note">La hauteur de la boue dit sa taille : à près d'un mètre, un grand sanglier.</span>`;
             if (s.kind === 'BOUTIS') return `Des <b>boutis</b> : la terre retournée au boutoir par plaques, à la recherche de racines, de bulbes et de vers — ${d < 1 ? 'la terre est noire, humide, fraîchement remuée : de la nuit' : d < 7 ? 'la terre a séché dessus' : 'l\'herbe repousse : ils sont anciens'}.`;
             if (s.kind === 'VERMILLIS') return `Des <b>vermillis</b> : des sillons tracés dans la prairie par le sanglier qui y cherchait les vers — ${d < 1 ? 'tout frais, de la nuit' : d < 7 ? 'de quelques jours' : 'anciens, l\'herbe repousse'}.`;
@@ -18916,7 +19037,32 @@
                 if (st === 'FUMANT') { for (let i = 0; i < 9; i++) { const g = ctx.createRadialGradient(S / 2 + (Math.random() - 0.5) * 60, S * 0.3 - i * 8, 1, S / 2, S * 0.3 - i * 8, 40); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, S, S); } }
             } else {   // frottis, frottoir : la tige vue de près, la hauteur en cm ; boutis, cultures : vu d'en haut
                 const d = indAgeMin(s) / 1440;
-                if (s.kind === 'FROT_ARBRE') { const F = indFrotArbreDim(s), H = 200; k = S * 0.85 / H; const w = Math.min(S * 0.62, F.D * 100 * k), yb = S * 0.93, x0 = S / 2 - w / 2;
+                if (s.kind === 'ECORCAGE' || s.kind === 'RONGE') { const F = indEcorcDim(s), E = IND_ESS[F.ess], H = F.ro ? 80 : 200, yb = S * 0.93; k = S * 0.85 / H;
+                    const hx = c => '#' + c.toString(16).padStart(6, '0'), Y = v => yb - v * 100 * k, w = Math.max(10, F.D * 100 * k * (F.ro ? 1 : 2)), x0 = S * 0.2 - w / 2;
+                    ctx.fillStyle = 'rgba(170,190,210,0.5)'; ctx.fillRect(0, 0, S, yb); ctx.fillStyle = hx(E[1]); ctx.fillRect(x0, 0, w, yb);
+                    ctx.fillStyle = hx(indPlaieCol(F)); ctx.fillRect(x0 + w * 0.15, Y(F.ht), w * 0.7, Y(F.hb) - Y(F.ht));
+                    ctx.fillStyle = '#4a3c2e'; ctx.fillRect(0, yb, S, S - yb); ctx.fillStyle = '#222'; ctx.font = '10px sans-serif';
+                    for (let c = 0; c <= H; c += F.ro ? 20 : 50) { const y = yb - c * k; ctx.fillRect(2, y, 8, 1); ctx.fillText(c + ' cm', 11, y + 4); }
+                    if (!F.ro) ctx.fillText('(largeur ×2)', x0 - 8, 12);
+                    // la plaie de près : 12 cm de large
+                    const X0 = S * 0.4, Wd = S * 0.56, kk = Wd / 12, Yt = S * 0.06, Hd = S * 0.8, rnd = mulberry32(Math.floor(s.h * 1e6));
+                    ctx.save(); ctx.beginPath(); ctx.rect(X0, Yt, Wd, Hd); ctx.clip(); ctx.fillStyle = hx(E[1]); ctx.fillRect(X0, Yt, Wd, Hd);
+                    for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(0,0,0,${0.1 + rnd() * 0.2})`; ctx.fillRect(X0 + rnd() * Wd, Yt + rnd() * Hd, 2 + rnd() * 10, 4 + rnd() * 20); }   // l'écorce
+                    const px0 = X0 + kk * 1.5, pw = Wd - kk * 3, py0 = Yt + kk * 2, ph = Hd - kk * 3;
+                    ctx.fillStyle = hx(indPlaieCol(F)); ctx.beginPath(); ctx.moveTo(px0, py0); for (let y = py0; y <= py0 + ph; y += 10) ctx.lineTo(px0 + (rnd() - 0.5) * kk * 0.8, y); for (let y = py0 + ph; y >= py0; y -= 10) ctx.lineTo(px0 + pw + (rnd() - 0.5) * kk * 0.8, y); ctx.closePath(); ctx.fill();
+                    ctx.strokeStyle = 'rgba(120,100,70,0.35)'; ctx.lineWidth = 1; for (let i = 0; i < 26; i++) { const xx = px0 + rnd() * pw; ctx.beginPath(); ctx.moveTo(xx, py0); ctx.lineTo(xx + (rnd() - 0.5) * 3, py0 + ph); ctx.stroke(); }   // les fibres
+                    if (F.ro) for (let i = 0; i < 70; i++) { const xx = px0 + rnd() * pw, yy = py0 + rnd() * ph, a = (rnd() - 0.5) * 1.4 + (rnd() < 0.5 ? 0 : 1.5);   // paires de petites dents (≈ 2-3 mm)
+                        ctx.strokeStyle = 'rgba(70,56,40,0.8)'; ctx.lineWidth = 1.2; for (const d of [0, kk * 0.25]) { ctx.beginPath(); ctx.moveTo(xx + d * Math.cos(a), yy - d * Math.sin(a)); ctx.lineTo(xx + d * Math.cos(a) + kk * 0.5 * Math.sin(a), yy - d * Math.sin(a) + kk * 0.5 * Math.cos(a)); ctx.stroke(); } }
+                    else if (!F.ete) for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) { const xx = px0 + (i + 0.3 + rnd() * 0.4) * pw / 9, yy = py0 + r * ph / 5 + rnd() * kk, L = kk * (1.2 + rnd() * 1.6);   // les sillons des incisives, ≈ 1 cm
+                        ctx.strokeStyle = 'rgba(80,64,46,0.8)'; ctx.lineWidth = kk * 0.35; ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + (rnd() - 0.5) * 2, yy + L); ctx.stroke();
+                        ctx.strokeStyle = 'rgba(255,255,245,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xx + kk * 0.22, yy); ctx.lineTo(xx + kk * 0.22, yy + L); ctx.stroke(); }
+                    else if (F.age < 240) { ctx.fillStyle = hx(E[1]); for (let i = 0; i < 5; i++) { const xx = px0 + (i + 0.2) * pw / 5, L = kk * (3 + rnd() * 5); ctx.beginPath(); ctx.moveTo(xx, py0); ctx.lineTo(xx + kk * 1.4, py0); ctx.lineTo(xx + kk * 1.1 + (rnd() - 0.5) * kk, py0 + L); ctx.lineTo(xx + kk * 0.3, py0 + L * 0.9); ctx.closePath(); ctx.fill(); } }   // les lanières pendues
+                    if (E[2] && F.age > 2) { ctx.fillStyle = F.age < 40 ? 'rgba(232,212,154,0.9)' : 'rgba(234,230,218,0.95)'; for (let i = 0; i < 14; i++) { const xx = i % 2 ? px0 + (rnd() - 0.5) * kk * 0.5 : px0 + pw + (rnd() - 0.5) * kk * 0.5, yy = py0 + rnd() * ph; ctx.beginPath(); ctx.ellipse(xx, yy, kk * 0.18, kk * (0.3 + rnd() * 0.6), 0, 0, 6.283); ctx.fill(); } }   // la résine
+                    if (F.age > 150) { ctx.strokeStyle = hx(E[1]); ctx.lineWidth = kk * 0.6; ctx.strokeRect(px0, py0, pw, ph); }   // le bourrelet
+                    ctx.restore(); ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(X0, Yt, Wd, Hd);
+                    ctx.fillStyle = 'rgba(240,230,200,0.95)'; ctx.fillRect(X0, Yt + Hd + 4, kk * 10, 8); ctx.fillStyle = '#222'; for (let c = 0; c <= 10; c++) ctx.fillRect(X0 + c * kk, Yt + Hd + 4, 1, c % 5 ? 4 : 8); ctx.fillText('10 cm', X0 + kk * 10 + 3, Yt + Hd + 12);
+                    k = null; }
+                else if (s.kind === 'FROT_ARBRE') { const F = indFrotArbreDim(s), H = 200; k = S * 0.85 / H; const w = Math.min(S * 0.62, F.D * 100 * k), yb = S * 0.93, x0 = S / 2 - w / 2;
                     ctx.fillStyle = 'rgba(170,190,210,0.5)'; ctx.fillRect(0, 0, S, yb); ctx.fillStyle = F.pin ? '#5a4636' : '#5e5a52'; ctx.fillRect(x0, 0, w, yb);
                     ctx.strokeStyle = 'rgba(25,20,16,0.7)'; ctx.lineWidth = 1.5; for (let i = 0; i < 9; i++) { const xx = x0 + (i + 0.5) * w / 9; ctx.beginPath(); ctx.moveTo(xx, 0); for (let y = 0; y < yb; y += 14) ctx.lineTo(xx + Math.sin(y * 0.07 + i) * 3, y); ctx.stroke(); }   // l'écorce crevassée
                     const Y = v => yb - v * 100 * k; ctx.fillStyle = F.age < 3 ? '#a88a6a' : F.age < 30 ? '#8a7862' : '#6e685e'; ctx.fillRect(x0 + w * 0.12, Y(F.h1), w * 0.76, Y(F.h0) - Y(F.h1));   // l'écorce polie
@@ -18927,7 +19073,7 @@
                     ctx.fillStyle = '#4a3c2e'; ctx.fillRect(0, yb, S, S - yb); ctx.fillStyle = '#222'; ctx.font = '11px sans-serif'; for (let cm = 0; cm <= H; cm += 50) { const y = yb - cm * k; ctx.fillRect(10, y, 12, 1); ctx.fillText(cm + ' cm', 24, y + 4); }
                     k = null; }
                 else if (s.kind === 'FROT_CERF' || s.kind === 'FROT_CHEV' || s.kind === 'FROTTOIR') { const cerf = s.kind === 'FROT_CERF', fro = s.kind === 'FROTTOIR', H = fro ? 130 : cerf ? 200 : 100; k = S * 0.85 / H;
-                    const w = (fro ? 40 : cerf ? (0.025 + s.h * 0.02) * 200 : (0.009 + s.h * 0.008) * 200) * k, h0 = (fro ? 15 : (cerf ? 0.45 + s.h * 0.2 : 0.2 + s.h * 0.1) * 100) * k, h1 = (fro ? (0.75 + s.h * 0.3) * 100 : (cerf ? 1.3 + s.h * 0.5 : 0.6 + s.h * 0.25) * 100) * k, yb = S * 0.93;
+                    const w = (fro ? 40 : cerf ? (0.025 + s.h * 0.02) * 200 : (0.009 + s.h * 0.008) * 200) * k, h0 = (fro ? 15 : (cerf ? 0.45 + s.h * 0.2 : 0.1 + s.h * 0.15) * 100) * k, h1 = (fro ? (0.75 + s.h * 0.3) * 100 : (cerf ? 1.3 + s.h * 0.5 : 0.5 + s.h * 0.25) * 100) * k, yb = S * 0.93;
                     ctx.fillStyle = 'rgba(170,190,210,0.5)'; ctx.fillRect(0, 0, S, yb);
                     ctx.fillStyle = fro ? '#6e4a30' : '#5a4a3a'; ctx.fillRect(S / 2 - w / 2, 0, w, yb);
                     ctx.fillStyle = fro ? (d < 1 ? '#3a3024' : d < 8 ? '#5a4c3a' : '#8a7c68') : d < 3 ? '#e8dcb6' : d < 20 ? '#c0aa82' : '#8a7e6a'; ctx.fillRect(S / 2 - w / 2, yb - h1, w, h1 - h0);
@@ -18935,13 +19081,14 @@
                     if (fro) { ctx.strokeStyle = 'rgba(20,15,10,0.8)'; for (let i = 0; i < 14; i++) { const y = yb - h0 - Math.random() * (h1 - h0); ctx.beginPath(); ctx.moveTo(S / 2 - w / 2 + Math.random() * w, y); ctx.lineTo(S / 2 - w / 2 + Math.random() * w, y - 6); ctx.stroke(); } }   // les soies
                     ctx.fillStyle = '#222'; ctx.font = '11px sans-serif'; for (let cm = 0; cm <= H; cm += H > 150 ? 50 : 25) { const y = yb - cm * k; ctx.fillRect(10, y, 12, 1); ctx.fillText(cm + ' cm', 24, y + 4); }
                     k = null; }
+                else if (s.kind === 'GITE' || s.kind === 'COUCHE') { const D = indCoucheDim(s), img = indTex(s.kind === 'GITE' ? 'GITE' : s.sp === 'CERF' ? 'COUCHE_C' : 'COUCHE').image; ctx.globalAlpha = s.main || d < 1 ? 1 : d < 7 ? 0.8 : 0.55; ctx.drawImage(img, 0, 0, S, S); ctx.globalAlpha = 1; k = S / (Math.max(D.L, D.W) * 150); }
                 else { const img = indTex(s.kind).image; ctx.globalAlpha = d < 1 ? 1 : d < 7 ? 0.75 : 0.5; ctx.drawImage(img, 0, 0, S, S); ctx.globalAlpha = 1; k = S / 300; }
             }
             if (k) { ctx.fillStyle = 'rgba(240,230,200,0.9)'; ctx.fillRect(S * 0.08, S * 0.9, k * 10, 10); ctx.fillStyle = '#222'; ctx.font = '10px sans-serif';
                 for (let cm = 0; cm <= 10; cm++) { ctx.fillRect(S * 0.08 + cm * k, S * 0.9, 1, cm % 5 ? 5 : 10); if (cm % 5 === 0) ctx.fillText(cm + ' cm', S * 0.08 + cm * k + 2, S * 0.9 - 2); } } }
         const IND_GUIDE = `<b>Les indices de présence</b> — on les lit comme le pied. <b>Fumées</b> : le cerf et la biche (formées, en troches au rut, en plateaux au printemps ; aiguillonnées chez la biche et le jeune cerf, sans aiguillon et creusées en cupule chez le vieux cerf). <b>Moquettes</b> : le chevreuil. <b>Laissées</b> : le sanglier (en boudin), le renard, le loup. <b>Crottes</b> : le lièvre (éparses ou en petit tas) et le lapin (en crottier).
             <br><b>Fraîcheur</b> : chaudes, fumantes par temps froid, luisantes de mucus → de la nuit, encore molles → ternies, croûtées → sèches, décolorées → délavées, moisies. La pluie les vieillit vite, le froid les garde.
-            <br><b>Frottis</b> : le cerf entre 0,5 et 1,8 m, le chevreuil entre 0,2 et 0,8 m sur de fines tiges. <b>Frottoir du cerf</b> : un gros arbre isolé (30 à 50 cm), l'écorce usée et polie jusqu'à 1,8 m, des coups d'andouillers, de la boue au rut ; il y revient chaque année. <b>Frottoir du sanglier</b> : la boue sur un arbre, près de la souille. <b>Boutis</b>, <b>vermillis</b> : la terre fouillée au boutoir. <b>Cultures</b> : coupure nette en biseau, lièvre ou lapin ; mâchée, cerf ou chevreuil.`;
+            <br><b>Frottis</b> : le cerf entre 0,5 et 1,8 m (frayure en juillet-août, marquage au rut), le chevreuil entre 0,1 et 0,75 m sur de fines tiges (frayure en mars-avril), la terre grattée au pied (la régalis). <b>Gîte</b> du lièvre : une cuvette ovale, jamais un terrier. <b>Reposée</b> du chevreuil : une cuvette grattée jusqu'à la terre. <b>Frottoir du cerf</b> : un gros arbre isolé (30 à 50 cm), l'écorce usée et polie jusqu'à 1,8 m, des coups d'andouillers, de la boue au rut ; il y revient chaque année. <b>Écorçage</b> : le cerf et la biche mangent l'écorce des perches de 0,5 à 1,8 m — l'été en longues lanières arrachées vers le haut, l'hiver raclée à petits coups d'incisives (sillons verticaux) ; épicéa, frêne, érable surtout. Le lapin et le lièvre rongent au pied, à fines dents par paires. <b>Frottoir du sanglier</b> : la boue sur un arbre, près de la souille. <b>Boutis</b>, <b>vermillis</b> : la terre fouillée au boutoir. <b>Cultures</b> : coupure nette en biseau, lièvre ou lapin ; mâchée, cerf ou chevreuil.`;
         function indLoupe() {
             const s = indNear(2.6); if (!s) return false;
             const mounted = isMounted(), Lv = selectedLevel;
@@ -19134,11 +19281,12 @@
                          inward: cls === 'LAIE', rides: ['QUART', 'SOLI'].includes(cls), voie: t[10] + J() * 2, conn: pigache, pigache: pigache > 0, gardes: 1, male }; }
             if (sp === 'LOUP') { const L = (prof && prof.male ? 11 : 10) - (prof && prof.age === 'JEUNE' ? 0.9 : 0) + (prof && prof.age === 'VIEUX' ? 0.4 : 0) + J() * 0.4;
                 return { sp, L, W: L * 0.8, foulee: 0.95 + (L - 9) * 0.12 + J() * 0.08, claws: true }; }
-            if (sp === 'CHEVREUIL') { const t = { CHEVRETTE: [4.3, 0.62, 0, 0.72], BROC_D: [4.5, 0.64, 0.05, 0.74], BROC4: [4.9, 0.66, 0.15, 0.8], BROC6: [5.3, 0.69, 0.28, 0.86] }[cls] || [4.7, 0.65, 0.1, 0.78], v = prof && prof.age === 'VIEUX' ? 0.2 : 0;
+            if (sp === 'CHEVREUIL') { const t = { CHEVRETTE: [4.3, 0.62, 0, 0.72], BROC_D: [4.5, 0.64, 0.05, 0.74], BROC4: [4.9, 0.66, 0.15, 0.8], BROC6: [5.3, 0.69, 0.28, 0.86] }[cls] || [4.7, 0.65, 0.1, 0.78], v = prof && prof.age === 'VIEUX' ? 0.2 : cls === 'CHEVRETTE' && prof && prof.age === 'JEUNE' ? -0.45 : 0;   // la chevrillarde : 3,5 à 4,5 cm
                 return { sp, L: t[0] + v + J() * 0.25, W: (t[0] + v) * t[1], round: Math.min(0.45, t[2] + v * 0.6), talon: 0.1 + t[2] * 0.4, foulee: t[3], spread: 0.05 + t[2] * 0.15, gardes: 0 }; }
-            if (sp === 'RENARD') return { sp, L: 5.4 + J() * 0.4, W: 4.3, foulee: 0.62 + J() * 0.06, claws: true };   // un pied de chien, plus petit, plus étroit, la ligne bien droite
-            if (sp === 'LIEVRE') return { sp, L: 5.8 + J() * 0.5, W: 3.3, foulee: 1.4 + J() * 0.2, claws: true };
-            if (sp === 'LAPIN') return { sp: 'LIEVRE', L: 3.9 + J() * 0.4, W: 2.3, foulee: 0.75 + J() * 0.15, claws: true };   // un pied de lièvre en petit   // des pattes velues, étroites, par bonds
+            const ag = prof && prof.age;   // (v9.65) d'après le dossier : le pied grandit avec l'âge chez les petites espèces
+            if (sp === 'RENARD') { const L = Math.min(6, (ag === 'JEUNE' ? 5 : ag === 'VIEUX' ? 5.6 : 5.4) + J() * 0.4); return { sp, L, W: L * 0.8, foulee: 0.62 + J() * 0.06, claws: true }; }   // un pied de chien, plus petit, plus étroit, la ligne bien droite ; 6 cm au plus
+            if (sp === 'LIEVRE') { const L = (ag === 'JEUNE' ? 5.9 : ag === 'VIEUX' ? 7 : 6.5) + J() * 0.5; return { sp, L, W: L * 0.53, foulee: 1.4 + J() * 0.2, claws: true }; }   // le postérieur : 5,5 à 8 cm
+            if (sp === 'LAPIN') { const L = (ag === 'JEUNE' ? 3.6 : ag === 'VIEUX' ? 4.2 : 4) + J() * 0.3; return { sp: 'LIEVRE', L, W: L * 0.58, foulee: 0.75 + J() * 0.15, claws: true }; }   // un pied de lièvre en petit   // des pattes velues, étroites, par bonds
             return { sp, L: 6, W: 4, round: 0.3, talon: 0.4, foulee: 1 };
         }
         // la longueur que couvre le dessin d'un pied (en cm) : le cerf, pied de devant + pied de derrière + les os
@@ -19275,13 +19423,16 @@
                 <b>Laie</b> : pied plus étroit, rectangulaire, pinces pointues, ouvertes, tournées en dedans ; gardes <b>fines, resserrées, dans le prolongement des pinces</b> ; postérieur posé dans l'antérieur ; souvent des pieds de marcassins autour. Une grande laie peut avoir le pied plus fort qu'un jeune mâle : regardez les gardes.
                 <br>Repères (largeur) : bête rousse ≈4 · ragot ≈5,5 · laie ≈6,5-7 · tiers-an ≈6,5 · quartanier ≈7,5 · vieux sanglier 8-9 cm. Voie : 7 (jeunes) · 12-15 (laie) · 16-20 cm (grand mâle).`,
             CHEVREUIL: `<b>Chevreuil</b> — un petit pied fendu, étroit et pointu, 4 à 5,5 cm. La chevrette a le pied le plus fin et le plus pointu ; le brocard l'a plus fort, et les pinces s'arrondissent avec l'âge.
-                <br>Repères (longueur) : chevrette ≈4,3 · brocard d'un an ≈4,5 · brocard ≈4,9 · vieux brocard ≥5,3 cm. Au galop, les pinces s'écartent et les gardes marquent.`,
-            LIEVRE: `<b>Lièvre</b> — pas de pelotes nettes : le pied est velu, l'empreinte allongée aux bords flous. Au bond, les postérieurs (longs, 5 à 6 cm) se posent <b>devant</b> les antérieurs.
-                Le lapin laisse la même figure, en plus petit (3,5 à 4 cm) et plus serrée.`,
-            LAPIN: `<b>Lapin</b> — un pied de lièvre en petit (3,5 à 4 cm), velu, sans pelotes nettes ; les bonds sont courts et serrés.`,
-            RENARD: `<b>Renard</b> — un pied de chien, plus petit (5 à 5,5 cm) et plus étroit : on peut tracer une croix entre la pelote et les doigts. Les pas sont posés <b>en ligne droite</b>, l'un devant l'autre (un chien zigzague).`,
+                <br>Repères (longueur) : chevrillard 3,5-4,5 · chevrette ≈4,3 · brocard d'un an ≈4,5 · brocard ≈4,9 · vieux brocard ≥5,3 cm (le faon d'été : 2-3 cm). Au galop, les pinces s'écartent et les gardes marquent. <span class="car-note">Le jeune sanglier a les gardes ; le jeune cerf, un pied plus long (6 cm et plus).</span>`,
+            LIEVRE: `<b>Lièvre</b> — pas de pelotes nettes : le pied est velu, l'empreinte allongée aux bords flous. Antérieurs de 4 à 6 cm, <b>postérieurs de 5,5 à 8 cm</b> (jusqu'à 11 quand il pose tout le talon, au pas ou dans la boue). Au bond, les postérieurs se posent côte à côte <b>devant</b> les antérieurs, qui tombent l'un derrière l'autre : un grand Y.
+                <br>Repères (postérieur) : trois-quarts ≈6 · lièvre fait ≈6,5 · vieux lièvre ≈7 cm. Le sexe ne se lit pas au pied. Sous 4,5 cm, et un Y court et serré : un lapin.`,
+            LAPIN: `<b>Lapin</b> — un pied de lièvre en petit, velu, sans pelotes nettes : antérieurs de 2,5 à 3,5 cm, postérieurs de 3,5 à 4,5 cm (sous 4 cm, c'est sûrement un lapin). Les bonds sont courts, le Y court et serré ; les coulées mènent aux terriers.
+                <br>Repères (postérieur) : lapereau ≈3,6 · lapin ≈4 · vieux lapin ≈4,2 cm.`,
+            RENARD: `<b>Renard</b> — un pied de chien, plus petit (5 cm environ, 6 au plus) et plus étroit, ovale : une ligne tirée au ras des pelotes des doigts de côté passe <b>devant</b> la pelote plantaire sans la toucher (chez le chien, elle la coupe). Au trot, le postérieur se pose dans l'antérieur, les pas <b>en ligne droite</b>, l'un devant l'autre (un chien zigzague).
+                <br>Le renardeau a le pied un peu plus petit (≈5 cm). <span class="car-note">Le chacal doré, arrivé en France depuis peu : les deux pelotes du milieu soudées à leur base, 5,5-6,5 × 3,8-4,4 cm.</span>`,
             LOUP: `<b>Loup</b> — une pelote plantaire, quatre pelotes de doigts et les griffes ; plus long que large (10-12 × 8-10 cm), les deux doigts du milieu bien en avant.
-                Pas de 0,9 à 1,3 m, en ligne droite. Le mâle a le pied plus fort que la louve ; le louvard, plus petit.`
+                Pas de 0,9 à 1,3 m, en ligne droite. Le mâle a le pied plus fort que la louve ; le louvard, plus petit.
+                <br><b>Un pied seul ne se distingue pas sûrement de celui d'un grand chien</b> : c'est la piste qui parle — droite, régulière, sur une centaine de mètres et plus, les pieds de derrière dans ceux de devant.`
         };
         // --- LA LOUPE : on se baisse sur le pied ---
         function openLoupe() {
@@ -20083,9 +20234,9 @@
             const ex = r();   // à la marge : un animal chétif et peu malin, ou un animal d'exception
             if (ex < 0.06) { robust *= 0.35; ruse *= 0.6; } else if (ex > 0.95) robust *= bigA ? 1.25 : 1.45;
             const NAMES = {
-                LAPIN: male ? { JEUNE: "un lapereau", ADULTE: "un lapin", VIEUX: "un vieux lapin" } : { JEUNE: "une jeune lapine", ADULTE: "une lapine", VIEUX: "une vieille lapine" }, LIEVRE: male ? { JEUNE: "un jeune bouquin", ADULTE: "un bouquin", VIEUX: "un vieux bouquin" } : { JEUNE: "une jeune hase", ADULTE: "une hase", VIEUX: "une vieille hase" },
+                LAPIN: male ? { JEUNE: "un lapereau", ADULTE: "un lapin", VIEUX: "un vieux lapin" } : { JEUNE: "une jeune lapine", ADULTE: "une lapine", VIEUX: "une vieille lapine" }, LIEVRE: male ? { JEUNE: "un trois-quarts (jeune bouquin)", ADULTE: "un bouquin", VIEUX: "un vieux bouquin" } : { JEUNE: "un trois-quarts (jeune hase)", ADULTE: "une hase", VIEUX: "une vieille hase" },
                 RENARD: male ? { JEUNE: "un renardeau de l'année", ADULTE: "un renard", VIEUX: "un vieux renard" } : { JEUNE: "une jeune renarde", ADULTE: "une renarde", VIEUX: "une vieille renarde" },
-                CHEVREUIL: male ? { JEUNE: "un jeune brocard", ADULTE: "un brocard", VIEUX: "un vieux brocard" } : { JEUNE: "une chevrette de l'année", ADULTE: "une chevrette", VIEUX: "une vieille chevrette" },
+                CHEVREUIL: male ? { JEUNE: "un chevrillard", ADULTE: "un brocard", VIEUX: "un vieux brocard" } : { JEUNE: "une chevrillarde", ADULTE: "une chevrette", VIEUX: "une vieille chevrette" },
                 SANGLIER: male ? { JEUNE: "un ragot", ADULTE: "un tiers-an", VIEUX: "un vieux solitaire" } : { JEUNE: "une bête rousse", ADULTE: "une laie", VIEUX: "une vieille laie" },
                 CERF: { JEUNE: "un daguet", ADULTE: "un cerf dix-cors", VIEUX: "un vieux cerf" },
                 LOUP: male ? { JEUNE: "un louvard", ADULTE: "un loup", VIEUX: "un vieux loup" } : { JEUNE: "une jeune louve", ADULTE: "une louve", VIEUX: "une vieille louve" }
