@@ -11057,7 +11057,7 @@
             else if (acts.lie) { const G = wrap.userData.gltf; G.lieK = 'lie'; G.quickUp = !acts.rise; }   // couchés, d'une pose faite à la main : les cervidés à la reposée, le lièvre au gîte (qui déboule d'un coup), le sanglier à la bauge
             { const G = wrap.userData.gltf; G.mesh = wrap; G.root = root; G.sk = tpl === MODELS.BICHE && tpl.embed === 'Hind' ? 'CERF' : (tpl.cfg && tpl.cfg.slot) || 'CHIEN'; G.sw = 0; swimRig(G, root); }   // v9.46 : la nage
             if (CV_REACH[tpl.embed] && acts.gallop) try { cervidRig(wrap.userData.gltf, root, tpl); } catch (e) { console.warn('galop des antérieurs', e); }   // v9.56 : les antérieurs au galop (v9.57 : aussi renard, loup, sanglier)
-            if (CR_MAX[tpl.embed] && acts.gallop) canidRig(wrap.userData.gltf, root, tpl);
+            if (CR_MAX[tpl.embed] && acts.gallop) canidRig(wrap.userData.gltf, root, tpl, wrap);
             if (acts.rise) { acts.rise.setLoop(THREE.LoopOnce); acts.rise.clampWhenFinished = true; }
             if (acts.death) { acts.death.setLoop(THREE.LoopOnce); acts.death.clampWhenFinished = true; }   // mis bas : il s'effondre une fois, et reste à terre   // se relever : une fois, de l'arrière d'abord (cervidés), de l'avant (sanglier)
             return { wrap, root };
@@ -11341,24 +11341,30 @@
             }
         }
         // (v9.57) LES CANIDÉS (chiens, loup, renard) : la capture du galop jetait l'antérieur à l'horizontale à l'extension, le pied à hauteur du coude, en « nageur ».
-        // Au galop, l'antérieur se tend loin devant mais vers le sol, l'avant-bras à 55–60° de l'aplomb au plus : au-delà, on le ramène en douceur (le pied suit).
-        const CR_MAX = { Dog: 60, WolfDog: 57, FoxT: 57 };
-        function canidRig(G, root, tpl) { const legs = [];
-            for (const s of ['L', 'R']) { const el = boneOf(root, new RegExp('^Forearm\\.?' + s + '$')), pw = boneOf(root, new RegExp('^Paw\\.?' + s + '$')); if (el && pw && el.parent) legs.push({ el, pw }); }
+        // Au galop, l'antérieur se tend loin devant mais vers le sol, l'avant-bras à 50–55° de l'aplomb au plus : au-delà, on le ramène en douceur (le pied suit).
+        const CR_MAX = { Dog: 52, WolfDog: 48, FoxT: 52 };
+        function canidRig(G, root, tpl, wrap) { const legs = []; wrap.updateMatrixWorld(true); const wq = wrap.getWorldQuaternion(new THREE.Quaternion()), down = new THREE.Vector3(0, -1, 0).applyQuaternion(wq);
+            for (const s of ['L', 'R']) { const el = boneOf(root, new RegExp('^Forearm\\.?' + s + '$')), pw = boneOf(root, new RegExp('^Paw\\.?' + s + '$')); if (!el || !pw || !el.parent || !pw.parent) continue;
+                // le pied (métacarpe et doigts) : son axe, pris debout dans la pose de repos (vers le sol), dans le repère de l'os
+                legs.push({ el, pw, ax: down.clone().applyQuaternion(pw.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize() }); }
             if (legs.length === 2) G.cr = { legs, max: CR_MAX[tpl.embed] || 60 }; }
         const _crE = new THREE.Vector3(), _crP = new THREE.Vector3(), _crF = new THREE.Vector3(), _crU = new THREE.Vector3(), _crL = new THREE.Vector3(), _crT = new THREE.Vector3(), _crQ = new THREE.Quaternion(), _crQ2 = new THREE.Quaternion(), _crQ3 = new THREE.Quaternion();
+        // tourne l'os pour que son segment (direction d, dans le monde) ne pointe pas plus en avant que max (° depuis l'aplomb) : une butée souple, de max - 8° vers max + 4°
+        function crClamp(b, d, max, w) {
+            const fw = d.dot(_crF), dn = -d.dot(_crU), th = Math.atan2(fw, dn) * 180 / Math.PI; if (th <= max - 8) return false;
+            const x = th - (max - 8), tg = max - 8 + 12 * (1 - Math.exp(-x / 12)), a = (th - (th - tg) * w) * Math.PI / 180;
+            const lat = Math.max(-0.6, Math.min(0.6, d.dot(_crL))), h = Math.sqrt(1 - lat * lat);
+            _crT.set(0, 0, 0).addScaledVector(_crF, Math.sin(a) * h).addScaledVector(_crU, -Math.cos(a) * h).addScaledVector(_crL, lat);
+            _crQ2.setFromUnitVectors(d, _crT); b.getWorldQuaternion(_crQ3); _crQ2.multiply(_crQ3);
+            b.parent.getWorldQuaternion(_crQ3).invert(); b.quaternion.copy(_crQ3.multiply(_crQ2)); b.updateWorldMatrix(false, true); return true; }
         function canidReach(G, w) {
             const C = G.cr, m = G.mesh; m.getWorldQuaternion(_crQ); _crF.set(0, 0, 1).applyQuaternion(_crQ); _crU.set(0, 1, 0).applyQuaternion(_crQ); _crL.set(1, 0, 0).applyQuaternion(_crQ);
             for (const L of C.legs) {
-                L.el.updateWorldMatrix(true, false); L.pw.updateWorldMatrix(false, false);
+                L.el.updateWorldMatrix(true, true);
                 _crE.setFromMatrixPosition(L.el.matrixWorld); _crP.setFromMatrixPosition(L.pw.matrixWorld).sub(_crE); const n = _crP.length(); if (n < 1e-5) continue; _crP.divideScalar(n);
-                const fw = _crP.dot(_crF), dn = -_crP.dot(_crU), th = Math.atan2(fw, dn) * 180 / Math.PI; if (th <= C.max - 8) continue;
-                // une butée souple : de max - 8° à max + 40°, l'angle voulu tend vers max + 4°
-                const x = th - (C.max - 8), tg = C.max - 8 + 12 * (1 - Math.exp(-x / 12)), a = (th - (th - tg) * w) * Math.PI / 180;
-                const lat = Math.max(-0.6, Math.min(0.6, _crP.dot(_crL))), h = Math.sqrt(1 - lat * lat);
-                _crT.set(0, 0, 0).addScaledVector(_crF, Math.sin(a) * h).addScaledVector(_crU, -Math.cos(a) * h).addScaledVector(_crL, lat);
-                _crQ2.setFromUnitVectors(_crP, _crT); L.el.getWorldQuaternion(_crQ3); _crQ2.multiply(_crQ3);
-                L.el.parent.getWorldQuaternion(_crQ3).invert(); L.el.quaternion.copy(_crQ3.multiply(_crQ2));
+                crClamp(L.el, _crP, C.max, w);   // l'avant-bras
+                L.pw.getWorldQuaternion(_crQ3); _crP.copy(L.ax).applyQuaternion(_crQ3);
+                crClamp(L.pw, _crP, C.max + 12, w);   // le pied : dans le prolongement de l'avant-bras, un peu plus en avant au plus — pas tendu à l'horizontale
             }
         }
         function gallopOverlay(G, vs, dt) {
