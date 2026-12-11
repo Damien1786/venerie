@@ -10744,18 +10744,23 @@
             if (WOLF_EARGEO !== undefined) return WOLF_EARGEO;
             let mesh = null; tpl.scene.traverse(o => { if (!mesh && o.isSkinnedMesh) mesh = o; }); if (!mesh) return (WOLF_EARGEO = null);
             tpl.scene.updateMatrixWorld(true);
-            const g = mesh.geometry.clone(), P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, sk = mesh.skeleton;
+            const g = mesh.geometry.clone(), SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, sk = mesh.skeleton;
+            { const A = g.attributes.position; if (A.normalized) {   // (v9.57) les positions en flottants : en entiers bornés à ±1, le museau allongé s'écrasait contre la borne (le bout du nez y est déjà)
+                const k = A.array instanceof Int16Array ? 32767 : A.array instanceof Uint16Array ? 65535 : A.array instanceof Int8Array ? 127 : A.array instanceof Uint8Array ? 255 : 1, f = new Float32Array(A.count * 3);
+                for (let i = 0; i < A.count; i++) { f[i * 3] = A.getX(i) / k; f[i * 3 + 1] = A.getY(i) / k; f[i * 3 + 2] = A.getZ(i) / k; } g.setAttribute('position', new THREE.BufferAttribute(f, 3)); } }
+            const P = g.attributes.position;
             const hi = sk.bones.findIndex(b => b.name === 'Head'); if (hi < 0 || !SI || !SW) return (WOLF_EARGEO = null);
             const nk = a => !a.normalized ? 1 : a.array instanceof Int16Array ? 32767 : a.array instanceof Uint16Array ? 65535 : a.array instanceof Int8Array ? 127 : a.array instanceof Uint8Array ? 255 : 1;
             const pk = nk(P), wk = nk(SW), q1 = (x, k) => k === 1 ? x : Math.round(Math.max(-1, Math.min(1, x)) * k), geti = (A, i, k) => [A.getX(i), A.getY(i), A.getZ(i), A.getW(i)][k];
             const M = new THREE.Matrix4().copy(mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(sk.bones[hi].matrixWorld).multiply(sk.boneInverses[hi]).multiply(mesh.bindMatrix), Mi = M.clone().invert();
-            const v = new THREE.Vector3(), ears = [], stubs = [];
+            const v = new THREE.Vector3(), ears = [], stubs = [], head = [];
             for (let i = 0; i < P.count; i++) {
                 let w = 0; for (let k = 0; k < 4; k++) if (geti(SI, i, k) === hi) w += geti(SW, i, k) / wk;
                 if (w < 0.5) continue;
                 v.set(P.getX(i) / pk, P.getY(i) / pk, P.getZ(i) / pk).applyMatrix4(M);
                 if (Math.abs(v.x) > 0.062 && v.y > 0.565) ears.push({ i, p: v.clone() });
                 else if (Math.abs(v.x) > 0.049 && v.y > 0.592 && v.z < 0.37) stubs.push({ i, p: v.clone() });
+                else head.push({ i, p: v.clone() });
             }
             if (ears.length < 20) return (WOLF_EARGEO = null);
             for (const sd of [1, -1]) {
@@ -10765,6 +10770,15 @@
                 for (const e of stubs.filter(e => Math.sign(e.p.x) === sd)) { const q = e.p.clone(); q.x = sd * 0.048; q.y = Math.min(q.y, 0.6); q.applyMatrix4(Mi); P.setXYZ(e.i, q1(q.x, pk), q1(q.y, pk), q1(q.z, pk)); }
                 for (const e of E) { const q = R.clone(); q.x -= sd * 0.012; q.y -= 0.004; q.applyMatrix4(Mi); P.setXYZ(e.i, q1(q.x, pk), q1(q.y, pk), q1(q.z, pk)); SI.setXYZW(e.i, hi, 0, 0, 0); SW.setXYZW(e.i, wk, 0, 0, 0); }
             }
+            // (v9.57) le museau du loup : celui du chien d'origine était court, haut et carré (un molosse). Long et pointu : allongé de 36 % en avant
+            // du stop, il s'effile vers la truffe (40 % moins haut, 30 % moins large au bout) ; rien ne bouge en arrière du stop
+            const zt = Math.max(...head.map(e => e.p.z)), zm = Math.min(...head.map(e => e.p.z)), z0 = zt - 0.44 * (zt - zm), SZ = 1.36;
+            const tip = head.filter(e => e.p.z > zt - 0.02), yt = tip.length ? tip.reduce((a, e) => a + e.p.y, 0) / tip.length : 0.53, base = head.filter(e => Math.abs(e.p.z - z0) < 0.01);
+            const y0 = base.length ? base.reduce((a, e) => a + e.p.y, 0) / base.length : 0.55;
+            for (const e of head) { if (e.p.z <= z0) continue; const t = (e.p.z - z0) / (zt - z0), q = e.p.clone(), yc = y0 + (yt - y0) * t;
+                q.z = z0 + (e.p.z - z0) * SZ; q.x *= 1 - 0.3 * t; q.y = yc + (e.p.y - yc) * (1 - 0.4 * t) - 0.006 * t; q.applyMatrix4(Mi); P.setXYZ(e.i, q1(q.x, pk), q1(q.y, pk), q1(q.z, pk)); }
+            { const ys = head.map(e => e.p.y), ym = Math.min(...ys), yM = Math.max(...ys);   // la truffe : sa place en fractions de la tête (d'origine), pour la poser dans le repère des marques
+              g.userData.nose = { fz: (z0 + (zt - z0) * SZ - zm) / (zt - zm), fy: (yt - 0.006 - ym) / (yM - ym) }; }
             g.computeBoundingBox(); g.computeBoundingSphere();
             return (WOLF_EARGEO = g);
         }
@@ -11480,15 +11494,22 @@
             else if (n === 'Fox') { set(/^Main$/, 0xc35a1d); set(/^Main_Light$/, 0xeee6d8); }
             else if (n === 'RoeHind') { const c = SEASON_KEY === 'AUTOMNE_DEBUT' ? [1.1, 0.8, 0.6] : SEASON_KEY === 'AUTOMNE' ? [0.94, 0.84, 0.76] : [0.9, 0.87, 0.84]; root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) m.color.setRGB(c[0], c[1], c[2]); }); }
             else if (n === 'WolfDog') {   // gris (à peine fauve), le dos charbonné, le masque et le dessous clairs, le bout de la queue noir
-                const tex = paintTplTexture(MODELS.LOUP, 'LOUP', (X, Y, Z, t) => { const j = 0.13, sd = Math.abs(X - 0.5);   // presque opaque : la robe brune du chien d'origine ne doit plus transparaître
-                    if (Z < 0.035) return 'rgba(22,22,22,0.85)';
-                    if (Z > 0.86 && Y > 0.9) return `rgba(70,68,66,${0.72 + j})`;                                   // les oreilles, plus sombres
-                    if (Z > 0.83 && (Y < 0.7 || (Y < 0.8 && sd > 0.3))) return `rgba(222,218,210,${0.82 + j})`;   // le masque, les joues, la gorge
-                    if (Z > 0.8) return `rgba(116,114,110,${0.86 + j})`;
-                    if (Y > 0.76 && Z > 0.24 && Z < 0.78 && sd < 0.3) return `rgba(58,57,56,${0.62 + j})`;   // la selle charbonnée
-                    if (Z < 0.14) return `rgba(98,97,95,${0.86 + j})`;
-                    if (Y < 0.42 || (Y < 0.55 && sd < 0.18)) return `rgba(206,202,194,${0.84 + j})`;            // le ventre, l'intérieur des membres
-                    return `rgba(134,132,128,${0.86 + j})`; });
+                // (v9.57) repeinte en entier sur un fond gris, opaque, et les passages fondus : plus de coutures orangées (la robe brune du chien d'origine
+                // transparaissait entre les triangles) ni de bords en dents de scie
+                const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (c, d, w) => c.map((v, k) => v + (d[k] - v) * w);
+                const tex = paintTplTexture(MODELS.LOUP, 'LOUP6', (X, Y, Z, t) => { const sd = Math.abs(X - 0.5), n = 6 * (hsh3(t, 7, 3) - 0.5);   // un rien de grain : le poil tiqueté
+                    let c = [142, 134, 120];                                                                   // le gris à peine fauve des flancs
+                    c = mix(c, [112, 109, 104], ss(0.78, 0.84, Z));                                            // le dessus de la tête et du chanfrein
+                    c = mix(c, [74, 71, 67], 0.6 * ss(0.6, 0.72, Y) * ss(0.2, 0.28, Z) * (1 - ss(0.74, 0.8, Z)) * (1 - ss(0.2, 0.32, sd)));   // la selle charbonnée
+                    c = mix(c, [100, 98, 95], 1 - ss(0.1, 0.16, Z));                                           // la queue, plus sombre
+                    const notl = ss(0.15, 0.21, Z);   // la queue n'a pas de dessous clair
+                    c = mix(c, [198, 187, 168], (1 - ss(0.36, 0.46, Y)) * notl);                                        // les membres, beige clair
+                    c = mix(c, [226, 220, 208], (1 - ss(0.5, 0.58, Y)) * (1 - ss(0.13, 0.21, sd)) * notl);            // le ventre, l'intérieur des membres
+                    c = mix(c, [226, 222, 212], ss(0.8, 0.86, Z) * (1 - ss(0.64, 0.74, Y)));                  // la gorge, le dessous du museau
+                    c = mix(c, [222, 216, 204], ss(0.82, 0.87, Z) * (1 - ss(0.84, 0.92, Y)) * ss(0.05, 0.14, sd));   // les joues et les côtés du museau, clairs
+                    c = mix(c, [72, 70, 68], ss(0.85, 0.88, Z) * ss(0.88, 0.93, Y));                           // les oreilles d'origine, plus sombres
+                    c = mix(c, [30, 29, 28], Math.max(1 - ss(0.025, 0.05, Z), (1 - notl) * (1 - ss(0.3, 0.4, Y))));   // le bout de la queue, noir
+                    return `rgb(${Math.round(c[0] + n)},${Math.round(c[1] + n)},${Math.round(c[2] + n)})`; }, { base: 'rgb(138,133,124)', seam: true });
                 if (tex) root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.map) { m.map = tex; m.color.setRGB(1, 1, 1); m.needsUpdate = true; } });
             }
             else if (n === 'Wolf') { set(/^Main$/, 0x6f6352); set(/^Main_Light$/, 0xd3c7b0); set(/^Nose$/, 0x141210); }   // gris-beige (parfois roussâtre), masque clair
@@ -11575,7 +11596,7 @@
         }
         // une robe repeinte par-dessus la texture du modèle : chaque triangle reçoit une couleur d'après sa place sur le corps (X en travers, Y du sol au dos, Z de la queue au nez)
         const TPL_TEX = {};
-        function paintTplTexture(tpl, key, colorAt) {
+        function paintTplTexture(tpl, key, colorAt, opt) {   // opt.base : la robe repeinte en entier, sur ce fond (plus rien de la texture d'origine ne transparaît entre les triangles) ; opt.seam : chaque morceau déborde d'un trait
             if (TPL_TEX[key] !== undefined) return TPL_TEX[key];
             let mesh = null; tpl.scene.traverse(o => { if (!mesh && o.isSkinnedMesh) mesh = o; });
             const mat = mesh && [].concat(mesh.material)[0], img = mat && mat.map && mat.map.image; if (!img || !img.width) return (TPL_TEX[key] = null);
@@ -11584,7 +11605,7 @@
             const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.count; i++) { const v = [P.getX(i), P.getY(i), P.getZ(i)]; for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], v[a]); mx[a] = Math.max(mx[a], v[a]); } }
             // l'axe du corps : on le devine par la plus grande étendue horizontale
             const lenAx = (mx[0] - mn[0]) > (mx[2] - mn[2]) ? 0 : 2, sideAx = lenAx === 0 ? 2 : 0, upAx = 1;
-            const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.drawImage(img, 0, 0, W, H);
+            const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); if (opt && opt.base) { x.fillStyle = opt.base; x.fillRect(0, 0, W, H); } else x.drawImage(img, 0, 0, W, H); if (opt && opt.seam) { x.lineWidth = 1.6; x.lineJoin = 'round'; }
             const nT = I ? I.count / 3 : P.count / 3, vi = (t, k) => I ? I.getX(t * 3 + k) : t * 3 + k, N = 3;
             const pos = i => { const v = [P.getX(i), P.getY(i), P.getZ(i)]; return [(v[sideAx] - mn[sideAx]) / (mx[sideAx] - mn[sideAx]), (v[upAx] - mn[upAx]) / (mx[upAx] - mn[upAx]), (v[lenAx] - mn[lenAx]) / (mx[lenAx] - mn[lenAx])]; };
             for (let t = 0; t < nT; t++) {
@@ -11594,8 +11615,8 @@
                     const c = colorAt(m[0], m[1], m[2], t); if (!c) continue;
                     const at = (a, b) => [0, 1].map(q => V[0].u[q] * (1 - a - b) + V[1].u[q] * a + V[2].u[q] * b);
                     const A = at(i / N, j / N), B = at((i + 1) / N, j / N), C = at(i / N, (j + 1) / N);
-                    x.fillStyle = c; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(B[0], B[1]); x.lineTo(C[0], C[1]); x.closePath(); x.fill();
-                    if (i + j < N - 1) { const D = at((i + 1) / N, (j + 1) / N); x.beginPath(); x.moveTo(B[0], B[1]); x.lineTo(D[0], D[1]); x.lineTo(C[0], C[1]); x.closePath(); x.fill(); }
+                    const sm = opt && opt.seam; x.fillStyle = c; if (sm) x.strokeStyle = c; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(B[0], B[1]); x.lineTo(C[0], C[1]); x.closePath(); x.fill(); if (sm) x.stroke();
+                    if (i + j < N - 1) { const D = at((i + 1) / N, (j + 1) / N); x.beginPath(); x.moveTo(B[0], B[1]); x.lineTo(D[0], D[1]); x.lineTo(C[0], C[1]); x.closePath(); x.fill(); if (sm) x.stroke(); }
                 }
             }
             const tex = new THREE.CanvasTexture(cv); tex.flipY = mat.map.flipY; tex.encoding = mat.map.encoding; return (TPL_TEX[key] = tex);
@@ -11643,6 +11664,8 @@
                         const i = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.075, 8), inner); i.scale.set(1, 1, 0.25); i.position.set(0, 0.024, 0.011); e.add(i);
                         e.rotation.set(-0.2, 0, -sx * 0.28);
                         put(hd, new THREE.Vector3((hb.min.x + hb.max.x) / 2 + sx * w * 0.22, hb.max.y - 0.03 / u, hb.min.z + 0.3 * L), e); } }   // la base de l'oreille dans le crâne
+                if (hd && !hb.isEmpty() && WOLF_EARGEO && WOLF_EARGEO.userData.nose) { const N = WOLF_EARGEO.userData.nose, L = hb.max.z - hb.min.z;   // (v9.57) la truffe, noire, au bout du museau allongé
+                    put(hd, new THREE.Vector3((hb.min.x + hb.max.x) / 2, hb.min.y + (N.fy + 0.05) * (hb.max.y - hb.min.y), hb.min.z + N.fz * L - 0.045 * L), blob(0x161514, 0.018, 0.013, 0.014)); }
                 const tl = [bn(/^Tail1$/), bn(/^Tail2$/), bn(/^Tail3$/)].filter(Boolean), p0 = G.post;
                 G.post = () => { if (p0) p0(); if (hd) hd.scale.setScalar(1.14); for (const b of tl) b.scale.set(1.35, 1, 1.35); }; G.post();
             }
