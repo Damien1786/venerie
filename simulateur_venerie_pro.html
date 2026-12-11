@@ -11056,7 +11056,7 @@
                 G.lieK = acts.lie && acts.lieSide ? (Math.random() < 0.5 ? 'lie' : 'lieSide') : acts.lie ? 'lie' : null; }   // couché en sphinx ou sur le flanc ; fourbu (G.lieDeep), endormi à plat
             else if (acts.lie) { const G = wrap.userData.gltf; G.lieK = 'lie'; G.quickUp = !acts.rise; }   // couchés, d'une pose faite à la main : les cervidés à la reposée, le lièvre au gîte (qui déboule d'un coup), le sanglier à la bauge
             { const G = wrap.userData.gltf; G.mesh = wrap; G.root = root; G.sk = tpl === MODELS.BICHE && tpl.embed === 'Hind' ? 'CERF' : (tpl.cfg && tpl.cfg.slot) || 'CHIEN'; G.sw = 0; swimRig(G, root); }   // v9.46 : la nage
-            if (/^(RedDeerStag|RoeHind|Hind)$/.test(tpl.embed) && acts.gallop) try { cervidRig(wrap.userData.gltf, root, tpl); } catch (e) { console.warn('galop des cervidés', e); }   // v9.56 : les antérieurs au galop
+            if (CV_REACH[tpl.embed] && acts.gallop) try { cervidRig(wrap.userData.gltf, root, tpl); } catch (e) { console.warn('galop des antérieurs', e); }   // v9.56 : les antérieurs au galop (v9.57 : aussi renard, loup, sanglier)
             if (acts.rise) { acts.rise.setLoop(THREE.LoopOnce); acts.rise.clampWhenFinished = true; }
             if (acts.death) { acts.death.setLoop(THREE.LoopOnce); acts.death.clampWhenFinished = true; }   // mis bas : il s'effondre une fois, et reste à terre   // se relever : une fois, de l'arrière d'abord (cervidés), de l'avant (sanglier)
             return { wrap, root };
@@ -11293,14 +11293,16 @@
             for (const L of legs) { const y = L.ys, sm = i => y[(i + N - 2) % N] + 2 * y[(i + N - 1) % N] + 3 * y[i] + 2 * y[(i + 1) % N] + y[(i + 2) % N]; let best = 0; for (let i = 1; i < N; i++) if (sm(i) < sm(best)) best = i;
                 L.D = 0.3; L.c0 = ((best / N - L.D / 2) % 1 + 1) % 1; delete L.ys; }   // l'appui : centré sur le point le plus bas du sabot, un petit tiers du cycle
             A.stop(); A.reset(); if (G.cur && G.acts[G.cur]) { G.acts[G.cur].reset(); G.acts[G.cur].play(); } M.setTime(0);
-            G.cv = { legs, w: 0, sp: bn('Spine'), nk: bn('Neck1') };
+            G.cv = { legs, w: 0, sp: bn('Spine'), nk: bn('Neck1'), reach: CV_REACH[tpl.embed] || 42 };
         }
         const _cvQ = new THREE.Quaternion(), _cvQ2 = new THREE.Quaternion(), _cvV = new THREE.Vector3(), _cvT = new THREE.Vector3();
         // une courbe par clés (phase → valeur), lissée (cosinus) entre les clés
         function cvKey(K, s) { for (let i = 1; i < K.length; i++) if (s <= K[i][0]) { const a = K[i - 1], b = K[i], t = (s - a[0]) / Math.max(1e-6, b[0] - a[0]); return a[1] + (b[1] - a[1]) * (0.5 - 0.5 * Math.cos(Math.PI * t)); } return K[K.length - 1][1]; }
         // l'antérieur hors de l'appui : angle (°, depuis l'aplomb, + vers l'avant) et longueur (fraction de la jambe) du segment coude → sabot
         const CV_TH = [[0, -38], [0.22, -30], [0.5, 12], [0.78, 42], [1, 28]], CV_R = [[0, 0.98], [0.22, 0.5], [0.5, 0.58], [0.8, 0.97], [1, 0.97]];
-        const CV_HUM = [[0, -55], [0.45, -20], [0.8, 8], [1, -18]];   // l'humérus : il se porte en avant avec le membre
+        const CV_HUM = [[0, -55], [0.45, -20], [0.8, 8], [1, -18]];
+        // jusqu'où l'antérieur se porte en avant (°, ligne coude-sabot) : le clip le jetait à l'horizontale chez le renard et le loup
+        const CV_REACH = { RedDeerStag: 42, RoeHind: 42, Hind: 42, FoxT: 50, WolfDog: 50, WildBoar: 36 };   // l'humérus : il se porte en avant avec le membre
         function cervidForelegs(G) {
             const C = G.cv, A = G.acts.gallop, W = C.w, m = G.mesh; if (!A) return;
             const f = ((A.time / A.getClip().duration) % 1 + 1) % 1;
@@ -11325,7 +11327,7 @@
                 // le sabot voulu : à l'appui, au sol ; sinon sur son chemin
                 let th, r;
                 if (st) { th = 28 - 66 * s; const c = Math.cos(th * Math.PI / 180); r = Math.min(0.995, Ey / Math.max(0.05, c) / Lg); }
-                else { th = cvKey(CV_TH, s); r = cvKey(CV_R, s); const c = Math.cos(th * Math.PI / 180); if (c > 0.05) r = Math.min(r, Math.max(0.3, (Ey - 0.015 * Lg) / c / Lg)); }   // jamais sous le sol
+                else { th = cvKey(CV_TH, s); if (th > 0) th *= C.reach / 42; r = cvKey(CV_R, s); const c = Math.cos(th * Math.PI / 180); if (c > 0.05) r = Math.min(r, Math.max(0.3, (Ey - 0.015 * Lg) / c / Lg)); }   // jamais sous le sol
                 const d = Math.max(Math.abs(L.lf - L.lc) + 0.02 * Lg, Math.min(0.995 * Lg, r * Lg));
                 const al = Math.acos(Math.max(-1, Math.min(1, (L.lf * L.lf + d * d - L.lc * L.lc) / (2 * L.lf * d)))) * 180 / Math.PI;
                 const be = Math.acos(Math.max(-1, Math.min(1, (L.lc * L.lc + d * d - L.lf * L.lf) / (2 * L.lc * d)))) * 180 / Math.PI;
