@@ -9,7 +9,7 @@ const ANIMAL = process.env.ANIMAL || 'CERF';
   console.log(await p.evaluate(() => { state.isPaused = true; for (let i = 0; i < 30; i++) simStep(1 / 30);
     const c = camera.position; let best = null; for (let k = 0; k < 4000 && !best; k++) { const x = c.x + (Math.random() - 0.5) * 1500, z = c.z + (Math.random() - 0.5) * 1500, t = getTerrainData(x, z); if (!t.water && t.cover < 0.3 && obsFree(x, z, 25) && woodDensity(x, z) < 0.1) best = { x, z }; }
     window._C = best; c.x = best.x; c.z = best.z + 30; streamWorld(true); for (const h of pack) h.mesh.visible = false; for (const f of followers) if (f.mesh) f.mesh.visible = false;
-    window._R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true }); _R.setSize(480, 320); _R.outputEncoding = renderer.outputEncoding;
+    window._R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true }); _R.setSize(720, 480); _R.outputEncoding = renderer.outputEncoding;
     const G = animObj.mesh.userData.gltf; return `modèle ${G ? G.tpl?.embed || Object.keys(G).slice(0, 8).join(',') : 'procédural'} ; clips ${G && G.actions ? Object.keys(G.actions).join(',') : '?'}`; }));
   for (const v of (process.env.V || '5,9,14').split(',').map(Number)) {
     const imgs = await p.evaluate((v) => { const wrap = animalGroup; wrap.visible = true; state.hasLaunched = true; state.animalState = 'FLUSH'; const out = [], dt = 1 / 60;
@@ -17,9 +17,10 @@ const ANIMAL = process.env.ANIMAL || 'CERF';
       const sc = new THREE.Scene(); sc.background = new THREE.Color(0xdfe6ea); sc.add(new THREE.HemisphereLight(0xffffff, 0x887766, 0.9)); const dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(-3, 8, 6); sc.add(dl);
       const gr = new THREE.GridHelper(400, 400, 0x889088, 0xaab0aa); sc.add(gr);
       const par = wrap.parent; par.remove(wrap); sc.add(wrap);
-      let x = 0, z = 0; const cam = new THREE.PerspectiveCamera(30, 480 / 320, 0.05, 300);
+      let x = 0, z = 0; const cam = new THREE.PerspectiveCamera(30, 720 / 480, 0.05, 300);
+      const bb = new THREE.Box3().setFromObject(wrap), sz = bb.getSize(new THREE.Vector3()), L = Math.max(sz.x, sz.z, 0.3), H = Math.max(0.25, sz.y), D = Math.max(1.6, L * 3.4);   // la caméra à la mesure de l'animal
       for (let i = 0; i < 420; i++) { x += v * dt; wrap.position.set(x, 0, z); lookFlat(wrap, x + 1, z); wrap.position.y += animateGait(animObj, v, dt, null);
-        if (i >= 300 && i % 3 === 0 && out.length < 12) { cam.position.set(x, 1.0, z + 6.5); cam.lookAt(x, 0.95, z); _R.render(sc, cam); out.push(_R.domElement.toDataURL('image/png')); } }
+        if (i >= 300 && i % 3 === 0 && out.length < 12) { cam.position.set(x, H * 0.55, z + D); cam.lookAt(x, H * 0.5, z); _R.render(sc, cam); out.push(_R.domElement.toDataURL('image/png')); } }
       sc.remove(wrap); par.add(wrap);
       const G = animObj.mesh.userData.gltf; return { out, cur: G && G.cur }; }, v);
     imgs.out.forEach((d, i) => fs.writeFileSync(CAPT + `_gc_${v}_${i}.png`, Buffer.from(d.split(',')[1], 'base64')));
