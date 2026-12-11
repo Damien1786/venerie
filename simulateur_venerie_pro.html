@@ -19426,6 +19426,8 @@
         Object.assign(BEHAV.LAPIN, { varA: 0.55, varT: 3, stop: 4.5, stopMin: 25, stopDur: [3, 10], easyLead: 45, scare: 1.4, rabat: 0.05, rabatLen: 200, ronde: [1500, 1800], rondeP: [1, 0.95], rondeR: [16, 32] });
         // (v9.53) l'animal prend plus d'avance : il ne se remet au trot (et ne s'arrête écouter) que les chiens bien plus loin derrière lui
         Object.assign(BEHAV.LIEVRE, { easyLead: 180, stopMin: 75 }); Object.assign(BEHAV.CHEVREUIL, { easyLead: 240, stopMin: 120 }); Object.assign(BEHAV.RENARD, { easyLead: 270, stopMin: 130 });
+        // (v9.57) il se donne plus d'avance : il ne se contente d'aller au trot qu'une fois bien devant, et ne s'arrête écouter que plus loin des chiens
+        Object.assign(BEHAV.LIEVRE, { easyLead: 240, stopMin: 120 }); Object.assign(BEHAV.CHEVREUIL, { easyLead: 320, stopMin: 180 }); Object.assign(BEHAV.RENARD, { easyLead: 330, stopMin: 180 });
         const rnd = (a, b) => a + Math.random() * (b - a);
         function bstat(k) { const B = state.bstats || (state.bstats = {}); B[k] = (B[k] || 0) + 1; }
         // Le caractère de l'animal : chacun a ses ruses de prédilection, qu'on apprend à reconnaître au fil de la chasse
@@ -20063,7 +20065,8 @@
             const B = BEHAV[selectedAnimal], a = animalGroup.position, lg = mainLog, n = lg.length;
             if (!B.rabat || n < 20 || state.rabat) return false;
             const hs = pack.filter(h => onTrueVoie(h)); if (!hs.length || pack.some(h => h.atVue)) return false;
-            const dmin = Math.min(...hs.map(h => h.mesh.position.distanceTo(a))); if (dmin > 280) return false;
+            const dmin = Math.min(...hs.map(h => h.mesh.position.distanceTo(a))); if (dmin > Math.max(280, ruseLead() * 2)) return false;
+            if (state.animalState !== 'TIRED' && state.enduAnim >= 20 && dmin < ruseLead() * 0.8) return false;   // pas dans le nez des chiens
             // pour se rabattre, il revient quelques dizaines de mètres en arrière, vers les chiens qui viennent : il faut qu'une fois tapi,
             // il soit encore hors de leur vue (sinon ils le voient se rabattre et lui tombent dessus)
             const back = rnd(15, 35), lh = nearestHound(a, onTrueVoie), vH = Math.max(houndV() * 0.6, (lh && lh.speedNow) || houndV());
@@ -20182,6 +20185,10 @@
         // --- LES DOUBLES : l'animal revient sur sa propre voie (10 à 60 m) puis fait un saut de côté ---
         // l'avance de l'animal sur les chiens qui le chassent (pas sur le piqueux)
         function houndLead() { const a = animalGroup.position, h = nearestHound(a, onTrueVoie); return h ? h.mesh.position.distanceTo(a) : threatInfo().d; }
+        // l'avance qu'il lui faut avant de ruser sur sa voie (double, hourvari, rabat) : il ne ruse pas dans le nez des chiens, il s'en donne d'abord
+        // (sur ses fins, il ruse où il peut : ces seuils ne jouent plus)
+        const RUSE_LEAD = { LAPIN: 25, LIEVRE: 120, RENARD: 140, CHEVREUIL: 170, SANGLIER: 150, CERF: 230, LOUP: 230 };
+        function ruseLead() { const sp = selectedAnimal; return (RUSE_LEAD[sp] || 120) * (/^(CERF|SANGLIER|LOUP)$/.test(sp) && CONFIG.mapSize < 6000 ? 0.8 : 1); }
         function startDouble() {
             const type = GAME_TYPES[selectedAnimal], a = animalGroup.position, pf = state.profile || { ruse: 1 };
             // la longueur du retour dépend de l'avance qu'il a sur les chiens, et de ce qu'il veut faire
@@ -20193,11 +20200,13 @@
             } else {
                 // vu des chiens, il ne double pas : il file d'abord rompre la vue (breakSight)
                 if (pack.some(h => h.atVue)) return;
+                const fin = state.animalState === 'TIRED' || state.enduAnim < 20;
+                if (!fin && lead < ruseLead()) return;   // pas assez d'avance : il file d'abord
                 // il revient vers la meute pendant qu'elle vient à lui : au bout du double, il doit lui rester assez d'avance pour sauter de côté
                 // et filer hors de sa vue (au moins la portée de vue des chiens ici) — sinon il retombe dans les chiens
                 const lh = nearestHound(a, onTrueVoie), vH = Math.max(houndV() * 0.6, (lh && lh.speedNow) || houndV());
                 const vA = Math.max(2, (state.enduAnim < 20 ? type.tiredMps * (0.68 + 0.32 * state.enduAnim / 20) : type.cruiseMps * 0.85) * getTerrainData(a.x, a.z).anim);
-                const keep = Math.max(45, sightRangeAt(a) + 5), Dmax = (lead - keep) / (1 + vH / vA);
+                const keep = Math.max(45, sightRangeAt(a) + 5, fin ? 0 : ruseLead() * 0.55), Dmax = (lead - keep) / (1 + vH / vA);   // au bout du double, il garde encore une belle avance
                 if (Dmax < 8) return;
                 D = Math.max(8, Math.min(D, maxL, Dmax));
             }
@@ -20774,7 +20783,7 @@
                 speed *= tf;
                 if (state.enduAnim < 20) { state.animalState = 'TIRED'; if (!state.refugeTried) refugeSeek(); }
                 // les doubles se font quand il est serré sans être sous la dent
-                if (state.doubleCooldown <= 0 && !state.parti && !state.changeTarget && !state.pairTarget && !state.hardeTarget && Math.random() < type.doubleRate * state.profile.ruse * carK('double') * dt / 60) { const lead = houndLead(); if (lead > (selectedAnimal === 'LAPIN' ? 14 : 40) && lead < pressR()) startDouble(); }
+                if (state.doubleCooldown <= 0 && !state.parti && !state.changeTarget && !state.pairTarget && !state.hardeTarget && Math.random() < type.doubleRate * state.profile.ruse * carK('double') * dt / 60) { const lead = houndLead(); if (lead > (selectedAnimal === 'LAPIN' ? 14 : ruseLead()) && lead < Math.max(pressR(), ruseLead() * 2.5)) startDouble(); }
                 // hors d'atteinte depuis un moment : il cherche une remise
                 if (state.calmTime > 20 && !state.changeTarget && !state.terrierTarget && !state.hardeTarget && !state.pairTarget && !inHardeRun()) {
                     state.remiseCheck -= dt;
