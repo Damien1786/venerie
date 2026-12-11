@@ -10568,7 +10568,7 @@
                     if (!opts.scale || opts.scale === 1) sc = SH.H / ((0.52 + dY) * tpl.k); else sc = opts.scale * SH.H / ((0.52 + dY) * tpl.k);
                 }
                 wrap.scale.set(sc * (tpl.imported ? 1 : SH ? SH.wide : bw), sc, sc);
-                if (tpl.cfg && tpl.cfg.hound) { const G = wrap.userData.gltf, b = {}; const rest = {}; for (const n of ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'Tail1', 'ShoulderL', 'ShoulderR', 'UpperArmL', 'UpperArmR', 'ForearmL', 'ForearmR', 'PawL', 'PawR', 'ThighL', 'ThighR', 'ShinL', 'ShinR', 'FootL', 'FootR']) { const bn = boneOf(root, new RegExp('^' + n.replace(/([LR])$/, '\\.?$1') + '$')); if (bn) { b[n] = bn; rest[n] = bn.quaternion.clone(); } } G.pg = { b, rest, phase: Math.random(), w: 0 }; G.mesh = wrap; }
+                if (tpl.cfg && tpl.cfg.hound) pgRig(wrap.userData.gltf, root, wrap);
                 if (tpl.cfg && tpl.cfg.hound) try { addMouth(tpl, wrap, root, 0.045); } catch (e) {}
                 if (tpl.cfg && tpl.cfg.hound) try { houndEars(wrap, root, breedKey, (B.alts && B.alts[variant]) || B.coat, variant); } catch (e) { console.warn('oreilles', e); }
                 wrap.userData.baseY = 0.5 * sc; wrap.userData.breed = breedKey; return wrap;
@@ -11057,6 +11057,7 @@
             else if (acts.lie) { const G = wrap.userData.gltf; G.lieK = 'lie'; G.quickUp = !acts.rise; }   // couchés, d'une pose faite à la main : les cervidés à la reposée, le lièvre au gîte (qui déboule d'un coup), le sanglier à la bauge
             { const G = wrap.userData.gltf; G.mesh = wrap; G.root = root; G.sk = tpl === MODELS.BICHE && tpl.embed === 'Hind' ? 'CERF' : (tpl.cfg && tpl.cfg.slot) || 'CHIEN'; G.sw = 0; swimRig(G, root); }   // v9.46 : la nage
             if (CV_REACH[tpl.embed] && acts.gallop) try { cervidRig(wrap.userData.gltf, root, tpl); } catch (e) { console.warn('galop des antérieurs', e); }   // v9.56 : les antérieurs au galop (v9.57 : aussi renard, loup, sanglier)
+            if (tpl.embed === 'FoxT' && acts.gallop) pgRig(wrap.userData.gltf, root, wrap);
             if (acts.rise) { acts.rise.setLoop(THREE.LoopOnce); acts.rise.clampWhenFinished = true; }
             if (acts.death) { acts.death.setLoop(THREE.LoopOnce); acts.death.clampWhenFinished = true; }   // mis bas : il s'effondre une fois, et reste à terre   // se relever : une fois, de l'arrière d'abord (cervidés), de l'avant (sanglier)
             return { wrap, root };
@@ -11277,6 +11278,8 @@
         // membre) et les postérieurs ; l'antérieur suit un chemin du sabot dessiné d'après les photos de cerfs au galop, résolu en deux segments
         // (avant-bras, canon), le genou (carpe) pliant toujours vers l'avant : à l'appui, le pied au sol, jambe presque tendue, de 28° devant l'aplomb
         // à 38° derrière ; au lever, le genou se plie et le pied remonte sous le poitrail ; puis le membre se porte en avant et se tend avant de reprendre terre.
+        // le galop procédural du chien (gallopOverlay) : ses os et leur pose de repos ; (v9.57) aussi pour le renard, dont le clip jetait les antérieurs à l'horizontale
+        function pgRig(G, root, wrap) { const b = {}, rest = {}; for (const n of ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'Tail1', 'ShoulderL', 'ShoulderR', 'UpperArmL', 'UpperArmR', 'ForearmL', 'ForearmR', 'PawL', 'PawR', 'ThighL', 'ThighR', 'ShinL', 'ShinR', 'FootL', 'FootR']) { const bn = boneOf(root, new RegExp('^' + n.replace(/([LR])$/, '\\.?$1') + '$')); if (bn) { b[n] = bn; rest[n] = bn.quaternion.clone(); } } G.pg = { b, rest, phase: Math.random(), w: 0 }; G.mesh = wrap; }
         function cervidRig(G, root, tpl) {
             const bn = n => boneOf(root, new RegExp('^' + n + '$')), A = G.acts.gallop, M = G.mixer, legs = [];
             for (const s of ['L', 'R']) { const sh = bn('UpperArm' + s), el = bn('Forearm' + s), ca = bn('Paw' + s); if (!sh || !el || !ca) return; legs.push({ s, sh, el, ca }); }
@@ -11302,7 +11305,7 @@
         const CV_TH = [[0, -38], [0.22, -30], [0.5, 12], [0.78, 42], [1, 28]], CV_R = [[0, 0.98], [0.22, 0.5], [0.5, 0.58], [0.8, 0.97], [1, 0.97]];
         const CV_HUM = [[0, -55], [0.45, -20], [0.8, 8], [1, -18]];
         // jusqu'où l'antérieur se porte en avant (°, ligne coude-sabot) : le clip le jetait à l'horizontale chez le renard et le loup
-        const CV_REACH = { RedDeerStag: 42, RoeHind: 42, Hind: 42, FoxT: 50, WolfDog: 50, WildBoar: 36 };   // l'humérus : il se porte en avant avec le membre
+        const CV_REACH = { RedDeerStag: 42, RoeHind: 42, Hind: 42, WildBoar: 36 };   // l'humérus : il se porte en avant avec le membre
         function cervidForelegs(G) {
             const C = G.cv, A = G.acts.gallop, W = C.w, m = G.mesh; if (!A) return;
             const f = ((A.time / A.getClip().duration) % 1 + 1) % 1;

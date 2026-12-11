@@ -18,7 +18,7 @@ const ANIMAL = process.env.ANIMAL || 'CERF';
       const gr = new THREE.GridHelper(400, 400, 0x889088, 0xaab0aa); sc.add(gr);
       const par = wrap.parent; par.remove(wrap); sc.add(wrap);
       let x = 0, z = 0; const cam = new THREE.PerspectiveCamera(30, 720 / 480, 0.05, 300);
-      const TAILLE = { LAPIN: [0.4, 0.25], LIEVRE: [0.6, 0.35], RENARD: [0.9, 0.4], CHEVREUIL: [1.2, 0.75], SANGLIER: [1.4, 0.8], CERF: [2.2, 1.3], LOUP: [1.4, 0.8] }, [L, H] = TAILLE[selectedAnimal] || [1.5, 1], D = L * 3;   // (v9.57) la caméra à la taille de l'espèce
+      const TAILLE = { LAPIN: [0.4, 0.25], LIEVRE: [0.6, 0.35], RENARD: [0.9, 0.4], CHEVREUIL: [1.2, 0.75], SANGLIER: [1.4, 0.8], CERF: [2.2, 1.3], LOUP: [2.0, 1.15] }, [L, H] = TAILLE[selectedAnimal] || [1.5, 1], D = L * 3;   // (v9.57) la caméra à la taille de l'espèce
       for (let i = 0; i < 420; i++) { x += v * dt; wrap.position.set(x, 0, z); lookFlat(wrap, x + 1, z); wrap.position.y += animateGait(animObj, v, dt, null);
         if (i >= 300 && i % 3 === 0 && out.length < 12) { cam.position.set(x, H * 0.55, z + D); cam.lookAt(x, H * 0.5, z); _R.render(sc, cam); out.push(_R.domElement.toDataURL('image/png')); } }
       sc.remove(wrap); par.add(wrap);
