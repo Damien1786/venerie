@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.67)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.68)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -5879,18 +5879,25 @@
                 const o = (opt.side && opt.side[v]) || old[v] || {}, P = pcPixels(img, 360), M = pcSegment(P, o.ub || null);
                 let head = o.hd || (v === 'G' ? 'L' : 'R'); if (!o.hd) { const gs = pcHeadGuess(M, P.w, P.h); if (gs && gs !== head && opt.guess !== false) head = gs; }   // la photo retournée : la tête est du côté le plus haut
                 const PT = pcPaintOf(o, P), R = pcSide(P, M, head, th, !!opt.cls, PT); if (!R) continue;
-                pc[v] = { g: R.g, ear: R.ear, tail: R.tail, head, hd: o.hd || null, ub: o.ub || null, box: R.box }; if (PT && PT.some(k => k < 4)) pc[v].pt = o.pt; keep[v] = { P, M, R, PT }; }
+                pc[v] = { g: R.g, ear: R.ear, tail: R.tail, head, hd: o.hd || null, ub: o.ub || null, box: R.box }; if (PT && PT.some(k => k < 4)) pc[v].pt = o.pt; keep[v] = { P, M, R, PT, raw: { g: R.g, ear: R.ear, tail: R.tail } }; pcApplyP3(pc[v], o); }
+            // (v9.68) un flanc sans photo (ou mal détouré) que l'on peint à la main sur le chien 3D : il part de l'autre flanc, ou d'une robe blanche
+            for (const v of ['G', 'D']) { const o = (opt.side && opt.side[v]) || old[v] || {}; if (pc[v] || !(o.p3 || opt.blank)) continue; const u = v === 'G' ? 'D' : 'G', src = keep[u] ? keep[u].raw : null;
+                const raw = src ? Object.assign({}, src) : { g: 'W'.repeat(PC_W * PC_H), ear: 'W', tail: 'W' }; pc[v] = { g: raw.g, ear: raw.ear, tail: raw.tail, head: v === 'G' ? 'L' : 'R', synth: true }; keep[v] = { raw }; pcApplyP3(pc[v], o); }
             if (V.F) { const img = await mrImg(V.F); if (img) { const o = old.F || {}, P = pcPixels(img, 300), M = pcSegment(P, (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null), R = pcFace(P, M, th); if (R) { pc.F = Object.assign(R, { ub: (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null }); keep.F = { P, M, R }; } } }
             if (!pc.G && !pc.D) return null;
-            pc.pal = pcPalette([keep.G && keep.G.R.pal, keep.D && keep.D.R.pal]);
+            pc.pal = pcPalette([keep.G && keep.G.R && keep.G.R.pal, keep.D && keep.D.R && keep.D.R.pal]);
             {   // v9.42 : une lecture douteuse n'est pas peinte d'office (le chien garde sa robe écrite) et se signale « à vérifier »
                 const why = [], n = { W: 0, K: 0, T: 0, B: 0 }; let tot = 0, rb = mrNorm((d.robe || '') + ' ' + (d.breed || MR.breed || ''));
-                for (const v of ['G', 'D']) if (keep[v]) { const s = keep[v].P.segScore; if (s && Math.max(...s) < 2.5) why.push(`le ${v === 'G' ? 'profil gauche' : 'profil droit'} est mal détouré`); for (const ch of pc[v].g) if (ch in n) { n[ch]++; tot++; } }
+                for (const v of ['G', 'D']) if (keep[v] && keep[v].P) { const s = keep[v].P.segScore; if (s && Math.max(...s) < 2.5) why.push(`le ${v === 'G' ? 'profil gauche' : 'profil droit'} est mal détouré`); for (const ch of pc[v].g) if (ch in n) { n[ch]++; tot++; } }
                 if (tot && n.K / tot > 0.88 && !/noir|charbon/.test(rb)) why.push('presque tout noir');
                 if (tot && n.T / tot > 0.5 && !/fauve|feu|rouge|orange|fawn|bretagne/.test(rb)) why.push('presque tout feu');
                 if (why.length) pc.doubt = why.join(', '); }
             return opt.cls ? { pc, keep } : pc;
         }
+        // (v9.68) la robe peinte à la main sur le chien 3D : un calque de cases (« . » : la lecture de la photo), l'oreille et la queue à part ; il l'emporte sur la lecture, sans toucher la photo
+        function pcApplyP3(s, o) { if (!s || !o) return; const p = o.p3;
+            if (p && p.length === s.g.length) { let g = ''; for (let i = 0; i < p.length; i++) g += p[i] !== '.' ? p[i] : s.g[i]; s.g = g; s.p3 = p; }
+            if (o.p3e) s.ear = s.p3e = o.p3e; if (o.p3t) s.tail = s.p3t = o.p3t; }
         function mrTicked(d) {   // moucheté, bleu, grivelé : d'après la robe écrite, ou la race (gascons bleus)
             if (/mouchet|tiquet|truite|grivel|bleu|gris|pointill|charbonn|tache de noir sur fond/.test(mrNorm(d.robe))) return true; const B = BREEDS[d.breed || MR.breed]; return !!(B && B.coat && B.coat.ticks >= 0.8);
         }
@@ -5926,50 +5933,62 @@
         const RE = { id: null, side: {}, th: null, res: null, drag: null, prev: null, key: null, tool: 'cadre', brush: 8, view: 'turn', pa: {} };   // (v9.60) l'outil (cadre, ou pinceau : 0 blanc, 1 noir, 2 feu, 3 moucheté, 9 gomme), la taille du pinceau, la vue du chien 3D
         async function openRobe(id) {
             const d = MR.dogs.find(x => x.id === id); if (!d) return; RE.id = id; RE.side = {}; RE.th = Object.assign({ b: mrTicked(d) }, PC_DEF, (d.pc && d.pc.th) || {});
-            for (const v of ['G', 'D', 'F']) if (d.pc && d.pc[v]) RE.side[v] = { ub: d.pc[v].ub || null, hd: d.pc[v].hd || null, pt: d.pc[v].pt || null };
-            RE.tool = 'cadre'; RE.pa = {};
+            for (const v of ['G', 'D', 'F']) if (d.pc && d.pc[v]) RE.side[v] = { ub: d.pc[v].ub || null, hd: d.pc[v].hd || null, pt: d.pc[v].pt || null, p3: d.pc[v].p3 || null, p3e: d.pc[v].p3e || null, p3t: d.pc[v].p3t || null };
+            RE.tool = 1; RE.pa = {}; RE.undo = []; RE.cam = null; RE.ph = null; RE.view = MRPV[id] && !MRPV[id].G && MRPV[id].D ? 'R' : 'L';
             document.getElementById('robe-ed').style.display = 'block'; await robeCompute();
         }
         async function robeCompute() {
             const d = MR.dogs.find(x => x.id === RE.id); if (!d) return; const el = document.getElementById('robe-body'); if (el && !RE.res) el.innerHTML = '<p class="car-note">Lecture des photos…</p>';
-            RE.res = await mrPhotoRobe(d, { th: RE.th, side: RE.side, cls: true, man: true, guess: false }); RE.pa = {}; renderRobe(); robePreview();
+            RE.res = await mrPhotoRobe(d, { th: RE.th, side: RE.side, cls: true, man: true, guess: false, blank: RE.blank }); RE.pa = {}; renderRobe(); robePreview();
         }
         const PC_SHOW = [[245, 245, 245], [20, 20, 20], [215, 120, 40], [120, 140, 170]];
+        // (v9.68) l'éditeur refait : à gauche la photo telle quelle, en gros plan (jamais retouchée) ; à droite le chien 3D vu du même côté, sur lequel on peint
+        const RE_W = 480, RE_H = 360;
         function renderRobe() {
             const d = MR.dogs.find(x => x.id === RE.id), el = document.getElementById('robe-body'); if (!d || !el) return; const V = MRPV[d.id] || {}, R = RE.res, pc = R && R.pc;
-            const lbl = { G: 'Profil gauche', D: 'Profil droit', F: 'Face' }, th = RE.th;
+            const lbl = { G: 'Profil gauche', D: 'Profil droit', F: 'Face' }, th = RE.th, vw = RE.view, sv = { L: 'G', R: 'D', F: 'F' }[vw];
+            const tools = [[1, '🖌 Noir', '#141414'], [2, '🖌 Feu', '#d7782a'], [0, '🖌 Blanc', '#f0f0f0'], [3, '🖌 Moucheté', '#7890aa'], [9, '↺ Comme la photo', '#888']];
+            const nP3 = ['G', 'D'].filter(v => RE.side[v] && (RE.side[v].p3 && /[^.]/.test(RE.side[v].p3) || RE.side[v].p3e || RE.side[v].p3t)).length;
             el.innerHTML = `<h2 style="color:#ffaa00;margin-top:0">🎨 La robe de ${esc(d.name)} <span style="font-size:0.85rem;color:#ccc">${esc(d.robe || '')}</span></h2>
-                <p class="car-note" style="color:#ccc;font-size:0.82rem">Le jeu détoure le chien sur chaque photo et reporte sa robe sur le chien 3D : le profil gauche peint le flanc gauche, le profil droit le flanc droit, la face donne la liste et les sourcils feu. Les couleurs lues sont posées sur la photo (blanc, <b style="color:#888">noir</b>, <b style="color:#d78a3a">feu</b>, <b style="color:#89a">moucheté</b>) ; la queue, écartée, est hachurée.
-                Si le détourage déborde (une personne, un autre chien, un mur), <b>tracez un cadre autour du chien</b> à la souris. Si la tête est du mauvais côté, retournez-la.
-                Si une tache est mal lue, <b>prenez le pinceau</b> (noir, feu, blanc, moucheté) et <b>repassez-la sur la photo</b> : vos retouches l'emportent sur la lecture automatique ; la gomme rend la main à la lecture.</p>
-                ${pc && pc.doubt ? `<p style="color:#ffb060;font-size:0.85rem;margin:4px 0">⚠ Lecture douteuse : ${esc(pc.doubt)}. Elle n'a pas été appliquée d'office : tracez un cadre autour du chien, réglez les seuils, puis « Garder cette robe » si le patron est juste.</p>` : ''}
-                <div class="btn-row" style="flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;font-size:0.8rem;margin:4px 0">Outil :
-                    ${[['cadre', '▭ Cadre', '#ffcc00'], [1, '🖌 Noir', '#141414'], [2, '🖌 Feu', '#d7782a'], [0, '🖌 Blanc', '#f0f0f0'], [3, '🖌 Moucheté', '#7890aa'], [9, '⌫ Gomme', '#888']].map(([k, t, c]) => `<button class="btn btn-small${RE.tool === k ? ' sel' : ''}" style="padding:6px 10px;border-left:6px solid ${c}" onclick="robeTool(${typeof k === 'string' ? `'${k}'` : k})">${t}</button>`).join('')}
-                    <label title="Le diamètre du pinceau, en points de la photo">Pinceau <input type="range" min="2" max="40" value="${RE.brush}" oninput="RE.brush=+this.value"> </label>
-                    <button class="btn btn-small" style="padding:6px 10px" onclick="robeClearPaint()" ${['G', 'D'].some(v => RE.side[v] && RE.side[v].pt) ? '' : 'disabled'}>Effacer mes retouches</button></div>
+                <p class="car-note" style="color:#ccc;font-size:0.82rem;margin:2px 0 6px">À gauche, <b>la photo telle quelle</b>, en gros plan (elle n'est jamais retouchée ; molette : zoomer, glisser : déplacer). À droite, <b>le chien 3D vu du même côté</b> : <b>peignez directement sur lui</b> en noir, feu, blanc ou moucheté, en regardant la photo. Vos coups de pinceau l'emportent sur la lecture automatique ; « Comme la photo » rend la main à la lecture.</p>
+                ${pc && pc.doubt ? `<p style="color:#ffb060;font-size:0.85rem;margin:4px 0">⚠ Lecture douteuse : ${esc(pc.doubt)}. Repeignez le chien 3D à la main d'après la photo, puis « Garder cette robe ».</p>` : ''}
+                <div class="btn-row" style="flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;font-size:0.8rem;margin:4px 0">Côté :
+                    ${[['L', 'Flanc gauche', 'G'], ['R', 'Flanc droit', 'D'], ['F', 'Face', 'F']].map(([k, t, v]) => `<button class="btn btn-small${vw === k ? ' sel' : ''}" style="padding:6px 10px" onclick="robeView('${k}')">${t}${V[v] ? '' : ' <span style="opacity:0.6">(sans photo)</span>'}</button>`).join('')}
+                    <button class="btn btn-small${vw === 'turn' ? ' sel' : ''}" style="padding:6px 10px" onclick="robeView('turn')">⟳ Tourner (vérifier)</button></div>
+                ${pc ? `<div class="btn-row" style="flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;font-size:0.8rem;margin:4px 0">Pinceau :
+                    ${tools.map(([k, t, c]) => `<button class="btn btn-small${RE.tool === k ? ' sel' : ''}" style="padding:6px 10px;border-left:6px solid ${c}" onclick="robeTool(${k})">${t}</button>`).join('')}
+                    <label title="La taille du pinceau, en cases du patron">Taille <input type="range" min="1" max="8" value="${RE.brush3 || 2}" oninput="RE.brush3=+this.value"></label>
+                    <button class="btn btn-small" style="padding:6px 10px" onclick="robeUndo()" ${RE.undo && RE.undo.length ? '' : 'disabled'}>↶ Annuler</button>
+                    <button class="btn btn-small" style="padding:6px 10px" onclick="robeClear3()" ${nP3 ? '' : 'disabled'}>Effacer mes coups de pinceau</button></div>` : ''}
                 <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
-                ${['G', 'D', 'F'].map(v => V[v] ? `<div class="re-view"><b>${lbl[v]}</b>${pc && pc[v] ? '' : ' <span style="color:#ff7a5a">— chien non trouvé</span>'}<br><canvas id="re-cv-${v}" class="re-cv" data-v="${v}"></canvas><br>
-                    ${v !== 'F' && pc && pc[v] ? `<button class="btn btn-small" onclick="robeFlip('${v}')">⇆ Tête ${pc[v].head === 'L' ? 'à gauche' : 'à droite'}</button>` : ''}
-                    <button class="btn btn-small" onclick="robeAuto('${v}')" title="Oublier le cadre tracé à la main">⟲ Cadre auto</button></div>` : `<div class="re-view" style="opacity:0.5"><b>${lbl[v]}</b><br><span class="car-note">pas de photo</span></div>`).join('')}
-                <div class="re-view"><b>Le chien 3D</b><br><canvas id="re-prev" width="300" height="220" style="width:300px;height:220px;border:1px solid #555;border-radius:6px;background:#c8d0d4"></canvas>
-                    <br>${[['turn', '⟳ Tourner'], ['L', 'Flanc gauche'], ['R', 'Flanc droit'], ['F', 'Face']].map(([k, t]) => `<button class="btn btn-small${RE.view === k ? ' sel' : ''}" style="padding:4px 8px;font-size:0.75rem" onclick="robeView('${k}')">${t}</button>`).join(' ')}
-                    ${pc ? `<br><span style="display:inline-block;text-align:center;margin:4px 6px 0 0">${pc.G ? `<img src="${pcThumb(pc, 'G')}" style="width:144px;image-rendering:pixelated;background:#2a2a2a;border-radius:4px" title="Le patron du flanc gauche"><br>flanc gauche` : '<span class="car-note">flanc gauche :<br>celui du droit</span>'}</span><span style="display:inline-block;text-align:center">${pc.D ? `<img src="${pcThumb(pc, 'D')}" style="width:144px;image-rendering:pixelated;background:#2a2a2a;border-radius:4px" title="Le patron du flanc droit"><br>flanc droit` : '<span class="car-note">flanc droit :<br>celui du gauche</span>'}</span>` : ''}</div></div>
+                    <div class="re-view"><b>${lbl[sv] || 'La photo'}</b> <span class="car-note" id="re-ph-note"></span><br>${sv && V[sv] ? `<canvas id="re-ph" width="${RE_W}" height="${RE_H}" style="width:${RE_W}px;height:${RE_H}px;max-width:44vw;border:1px solid #555;border-radius:6px;background:#222;cursor:grab;touch-action:none"></canvas>` : `<div style="width:${RE_W}px;max-width:44vw;height:${RE_H}px;border:1px dashed #555;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#999">${vw === 'turn' ? 'Le chien tourne : choisissez un côté pour peindre' : 'Pas de photo de ce côté : peignez d’après les autres'}</div>`}</div>
+                    <div class="re-view"><b>Le chien 3D</b> <span class="car-note">${pc ? (vw === 'turn' ? '— il tourne' : '— peignez ici (molette : zoomer)') : ''}</span><br><div style="position:relative;width:${RE_W}px;max-width:44vw">
+                        <canvas id="re-prev" width="${RE_W}" height="${RE_H}" style="width:100%;border:1px solid #555;border-radius:6px;background:#c8d0d4;display:block"></canvas>
+                        <canvas id="re-ov" width="${RE_W}" height="${RE_H}" style="position:absolute;left:0;top:0;width:100%;height:100%;cursor:${pc && vw !== 'turn' ? 'crosshair' : 'default'};touch-action:none"></canvas></div>
+                        ${pc ? `<span style="display:inline-block;text-align:center;margin:4px 6px 0 0">${pc.G ? `<img id="re-th-G" src="${pcThumb(pc, 'G')}" style="width:144px;image-rendering:pixelated;background:#2a2a2a;border-radius:4px" title="Le patron du flanc gauche"><br>flanc gauche` : '<span class="car-note">flanc gauche :<br>celui du droit</span>'}</span><span style="display:inline-block;text-align:center">${pc.D ? `<img id="re-th-D" src="${pcThumb(pc, 'D')}" style="width:144px;image-rendering:pixelated;background:#2a2a2a;border-radius:4px" title="Le patron du flanc droit"><br>flanc droit` : '<span class="car-note">flanc droit :<br>celui du gauche</span>'}</span>`
+                            : `<p class="car-note">Le chien n'a pas été trouvé sur les photos de profil.</p><button class="btn btn-small" onclick="robeBlank()">Partir d'une robe blanche et la peindre</button>`}</div></div>
+                <details style="margin:6px 0;font-size:0.8rem;color:#ccc"><summary style="cursor:pointer">Réglages de la lecture automatique des photos (seuils, cadre, sens de la tête)</summary>
                 <div class="btn-row" style="flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-start;font-size:0.8rem">
                     <label>Noir jusqu'à <input type="range" min="15" max="50" value="${th.k}" onchange="robeTh('k',this.value)"> ${th.k}</label>
                     <label>Blanc dès <input type="range" min="42" max="82" value="${th.w}" onchange="robeTh('w',this.value)"> ${th.w}</label>
                     <label>Feu dès <input type="range" min="6" max="32" value="${th.t}" onchange="robeTh('t',this.value)"> ${th.t}</label>
                     <label title="Robe mouchetée, bleue, grivelée : le gris de la photo devient du moucheté (sinon : du blanc à l'ombre ou du noir luisant)"><input type="checkbox" ${th.b ? 'checked' : ''} onchange="robeTh('b',this.checked)"> moucheté (bleu, grivelé)</label>
-                    ${pc && pc.F ? `<span class="car-note">Face : ${pc.F.blaze ? 'liste blanche' : 'pas de liste'}${pc.F.brow ? ', sourcils feu' : ''}</span>` : ''}</div>
+                    ${pc && pc.F ? `<span class="car-note">Face : ${pc.F.blaze ? 'liste blanche' : 'pas de liste'}${pc.F.brow ? ', sourcils feu' : ''}</span>` : ''}
+                    ${['G', 'D'].some(v => RE.side[v] && RE.side[v].pt) ? `<button class="btn btn-small" onclick="robeClearPaint()">Effacer les anciennes retouches faites sur la photo</button>` : ''}</div>
+                <p class="car-note" style="margin:4px 0">Ce que la lecture a vu sur chaque photo (couleurs posées dessus, queue hachurée). Si le détourage déborde, tracez un cadre autour du chien à la souris.</p>
+                <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
+                ${['G', 'D', 'F'].map(v => V[v] ? `<div class="re-view"><b>${lbl[v]}</b>${pc && pc[v] && !pc[v].synth ? '' : ' <span style="color:#ff7a5a">— chien non trouvé</span>'}<br><canvas id="re-cv-${v}" class="re-cv" data-v="${v}" style="max-width:260px"></canvas><br>
+                    ${v !== 'F' && pc && pc[v] && !pc[v].synth ? `<button class="btn btn-small" onclick="robeFlip('${v}')">⇆ Tête ${pc[v].head === 'L' ? 'à gauche' : 'à droite'}</button>` : ''}
+                    <button class="btn btn-small" onclick="robeAuto('${v}')" title="Oublier le cadre tracé à la main">⟲ Cadre auto</button></div>` : '').join('')}</div></details>
                 <div class="btn-row"><button class="btn btn-small" ${pc ? '' : 'disabled'} onclick="robeKeep()">✔ Garder cette robe</button><button class="btn btn-small" onclick="robeWritten()">✎ Robe écrite seulement</button><button class="btn btn-small" onclick="closeRobe()">Fermer</button></div>`;
-            for (const v of ['G', 'D', 'F']) { const cv = document.getElementById('re-cv-' + v); if (!cv) continue; const K = R && R.keep[v]; robeDraw(cv, v, K);
-                const paint = RE.tool !== 'cadre' && v !== 'F' && K; cv.style.cursor = paint ? 'cell' : 'crosshair'; cv.style.touchAction = 'none';   // (v9.60) au pinceau sur les profils ; la face n'a que le cadre
+            for (const v of ['G', 'D', 'F']) { const cv = document.getElementById('re-cv-' + v); if (!cv) continue; const K = R && R.keep[v] && R.keep[v].P ? R.keep[v] : null; robeDraw(cv, v, K); cv.style.cursor = 'crosshair'; cv.style.touchAction = 'none';
                 const at = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
-                cv.onpointerdown = e => { const [x, y] = at(e); RE.drag = { v, cv, x0: x, y0: y, x1: null, y1: null, paint }; try { cv.setPointerCapture(e.pointerId); } catch (er) {} if (paint) robeDab(v, K, x, y); e.preventDefault(); };
-                cv.onpointermove = e => { const D = RE.drag; if (!D || D.v !== v) return; const [x, y] = at(e); if (D.paint) { robeDab(v, K, x, y); return; } D.x1 = x; D.y1 = y; robeDraw(cv, v, K, D); };
+                cv.onpointerdown = e => { const [x, y] = at(e); RE.drag = { v, cv, x0: x, y0: y, x1: null, y1: null }; try { cv.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); };
+                cv.onpointermove = e => { const D = RE.drag; if (!D || D.v !== v) return; const [x, y] = at(e); D.x1 = x; D.y1 = y; robeDraw(cv, v, K, D); };
                 cv.onpointerup = cv.onpointercancel = e => { const D = RE.drag; if (!D || D.v !== v) return; RE.drag = null;
-                    if (D.paint) { const a = RE.pa[v]; if (a) { (RE.side[v] = RE.side[v] || {}).pt = a.some(k => k < 4) ? { w: K.P.w, h: K.P.h, r: pcRle(a) } : null; robeCompute(); } return; }
                     if (D.x1 == null || Math.abs(D.x1 - D.x0) < 0.08 || Math.abs(D.y1 - D.y0) < 0.08) { robeDraw(cv, v, K); return; }
                     const c = x => Math.max(0, Math.min(1, x)); (RE.side[v] = RE.side[v] || {}).ub = [c(Math.min(D.x0, D.x1)), c(Math.min(D.y0, D.y1)), c(Math.max(D.x0, D.x1)), c(Math.max(D.y0, D.y1))]; robeCompute(); }; }
+            robePhotoInit(sv); robeOvInit();
         }
         function robeDraw(cv, v, K, drag) {   // la photo, les couleurs lues par-dessus, le cadre
             const d = MR.dogs.find(x => x.id === RE.id), url = (MRPV[d.id] || {})[v]; if (!K) { mrImg(url).then(im => { if (!im) return; const k = Math.min(1, 340 / Math.max(im.width, im.height)); cv.width = im.width * k; cv.height = im.height * k; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); }); return; }
@@ -5988,32 +6007,107 @@
             for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(h - 1, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(w - 1, Math.ceil(cx + r)); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) a[y * w + x] = k;
             const cv = document.getElementById('re-cv-' + v); if (!cv) return; const x = cv.getContext('2d'); x.beginPath(); x.arc(cx, cy, r, 0, 6.283);
             if (k === 9) { x.strokeStyle = '#ffcc00'; x.lineWidth = 1; x.stroke(); } else { const c = PC_SHOW[k]; x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},0.75)`; x.fill(); } }
-        function robeTool(k) { RE.tool = k; renderRobe(); }
-        function robeView(k) { RE.view = k; if (RE.prev) RE.prev.t = 0; renderRobe(); robePreview(); }
+        function robeTool(k) { RE.tool = k; renderRobe(); robePreview(); }
         function robeClearPaint() { for (const v of ['G', 'D']) if (RE.side[v]) RE.side[v].pt = null; RE.pa = {}; robeCompute(); }
         function robeFlip(v) { const d = MR.dogs.find(x => x.id === RE.id), cur = RE.res && RE.res.pc[v] ? RE.res.pc[v].head : (v === 'G' ? 'L' : 'R'); (RE.side[v] = RE.side[v] || {}).hd = cur === 'L' ? 'R' : 'L'; robeCompute(); }
         function robeAuto(v) { if (RE.side[v]) RE.side[v].ub = null; robeCompute(); }
         function robeTh(k, v) { RE.th[k] = typeof v === 'boolean' ? v : +v; robeCompute(); }
         function robeKeep() { const d = MR.dogs.find(x => x.id === RE.id); if (!d || !RE.res) return; d.pc = RE.res.pc; d.pc.man = true; d.pc.on = true; mrSave(); closeRobe(); renderMeute(); mrMsg(`🎨 La robe de ${d.name} est gardée : elle sera peinte sur son chien 3D.`); }
         function robeWritten() { const d = MR.dogs.find(x => x.id === RE.id); if (!d) return; if (d.pc) { d.pc.on = false; d.pc.man = true; } mrSave(); closeRobe(); renderMeute(); mrMsg(`✎ ${d.name} : la robe écrite seulement (${d.robe || 'celle de la race'}).`); }
-        function closeRobe() { document.getElementById('robe-ed').style.display = 'none'; if (RE.prev) { cancelAnimationFrame(RE.prev.raf); RE.prev.stop = true; } robeDropTex(); RE.res = null; }
+        function closeRobe() { document.getElementById('robe-ed').style.display = 'none'; if (RE.prev) { cancelAnimationFrame(RE.prev.raf); RE.prev.stop = true; } robeDropTex(); RE.res = null; RE.blank = false; RE.pk = null; }
         function robeDropTex() { if (RE.key) { for (const k in HOUND_TEX) if (k.endsWith(RE.key)) { try { HOUND_TEX[k] && HOUND_TEX[k].dispose(); } catch (e) {} delete HOUND_TEX[k]; } RE.key = null; } }
-        function robePreview() {   // le chien 3D qui tourne, avec cette robe
+        function robeView(k) { RE.view = k; RE.cam = null; RE.ph = null; if (RE.prev) RE.prev.t = 0; renderRobe(); robePreview(); }
+        // --- la photo, en gros plan : le chien cadré, dans le sens du chien 3D (retournée au besoin), jamais retouchée ---
+        function robePhotoInit(v) {
+            const cv = document.getElementById('re-ph'), d = MR.dogs.find(x => x.id === RE.id); if (!cv || !d) return; const url = (MRPV[d.id] || {})[v]; if (!url) return;
+            mrImg(url).then(im => { if (!im || document.getElementById('re-ph') !== cv) return; const pc = RE.res && RE.res.pc, s = pc && pc[v] && !pc[v].synth ? pc[v] : null;
+                const want = v === 'G' ? 'L' : v === 'D' ? 'R' : null, mir = !!(s && want && s.head && s.head !== want);   // le flanc gauche, tête à gauche, comme le chien 3D
+                if (!RE.ph || RE.ph.v !== v) { const bx = s && s.box ? s.box : [0, 0, 1, 1], m = 0.06, x0 = Math.max(0, bx[0] - m), x1 = Math.min(1, bx[2] + m), y0 = Math.max(0, bx[1] - m), y1 = Math.min(1, bx[3] + m);
+                    const k = Math.min(RE_W / ((x1 - x0) * im.width), RE_H / ((y1 - y0) * im.height)); RE.ph = { v, k, cx: (x0 + x1) / 2 * im.width, cy: (y0 + y1) / 2 * im.height }; }
+                RE.ph.im = im; RE.ph.mir = mir; const nt = document.getElementById('re-ph-note'); if (nt) nt.textContent = mir ? '(retournée, pour être dans le sens du chien 3D)' : '';
+                robePhotoDraw();
+                cv.onwheel = e => { e.preventDefault(); const P = RE.ph, b = cv.getBoundingClientRect(), sx = (e.clientX - b.left) / b.width * RE_W, sy = (e.clientY - b.top) / b.height * RE_H;
+                    const ix = P.cx + (P.mir ? -1 : 1) * (sx - RE_W / 2) / P.k, iy = P.cy + (sy - RE_H / 2) / P.k, f = e.deltaY < 0 ? 1.2 : 1 / 1.2; P.k = Math.max(0.05, Math.min(20, P.k * f));
+                    P.cx = ix - (P.mir ? -1 : 1) * (sx - RE_W / 2) / P.k; P.cy = iy - (sy - RE_H / 2) / P.k; robePhotoDraw(); };
+                cv.onpointerdown = e => { RE.phDrag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (er) {} cv.style.cursor = 'grabbing'; };
+                cv.onpointermove = e => { const D = RE.phDrag; if (!D) return; const b = cv.getBoundingClientRect(), s = RE_W / b.width; RE.ph.cx -= (RE.ph.mir ? -1 : 1) * (e.clientX - D.x) * s / RE.ph.k; RE.ph.cy -= (e.clientY - D.y) * s / RE.ph.k; D.x = e.clientX; D.y = e.clientY; robePhotoDraw(); };
+                cv.onpointerup = cv.onpointercancel = () => { RE.phDrag = null; cv.style.cursor = 'grab'; }; });
+        }
+        function robePhotoDraw() { const cv = document.getElementById('re-ph'), P = RE.ph; if (!cv || !P || !P.im) return; const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#222'; x.fillRect(0, 0, RE_W, RE_H);
+            x.imageSmoothingQuality = 'high'; x.setTransform(P.mir ? -P.k : P.k, 0, 0, P.k, RE_W / 2 - (P.mir ? -1 : 1) * P.cx * P.k, RE_H / 2 - P.cy * P.k); x.drawImage(P.im, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0); }
+        // --- le chien 3D : vu du côté choisi, immobile, et l'on peint dessus ---
+        function robeCamOf() { return RE.cam || (RE.cam = RE.view === 'F' ? { k: 1.6, cx: 0, cy: 0.42 } : { k: 1.25, cx: 0, cy: 0.36 }); }
+        function robePreview() {   // le chien 3D, avec cette robe : tourné vers vous du côté choisi, ou qui tourne
             const d = MR.dogs.find(x => x.id === RE.id), cv = document.getElementById('re-prev'); if (!d || !cv || !RE.res) return;
             if (RE.prev) { cancelAnimationFrame(RE.prev.raf); RE.prev.stop = true; } robeDropTex();
             const dg = Object.assign({}, d, { pc: RE.res.pc }), { coat, key } = mrDogCoat(dg); RE.key = key ? ':' + key : null;
-            if (RE.renderer && RE.renderer.domElement !== cv) { try { RE.renderer.dispose(); RE.renderer.forceContextLoss(); } catch (e) {} RE.renderer = null; }   // (v9.60) l'éditeur redessiné a un nouveau canvas : l'ancien rendu restait accroché au premier, et l'aperçu restait gris
-            const R = RE.renderer || (RE.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true })); R.setSize(300, 220, false);
-            const S = new THREE.Scene(); S.background = new THREE.Color(0xc8d0d4);
-            S.add(new THREE.HemisphereLight(0xe0e8f0, 0x4a4a32, 0.8)); S.add(new THREE.AmbientLight(0xffffff, 0.25)); const L = new THREE.DirectionalLight(0xfff0d8, 0.8); L.position.set(3, 6, 5); S.add(L);
-            const gr = new THREE.Mesh(new THREE.CircleGeometry(3, 32), new THREE.MeshLambertMaterial({ color: 0x8a9a6a })); gr.rotation.x = -Math.PI / 2; S.add(gr);
-            const m = buildHoundMesh({ breed: d.breed || MR.breed, coat, coatKey: key }); S.add(m);
-            const cam = new THREE.PerspectiveCamera(30, 300 / 220, 0.05, 50); cam.position.set(0, 0.62, 2.7); cam.lookAt(0, 0.36, 0);
-            const P = RE.prev = { raf: 0, stop: false, t: 0 }; let last = performance.now();
-            // (v9.60) tournant, ou arrêté sur un flanc, ou de face (Math.PI / 2 : tête à droite, le flanc droit vers nous)
-            const loop = () => { if (P.stop) return; const now = performance.now(); P.t += Math.min(0.05, (now - last) / 1000); last = now;
-                m.rotation.y = RE.view === 'L' ? -Math.PI / 2 : RE.view === 'R' ? Math.PI / 2 : RE.view === 'F' ? 0.25 : Math.PI / 2 + P.t * 0.45; R.render(S, cam); P.raf = requestAnimationFrame(loop); };
+            if (RE.renderer && RE.renderer.domElement !== cv) { try { RE.renderer.dispose(); RE.renderer.forceContextLoss(); } catch (e) {} RE.renderer = null; RE.scn = null; }   // (v9.60) l'éditeur redessiné a un nouveau canvas : un nouveau rendu
+            const R = RE.renderer || (RE.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true })); R.setSize(RE_W, RE_H, false);
+            if (!RE.scn) { const S = new THREE.Scene(); S.background = new THREE.Color(0xc8d0d4);
+                S.add(new THREE.HemisphereLight(0xe0e8f0, 0x4a4a32, 0.8)); S.add(new THREE.AmbientLight(0xffffff, 0.25)); const L = new THREE.DirectionalLight(0xfff0d8, 0.8); L.position.set(3, 6, 5); S.add(L);
+                const gr = new THREE.Mesh(new THREE.CircleGeometry(3, 32), new THREE.MeshLambertMaterial({ color: 0x8a9a6a })); gr.rotation.x = -Math.PI / 2; S.add(gr);
+                RE.scn = { S, gr, cam: new THREE.PerspectiveCamera(30, RE_W / RE_H, 0.05, 50), m: null }; }
+            const { S, cam } = RE.scn; if (RE.scn.m) S.remove(RE.scn.m);
+            const m = buildHoundMesh({ breed: d.breed || MR.breed, coat, coatKey: key }); S.add(m); RE.scn.m = m; robePcoord(m);
+            const P = RE.prev = { raf: 0, stop: false, t: 0, m }; let last = performance.now();
+            const loop = () => { if (P.stop) return; const now = performance.now(); P.t += Math.min(0.05, (now - last) / 1000); last = now; const C = robeCamOf();
+                m.rotation.y = RE.view === 'L' ? -Math.PI / 2 : RE.view === 'R' ? Math.PI / 2 : RE.view === 'F' ? 0 : Math.PI / 2 + P.t * 0.45;
+                cam.position.set(C.cx, C.cy + 0.06, 2.7 / C.k); cam.lookAt(C.cx, C.cy, 0); R.render(S, cam); P.raf = requestAnimationFrame(loop); };
             loop();
+        }
+        // la position de chaque sommet sur le patron (X en travers, Y du sol au dos, Z de la queue au nez), comme houndTexture la lit — pour savoir où tombe le pinceau
+        function robePcoord(m) { let sk = null; m.traverse(o => { if (!sk && o.isSkinnedMesh) sk = o; }); if (!sk) return null; const g = sk.geometry; if (g.attributes.pcoord) return sk;
+            let tm = null; MODELS.CHIEN.scene.traverse(o => { if (!tm && o.isSkinnedMesh) tm = o; }); const TP = tm.geometry.userData.origPos || tm.geometry.attributes.position, OP = g.userData.origPos || g.attributes.position, P = TP.count === OP.count ? TP : OP;
+            const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < TP.count; i++) { const v = [TP.getX(i), TP.getY(i), TP.getZ(i)]; for (let a = 0; a < 3; a++) { if (v[a] < mn[a]) mn[a] = v[a]; if (v[a] > mx[a]) mx[a] = v[a]; } }
+            const A = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { A[i * 3] = (P.getX(i) - mn[0]) / (mx[0] - mn[0]); A[i * 3 + 1] = (P.getY(i) - mn[1]) / (mx[1] - mn[1]); A[i * 3 + 2] = (P.getZ(i) - mn[2]) / (mx[2] - mn[2]); }
+            g.setAttribute('pcoord', new THREE.BufferAttribute(A, 3)); return sk; }
+        function robePickMat() { return RE.pickMat || (RE.pickMat = new THREE.ShaderMaterial({ skinning: true, vertexShader: `attribute vec3 pcoord; varying vec3 vP;
+#include <common>
+#include <skinning_pars_vertex>
+void main() { vP = pcoord;
+#include <skinbase_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+#include <project_vertex>
+}`, fragmentShader: `varying vec3 vP; void main() { gl_FragColor = vec4(clamp(vP, 0.0, 1.0), 1.0); }` })); }
+        // un rendu « à part » du chien, où chaque point porte sa place sur le patron : on le refait seulement quand la vue change
+        function robePickBuf() { const P = RE.prev, R = RE.renderer, C = robeCamOf(); if (!P || !R || !RE.scn || RE.view === 'turn') return null;
+            const key = [RE.view, C.k, C.cx, C.cy].join(':'); if (RE.pk && RE.pk.key === key && RE.pk.m === P.m) return RE.pk;
+            const sk = robePcoord(P.m), saved = []; P.m.traverse(o => { if (o.isMesh) { saved.push([o, o.visible, o.material]); if (o === sk) o.material = robePickMat(); else o.visible = false; } });
+            const { S, gr, cam } = RE.scn, bg = S.background; gr.visible = false; S.background = null;
+            const rt = new THREE.WebGLRenderTarget(RE_W, RE_H); R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(S, cam);
+            const buf = new Uint8Array(RE_W * RE_H * 4); R.readRenderTargetPixels(rt, 0, 0, RE_W, RE_H, buf); R.setRenderTarget(null); rt.dispose(); R.setClearColor(0x000000, 1);
+            for (const [o, vis, mat] of saved) { o.visible = vis; o.material = mat; } gr.visible = true; S.background = bg;
+            let x0 = RE_W, x1 = -1; for (let i = 0; i < RE_W * RE_H; i++) if (buf[i * 4 + 3]) { const x = i % RE_W; if (x < x0) x0 = x; if (x > x1) x1 = x; }
+            return (RE.pk = { key, m: P.m, buf, cell: Math.max(1, (x1 - x0) * (RE.view === 'F' ? 0.5 : 1) * (1 - PC_Z0) / PC_W) }); }
+        function robePick(fx, fy) { const B = robePickBuf(); if (!B) return null; const x = Math.max(0, Math.min(RE_W - 1, Math.floor(fx * RE_W))), y = Math.max(0, Math.min(RE_H - 1, Math.floor((1 - fy) * RE_H))), i = (y * RE_W + x) * 4, b = B.buf;
+            return b[i + 3] ? { X: b[i] / 255, Y: b[i + 1] / 255, Z: b[i + 2] / 255 } : null; }
+        // un coup de pinceau sur le chien 3D : le calque du flanc touché (X > 0,5 : le flanc gauche), l'oreille ou la queue
+        function robeDab3(fx, fy) {
+            const h = robePick(fx, fy), pc = RE.res && RE.res.pc; if (!h || !pc) return false; const v = h.X > 0.5 ? 'G' : 'D', side = Math.abs(h.X - 0.5), N = PC_W * PC_H;
+            if (!pc[v]) { const u = v === 'G' ? 'D' : 'G', K = RE.res.keep[u]; if (!K || !K.raw) return false; const raw = Object.assign({}, K.raw); RE.res.keep[v] = { raw }; pc[v] = { g: raw.g, ear: raw.ear, tail: raw.tail, head: v === 'G' ? 'L' : 'R', synth: true }; }
+            const sd = RE.side[v] || (RE.side[v] = {}), ch = RE.tool === 9 ? '.' : PC_CL[RE.tool]; if (ch == null) return false;
+            if (h.Z < PC_Z0 && h.Y > 0.45) sd.p3t = ch === '.' ? null : ch;   // la queue
+            else if (h.Z > 0.8 && h.Z < 0.92 && h.Y > 0.84 && side > 0.2) sd.p3e = ch === '.' ? null : ch;   // l'oreille
+            else { const a = (sd.p3 && sd.p3.length === N ? sd.p3 : '.'.repeat(N)).split(''), cz = (h.Z - PC_Z0) / (1 - PC_Z0) * PC_W, cy = h.Y * PC_H, r = (RE.brush3 || 2) - 0.5;
+                for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(PC_H - 1, Math.floor(cy + r)); y++) for (let z = Math.max(0, Math.floor(cz - r)); z <= Math.min(PC_W - 1, Math.floor(cz + r)); z++) if ((z + 0.5 - cz) ** 2 + (y + 0.5 - cy) ** 2 <= r * r + 0.25) a[y * PC_W + z] = ch;
+                sd.p3 = a.join(''); }
+            robeMerge(v); return true; }
+        function robeMerge(v) { const pc = RE.res.pc, K = RE.res.keep[v], sd = RE.side[v] || {}; if (!pc[v] || !K || !K.raw) return; const raw = K.raw; Object.assign(pc[v], { g: raw.g, ear: raw.ear, tail: raw.tail }); delete pc[v].p3; delete pc[v].p3e; delete pc[v].p3t; pcApplyP3(pc[v], sd); }
+        function robeSnap() { const s = {}; for (const v of ['G', 'D']) { const sd = RE.side[v] || {}; s[v] = { p3: sd.p3 || null, p3e: sd.p3e || null, p3t: sd.p3t || null, had: !!(RE.res && RE.res.pc[v]) }; } (RE.undo = RE.undo || []).push(s); if (RE.undo.length > 40) RE.undo.shift(); }
+        function robeUndo() { const s = RE.undo && RE.undo.pop(); if (!s || !RE.res) return; for (const v of ['G', 'D']) { Object.assign(RE.side[v] = RE.side[v] || {}, { p3: s[v].p3, p3e: s[v].p3e, p3t: s[v].p3t }); if (!s[v].had && RE.res.pc[v] && RE.res.pc[v].synth) { delete RE.res.pc[v]; delete RE.res.keep[v]; } else robeMerge(v); } robeAfterPaint(true); }
+        function robeClear3() { robeSnap(); for (const v of ['G', 'D']) if (RE.side[v]) { RE.side[v].p3 = RE.side[v].p3e = RE.side[v].p3t = null; robeMerge(v); } robeAfterPaint(true); }
+        function robeBlank() { for (const v of ['G', 'D']) (RE.side[v] = RE.side[v] || {}).p3 = (RE.side[v].p3 || '.'.repeat(PC_W * PC_H)); RE.blank = true; robeCompute(); }
+        function robeAfterPaint(full) { RE.res.pc.v = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); const ov = document.getElementById('re-ov'); if (ov) ov.getContext('2d').clearRect(0, 0, RE_W, RE_H);
+            if (full) renderRobe(); robePreview(); for (const v of ['G', 'D']) { const im = document.getElementById('re-th-' + v); if (im && RE.res.pc[v]) im.src = pcThumb(RE.res.pc, v); } }
+        function robeOvInit() {
+            const ov = document.getElementById('re-ov'); if (!ov) return; const at = e => { const b = ov.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
+            const ring = (fx, fy, dab) => { const x = ov.getContext('2d'), B = RE.pk; if (!dab) x.clearRect(0, 0, RE_W, RE_H); else { const c = RE.tool === 9 ? null : PC_SHOW[RE.tool]; if (c) { x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},0.8)`; x.beginPath(); x.arc(fx * RE_W, fy * RE_H, Math.max(2, ((RE.brush3 || 2) - 0.5) * (B ? B.cell : 3)), 0, 6.283); x.fill(); } } };
+            ov.onwheel = e => { if (RE.view === 'turn') return; e.preventDefault(); const C = robeCamOf(), [fx, fy] = at(e), f = e.deltaY < 0 ? 1.2 : 1 / 1.2, hv = Math.tan(15 * Math.PI / 180) * 2.7 / C.k, wx = C.cx + (fx - 0.5) * 2 * hv * RE_W / RE_H, wy = C.cy - (fy - 0.5) * 2 * hv;
+                C.k = Math.max(0.8, Math.min(6, C.k * f)); const hv2 = Math.tan(15 * Math.PI / 180) * 2.7 / C.k; C.cx = wx - (fx - 0.5) * 2 * hv2 * RE_W / RE_H; C.cy = wy + (fy - 0.5) * 2 * hv2; };
+            ov.onpointerdown = e => { if (!RE.res || !RE.res.pc || RE.view === 'turn') return; e.preventDefault(); try { ov.setPointerCapture(e.pointerId); } catch (er) {} robeSnap(); RE.p3drag = { n: 0, t: performance.now() }; const [fx, fy] = at(e); if (robeDab3(fx, fy)) { RE.p3drag.n++; ring(fx, fy, true); } };
+            ov.onpointermove = e => { const D = RE.p3drag; if (!D) return; const [fx, fy] = at(e); if (robeDab3(fx, fy)) { D.n++; ring(fx, fy, true); if (performance.now() - D.t > 400) { D.t = performance.now(); robeAfterPaint(false); } } };
+            ov.onpointerup = ov.onpointercancel = () => { const D = RE.p3drag; RE.p3drag = null; if (!D) return; if (!D.n) RE.undo.pop(); robeAfterPaint(true); };
         }
         // --- l'écran de la meute ---
         const PC_THUMB = {};
@@ -8500,13 +8594,14 @@
         }
         // un dernier passage : un fossé ne coupe jamais une route — là où une case de fossé est prise entre deux bords de route, la chaussée continue
         (function ditchesOffRoads() {
-            const G = T_.GOUDRON.id, F = T_.FOSSE.id, N = MAPN, isR = k => landMap[k] === G || !!bridgeMap[k];
+            // (v9.68) de même au débouché d'un chemin : le fossé y passe sous une buse, la haie s'ouvre — le cheval qui tourne d'un chemin sur la route ne saute plus rien
+            const G = T_.GOUDRON.id, C = T_.CHEMIN.id, H = T_.HAIE.id, N = MAPN, isG = k => landMap[k] === G || !!bridgeMap[k], isR = k => isG(k) || landMap[k] === C;
             for (let pass = 0; pass < 3; pass++) { const fix = [];
-                for (let j = 3; j < N - 3; j++) for (let i = 3; i < N - 3; i++) { const k = j * N + i; if (landMap[k] !== F) continue;
+                for (let j = 3; j < N - 3; j++) for (let i = 3; i < N - 3; i++) { const k = j * N + i, id = landMap[k]; if (!LT[id].ditch && id !== H) continue;
                     for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { let L = 0, Rr = 0;
                         for (let d = 1; d <= 3 && !L; d++) if (isR(k - (b * N + a) * d)) L = d; for (let d = 1; d <= 3 && !Rr; d++) if (isR(k + (b * N + a) * d)) Rr = d;
-                        if (L && Rr && L + Rr <= 4) { fix.push(k); break; } } }
-                if (!fix.length) break; for (const k of fix) landMap[k] = G; }
+                        if (L && Rr && L + Rr <= 4) { fix.push([k, isG(k - (b * N + a) * L) && isG(k + (b * N + a) * Rr) ? G : C]); break; } } }
+                if (!fix.length) break; for (const [k, t] of fix) { landMap[k] = t; fenceMap[k] = 0; } }
             // les trous d'une case dans la chaussée (là où le tracé tourne) : on les comble
             for (let pass = 0; pass < 2; pass++) { const fix = [];
                 for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i, id = landMap[k]; if (id === G || bridgeMap[k] || LT[id].water) continue;
@@ -10175,10 +10270,12 @@
               (d, [x, z, s, a]) => { d.position.set(x, groundHeight(x, z) + 0.035, z); d.scale.set(s * 2.2, 1, s * (1.2 + hsh(x, z, 81) * 0.8)); d.rotation.set(0, a, 0); }, null, { maxD: 320 }); }
         })();
         // Les fossés : un fond de vase et d'eau, deux talus de terre enherbée, des joncs ; les haies : une rangée d'arbustes continue
+        const OBST_DRAWN = {};   // (v9.68) ce qui est réellement dessiné : la carte du jeu (clôtures, haies, fossés) s'y conforme ensuite
         const onRoad = (x, z) => { const k = cellIdx(x, z), id = landMap[k]; return id === T_.GOUDRON.id || id === T_.CHEMIN.id || !!bridgeMap[k] || LT[id].water === 2; };
         // un élément allongé (centre, direction, demi-longueur, demi-largeur) touche-t-il une route ?
         const hitsRoad = (x, z, ax, az, hl, hw) => { for (let u = -hl; u <= hl + 1e-6; u += Math.max(0.4, hl / 4)) for (const w of hw ? [-hw, 0, hw] : [0]) if (onRoad(x + ax * u - az * w, z + az * u + ax * w)) return true; return false; };
         { const D = ditchPts.filter(p => LT[getLandId(p.x, p.z)].ditch && !hitsRoad(p.x, p.z, Math.sin(p.a), Math.cos(p.a), 1.4, 0));   // (rotation a : la longueur du talus suit z tourné de a)
+          OBST_DRAWN.ditch = D;
           const bankGeo = new THREE.SphereGeometry(1, 12, 6); bankGeo.scale(0.5, 0.5, 1.55);
           const banks = []; for (const p of D) for (const sd of [-1, 1]) banks.push([p.x + Math.cos(p.a) * sd * 1.25, p.z - Math.sin(p.a) * sd * 1.25, p.a]);
           const bankPal = SEASON.bare >= 1 ? [0x6a6040, 0x5e5a3a, 0x726644] : [0x5e6e38, 0x566634, 0x66743e];   // des talus de terre claire, bien visibles
@@ -10200,10 +10297,32 @@
               it => pickCol(SEASON.bare >= 1 ? [0x8a7a4a, 0x7a6a3a] : [0x3a5a2a, 0x4a6a30], it[0], it[1], 58), { maxD: 180 });
           // la haie : une rangée d'arbustes serrés, sans trou, à hauteur d'obstacle
           const hedge = hedgePts.filter(p => LT[getLandId(p.x, p.z)] === T_.HAIE && !hitsRoad(p.x, p.z, 1, 0, 0.8, 0.8)).map(p => [p.x, p.z, 1.3 + hsh(p.x, p.z, 59) * 0.35]);
+          OBST_DRAWN.hedge = hedge;
           instanced(hedge, TREES.BUSH, matLeaf, (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.1, z); d.scale.set(s, 0.82 + hsh(x, z, 63) * 0.14, s); /* une haie taillée, à hauteur d'obstacle (1,3 à 1,5 m) : on la saute */ d.rotation.set(0, hsh(x, z, 60) * 6.283, 0); },
               it => pickCol(hsh(it[0], it[1], 61) < 0.45 ? [0x1a331a, 0x1e381d] : SEASON.bush, it[0], it[1], 62, 0.04), { low: TREES.BUSH_L, lodD: 100, maxD: 480 }); }
         { const keep = V.posts.map((p, i) => !onRoad(p[0], p[1]) && !hitsRoad(V.wires[i][0], V.wires[i][1], Math.cos(V.wires[i][2]), Math.sin(V.wires[i][2]), 2.1, 0));
           for (const L of [V.posts, V.wires]) { const k = L.filter((_, i) => keep[i]); L.length = 0; L.push(...k); } }   // la clôture s'arrête au bord du chemin (une barrière ouverte)
+        OBST_DRAWN.wires = V.wires; obstReconcile();
+        // (v9.68) Les obstacles invisibles : la clôture qu'on ne dessine pas au bord d'un chemin (« une barrière ouverte »), la haie et le fossé
+        // qu'on arrête à un mètre de la route restaient des obstacles pour le jeu — le piéton s'y bloquait, le cheval sautait sur la route sans rien voir.
+        // On refait la carte des clôtures d'après les fils dessinés ; une case de haie ou de fossé sans haie ni fossé dessiné prend le sol voisin.
+        function obstReconcile() {
+            const st = OBST_DRAWN.st = { clotureAvant: 0, cloture: 0, haie: 0, fosse: 0 }; if (window.NO_OBST_FIX) return;
+            const M = new Uint8Array(MAPN * MAPN), mark = (x, z, r, bit) => { for (let dz = -r; dz <= r + 1e-6; dz += 0.5) for (let dx = -r; dx <= r + 1e-6; dx += 0.5) if (dx * dx + dz * dz <= r * r) M[cellIdx(x + dx, z + dz)] |= bit; };
+            for (const p of OBST_DRAWN.hedge || []) mark(p[0], p[1], 1.6, 1);
+            for (const p of OBST_DRAWN.ditch || []) mark(p.x, p.z, 1.8, 2);
+            for (let k = 0; k < fenceMap.length; k++) if (fenceMap[k]) { st.clotureAvant++; fenceMap[k] = 0; }
+            for (const [x, z, a] of OBST_DRAWN.wires || []) { const ca = Math.cos(a), sa = Math.sin(a); for (let u = -2; u <= 2 + 1e-6; u += 0.5) fenceMap[cellIdx(x + ca * u, z + sa * u)] = 1; }
+            for (let k = 0; k < fenceMap.length; k++) if (fenceMap[k]) st.cloture++;
+            const bad = id => LT[id] === T_.HAIE || LT[id].ditch;
+            for (let j = 0; j < MAPN; j++) for (let i = 0; i < MAPN; i++) { const k = j * MAPN + i, id = landMap[k], L = LT[id];
+                const h = L === T_.HAIE && !(M[k] & 1), f = L.ditch && !(M[k] & 2); if (!h && !f) continue;
+                let rp = -1;
+                for (let r = 1; r <= 4 && rp < 0; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+                    const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= MAPN || jj >= MAPN) continue; const q = landMap[jj * MAPN + ii];
+                    if (!bad(q) && !LT[q].water && (rp < 0 || q === T_.GOUDRON.id || q === T_.CHEMIN.id)) rp = q; }
+                if (rp >= 0) { landMap[k] = rp; if (h) st.haie++; else st.fosse++; } }
+        }
         instanced(V.posts, new THREE.CylinderGeometry(0.06, 0.07, 1.3, 5), new THREE.MeshStandardMaterial({ color: 0x6b5235 }), (d, [x, z]) => { d.position.set(x, groundHeight(x, z) + 0.65, z); d.scale.set(1, 1, 1); d.rotation.set(0, 0, 0); });
         if (RAIL.pts.length) {
             const sleepers = [], rails = []; let acc = 0;
@@ -14128,7 +14247,7 @@
             if (bridgeMap[k]) return false;   // on passe sur le pont
             if (gardenMap[k] === 2) return true;                                    // la clôture d'un jardin : ni à pied ni à cheval (on passe au portail)
             const mtd = mounted === undefined ? isMounted() : mounted;
-            if (fenceMap[k] && !mtd) return true;                                  // à cheval, on saute les barrières
+            if (fenceMap[k] && !mtd && !FENCE_PASS) return true;                   // à cheval, on saute les barrières ; (v9.68) à pied, debout sur la clôture, on finit de l'enjamber
             const t = LT[landMap[k]];
             if (t.water === 2 && (!mtd || pondAt(x, z, 1.0))) return true;        // le cheval passe la rivière à la nage (pas le milieu d'un étang)
             if ((mounted === undefined ? isMounted() : mounted) && t.horse === 0 && t.water !== 2) return true;   // fourrés ; l'eau profonde, elle, se passe à la nage
@@ -14142,7 +14261,11 @@
             return false;
         }
         // Le déplacement du joueur : il glisse le long des troncs et des obstacles au lieu de s'y arrêter net
+        // (v9.68) à pied, si l'on se retrouve sur une clôture (un saut qui retombe dessus, deux clôtures qui se touchent), on n'y reste pas prisonnier :
+        // on finit de l'enjamber, dans la direction qu'on veut — la clôture ne bloque que celui qui arrive dessus
+        var FENCE_PASS = false;
         function slideMove(cx, cz, nx, nz, r2) {
+            if (!FENCE_PASS && fenceMap[cellIdx(cx, cz)] && !isMounted()) { FENCE_PASS = true; try { return slideMove(cx, cz, nx, nz, r2); } finally { FENCE_PASS = false; } }
             const rp = Math.sqrt(r2);
             let x = nx, z = nz;
             for (let it = 0; it < 3; it++) {   // on se dégage des cercles (troncs, rochers, tas) en suivant leur bord
@@ -16781,6 +16904,7 @@
                 else if (dT < 0) out.piqueux.push(`<span class="car-bad">Des « taïaut » ou des fanfares à contretemps : l'équipage le remarque (${dT} réputation).</span>`);
                 dRep += dT;
                 const IL = indLectureRep(state.indJug); if (IL.txt) { out.piqueux.push(IL.txt); dRep += IL.d; }
+                const PL = piedLectureRep(state.piedJug, state.piedRap); if (PL.txt) { out.piqueux.push(PL.txt); dRep += PL.d; }   // (v9.68) le pied, lui aussi
             }
             if (win && state.honneurs && !night) {   // les honneurs du pied : l'assistance juge le choix ; l'élu s'en souvient, l'oublié aussi
                 const Hn = state.honneurs, c = Hn.c, top = Hn.top, V = Hn.verdict;
@@ -19846,14 +19970,18 @@
                 if (F.length > 1) { ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('Voie ' + (n + 1), S * (n ? 0.62 : 0.18), S * 0.78); } });
             ctx.fillStyle = 'rgba(240,230,200,0.9)'; ctx.fillRect(S * 0.08, S * 0.9, k * 10, 10); ctx.fillStyle = '#222'; ctx.font = '10px sans-serif';
             for (let cm = 0; cm <= 10; cm++) { ctx.fillRect(S * 0.08 + cm * k, S * 0.9, 1, cm % 5 ? 5 : 10); if (cm % 5 === 0) ctx.fillText(cm + ' cm', S * 0.08 + cm * k + 2, S * 0.9 - 2); }
-            const Lv = selectedLevel, desc = [];
+            const Lv = selectedLevel, desc = [], descQ = [];
+            // (v9.68) hors débutant, on vous demande de juger : est-ce la voie de votre animal ? (une question toutes les 45 s au plus : on ne fait pas son rapport en rouvrant la loupe)
+            const quiz = Lv !== 'DEBUTANT' && state.hasLaunched && !(state.elapsed - (state.piedQt ?? -1e9) < 45);
             F.forEach((f, n) => { const pt = f.log[f.i], M = measurePied(f.spec, vis), sameSp = f.sp === selectedAnimal, al = voieAllure(f.log, f.i, f.sp), dir = voieDir(f.log, f.i);
                 let id = '';
                 if (Lv === 'DEBUTANT') id = f.main ? '<span class="car-good">✔ La voie de votre animal de chasse.</span>' : `<span class="car-bad">✗ Ce n'est pas votre animal : ${f.who && f.who.name ? f.who.name : 'un autre animal'}${sameSp ? ' — le change !' : '.'}</span>`;
                 else if (Lv === 'INTERMEDIAIRE') id = !sameSp ? `<span class="car-bad">Ce n'est pas un pied de ${SP_PIED[selectedAnimal]}.</span>` : state.huntSpec || f.main ? `Le pied de votre animal mesurait ≈ ${fr1((state.huntSpec || f.spec).L)} cm au rapport : comparez.` : '';
                 if (f.dogs) id = `<span style="color:#ffd27a">🐕 Les chiens chassent cette voie (${f.dogs}).</span> ` + id;
                 if (sameSp && !pt.night && state.hasLaunched) { const e = f.main ? (pt.e ?? 1) : (f.w && f.w.endu != null ? f.w.endu : 1); id = `<i>${cap1(piedFatigue(f.sp, e))}.</i> ` + id; }   // (v9.54)
-                desc.push(`<div style="margin-bottom:6px">${F.length > 1 ? `<b>Voie ${n + 1}</b> — ` : ''}pied de <b>${SP_PIED[f.sp] || f.sp}</b>${Lv !== 'EXPERT' ? ` · ≈ ${fr1(M.L)} × ${fr1(M.W)} cm` : ''} · ${voieAge(pt)}${al ? ` · ${al}` : ''}${dir ? ` · il allait vers ${dir}` : ''}.<br>${id}</div>`);
+                const head = `<div style="margin-bottom:6px">${F.length > 1 ? `<b>Voie ${n + 1}</b> — ` : ''}pied de <b>${SP_PIED[f.sp] || f.sp}</b>${Lv !== 'EXPERT' ? ` · ≈ ${fr1(M.L)} × ${fr1(M.W)} cm` : ''} · ${voieAge(pt)}${al ? ` · ${al}` : ''}${dir ? ` · il allait vers ${dir}` : ''}.<br>`;
+                desc.push(head + id + '</div>');
+                descQ.push(head + (f.dogs ? `<span style="color:#ffd27a">🐕 Les chiens chassent cette voie (${f.dogs}).</span> ` : '') + (sameSp && !pt.night && state.hasLaunched ? `<i>${cap1(piedFatigue(f.sp, f.main ? (pt.e ?? 1) : (f.w && f.w.endu != null ? f.w.endu : 1)))}.</i>` : '') + '</div>');
             });
             if (soil.note) desc.push(`<div class="car-note">🌱 ${soil.name} : ${soil.note}.</div>`);
             if (haut) desc.push(`<div class="car-note">🐎 Lu du haut du cheval : l'empreinte paraît floue. Pied à terre (P) pour la lire de près.</div>`);
@@ -19863,11 +19991,38 @@
               desc.push(`<div class="car-note">🔀 Deux ${pp} qui se séparent : ${tired ? 'le chassé, qui peine depuis le lancer, et un animal frais qui l’a peut-être relayé — c’est ainsi qu’on reconnaît le change. Suivez le pied fatigué.' : 'à ce moment de la chasse, le chassé ne peine pas encore : on ne les distingue qu’au pied lui-même (taille, forme, comparez au rapport) et à la menée — écoutez lesquels chiens se taisent.'}</div>`); }   // (v9.54)
             { const LG = CAREER.on && CAREER.data && legAlive(CAREER.data) && CAREER.data.leg.sp === selectedAnimal && CAREER.data.leg.markKnown ? CAREER.data.leg : null;   // la marque de la légende : la chasse-t-on, ou un autre ?
               if (LG) desc.push(`<div style="color:#ffcc66">${LG.ic} Votre carnet : le pied ${deL(LG.nom)} — ${LG.pied.markTxt}.${Lv === 'DEBUTANT' && F.some(f => f.main) && state.profile.legende ? ' <b>C’est bien lui que vous chassez.</b>' : ''}</div>`); }
-            document.getElementById('loupe-desc').innerHTML = desc.join('');
+            const tail = desc.slice(F.length);   // les notes (sol, cheval, deux voies, légende)
+            state.loupe.desc = desc.join('');
+            document.getElementById('loupe-desc').innerHTML = quiz ? descQ.concat(tail).join('') : desc.join('');
             document.getElementById('loupe-guide').innerHTML = (PIED_GUIDE[selectedAnimal] || '') + `<br><br><b>Au défaut</b> : relisez la voie de votre animal, voyez où il allait, puis portez-vous dans cette direction et remettez les chiens à la voix (V).`;
-            document.getElementById('loupe-form').innerHTML = '';
+            document.getElementById('loupe-form').innerHTML = quiz ? piedQuizHtml(F) : '';
             document.getElementById('loupe-btns').innerHTML = '<button class="btn" onclick="closeLoupe()">✔ VU (Échap)</button>'; document.getElementById('loupe').style.display = 'block';   // en chasse : on lit le pied, on ne brise plus (la brisée, c'est pour faire le bois)
         }
+        // (v9.68) juger le pied, en chasse : la voie de votre animal, ou un autre (le change, un riot) ? La réponse vient après, et compte dans la réputation
+        function piedQuizHtml(F) {
+            const sp = SP_PIED[selectedAnimal] || 'votre animal', b = (v, t) => `<button class="btn btn-small" style="margin:2px" onclick="piedJuge(${v})">${t}</button>`;
+            return `<div style="margin-top:6px"><b>Votre jugement :</b> ${F.length > 1 ? `laquelle est la voie de votre animal ?<br>${b(0, 'Voie 1')}${b(1, 'Voie 2')}${b(-1, 'Ni l’une ni l’autre')}` : `est-ce le pied de votre animal ?<br>${b(0, 'Oui, c’est lui')}${b(-1, 'Non, un autre animal')}`}<div class="car-note">Sans juger, Échap : rien ne compte (${sp}).</div></div>`; }
+        function piedJuge(a) {
+            const L = state.loupe; if (!L || !L.hunt || L.done) return; L.done = true; state.piedQt = state.elapsed;
+            const F = L.F, truth = F.findIndex(f => f.main), ok = a === truth, J = state.piedJug || (state.piedJug = { n: 0, ok: 0, faux: 0, pts: 0, change: 0 });
+            const chg = F.length > 1 && F.every(f => f.sp === selectedAnimal), kT = isTrad() ? 1.5 : 1;   // deux pieds de la même espèce : le change, le plus dur à juger
+            J.n++; if (ok) { J.ok++; J.pts += (chg ? 2 : 1) * kT; if (chg) J.change++; } else J.faux++;
+            const res = ok ? `<div class="car-good">✔ Bien jugé${chg ? ' — et c’était le change à démêler' : ''}.</div>` : `<div class="car-bad">✘ Mal jugé : ${truth < 0 ? 'aucune de ces voies n’est celle de votre animal' : F.length > 1 ? `c’était la voie ${truth + 1}` : 'c’était bien lui'}.</div>`;
+            chron('pied', `Vous jugez le pied : ${ok ? 'juste' : 'faux'}${chg ? ' (deux voies de la même espèce)' : ''}`, camera.position.x, camera.position.z);
+            document.getElementById('loupe-desc').innerHTML = res + (L.desc || '');
+            document.getElementById('loupe-form').innerHTML = ''; }
+        // la part du pied dans la réputation : le rapport du bois (jugé au lancer) et les voies jugées en chasse
+        function piedLectureRep(J, R) {
+            let d = 0; const parts = [];
+            if (R) { const r = R.right ? 1 : R.conf >= 60 ? -1 : -0.5; d += r;
+                parts.push(R.right ? `votre rapport était juste (${R.name})` : R.riot ? `votre brisée était la voie d’un autre animal${R.conf >= 60 ? `, annoncée sûre à ${R.conf} %` : ', vous en doutiez'}` : `votre rapport était faux${R.conf >= 60 ? ` — et vous l’annonciez sûr à ${R.conf} %` : ' — vous en doutiez, vous l’aviez dit'}`); }
+            if (J && J.n) { const g = Math.min(1, Math.floor((J.pts || 0) / 3 + 1e-9) * 0.5), l = Math.min(1, Math.floor((J.faux || 0) / 3) * 0.5); d += g - l;
+                parts.push(`${J.n} voie${J.n > 1 ? 's' : ''} jugée${J.n > 1 ? 's' : ''} en chasse, ${J.ok} juste${J.ok > 1 ? 's' : ''}${J.change ? ` (dont ${J.change} au change)` : ''}${J.faux ? `, ${J.faux} fausse${J.faux > 1 ? 's' : ''}` : ''}${J.pts < 3 && !J.faux ? ' — trop peu pour qu’on en parle' : ''}`); }
+            if (!parts.length) return { d: 0, txt: '' };
+            d = Math.max(-2, Math.min(2, Math.round(d * 10) / 10)); const det = parts.join(' ; '), v = String(d).replace('.', ',');
+            const txt = d > 0 ? `👣 Le pied : ${det}. On sait au rendez-vous que vous jugez bien (+${v} réputation).`
+                : d < 0 ? `<span class="car-bad">👣 Le pied : ${det}. On le remarque (${v} réputation).</span>` : `👣 Le pied : ${det}.`;
+            return { d, txt }; }
         // la brisée, en chasse : une branche cassée qui marque l'endroit et la direction ; on la retrouve sur la carte de la meute
         let huntMarks = null;
         function huntBrisee(Lp) {
@@ -20253,6 +20408,7 @@
         function boisReveal() {
             const R = state.boisReport; state.boisReport = null;
             if (!R || R.who === 'personne') return;
+            if (R.who === 'vous') state.piedRap = { right: !!R.right, conf: R.conf || 0, riot: !!R.riot, name: R.name || '' };   // (v9.68) votre rapport, jugé sur l'animal qu'on voit enfin : il compte dans la réputation
             const who = R.who === 'vous' ? 'Vous aviez' : `${R.who[0].toUpperCase() + R.who.slice(1)} avait`, nm = state.profile.name, comp = wildlife.some(w => w.compagnie);
             let msg = R.right ? `C'est bien ${nm} : ${who.toLowerCase()} bien jugé le pied.` : `Ce n'est pas ${R.name} : c'est ${nm} ! ${who} mal jugé le pied.`;
             if (comp && !R.compSeen) msg += ` Et il n'est pas seul : il faudra le déharder.`;
@@ -20696,6 +20852,7 @@
             { const vs = C.filter(e => e.k === 'vuesonnee').length, hv = C.filter(e => e.k === 'hourvari' && /reviennent/.test(e.txt)).length;
               if (vs || hv) J.push(`Trompe : ${vs ? `${vs} vue${vs > 1 ? 's' : ''} sonnée${vs > 1 ? 's' : ''} à propos` : ''}${vs && hv ? ', ' : ''}${hv ? `${hv} hourvari${hv > 1 ? 's' : ''} bien sonné${hv > 1 ? 's' : ''}` : ''} — c'est ainsi qu'on aide la meute.`); }
             { const G = state.chgStats; if (G && (G.stop || G.refus || G.temoins)) J.push(`Au change : ${[G.refus ? `${G.refus} chien${G.refus > 1 ? 's' : ''} sûr${G.refus > 1 ? 's' : ''} l’${G.refus > 1 ? 'ont' : 'a'} refusé d’eux-mêmes` : '', G.temoins ? `${G.temoins} suiveur${G.temoins > 1 ? 's vous ont' : ' vous a'} prévenu` : '', G.stop ? `vous avez repris ${G.stop} chien${G.stop > 1 ? 's' : ''} au change, ${G.rallies ? `dont ${G.rallies} ${G.rallies > 1 ? 'ont' : 'a'} rallié votre animal` : 'sans qu’aucun ait rallié votre animal'}` : ''].filter(Boolean).join(' ; ')}.`); }   // (v9.54)
+            { const R = state.piedRap, P = state.piedJug; if (R || (P && P.n)) J.push(`Pied : ${R ? (R.right ? 'votre rapport du bois était juste' : 'votre rapport du bois était faux') : ''}${R && P && P.n ? ' ; ' : ''}${P && P.n ? `${P.n} voie${P.n > 1 ? 's' : ''} jugée${P.n > 1 ? 's' : ''} en chasse — ${P.ok} juste${P.ok > 1 ? 's' : ''}${P.change ? ` (dont ${P.change} au change)` : ''}${P.faux ? `, ${P.faux} fausse${P.faux > 1 ? 's' : ''}` : ''}` : ''}.`); }
             { const I = state.indJug; if (I && I.n) J.push(`Indices : ${I.n} lecture${I.n > 1 ? 's' : ''} — ${I.ok} juste${I.ok > 1 ? 's' : ''}${I.approx ? `, ${I.approx} à peu près` : ''}${I.age ? `, ${I.age} au mauvais âge` : ''}${I.faux ? `, ${I.faux} sur le mauvais animal` : ''}.`); }
             if (state.fausseVue) J.push(`<span style="color:#e0a080">${state.fausseVue} fausse${state.fausseVue > 1 ? 's' : ''} vue${state.fausseVue > 1 ? 's' : ''} : on ne sonne la vue que de ce qu'on a vu.</span>`);
             return `<details open style="margin:10px auto;max-width:900px;text-align:left;background:rgba(0,0,0,0.35);border:1px solid #5a4a30;border-radius:6px;padding:8px 12px">
