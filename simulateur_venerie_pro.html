@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.68)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.69)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -6854,6 +6854,12 @@ void main() { vP = pcoord;
             EXPERT:        { name: "Expert", trail: 'NONE', trailToggle: false, trailDefault: false, read: 0, hudModes: false, mapModes: false, hunted: 'NONE',
                              identifyRange: 30, mapLooks: 1, lostMul: 1.4, nose: 1.0, changeMul: 1.25, followerFooled: 0.3, recriInfo: false }
         };
+        // (v9.69) la dérobade (l'animal part de sa remise avant l'arrivée des rapprocheurs) : moins fréquente en Débutant ;
+        //  derobeAide 2 = les rapprocheurs proches empaument tout de suite la voie chaude à la reposée, 1 = les plus près seulement, 0 = ils finissent la voie de la nuit ;
+        //  autoRelais : le valet donne le relais de lui-même dès qu'il est à portée de la chasse
+        Object.assign(LEVELS.DEBUTANT, { derobe: 0.4, derobeAide: 2, autoRelais: true });
+        Object.assign(LEVELS.INTERMEDIAIRE, { derobe: 0.75, derobeAide: 1, autoRelais: false });
+        Object.assign(LEVELS.EXPERT, { derobe: 1, derobeAide: 0, autoRelais: false });
         let selectedLevel = 'DEBUTANT';
         // TRADITION : l'Expert, sans rien à l'écran pour trouver la chasse — ni carte de la meute, ni colonne jaune, ni flèche de la menée,
         // ni « rejoindre » : une carte papier (le pays, où l'on est à peu près), et ce qu'on entend. Les règles de la chasse sont celles de l'Expert.
@@ -18445,7 +18451,7 @@ void main() { vP = pcoord;
             else if (!carry && !PEN && legToday()) state.profile = legProfile(CAREER.data, state.profile);   // un jour ordinaire, sans rapport : c'est peut-être lui qu'on lance
             state.wolfDay = carry ? carry.day + 1 : 1;
             { const base = { LAPIN: 0.3, LIEVRE: 0.3, CHEVREUIL: 0.5, RENARD: 0.55, SANGLIER: 0.25, CERF: 0.35, LOUP: 0.7 }[selectedAnimal] || 0.4, ru = state.profile.ruse || 1;
-              state.derobe = { will: Math.random() < Math.min(0.9, base * ru), dist: rnd(60, 160) * Math.min(1.6, ru) * (selectedAnimal === 'CERF' ? 0.7 : 1) }; }   // le cerf se dérobe moins souvent, et plus tard
+              state.derobe = { will: Math.random() < Math.min(0.9, base * ru * (LVL().derobe ?? 1)), dist: rnd(60, 160) * Math.min(1.6, ru) * (selectedAnimal === 'CERF' ? 0.7 : 1) }; }   // le cerf se dérobe moins souvent, et plus tard
             animObj.mesh = buildAnimal(animalGroup, selectedAnimal, state.profile.look); animObj.phase = 0;
             if (MODELS.CHEVAL && !parkedHorse.userData.gltf) { scene.remove(parkedHorse); parkedHorse = buildHorseFull(playerCoat, { breed: playerBreed }); parkedHorse.visible = false; scene.add(parkedHorse); }
             { const TN = tenue(); HV.sleeve.color.setHex(TN.coat); HV.cuff.color.setHex(TN.cuffs); dagger.userData.sleeve.color.setHex(TN.coat); }
@@ -20577,7 +20583,26 @@ void main() { vP = pcoord;
             if (state.enduAnim < 20) state.enduAnim = Math.max(0, state.enduAnim - 1.5);   // chaque crochet l'use un peu plus
             for (const h of pack) if (h.mesh.position.distanceTo(a) < 9) h.stunT = 0.9 + Math.random() * 0.5;   // emportés par leur élan, ils débordent
         }
-        function launchAnimal(byPack) {
+        // (v9.69) après une dérobade : selon le niveau, les rapprocheurs qui l'ont entendu partir courent à la reposée et y empaument la voie chaude
+        //  (au lieu de finir la voie de la nuit au pas pendant que l'animal prend des centaines de mètres) ; on dit au joueur quoi faire
+        function derobeAide(rode) {
+            const L = LVL(), aide = L.derobeAide || 0, H = state.home; if (!H) return false;
+            const quoi = rode ? "Dérangé par les chiens qui rôdent, il est parti de lui-même, loin devant eux." : "Il s'est dérobé : il a quitté sa remise avant l'arrivée des chiens.";
+            let n = 0, reste = 0;
+            if (aide) for (const h of pack) {
+                if (!behindLaunch(h) && !(aide >= 2 && (h.mode === 'QUETE' || h.mode === 'DEFAUT') && !h.prey)) continue;   // sur la voie de la nuit (ou, en Débutant, en quête autour)
+                const d = Math.hypot(h.mesh.position.x - H.x, h.mesh.position.z - H.z);
+                if (d > (aide >= 2 ? 400 : 90)) { reste++; continue; }
+                h.mode = 'RALLIE'; h.prey = null; h.rallyTo = null; h.field = null; h.percer = null; h.toRep = { x: H.x, z: H.z, idx: state.launchIdx, until: state.elapsed + 60 }; n++;
+            } else reste = pack.filter(h => behindLaunch(h)).length;
+            chron('derobe', rode ? "Parti de lui-même, dérangé par les chiens" : "Il s'est dérobé avant l'arrivée des chiens", H.x, H.z);
+            if (!L.hudModes) return false;
+            { if (aide >= 2) showBanner(`🐺 ${quoi} ${n ? `${n} rapprocheur${n > 1 ? 's l\'ont' : ' l\'a'} entendu partir : ils courent à la reposée prendre la voie chaude.` : ''} Suivez la menée ; le valet donnera le relais de lui-même dès que le camion sera à portée.`, 9);
+                else showBanner(`🐺 ${quoi} ${n ? `Les ${n} plus près prennent la voie chaude ; ` : ''}${reste ? `${reste} sont encore sur la voie de la nuit : portez-vous à sa reposée (marquée sur la carte) et V pour les mettre sur la voie chaude. ` : ''}K pour donner le relais quand le camion est à portée.`, 10);
+            }
+            return true;
+        }
+        function launchAnimal(byPack, derobe) {
             const relance = state.hasLaunched;
             { const a = animalGroup.position; if (isMounted() && Math.hypot(a.x - camera.position.x, a.z - camera.position.z) < 22) setTimeout(() => horseSpook('gibier', null, { x: a.x, z: a.z }), 150); }
             if (!relance && TUTO.on && TUTO.i < tutoLancerI() && state.elapsed < 600) {   // la chasse guidée : le lièvre tient au gîte jusqu'à l'étape « Le lancer »
@@ -20598,7 +20623,7 @@ void main() { vP = pcoord;
                 const th0 = threatInfo(), hx = animalGroup.position.x - th0.src.x, hz = animalGroup.position.z - th0.src.z, hl = Math.hypot(hx, hz) || 1;
                 state.heading = { x: hx / hl, z: hz / hl };
             }
-            { const a0 = animalGroup.position; chron('lance', byPack ? (relance ? 'Relancé par la meute' : 'Lancé par la meute') : (relance ? 'Relancé par vous' : 'Lancé par vous, devant les chiens'), a0.x, a0.z); }
+            { const a0 = animalGroup.position; chron('lance', derobe ? "Parti de sa remise avant la meute" : byPack ? (relance ? 'Relancé par la meute' : 'Lancé par la meute') : (relance ? 'Relancé par vous' : 'Lancé par vous, devant les chiens'), a0.x, a0.z); }
             if (!relance && state.boisReport) boisReveal();
             if (!relance && !byPack && pack.some(h => onTrueVoie(h) && h.mesh.position.distanceTo(animalGroup.position) > 60))
                 setTimeout(() => { if (state.gameStarted && pack.some(h => behindLaunch(h))) showBanner("Vous l'avez lancé devant les chiens, encore sur la voie de la nuit : ralliez-les à la voix (R) — ils viennent à vous ; restez sur sa voie de fuite et ils la prendront chaude. Ou remettez-les à la voix (V) dessus.", 8); }, 1500);
@@ -21882,7 +21907,7 @@ void main() { vP = pcoord;
                 // le lapin, lui, ne supporte pas longtemps la meute qui bat le roncier autour de lui : il déboule
                 if (!state.hasLaunched && selectedAnimal === 'LAPIN') { state.rodeT = pack.some(h => (h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE') && h.mesh.position.distanceTo(a) < 55) ? (state.rodeT || 0) + dt : Math.max(0, (state.rodeT || 0) - dt * 0.5);
                     if (state.rodeT > (state.rodeLim || (state.rodeLim = 20 + Math.random() * 25))) { launchAnimal(true); bstat('lapin-deboule'); if (LVL().hudModes) showBanner("La meute bat le roncier tout autour : il déboule !", 4); return; } }
-                if (!state.hasLaunched && state.elapsed > (selectedAnimal === 'LAPIN' ? 150 : 240) && pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 220)) { launchAnimal(true); showBanner("Dérangé par les chiens qui rôdent, il est parti de lui-même.", 4); return; }
+                if (!state.hasLaunched && state.elapsed > (selectedAnimal === 'LAPIN' ? 150 : 240) && pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 220)) { launchAnimal(true, true); if (selectedAnimal === 'LAPIN' || !derobeAide(true)) showBanner("Dérangé par les chiens qui rôdent, il est parti de lui-même.", 4); return; }
                 if (tp) {   // tapi à côté du lièvre frais
                     state.tapiT += dt;
                     if (!state.tapiFreshGone) {
@@ -21926,8 +21951,9 @@ void main() { vP = pcoord;
                 if (retH && houndFlush && Math.random() > dt * 0.8) houndFlush = false;   // il retient son odeur et ne bouge pas : un chien peut lui passer dessus sans le sentir
                 // se dérober avant l'arrivée de la meute : selon l'espèce et la finesse de l'individu
                 if (!state.hasLaunched && state.derobe && state.derobe.will && state.elapsed > 40 && pack.some(h => h.mode === 'VOIE' && !h.prey && h.mesh.position.distanceTo(a) < state.derobe.dist)) {
-                    launchAnimal(true); state.hotUntil = 0; bstat('dérobé-avant-la-meute');
+                    launchAnimal(true, true); state.hotUntil = 0; bstat('dérobé-avant-la-meute');
                     showAlert("IL SE DÉROBE AVANT L'ARRIVÉE DE LA MEUTE…");
+                    derobeAide();
                     return;
                 }
                 if (distToPlayer < playerFlush || houndFlush) {
@@ -23541,7 +23567,7 @@ void main() { vP = pcoord;
         // Un chien qui prend une voie "se récrie" : on reconnaît sa voix (vieux chien sûr, ou jeune chien qui fait une bêtise)
         function startVoie(h, idx, prey, allowContrePied, quiet) {
             const was = h.mode;
-            h.mode = 'VOIE'; h.prey = prey || null; h.idx = Math.max(0, idx); h.loseTimer = 0; h.dir = 1;
+            h.mode = 'VOIE'; h.prey = prey || null; h.idx = Math.max(0, idx); h.loseTimer = 0; h.dir = 1; h.toRep = null;
             // (v9.54) un chien sûr emporté sur le change s'en aperçoit : au bout de quelques secondes il balance, se tait et revient (chgRefus)
             h.chgRefusAt = null;
             if (prey && prey.same && state.hasLaunched) { const sg = h.sag ?? (h.young ? 0.2 : h.age >= 7 ? 0.75 : h.age >= 4 ? 0.6 : 0.45); if (Math.random() < Math.max(0, Math.min(0.8, (sg - 0.5) * 1.6))) h.chgRefusAt = state.elapsed + 5 + Math.random() * 15; }   // vieux chien : 4 sur 10 ; chien fait : moins de 2 sur 10 ; chien créancé de carrière : jusqu'à 8 sur 10
@@ -23820,7 +23846,8 @@ void main() { vP = pcoord;
             playVoice();
             const c = camera.position;
             for (const h of pack) if (h.mesh.userData.gltf && h.mesh.position.distanceTo(c) < CONFIG.voiceRange) h.mesh.userData.gltf.headUp = 1.6;
-            let idx = findTrailNear(mainLog, c.x, c.z, CONFIG.voiceTrailDist, 0, 0.15), fine = false;
+            let idx = state.hasLaunched && state.launchIdx != null ? findTrailNear(mainLog, c.x, c.z, CONFIG.voiceTrailDist, Math.max(0, state.launchIdx - 1), 0.15) : -1, fine = false;   // (v9.69) à la reposée : la voie chaude, pas celle de la nuit
+            if (idx < 0) idx = findTrailNear(mainLog, c.x, c.z, CONFIG.voiceTrailDist, 0, 0.15);
             if (idx < 0) { idx = findTrailNear(mainLog, c.x, c.z, CONFIG.voiceTrailDist * 1.5, 0, 0.02); fine = idx >= 0; }   // le piqueux montre la voie, même très fine
             let n = 0, nC = 0, nB = 0, nBV = 0;
             for (const h of pack) {
@@ -24005,7 +24032,8 @@ void main() { vP = pcoord;
             }
             if (state.hasLaunched && pack.some(h => h.mode === 'CAMION')) {
                 truck.relT = (truck.relT || 0) - dt;
-                if (truckNearHunt() && truck.relT <= 0) { truck.relT = 50; showBanner(`🚚 Le relais (${pack.filter(h => h.mode === 'CAMION').length} chiens) est à portée de la chasse : K pour le donner — le valet les découple sur la voie.`, 6); }
+                if (truckNearHunt() && truck.relT <= 0 && LVL().autoRelais && state.elapsed - (state.launchT || 0) > 20 && pack.some(h => onTrueVoie(h) && h.dir > 0)) { truck.relT = 50; giveRelais(); showBanner('🚚 Le valet a donné le relais de lui-même (niveau Débutant) : les chiens frais rallient la menée.', 5); }
+                else if (truckNearHunt() && truck.relT <= 0 && !LVL().autoRelais) { truck.relT = 50; showBanner(`🚚 Le relais (${pack.filter(h => h.mode === 'CAMION').length} chiens) est à portée de la chasse : K pour le donner — le valet les découple sur la voie.`, 6); }
             }
             truck.mesh.position.set(truck.x, groundHeight(truck.x, truck.z), truck.z); truck.mesh.rotation.y = truck.heading;
         }
@@ -24777,6 +24805,10 @@ void main() { vP = pcoord;
                     h.qPh = (h.qPh ?? Math.random() * 12) - dt; if (h.qPh < 0) { h.qTr = !h.qTr; h.qPh = h.qTr ? 2.5 + Math.random() * 3.5 : 9 + Math.random() * 12; }
                     moveDog(h, h.tx, h.tz, CONFIG.houndQuestSpeed * CONFIG.questPace * h.vigor * (h.qTr && !state.hasLaunched ? 0.45 : 1), dt);
                     if (search && !tryPickup(h, CONFIG.houndPickupRadius, 0) && !tryAirScent(h, 0) && state.hasLaunched) tryRallyToPack(h);
+                } else if (h.mode === 'RALLIE' && h.toRep && state.elapsed < h.toRep.until) {
+                    // (v9.69) il a entendu l'animal se dérober : il court à la reposée et y prend la voie chaude
+                    const R = h.toRep, d = moveDog(h, R.x, R.z, CONFIG.houndRallySpeed * h.vigor, dt);
+                    if (d < 6 && mainLog.length > R.idx) { h.toRep = null; startVoie(h, Math.min(mainLog.length - 1, R.idx), null, false, false); bstat('chien-à-la-reposée'); }
                 } else if (h.mode === 'RALLIE' && h.rallyTo && onTrueVoie(h.rallyTo)) {
                     // il rejoint les chiens qui chassent et reprend la voie avec eux
                     const R = h.rallyTo, rp = R.mesh.position, d = moveDog(h, rp.x, rp.z, CONFIG.houndRallySpeed * h.vigor, dt);
