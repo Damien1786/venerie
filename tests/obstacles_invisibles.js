@@ -22,7 +22,7 @@ const CARTES = (process.env.CARTES || 'BOCAGE:LIEVRE,PLAINE:LIEVRE,FORET:CHEVREU
       const M = new Uint8Array(N * N), mark = (x, z, r, bit) => { for (let dz = -r; dz <= r + 1e-6; dz += 0.5) for (let dx = -r; dx <= r + 1e-6; dx += 0.5) if (dx * dx + dz * dz <= r * r) M[cellIdx(x + dx, z + dz)] |= bit; };
       for (const p of OBST_DRAWN.hedge || []) mark(p[0], p[1], 1.7, 1);
       for (const p of OBST_DRAWN.ditch || []) mark(p.x, p.z, 1.9, 2);
-      for (const [x, z, a] of OBST_DRAWN.wires || []) { const ca = Math.cos(a), sa = Math.sin(a); for (let u = -2.3; u <= 2.3; u += 0.5) mark(x + ca * u, z + sa * u, 0.8, 4); }
+      for (const [x, z, a, l] of OBST_DRAWN.wires || []) { const ca = Math.cos(a), sa = Math.sin(a), hl = (l || 4) / 2 + 0.3; for (let u = -hl; u <= hl; u += 0.5) mark(x + ca * u, z + sa * u, 0.8, 4); }
       let fI = 0, hI = 0, dI = 0;
       for (let k = 0; k < N * N; k++) { if (fenceMap[k] && !(M[k] & 4)) fI++; const L = LT[landMap[k]]; if (L === T_.HAIE && !(M[k] & 1)) hI++; if (L.ditch && !(M[k] & 2)) dI++; }
       out.invisibles = { cloture: fI, haie: hI, fosse: dI };
