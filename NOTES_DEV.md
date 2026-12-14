@@ -234,7 +234,8 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
   - Mesures (robot à cheval, intermédiaire) :
     - compte seul : 0 à 2 relancers (moyenne 1,0), trop peu ;
     - version livrée, 8 chasses : 3, 2, 0, 1, 3, 2, 2, 3 (moyenne 2,0). Remises au couvert, rabattu, près du frais, à l'eau, sur ses fins. 5 prises, 2 chasses arrêtées à 28 min (limite du robot), 1 nuit tombée ; avant, 4 prises sur 5.
-  - **Non vérifié** : en débutant, en expert et à pied ; avec un joueur qui serre l'animal de près (le compte plafonne toutefois à 4 quoi qu'il arrive).
+  - Vérifié ensuite en **débutant** : à pied, 6 chasses : 1, 2, 3, 2, 1, 2 relancers (moyenne 1,8), 4 prises et 2 chasses arrêtées à 27 min (limite du robot), lièvre encore debout ; à cheval, 3 chasses : 2, 1, 3 (moyenne 2,0), 2 prises et 1 chasse arrêtée à 27 min.
+  - **Non vérifié** : en expert ; avec un joueur qui serre l'animal de près (le compte plafonne toutefois à 4 quoi qu'il arrive).
 - **v9.71** : **retours sur la v9.70 — clôtures de barbelé d'un seul tenant, marais en prairie à l'eau affleurante, lapin qui ne revient plus dans les chiens, antérieurs du lièvre et du lapin, ronciers au lapin et ronces basses au lièvre, la vigne pour les suiveurs à cheval et pour le cerf**.
   - *Clôtures* (« pas encore parfait ») : mesuré avec un outil provisoire, non versé (composantes, longueur médiane, bouts libres ; hors des 8 m du bord de carte) sur BOCAGE graine 21. Avec la v9.70 : 509 morceaux, médiane 7 m, 1018 bouts en l'air ; le test `clotures.js` de la v9.70 ne les voyait pas (il ignorait les bouts près des routes). Causes et corrections :
     - le filtre des routes effaçait la travée qui touchait un chemin → il écarte le piquet dans le pré (jusqu'à 3 m, `moved`), les travées voisines suivent ; on ne coupe que là où la ligne traverse vraiment le chemin ;
