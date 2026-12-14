@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.74)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.75)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -10550,6 +10550,7 @@ void main() { vP = pcoord;
                 return null;
             }
             let best = null, bestS = -Infinity;
+            if (species === 'LIEVRE') return findGiteLievre(x, z, minD, maxD, away, deep, prefs);
             if (species === 'RENARD') for (const sh of shelters) {   // souche, tas de bois, épave : une remise de choix (au couvert, pas en plein champ)
                 const d = Math.hypot(sh.x - x, sh.z - z); if (d < minD || d > maxD) continue;
                 if (!prefs[getTerrainData(sh.x, sh.z).key] && woodDensity(sh.x, sh.z) < 0.35) continue;
@@ -10566,6 +10567,45 @@ void main() { vP = pcoord;
                 if (s > bestS) { bestS = s; best = { x: px, z: pz, cover: rb ? Math.max(t.cover, 0.55) : t.cover }; }
             }
             return best;
+        }
+
+        // (v9.75) LA REMISE DU LIÈVRE : il peut être partout — au fourré, en plein champ, dans une haie, en futaie, dans les fougères ou sous un tronc.
+        // Ses préférences, sans exclusive : les ronces basses en lisière, au soleil du matin, surtout par temps froid ; par mauvais temps (pluie, grand vent),
+        // plutôt en plein champ — sous bois les arbres gouttent, il y serait plus mouillé. Tirage pondéré (et non le meilleur à coup sûr).
+        Object.assign(COVER_PREFS.LIEVRE, { FUTAIE: 0.45, SOUSBOIS: 0.5, FOURRE: 0.45, REGEN: 0.5, PEUPLERAIE: 0.4 });
+        function findGiteLievre(x, z, minD, maxD, away, deep, prefs) {
+            const wk = state.weather && state.weather.key, wet = !!(state.weather && state.weather.rain) || wk === 'VENT';
+            const cold = ['GELEE', 'BISE', 'NEIGE'].includes(wk) || SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER';
+            const sx = SUN.x, sz = SUN.z, sl = Math.hypot(sx, sz) || 1, ux = sx / sl, uz = sz / sl;
+            const C = [];
+            const score = (px, pz, w, d) => w * 100 - d * 0.15 + (away ? Math.hypot(px - away.x, pz - away.z) * 0.25 : 0);
+            const adj = (px, pz, w, rb, t) => {
+                const wd = woodDensity(px, pz), inWood = wd >= 0.35 || t.wood || t.key === 'HAIE' || t.key === 'PEUPLERAIE';
+                const edge = woodDensity(px - ux * 12, pz - uz * 12) > 0.35 && woodDensity(px + ux * 12, pz + uz * 12) < 0.2;   // la lisière tournée au soleil
+                if (edge) w *= rb ? (cold ? 1.45 : 1.2) : 1.15;
+                if (wet) w *= inWood ? 0.45 : 1.1;
+                return w;
+            };
+            for (const sh of shelters) {   // sous un tronc couché, contre une souche : à l'abri
+                const d = Math.hypot(sh.x - x, sh.z - z); if (d < minD || d > maxD) continue;
+                const t = getTerrainData(sh.x, sh.z); if (t.water) continue;
+                const w = adj(sh.x, sh.z, 0.55, false, t);
+                C.push({ s: score(sh.x, sh.z, w, d), x: sh.x + 1.2, z: sh.z + 1.2, cover: Math.max(t.cover || 0, 0.6) });
+            }
+            for (let k = 0; k < (deep === 2 ? 320 : 90); k++) {
+                const a = Math.random() * Math.PI * 2, d = minD + Math.random() * (maxD - minD);
+                const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+                if (Math.abs(px) > CONFIG.pathLimit || Math.abs(pz) > CONFIG.pathLimit) continue;
+                const t = getTerrainData(px, pz), rb = ronceB[cellIdx(px, pz)];
+                let w = rb ? Math.max(prefs[t.key] || 0, 1.15) : prefs[t.key]; if (!w) continue;
+                w = adj(px, pz, w, rb, t);
+                C.push({ s: score(px, pz, w, d), x: px, z: pz, cover: rb ? Math.max(t.cover, 0.55) : t.cover });
+            }
+            if (!C.length) return null;
+            let m = -Infinity; for (const c of C) m = Math.max(m, c.s);
+            let S = 0; for (const c of C) { c.p = Math.exp((c.s - m) / 18); S += c.p; }
+            let r = Math.random() * S; for (const c of C) { r -= c.p; if (r <= 0) return { x: c.x, z: c.z, cover: c.cover }; }
+            return { x: C[0].x, z: C[0].z, cover: C[0].cover };
         }
 
         function lookFlat(group, x, z) { group.lookAt(x, group.position.y, z); }
@@ -13953,7 +13993,7 @@ void main() { vP = pcoord;
             const lvl = { DEBUTANT: 1.35, INTERMEDIAIRE: 1.0, EXPERT: 0.8 }[selectedLevel] || 1;
             const q0 = base * lvl * wxScent() * (pf.age === 'VIEUX' ? 0.9 : 1) * (state.faune ? state.faune.nuit : 1);   // au pays pauvre, une voie de la nuit maigre
             let x = from.x, z = from.z;
-            const pts = state.nightPts ? state.nightPts.slice() : [];
+            const pts = state.nightPts ? state.nightPts.map(q => ({ x: q.x, z: q.z })) : []; state.nightGag = null; state.nightBonds = 0;
             if (pts.length) { x = pts[pts.length - 1].x; z = pts[pts.length - 1].z; }
             let dir = Math.atan2(gz - z, gx - x);
             for (let k = 0; k < 2000; k++) {
@@ -13965,23 +14005,33 @@ void main() { vP = pcoord;
             const small = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN' || selectedAnimal === 'CHEVREUIL';
             if (pts.length > 30) {
                 // au gagnage, il a piétiné en étoile : des pointes qui partent et reviennent
-                const kc = Math.floor(pts.length * rnd(0.2, 0.45)), C0 = pts[kc], star = [];
+                const kc = Math.floor(pts.length * rnd(0.2, 0.45)), C0 = pts[kc], star = []; let gR = 0;
                 for (let sI = 0, nS = small ? 4 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 2); sI < nS; sI++) {
-                    const an = Math.random() * 6.3, len = rnd(12, small ? 30 : 20), out = [];
+                    const an = Math.random() * 6.3, len = rnd(12, small ? 30 : 20), out = []; gR = Math.max(gR, len);
                     for (let d = 2; d <= len; d += 2) out.push({ x: C0.x + Math.cos(an) * d, z: C0.z + Math.sin(an) * d });
                     star.push(...out, ...out.slice(0, -1).reverse(), { x: C0.x, z: C0.z });
                 }
+                // (v9.75) LE GAGNAGE ET LA RETIRÉE : au gagnage, il a piétiné toute la nuit (voie forte, embrouillée) ; de là, la retirée, d'une traite
+                // jusqu'à la remise : une voie plus fine, plus froide. Le chien de lancer n'aime pas le gagnage ; il est bon sur la retirée.
+                for (let i = 0; i <= kc; i++) if (Math.hypot(pts[i].x - C0.x, pts[i].z - C0.z) < gR + 10) pts[i].g = 1;
+                for (const q of star) q.g = 1;
+                for (let i = kc + 1; i < pts.length; i++) pts[i].r = 1;
+                state.nightGag = { x: C0.x, z: C0.z, r: gR + 8 };
                 pts.splice(kc + 1, 0, ...star);
                 // avant de se remettre, plusieurs bonds : la voie s'interrompt, les chiens doivent chercher
-                const nb = small ? 2 + Math.floor(Math.random() * 3) : Math.random() < 0.5 ? 1 : 0;
+                // (v9.75) le lièvre, avant de se remettre : un ou deux bonds, ou plus de quatre, parfois dix ou douze
+                const rb = Math.random(), nb = selectedAnimal === 'LIEVRE' ? (rb < 0.5 ? 1 + Math.floor(Math.random() * 2) : rb < 0.85 ? 5 + Math.floor(Math.random() * 4) : 10 + Math.floor(Math.random() * 3))
+                    : small ? 2 + Math.floor(Math.random() * 3) : Math.random() < 0.5 ? 1 : 0;
+                state.nightBonds = nb;
                 if (nb) {
-                    let cut = pts.length; while (cut > 0 && Math.hypot(pts[cut - 1].x - gx, pts[cut - 1].z - gz) < 12 + nb * 9) cut--;
+                    const jb = nb > 4 ? [5, 9] : [9, 14];   // les longues séries : des bonds plus courts
+                    let cut = pts.length; while (cut > 0 && Math.hypot(pts[cut - 1].x - gx, pts[cut - 1].z - gz) < 12 + nb * (jb[0] + jb[1]) * 0.4) cut--;
                     pts.length = Math.max(1, cut);
                     let p = pts[pts.length - 1];
                     for (let b = 0; b < nb; b++) {
-                        const tx = gx - p.x, tz = gz - p.z, tl = Math.hypot(tx, tz) || 1, an = Math.atan2(tz, tx) + (Math.random() - 0.5) * 1.6, j = rnd(9, 14);
+                        const tx = gx - p.x, tz = gz - p.z, tl = Math.hypot(tx, tz) || 1, an = Math.atan2(tz, tx) + (Math.random() - 0.5) * 1.6, j = rnd(jb[0], jb[1]);
                         p = b === nb - 1 ? { x: gx + Math.cos(an + 3) * 3, z: gz + Math.sin(an + 3) * 3 } : { x: p.x + Math.cos(an) * Math.min(j, tl), z: p.z + Math.sin(an) * Math.min(j, tl) };
-                        pts.push(p); pts.push({ x: p.x + Math.cos(an) * 2, z: p.z + Math.sin(an) * 2 });
+                        pts.push(Object.assign(p, { r: 1 })); pts.push({ x: p.x + Math.cos(an) * 2, z: p.z + Math.sin(an) * 2, r: 1 });
                     }
                 }
             }
@@ -13992,15 +14042,16 @@ void main() { vP = pcoord;
                 const p = pts[i];
                 if (gap > 0) { gap -= 2; continue; }
                 if (i > 8 && i < pts.length - 4 && Math.random() < gapP) { gap = (8 + Math.random() * 18) * Math.min(1.6, pf.ruse); continue; }
-                const q = q0 * getTerrainData(p.x, p.z).factor * (0.7 + Math.random() * 0.6);
+                const q = q0 * getTerrainData(p.x, p.z).factor * (0.7 + Math.random() * 0.6) * (p.g ? 1.25 : p.r ? 0.9 : 1);   // (v9.75) le gagnage piétiné sent plus fort que la retirée
                 if (q <= 0.02) continue;
-                mainLog.add({ x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true });
+                mainLog.add(p.g ? { x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true, gag: 1 } : p.r ? { x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true, ret: 1 } : { x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true });
                 if (n++ % 2 === 0) {   // se revoit au sol, très pâle
                     const sp = scentBuffer[state.emitCounter % CONFIG.maxScentParticles]; state.emitCounter++;
                     sp.pos.set(p.x, groundHeight(p.x, p.z) + 0.1, p.z); sp.dist = null; sp.factor = q * 0.5; sp.species = selectedAnimal; sp.born = 0; sp.active = true; sp.night = true;
                 }
             }
             state.nightLen = pts.length * 2;
+            state.nightRetIdx = -1; for (let i = 0; i < mainLog.length; i++) if (mainLog[i].ret) { state.nightRetIdx = i; break; }   // où commence la retirée
         }
         function generatePath(startX, startZ, fleeDir) {
             pathGen = { cx: startX, cz: startZ, dir: fleeDir.clone().setY(0).normalize() };
@@ -18664,7 +18715,8 @@ void main() { vP = pcoord;
             else if (!carry && !PEN && legToday()) state.profile = legProfile(CAREER.data, state.profile);   // un jour ordinaire, sans rapport : c'est peut-être lui qu'on lance
             state.wolfDay = carry ? carry.day + 1 : 1;
             { const base = { LAPIN: 0.3, LIEVRE: 0.3, CHEVREUIL: 0.5, RENARD: 0.55, SANGLIER: 0.25, CERF: 0.35, LOUP: 0.7 }[selectedAnimal] || 0.4, ru = state.profile.ruse || 1;
-              state.derobe = { will: Math.random() < Math.min(0.9, base * ru * (LVL().derobe ?? 1)), dist: rnd(60, 160) * Math.min(1.6, ru) * (selectedAnimal === 'CERF' ? 0.7 : 1) }; }   // le cerf se dérobe moins souvent, et plus tard
+              state.derobe = { will: Math.random() < Math.min(0.9, base * ru * (LVL().derobe ?? 1)), dist: rnd(60, 160) * Math.min(1.6, ru) * (selectedAnimal === 'CERF' ? 0.7 : 1) }; }
+            state.bodyHold = rnd(0.6, 1.1) * (state.derobe.will ? 1 : 0.85); state.bodyF = null;   // (v9.75) il retient plus ou moins son odeur ; celui qui tient jusqu'au nez du chien, davantage   // le cerf se dérobe moins souvent, et plus tard
             animObj.mesh = buildAnimal(animalGroup, selectedAnimal, state.profile.look); animObj.phase = 0;
             if (MODELS.CHEVAL && !parkedHorse.userData.gltf) { scene.remove(parkedHorse); parkedHorse = buildHorseFull(playerCoat, { breed: playerBreed }); parkedHorse.visible = false; scene.add(parkedHorse); }
             { const TN = tenue(); HV.sleeve.color.setHex(TN.coat); HV.cuff.color.setHex(TN.cuffs); dagger.userData.sleeve.color.setHex(TN.coat); }
@@ -22200,9 +22252,10 @@ void main() { vP = pcoord;
                 const playerFlush = tp ? 5 : state.tapiFin ? 4 : state.waterHide ? 7 : HOLD * (1 - 0.4 * state.inCover);
                 let houndFlush = packNearAnimal(tp ? 2 : retH ? 0.9 : tight ? 3 : state.rabat ? 3.5 : state.waterHide ? 4 : state.inCover > 0.5 ? CONFIG.bushHoundFlush : 9)
                     || (!tp && !state.tapiFin && !state.rabat && pack.some(h => onTrueVoie(h) && h.idx >= mainLog.length - 3 && h.mesh.position.distanceTo(a) < (tight ? 5 : 15) * lanceR(h)));   // arrivés au bout de la voie, ils le bourrent
+                if (!houndFlush && !tp && !state.hasLaunched && pack.some(h => h.ev && h.mesh.position.distanceTo(a) < 4)) houndFlush = true;   // (v9.75) le chien qui l'évente lui met le nez dessus : il part
                 if (retH && houndFlush && Math.random() > dt * 0.8) houndFlush = false;   // il retient son odeur et ne bouge pas : un chien peut lui passer dessus sans le sentir
                 // se dérober avant l'arrivée de la meute : selon l'espèce et la finesse de l'individu
-                if (!state.hasLaunched && state.derobe && state.derobe.will && state.elapsed > 40 && pack.some(h => h.mode === 'VOIE' && !h.prey && h.mesh.position.distanceTo(a) < state.derobe.dist)) {
+                if (!state.hasLaunched && state.derobe && state.derobe.will && state.elapsed > 40 && pack.some(h => (h.mode === 'VOIE' || h.ev) && !h.prey && h.mesh.position.distanceTo(a) < state.derobe.dist)) {
                     launchAnimal(true, true); state.hotUntil = 0; bstat('dérobé-avant-la-meute');
                     showAlert("IL SE DÉROBE AVANT L'ARRIVÉE DE LA MEUTE…");
                     derobeAide();
@@ -23949,10 +24002,15 @@ void main() { vP = pcoord;
             // (v9.73) LE LANCER : au bout de la voie de la nuit (l'animal n'est pas encore lancé), le chien noté « Lancer » dans Ma meute fait ses ronds barrés
             // autour du dernier point, de plus en plus larges, et ses retours sur la voie, pour relever les bonds et mettre le nez sur l'animal
             // Noté 3 : il requête comme tout chien. Noté 4 ou 5 : ses ronds barrés et un retour. Noté 1 ou 2 : il traîne, cherche de moins loin, abandonne plus tôt.
-            h.rb = null; h.plante = 0; h.nd = !!(pt && pt.night && !state.hasLaunched && h.lance != null && !h.water && !h.field);
+            h.rb = null; h.tg = null; h.plante = 0; h.nd = !!(pt && pt.night && !state.hasLaunched && h.lance != null && !h.water && !h.field);
+            // (v9.75) le chien de lancer n'aime pas le gagnage : il y perd la voie, et au lieu d'en démêler l'étoile, il en fait le tour pour trouver la sortie de la retirée
+            if (h.nd && pt.gag && h.lance > 0.6 && state.nightGag && state.nightRetIdx > 0) {
+                const G = state.nightGag; h.percer = null; h.surall = null;
+                h.tg = { ang: Math.atan2(h.mesh.position.z - G.z, h.mesh.position.x - G.x), sgn: Math.random() < 0.5 ? 1 : -1, run: 0 }; bstat('chien-tour-du-gagnage');
+            }
             const bout = h.nd && h.idx >= lg.length - 40;   // au bout de la voie (les derniers 80 m, là où sont les bonds ; la voie y est plus fraîche)
             if (bout && h.lance < 0.4) h.plante = (0.4 - h.lance) / 0.4 * 25;   // le mauvais chien de lancer reste planté au bout de la voie
-            if (bout && h.lance > 0.6) {   // le bon chien de lancer ne perce pas au hasard et ne s'emporte pas : il se met tout de suite à ses ronds
+            if (bout && h.lance > 0.6 && !h.tg) {   // le bon chien de lancer ne perce pas au hasard et ne s'emporte pas : il se met tout de suite à ses ronds
                 h.percer = null; h.surall = null;
                 const p0 = lg[Math.max(0, h.idx - 40)] || pt, fl = Math.hypot(pt.x - p0.x, pt.z - p0.z) || 1;   // le sens général de la voie (80 m), pas celui d'un dernier détour
                 h.castX = pt.x; h.castZ = pt.z;
@@ -24180,7 +24238,56 @@ void main() { vP = pcoord;
             for (const h of pack) { if (!filter(h)) continue; const d = h.mesh.position.distanceTo(pos); if (d < bd) { bd = d; best = h; } }
             return best;
         }
-        const lanceR = h => h.lance != null && !state.hasLaunched ? 0.4 + 1.2 * h.lance : 1;   // (v9.73) le bon chien de lancer met le nez sur l'animal de plus loin ; le mauvais lui passe à côté
+        const lanceR = h => h.lance != null && !state.hasLaunched ? 0.4 + 1.2 * h.lance : 1;
+        // (v9.75) L'ODEUR DU CORPS : remis, l'animal ne laisse plus de voie au sol, mais son corps sent, et cette odeur volatile part avec le vent.
+        // Par calme plat, un petit halo tout autour ; par vent modéré, un cône sous le vent de 40 à 60 m ; par grand vent, hachée et plus courte ;
+        // le temps humide et doux la porte (COUVERT, BROUILLARD, BRUINE), le sec et la bise l'éteignent. Chaque animal la retient plus ou moins (state.bodyHold),
+        // le lièvre qui tient au gîte davantage. Le chien l'évente de plus ou moins loin selon sa note « Lancer », son nez et le niveau.
+        const BODY_SP = { LIEVRE: 1, LAPIN: 0.8, RENARD: 1.35, CHEVREUIL: 1.1, SANGLIER: 1.4, CERF: 1.3, LOUP: 1.3 };
+        const SP_NOM = { LAPIN: 'lapin', LIEVRE: 'lièvre', RENARD: 'renard', CHEVREUIL: 'chevreuil', SANGLIER: 'sanglier', CERF: 'cerf', LOUP: 'loup' };
+        function bodyScentField() {
+            const B = state.bodyF; if (B && state.elapsed - B.t < 2 && B.at === animalGroup.position.x) return B;
+            const w = state.weather || {}, W = state.wind, ws = W ? W.length() : 1;
+            const cond = Math.max(0.45, Math.min(1.35, 0.5 * (w.air || 1) + 0.5 * wxScent()));
+            const gust = ws > 4 ? Math.max(0.55, 1 - 0.15 * (ws - 4)) : 1, sp = (BODY_SP[selectedAnimal] || 1) * (state.bodyHold || 1) * (state.inCover > 0.5 ? 0.85 : 1);
+            return state.bodyF = { t: state.elapsed, at: animalGroup.position.x, cond, halo: 7 * sp * cond, down: (7 + 13 * Math.min(ws, 3.5)) * sp * cond * gust };
+        }
+        // sa portée à lui : noté 1 au Lancer ×0,35, chien moyen ×0,8, noté 5 ×1,25 ; meilleur nez, ou en débutant : de plus loin
+        function bodyReachK(h) { return (h.lance != null ? 0.35 + 0.9 * h.lance : 0.8) / Math.sqrt((h.nezK || 1) * CONFIG.houndMinQuality / CONFIG.houndMinQ0); }
+        function bodyScentRatio(h) {   // moins de 1 : il l'évente
+            const a = animalGroup.position, p = h.mesh.position, dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz), B = bodyScentField(), W = state.wind, wl = W ? W.length() : 0;
+            const c = wl > 0.05 && d > 0.1 ? (dx * W.x + dz * W.z) / (d * wl) : 0;   // 1 : il est juste sous le vent
+            return d / Math.max(0.5, (B.halo + (B.down - B.halo) * Math.pow(Math.max(0, c), 3)) * bodyReachK(h));
+        }
+        const bodyOn = () => !state.hasLaunched && state.animalState === 'HIDE' && !state.rabat && !(TUTO.on && TUTO.i < tutoLancerI());
+        // il évente l'animal : il lève le nez, quitte le sol et remonte au vent, droit sur lui, sans voie ; il se récrie ou se tait, selon le temps
+        function eventeTick(h) {
+            if (h.ev || h.prey || h.water || h.field || (h.evCd || 0) > state.elapsed) return;
+            if (bodyScentRatio(h) * (0.85 + 0.3 * Math.random()) >= 1) return;
+            const B = bodyScentField(), hp = h.mesh.position, cry = Math.random() < 0.15 + 0.55 * Math.max(0, Math.min(1, (B.cond - 0.6) / 0.7));
+            h.ev = { t: 0, lost: 0, chk: 0.5, cry, ph: Math.random() * 6 }; h.percer = null; h.surall = null; h.rb = null; h.tg = null; bstat('chien-évente');
+            { const G = h.mesh.userData.gltf; if (G) G.headUp = 2; }
+            if (cry) { const heard = playHoundVoice(hp, h.voice, 0.75, false, true); h.barkTimer = 1 + Math.random(); bstat('chien-évente-récri'); if (heard) h.recriShow = state.elapsed + 3; }
+            const L = LVL(), d = hp.distanceTo(camera.position), nm = SP_NOM[selectedAnimal] || 'animal';
+            if (recriInfoCd <= 0 && (selectedLevel === 'DEBUTANT' || (L.hudModes && d < 150))) { recriInfoCd = 4;
+                showBanner(selectedLevel === 'DEBUTANT' ? `🐕 ${h.name} lève le nez${cry ? ' et se récrie' : ' sans un mot'} : il évente le ${nm} au gîte, il va droit dessus${cry ? '' : ' (un chien peut se taire en l’éventant)'}.` : `🐕 ${h.name} lève le nez et change d'allure${cry ? ', il se récrie' : ''}…`, 4); }
+        }
+        function eventeStep(h, dt) {
+            const E = h.ev, hp = h.mesh.position, a = animalGroup.position;
+            E.t += dt; E.chk -= dt;
+            if (E.chk <= 0) { E.chk = 0.5; E.lost = bodyScentRatio(h) > 1.3 && h.mesh.position.distanceTo(animalGroup.position) > 6 ? E.lost + 0.5 : 0;   // tout près, il ne le lâche plus
+                if (E.lost > 2 || E.t > 60) { h.ev = null; h.evCd = state.elapsed + 8; h.castX = hp.x; h.castZ = hp.z; bstat('chien-perd-l-odeur'); return; } }   // le vent a tourné, l'odeur s'est hachée : il la perd
+            const dx = a.x - hp.x, dz = a.z - hp.z, d = Math.hypot(dx, dz) || 1, zig = Math.sin(E.t * 1.6 + E.ph) * Math.min(5, d * 0.2);   // il louvoie un peu dans le cône, puis va droit
+            { const G = h.mesh.userData.gltf; if (G) G.headUp = Math.max(G.headUp || 0, 0.5); }   // le nez haut, au vent
+            moveDog(h, a.x - dz / d * zig, a.z + dx / d * zig, CONFIG.houndCastSpeed * CONFIG.castPace * h.vigor * (1.1 + 0.4 * bodyScentField().cond), dt);   // il change d'allure : décidé
+        }
+        // (v9.75) la voie de la nuit selon la note « Lancer » : au gagnage, le bon chien de lancer est moins bon que les autres (seuil ×1 à ×1,25) ;
+        // sur la retirée (voie fine et froide) et au bout, il est meilleur (×0,7 noté 5, ×1,3 noté 1)
+        function lanceVoieK(h, pt, log) {
+            if (!pt || !pt.night || h.lance == null || state.hasLaunched) return 1;
+            if (pt.gag) return 1 + 0.5 * Math.max(0, h.lance - 0.5);
+            return pt.ret || h.idx >= log.length - 40 ? 1.3 - 0.6 * h.lance : 1;
+        }   // (v9.73) le bon chien de lancer met le nez sur l'animal de plus loin ; le mauvais lui passe à côté
         function packNearAnimal(r) { return pack.some(h => h.mode !== 'REPOS' && h.mode !== 'TENU' && h.mode !== 'CAMION' && h.mesh.position.distanceTo(animalGroup.position) < r * lanceR(h)); }
 
         // l'animal s'est mis à l'eau : les chiens qui sont tout près le rejoignent, à la nage s'il le faut
@@ -24875,7 +24982,7 @@ void main() { vP = pcoord;
             const pt = log[h.idx];
             h.q = trailQuality(pt) * roadK(h, pt);
             // (v9.73) au bout de la voie de la nuit, le bon chien de lancer tient la voie faible des bonds qu'il relève ; le mauvais la lâche plus vite
-            const minQh = CONFIG.houndMinQuality * (h.nezK || 1) * (pt.night && h.lance != null && !state.hasLaunched && h.idx >= log.length - 40 ? 1.3 - 0.6 * h.lance : 1);
+            const minQh = CONFIG.houndMinQuality * (h.nezK || 1) * lanceVoieK(h, pt, log);
             // une voie très fine (épandage…) : un chien de grand nez, ou remis à la voix, la tient nez à terre
             if (h.q < minQh && !h.fine && h.loseTimer === 0 && h.fineIdx !== h.idx && pt && getTerrainData(pt.x, pt.z) === T_.EPANDAGE) {
                 h.fineIdx = h.idx;
@@ -25053,9 +25160,14 @@ void main() { vP = pcoord;
                 if (search) h.searchTimer = 0.3 + Math.random() * 0.1;
                 if (h.mode !== 'PERDU') perduCheck(h, dt);
                 if (search && h.babil && (h.mode === 'QUETE' || h.mode === 'DEFAUT')) babilTick(h);   // le babillard se récrie sans voie
+                if (h.ev && !bodyOn()) { h.ev = null;   // parti sous son nez : il prend la voie chaude au point de lancer
+                    if (state.hasLaunched && mainLog.length && hp.distanceTo(animalGroup.position) < 40) startVoie(h, Math.min(mainLog.length - 1, state.launchIdx ?? mainLog.length - 1), null, false, true); }
+                else if (search && !h.ev && (h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE') && bodyOn()) eventeTick(h);   // (v9.75) l'odeur du corps de l'animal remis
 
                 if (houndToWater(h, dt)) {
                     // il l'entend battre l'eau : il y va
+                } else if (h.ev && (h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE')) {
+                    eventeStep(h, dt);   // (v9.75) il a éventé l'animal : il remonte au vent, droit sur lui
                 } else if (h.mode === 'BOTTE') {
                     botteStep(h, i, dt, cam);
                 } else if (h.mode === 'HAIE') {
@@ -25080,7 +25192,7 @@ void main() { vP = pcoord;
                         h.tx = ox + Math.cos(a) * r; h.tz = oz + Math.sin(a) * r;
                         h.retargetTimer = 2 + Math.random() * 2;
                     }
-                    if (state.animalState === 'HIDE' && hp.distanceTo(animalGroup.position) < (state.inBush ? CONFIG.bushHoundWind : 20)) { h.tx = animalGroup.position.x; h.tz = animalGroup.position.z; }
+                    if (state.animalState === 'HIDE' && state.hasLaunched && hp.distanceTo(animalGroup.position) < (state.inBush ? CONFIG.bushHoundWind : 20)) { h.tx = animalGroup.position.x; h.tz = animalGroup.position.z; }   // (avant le lancer : l'odeur du corps, eventeTick)
                     // (v9.53) en quête, chaque chien alterne : un bout au trot, le nez qui cherche, puis il repart au galop (un quart du temps au trot)
                     h.qPh = (h.qPh ?? Math.random() * 12) - dt; if (h.qPh < 0) { h.qTr = !h.qTr; h.qPh = h.qTr ? 2.5 + Math.random() * 3.5 : 9 + Math.random() * 12; }
                     moveDog(h, h.tx, h.tz, CONFIG.houndQuestSpeed * CONFIG.questPace * h.vigor * (h.qTr && !state.hasLaunched ? 0.45 : 1), dt);
@@ -25167,6 +25279,15 @@ void main() { vP = pcoord;
                             if (S.back) { h.castAngle = Math.atan2(hp.z - h.castZ, hp.x - h.castX); }   // il revient sur ses pas : ses ronds se font autour du dernier point de voie
                             else { h.castX = hp.x - S.fx * 4; h.castZ = hp.z - S.fz * 4; h.castAngle = Math.atan2(S.fz, S.fx); }   // il prend ses ronds devant, là où il s'est arrêté
                             if (S.wind) h.windT = S.wind; }
+                    } else if (h.tg && state.nightGag && !state.hasLaunched) {   // (v9.75) le tour du gagnage, pour trouver la sortie de la retirée
+                        const G = state.nightGag, T = h.tg, v = CONFIG.houndCastSpeed * h.vigor * 1.15, gr = T.lap ? G.r * 1.5 + 10 : G.r;   // un second tour, plus large, si le premier n'a rien donné
+                        T.ang += T.sgn * v * dt / gr; T.run += v * dt; h.defautTimer += dt * 0.25;
+                        moveDog(h, G.x + Math.cos(T.ang) * gr, G.z + Math.sin(T.ang) * gr, v, dt);
+                        if (search) {   // le nez bas, à l'allure du tour : il prend la voie fine de la retirée qu'un autre ne tiendrait pas
+                            const idx = findTrailNear(houndLog(h), hp.x, hp.z, 12, state.nightRetIdx, CONFIG.houndMinQuality * (1.3 - 0.6 * h.lance) * 0.85, h);
+                            if (idx >= 0) { h.tg = null; startVoie(h, idx, null, false); h.graceT = 3; bstat('chien-sort-du-gagnage'); }
+                        }
+                        if (h.tg && T.run > 2 * Math.PI * gr + 25) { if (!T.lap) { T.lap = 1; T.run = 0; } else { h.tg = null; h.castX = hp.x; h.castZ = hp.z; } }   // deux tours pour rien : il quête comme les autres
                     } else if (h.rb) {   // (v9.73) au bout de la voie de la nuit, le bon chien de lancer : ses ronds de plus en plus grands, un peu en avant du point où il a perdu la voie, barrés par le milieu, et un retour
                         const R = h.rb, L = h.lance, v = CONFIG.houndCastSpeed * CONFIG.castPace * h.vigor;
                         h.defautTimer += dt * (1.6 - 1.2 * L);   // il s'obstine
@@ -25204,7 +25325,7 @@ void main() { vP = pcoord;
                         h.castAngle += dt * CONFIG.houndCastSpeed * CONFIG.castPace / radius;
                         moveDog(h, h.castX + Math.cos(h.castAngle) * radius, h.castZ + Math.sin(h.castAngle) * radius, CONFIG.houndCastSpeed * CONFIG.castPace * h.vigor * (0.3 + 1.4 * lk), dt); }
                     }
-                    if (search && !tryAirScent(h, h.prey ? 0 : h.lastIdx - 10)) {
+                    if (search && !h.tg && !tryAirScent(h, h.prey ? 0 : h.lastIdx - 10)) {   // (au tour du gagnage, il ne reprend que la retirée)
                         // en perçant, il se contente d'une voie plus faible : il la relève plus loin
                         // (v9.73) au lancer, le bon chien relève les bonds plus loin et sur une voie plus faible ; il chasse aussi les routes selon sa note
                         const idx = findTrailNear(houndLog(h), hp.x, hp.z, h.nd && !h.percer ? 6 * (0.6 + 0.8 * h.lance) : h.percer ? 9 : 6, h.lastIdx + 1, CONFIG.houndMinQuality * (h.nd && !h.percer ? 1.3 - 0.6 * h.lance : h.percer ? 0.6 : 1), h);
