@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.77)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.78)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -20916,7 +20916,23 @@ void main() { vP = pcoord;
             showAlert(byPack ? (relance ? "RELANCÉ PAR LA MEUTE !" : "LANCÉ PAR LA MEUTE !") : (relance ? "RELANCÉ !" : "LANCÉ !"));
             // le piqueux sonne s'il est là ; sinon c'est la meute qui le dit
             if (relance) state.relanceT = state.elapsed; else state.launchT = state.elapsed;
-            if (relance && state.enduAnim < 25 && GAME_TYPES[selectedAnimal].abois !== 'DAGUE') {
+            // (v9.78) COIFFÉ AU RELANCER : relancé au milieu des chiens qui l'entourent, le lièvre démarre mal (un bond du mauvais côté, un chien qui lui coupe la sortie)
+            //  et se fait coiffer avant d'avoir pris son train. Il faut au moins deux chiens à quelques mètres ; plus ils l'entourent (de plusieurs côtés), plus ils sont près, plus il est las, jeune, peu rusé, plus c'est probable.
+            state.relCoiffe = null;
+            if (relance && !derobe && (selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN') && !state.prise && !(state.profile && state.profile.legende)) {
+                const a0 = animalGroup.position, sec = new Set(); let nC = 0, dm = 99;
+                for (const h of pack) { if (h.prey || !(h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE' || h.mode === 'RALLIE')) continue;
+                    const hp = h.mesh.position, d = Math.hypot(hp.x - a0.x, hp.z - a0.z); if (d > 10) continue; dm = Math.min(dm, d);
+                    sec.add(Math.floor((Math.atan2(hp.z - a0.z, hp.x - a0.x) + Math.PI) / (Math.PI / 4)) & 7); if (d < 6) nC++; }
+                if (nC >= 2) {   // dans les chiens : deux au moins à moins de 6 m — encerclé (de plusieurs côtés), c'est pire
+                    bstat(sec.size >= 3 ? 'relancé-encerclé' : 'relancé-dans-les-chiens');
+                    const pf = state.profile || { ruse: 1 }, fat = 1 - state.enduAnim / 100, enc = 0.3 + 0.7 * Math.min(1, (sec.size - 1) / 5), cov = getTerrainData(a0.x, a0.z).cover;
+                    const P = Math.min(0.7, 0.45 * (nC >= 4 ? 1 : nC === 3 ? 0.85 : 0.6) * enc * (dm < 2 ? 1.2 : dm > 4 ? 0.7 : 1) * (0.1 + 0.9 * fat ** 1.5) * Math.max(0.15, 1.6 - (pf.ruse || 1)) * (pf.age === 'JEUNE' ? 1.3 : 1) * (state.tapiFin ? 1.25 : 1)
+                        * (cov > 0.6 ? 0.7 : 1) * (selectedAnimal === 'LAPIN' ? 0.7 : 1) * (LVL().coiffeGite ?? 1));
+                    if (Math.random() < P) state.relCoiffe = { until: state.elapsed + 0.7 + Math.random() * 0.8 };
+                }
+            }
+            if (relance && !state.relCoiffe && state.enduAnim < 25 && GAME_TYPES[selectedAnimal].abois !== 'DAGUE') {
                 state.hc = null; state.hcBurst = 3 + Math.random() * 2; state.relGrace = state.elapsed + 5;
                 const a0 = animalGroup.position; for (const h of pack) { const hp = h.mesh.position, d = hp.distanceTo(a0); if (d < 10 && d > 0.01) { h.overDir = { x: (a0.x - hp.x) / d, z: (a0.z - hp.z) / d }; h.overT = state.elapsed + 0.6 + Math.random() * 0.5; } }
             }
@@ -22342,8 +22358,10 @@ void main() { vP = pcoord;
                 if (houndFlush && !tp && distToPlayer >= playerFlush && (selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN') && !state.prise && !state.waterHide) {
                     const nh = nearestHound(a, h => h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE'), dn = nh ? nh.mesh.position.distanceTo(a) : 99;
                     // sur ses fins, il tient souvent jusqu'au nez du chien (quelques secondes au plus) : il ne part qu'au dernier moment — parfois trop tard
-                    if (nh && dn >= 2.4 && state.hasLaunched && state.tapiFin) {
-                        if (state.noseHold == null) state.noseHold = Math.random() < 0.45 * (LVL().coiffeGite ?? 1) ? state.elapsed + 3 + Math.random() * 4 : 0;
+                    //  (v9.78) remis las, il tient lui aussi parfois trop longtemps : les chiens, qui le cherchent, ont le temps de l'entourer — puis il part, mal, au milieu d'eux (voir launchAnimal)
+                    if (nh && dn >= 2.4 && state.hasLaunched && (state.tapiFin || !state.rabat)) {
+                        const pf = state.profile || { ruse: 1 }, fat = 1 - state.enduAnim / 100;
+                        if (state.noseHold == null) state.noseHold = Math.random() < (state.tapiFin ? 0.45 : 0.4 * (0.2 + 0.8 * fat) * Math.max(0.3, 1.5 - (pf.ruse || 1))) * (LVL().coiffeGite ?? 1) ? state.elapsed + 3 + Math.random() * 4 : 0;
                         if (state.noseHold > state.elapsed) houndFlush = false;
                     }
                     if (houndFlush && nh && dn < 2.4 && !state.coiffeTry) {
@@ -22642,6 +22660,14 @@ void main() { vP = pcoord;
             if (state.terrierTarget && (state.animalState === 'FLUSH' || state.animalState === 'TIRED') &&
                 Math.hypot(state.terrierTarget.hx - a.x, state.terrierTarget.hz - a.z) < 2.5) { goToGround(); speed = 0; }
 
+            if (state.relCoiffe && (state.animalState === 'FLUSH' || state.animalState === 'TIRED')) {   // (v9.78) il démarre mal, au milieu des chiens : le plus près le happe
+                speed = Math.min(speed, type.trotMps * 0.55);
+                const R = state.relCoiffe, nh = nearestHound(a, h => !h.prey && (h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE' || h.mode === 'RALLIE')), dn = nh ? nh.mesh.position.distanceTo(a) : 99;
+                if (dn < 1.6 || state.elapsed > R.until) {
+                    state.relCoiffe = null;
+                    if (dn < 8) { animalGroup.visible = true; bstat('coiffé-au-relancer'); startPrise(nh, `${nh.name} l'a coiffé au relancer : ${type.le}, relancé au milieu des chiens, n'est pas parti assez vite ! (Pris)`); return; }
+                }
+            }
             if (speed > 0 && (state.animalState === 'FLUSH' || state.animalState === 'TIRED')) {
                 if (LT[getLandId(a.x, a.z)].water) speed = animWade(speed);   // v9.45 : dans l'eau, selon la profondeur et sa taille
                 const local = Math.min(state.hareDist - state.curveOffset + speed * dt, len);
