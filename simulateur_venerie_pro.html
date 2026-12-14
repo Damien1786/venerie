@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.71)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.72)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -20840,6 +20840,7 @@ void main() { vP = pcoord;
             else if (!relance && state.profile && state.profile.cls && animalGroup.position.distanceTo(camera.position) < 70)
                 setTimeout(() => showBanner(`Vous l'avez vu partir : c'est ${state.profile.name}.`, 5), 1200);
             state.hotUntil = state.elapsed + (relance ? 35 : 25);   // la meute qui le relance se récrie à pleine gorge un moment
+            if (!relance) hareHideBudget();
             state.hasLaunched = true; state.inBush = false; state.calmTime = 0; state.waterHide = false; state.tapiPres = null; state.rabat = null; state.tapiFin = null;
             behavLaunch(relance);
             if (selectedAnimal === 'LAPIN' && Math.random() < 0.15) state.lapAR = { at: state.elapsed + 3 + Math.random() * 8 };   // rarement, un petit débucher au pré
@@ -21519,7 +21520,7 @@ void main() { vP = pcoord;
         // --- SE RABATTRE : il se tape à côté de sa voie, laisse passer les chiens, puis reprend sa voie chassée à contre-pied ---
         function startRabat() {
             const B = BEHAV[selectedAnimal], a = animalGroup.position, lg = mainLog, n = lg.length;
-            if (!B.rabat || n < 20 || state.rabat) return false;
+            if (!B.rabat || n < 20 || state.rabat || !hideOK()) return false;
             const hs = pack.filter(h => onTrueVoie(h)); if (!hs.length || pack.some(h => h.atVue)) return false;
             const dmin = Math.min(...hs.map(h => h.mesh.position.distanceTo(a))); if (dmin > Math.max(280, ruseLead() * 2)) return false;
             if (state.animalState !== 'TIRED' && state.enduAnim >= 20 && dmin < ruseLead() * 0.8) return false;   // pas dans le nez des chiens
@@ -21589,10 +21590,10 @@ void main() { vP = pcoord;
             if (state.animalState !== 'TIRED') return;
             const sp = selectedAnimal, opts = [];
             opts.push(['double', 2]);
-            if ((sp === 'LIEVRE' || sp === 'LAPIN' || sp === 'CHEVREUIL' || sp === 'RENARD') && !state.hc) opts.push(['tapi', sp === 'LAPIN' ? 3 : 2]);   // à vue, sous le nez des chiens, il ne se tape plus
+            if ((sp === 'LIEVRE' || sp === 'LAPIN' || sp === 'CHEVREUIL' || sp === 'RENARD') && !state.hc && hideOK()) opts.push(['tapi', sp === 'LAPIN' ? 3 : 2]);   // à vue, sous le nez des chiens, il ne se tape plus
             if (sp === 'LIEVRE' || sp === 'RENARD') opts.push(['road', 1.4]);
             if (sp === 'CHEVREUIL' || sp === 'RENARD') opts.push(['water', 1.6]);
-            if (sp === 'LIEVRE' || sp === 'LAPIN') opts.push(['rabat', 1.5]);
+            if ((sp === 'LIEVRE' || sp === 'LAPIN') && hideOK()) opts.push(['rabat', 1.5]);
             if ((sp === 'LIEVRE' || sp === 'CHEVREUIL' || sp === 'RENARD') && troupeauProche(260)) opts.push(['troupeau', 1.8]);
             const order = []; while (opts.length) { let s = 0; for (const o of opts) s += o[1]; let r = Math.random() * s, i = 0; for (; i < opts.length - 1; i++) { r -= opts[i][1]; if (r <= 0) break; } order.push(opts.splice(i, 1)[0][0]); }
             for (const k of order) {
@@ -21628,8 +21629,25 @@ void main() { vP = pcoord;
             state.dbl = { pts: [{ x: a.x + dx, z: a.z + dz }], i: 0, land: { x: lx, z: lz, px: -dz * side, pz: dx * side, jump }, jumpT: -1, from: null, tapiFin: true };
             state.animalState = 'DOUBLE'; bstat('se-tape-sur-ses-fins'); ruseEvent('tapi');
         }
+        // (v9.72) Le lièvre ne se remet pas à tout bout de champ : on le relance en moyenne deux ou trois fois dans une chasse — un peu plus ou un peu moins
+        //  selon son caractère (celui qui se remet au fourré, qui boucle dans son canton, qui se rabat : davantage ; celui qui file droit : moins)
+        //  et selon la voie (mauvaise voie : la meute traîne, il a le temps de se remettre ; bonne voie, il est serré, il ne s'arrête guère).
+        //  Toute remise après le lancer (au couvert, rabattu, tapi près d'un frais, tapi sur ses fins) prend sur ce compte (1 à 4) ; entre deux, 2 min au moins (1 min sur ses fins).
+        function hareHideBudget() {
+            state.hideN = 0; if (selectedAnimal !== 'LIEVRE') { state.hideMax = 99; return; }
+            const m = (carK('remise') + carK('tapi') + carK('rabat')) / 3, pf = state.profile || {}, sc = state.weather ? state.weather.scent : 1;
+            const k = Math.max(0.6, Math.min(1.6, m * Math.sqrt(Math.min(1.5, pf.ruse || 1)) * (pf.habit === 'DROIT' ? 0.75 : pf.habit === 'BOUCLE' ? 1.15 : 1)));
+            state.hideMax = Math.max(1, Math.min(4, Math.round(rnd(1.8, 3.6) * k + (sc < 0.8 ? 0.7 : sc > 1.15 ? -0.5 : 0))));
+        }
+        function hideOK() {
+            if (selectedAnimal !== 'LIEVRE' || !state.hasLaunched) return true;
+            if ((state.hideN || 0) >= (state.hideMax || 3)) return false;
+            const fins = state.animalState === 'TIRED' || state.enduAnim < 20;   // sur ses fins, il se tape plus vite après une relance… mais pas coup sur coup
+            return state.elapsed - Math.max(state.relanceT || 0, state.launchT || 0) > (fins ? 60 : 120);
+        }
         // L'animal hors d'atteinte va se remettre dans son couvert préféré (le lièvre peut se gîter en pleine plaine)
         function startRemise() {
+            if (!hideOK()) return;
             const a = animalGroup.position, th = threatInfo();
             const range = { LAPIN: [10, 60], LIEVRE: [25, 110], RENARD: [25, 130], CHEVREUIL: [30, 150], SANGLIER: [30, 160], CERF: [40, 180], LOUP: [60, 250] }[selectedAnimal];
             const t = findCover(selectedAnimal, a.x, a.z, range[0], range[1], th.src);
@@ -21885,7 +21903,7 @@ void main() { vP = pcoord;
                     if (best) { state.waterTarget = best; rebuildPathTowards(a.x, a.z, best.x, best.z); ruseEvent('water'); return; }
                 }
             }
-            if (type.ruse === 'CHANGE' && selectedAnimal !== 'LOUP' && !(state.hardes && state.hardes.length) && state.changeUses < (carK('change') > 1.2 ? 3 : 2) && state.changeCooldown <= 0 && state.enduAnim < (selectedAnimal === 'LIEVRE' ? 80 : 65)) {
+            if (type.ruse === 'CHANGE' && selectedAnimal !== 'LOUP' && !(state.hardes && state.hardes.length) && state.changeUses < (carK('change') > 1.2 ? 3 : 2) && state.changeCooldown <= 0 && hideOK() && state.enduAnim < (selectedAnimal === 'LIEVRE' ? 80 : 65)) {
                 let best = null, bd = selectedAnimal === 'LIEVRE' ? 380 : 260;
                 for (const w of wildlife) {
                     if (!w.same || w.mode !== 'REST') continue;
@@ -22069,7 +22087,8 @@ void main() { vP = pcoord;
             if (moving && distToPlayer < 70 && animalGroup.visible) { if (!state.lastSeen || state.elapsed - state.lastSeen.t > 90) chron('vue', 'Vous le voyez passer', a.x, a.z); state.lastSeen = { x: a.x, z: a.z, t: state.elapsed }; }
             if (st0 === 'FLUSH' && state.hasLaunched) tryRuses(type);
             retainTick(dt);
-            if (st0 !== state._stPrev) { if (st0 === 'HIDE' && state.hasLaunched && !state.tapiFin) state.hideRetUntil = state.elapsed + scProf().dur; if (st0 === 'HIDE') formeSettle(); state._stPrev = st0; }   // remis : d'abord il retient son odeur
+            if (st0 !== state._stPrev) { if ((st0 === 'HIDE' || st0 === 'REMISE') && state._stPrev !== 'HIDE' && state._stPrev !== 'REMISE' && state.hasLaunched) state.hideN = (state.hideN || 0) + 1;   // (v9.72) une remise de plus
+                if (st0 === 'HIDE' && state.hasLaunched && !state.tapiFin) state.hideRetUntil = state.elapsed + scProf().dur; if (st0 === 'HIDE') formeSettle(); state._stPrev = st0; }   // remis : d'abord il retient son odeur
             // tant qu'il n'est pas sur ses fins, il ne se laisse pas cueillir : il fait un crochet entre les chiens
             state.crochetCd = (state.crochetCd || 0) - dt;
             if (type.abois !== 'DAGUE' && state.crochetCd <= 0 && (st0 === 'FLUSH' || st0 === 'TIRED' || st0 === 'DOUBLE') && (state.enduAnim > 6 || (state.hc && state.hc.cro < state.hc.max && state.enduAnim > 0.3))) {
@@ -22248,9 +22267,11 @@ void main() { vP = pcoord;
                 // les doubles se font quand il est serré sans être sous la dent
                 if (state.doubleCooldown <= 0 && !state.parti && !state.changeTarget && !state.pairTarget && !state.hardeTarget && !(state.eauFin && state.waterTarget) && Math.random() < type.doubleRate * state.profile.ruse * carK('double') * dt / 60) { const lead = houndLead(); if (lead > (selectedAnimal === 'LAPIN' ? 14 : ruseLead()) && lead < Math.max(pressR(), ruseLead() * 2.5)) startDouble(); }
                 // hors d'atteinte depuis un moment : il cherche une remise
-                if (state.calmTime > 20 && !state.changeTarget && !state.terrierTarget && !state.hardeTarget && !state.pairTarget && !inHardeRun() && !state.eauFin) {   // (v9.62) sur ses fins, il va à l'eau, pas au fourré
+                const wantHide = selectedAnimal === 'LIEVRE' && (state.hideN || 0) < (state.hideMax || 3) && state.elapsed - Math.max(state.relanceT || 0, state.launchT || 0) > 240;   // (v9.72) il n'a pas été relancé depuis longtemps, il lui reste des remises : dès qu'il a du champ, il se remet
+                if (wantHide) { const ld = houndLead(); state.calmH = ld > 220 && distToPlayer > 120 ? (state.calmH || 0) + dt : 0; } else state.calmH = 0;   // la meute en défaut loin derrière (les chiens qui le chassent à plus de 220 m) : il a du champ, même si l'on entend encore la meute
+                if ((state.calmTime > (wantHide ? 8 : 20) || state.calmH > 8) && !state.changeTarget && !state.terrierTarget && !state.hardeTarget && !state.pairTarget && !inHardeRun() && !state.eauFin) {   // (v9.62) sur ses fins, il va à l'eau, pas au fourré
                     state.remiseCheck -= dt;
-                    if (state.remiseCheck <= 0) { state.remiseCheck = 5; if (Math.random() < type.remiseChance * 0.5 * carK('remise')) startRemise(); }
+                    if (state.remiseCheck <= 0) { state.remiseCheck = 5; if (Math.random() < Math.min(0.9, type.remiseChance * (wantHide ? 0.9 : 0.5) * carK('remise'))) startRemise(); }
                 }
             } else if (st0 === 'TIRED') {
                 state.tiredFor = (state.tiredFor || 0) + dt;
@@ -22276,7 +22297,7 @@ void main() { vP = pcoord;
                         rebuildPathFrom(a.x, a.z, new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)));
                         if (LVL().hudModes) showAlert("UN ULTIME COUP DE REINS : IL SE SORT DES CHIENS !");
                     } else if (state.finRuseT > 0) { state.finRuseT -= dt; if (state.finRuseT <= 0) ultimateRuse(); }
-                    else if (!state.hc && ld > 25 && ld < 80 && (state.tapiFinUses || 0) < Math.max(1, 1 + Math.floor(scProf().uses / 2)) && Math.random() < dt * 0.06 * (state.profile.ruse || 1) * carK('tapi')) startTapiFin();
+                    else if (!state.hc && ld > 25 && ld < 80 && (state.tapiFinUses || 0) < Math.max(1, 1 + Math.floor(scProf().uses / 2)) && hideOK() && Math.random() < dt * 0.06 * (state.profile.ruse || 1) * carK('tapi')) startTapiFin();
                     if (!(state.finBurst > 0)) state.sprintAnim = Math.min(100, state.sprintAnim + dt * 100 / (type.sprintDur * 9));   // le souffle revient un peu, pas le fond
                 }
                 // sur ses fins, il n'a plus de jambes : plus le fond est bas, plus il ralentit
