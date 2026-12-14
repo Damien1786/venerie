@@ -4,6 +4,7 @@
 //  - les doublons : deux fils parallèles (écart d'angle < 20°), côte à côte (de 1 à 6 m l'un de l'autre, en travers) et qui se recouvrent en long —
 //    deux clôtures à la suite.
 // Attendu : moins de 3 % de bouts en l'air et moins de 3 % de fils doublés.
+// (v9.71) Deux fils parallèles avec un chemin entre eux ne sont pas un doublon : deux prés de part et d'autre du chemin, chacun clos.
 // Usage : node tests/clotures.js [fichier=simulateur_venerie_pro.html]
 const { chromium } = require('playwright'); const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/' + (process.argv[2] || 'simulateur_venerie_pro.html');
 (async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0;
@@ -23,7 +24,10 @@ const { chromium } = require('playwright'); const path = require('path'), JEU = 
           if (!ok) { const t = getTerrainData(ex, ez); let road = false; for (let r = 0; r <= 4 && !road; r += 1) for (let k = 0; k < 8 && !road; k++) if (isRoadAt(ex + Math.cos(k * 0.785) * r, ez + Math.sin(k * 0.785) * r)) road = true;
             if (!road && !(t.water)) loose++; } }
         let d = false; near(w.x, w.z, (o, j) => { if (j === i || d) return; const par = Math.abs(w.ca * o.ca + w.sa * o.sa); if (par < 0.94) return;
-          const lat = Math.abs((o.x - w.x) * -w.sa + (o.z - w.z) * w.ca), lon = Math.abs((o.x - w.x) * w.ca + (o.z - w.z) * w.sa); if (lat >= 1 && lat <= 6 && lon < w.h + o.h - 0.5) d = true; });
+          const lat = Math.abs((o.x - w.x) * -w.sa + (o.z - w.z) * w.ca), lon = Math.abs((o.x - w.x) * w.ca + (o.z - w.z) * w.sa); if (!(lat >= 1 && lat <= 6 && lon < w.h + o.h - 0.5)) return;
+          // (v9.71) un chemin entre les deux : deux prés, chacun sa clôture, de part et d'autre du chemin — ce n'est pas un doublon
+          const sd = (o.x - w.x) * -w.sa + (o.z - w.z) * w.ca; for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) if (isRoadAt(w.x - w.sa * sd * t, w.z + w.ca * sd * t)) return;
+          d = true; });
         if (d) dbl++; });
       return { fils: W.length, metres: Math.round(len), ends, loose, dbl }; });
     const pl = r.ends ? 100 * r.loose / r.ends : 0, pd = r.fils ? 100 * r.dbl / r.fils : 0, ok = pl < 3 && pd < 3; if (!ok) bad++;

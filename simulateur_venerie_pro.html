@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.70)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.71)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -6928,7 +6928,7 @@ void main() { vP = pcoord;
             isSniffing: false, spd: 0, guideMark: null, jumpT: 0, jumpCd: 0, jumpDur: 0.6, jumpH: 0.75, jumpKind: null, jumpFate: null, camFx: 0, landDip: 0, fallAnim: null, horseMove: null, horseCall: false, bayHold: 0, horseRide: null, kmFoot: 0, kmHorse: 0,
             body: { foot: makeBody('foot'), horse: makeBody('horse') },
             wind: new THREE.Vector3(1, 0, 0), windAngle: Math.random()*Math.PI*2, windTarget: 0, windTimer: 0,
-            timeK: 1, pace: null, rabat: null, tapiFin: null, finBurst: 0, derobe: null, parti: null, ronde: null, scareCd: 0, paceLast: null, bstats: null, wolfDay: 1, nightFrom: null, nightPts: null, nightLen: 0, phase: null, boisReport: null, boisWho: null, boisOthers: null, batT: 0, hardes: null, hardeTarget: null, inHarde: null, hardeRun: null, hardeUses: 0, hardeCd: 40, inHardeT: 0,
+            timeK: 1, pace: null, rabat: null, tapiFin: null, finBurst: 0, derobe: null, parti: null, ronde: null, scareCd: 0, paceLast: null, paceV: null, bstats: null, wolfDay: 1, nightFrom: null, nightPts: null, nightLen: 0, phase: null, boisReport: null, boisWho: null, boisOthers: null, batT: 0, hardes: null, hardeTarget: null, inHarde: null, hardeRun: null, hardeUses: 0, hardeCd: 40, inHardeT: 0,
             pairTarget: null, pairUsed: false, tapiPres: null, tapiT: 0, tapiFreshGone: false, tapiSwitchT: 0, tapiQuietT: 0, useTruck: false, truckMapOpen: false, fermeDepart: false, contre: null, contreStats: null, rompreStats: null, botteStats: null, botteT0: 0, botteHintT: 0, botteSaidT: -999, recherche: null, rechDone: false, rechWin: null, perdusTot: 0, perdusFound: null, perduRes: null, perduSaidT: -99, tiredFor: 0, crochetCd: 0, crochetBurst: 0, lunge: null, lungeT: 2, dodgeMove: null, hotUntil: 0, hareDist: 0, sprintAnim: 100, enduAnim: 100, enduAnimMax: 100, animSpeed: 0, animPhase: 0,
             animalState: 'HIDE', hasLaunched: false, giteTimer: 0, calmTime: 0, remiseCheck: 0, doubleCooldown: 20, dbl: null,
             emitCounter: 0, lastEmitPos: new THREE.Vector3(),
@@ -7505,6 +7505,9 @@ void main() { vP = pcoord;
         const T_ = TERRAINS;
         const HALF = CONFIG.mapSize / 2, MAPN = CONFIG.mapSize, WS = HALF / 500, GOFF = HALF + 1100;   // WS : l'échelle par rapport à l'ancien monde de 1 km ; GOFF : décalage des grilles de recherche
         const landMap = new Uint8Array(MAPN * MAPN), fenceMap = new Uint8Array(MAPN * MAPN), bridgeMap = new Uint8Array(MAPN * MAPN);
+        // (v9.71) wetMap : 1 = prairie de marais, l'eau à fleur de terre (elle luit dans les creux) ; depthMap : la profondeur au milieu d'une eau basse, en cm (0 = 32 cm, l'ordinaire)
+        const wetMap = new Uint8Array(MAPN * MAPN), depthMap = new Uint8Array(MAPN * MAPN);
+        const ronceB = new Uint8Array(MAPN * MAPN);   // (v9.71) les ronces basses (30 à 40 cm) des jachères, des landes et des bords de champ : le couvert où le lièvre aime se remiser
         const cellIdx = (x, z) => Math.max(0, Math.min(MAPN - 1, (z + HALF) | 0)) * MAPN + Math.max(0, Math.min(MAPN - 1, (x + HALF) | 0));
         // sur un pont, on marche sur la route ; dessous, la rivière continue
         function getLandId(x, z) { const k = cellIdx(x, z); return bridgeMap[k] ? T_.GOUDRON.id : landMap[k]; }
@@ -7671,11 +7674,11 @@ void main() { vP = pcoord;
             // (v9.70) les ronciers d'un champ au lapin : des massifs faits de plusieurs ronciers confluents (une chaîne de taches qui se touchent ou presque),
             //  des ronciers moyens, et entre eux des touffes isolées, à quelques mètres les unes des autres : de quoi passer d'un roncier à l'autre
             //  sans traverser de grand découvert. Chaque champ a son caractère : ronceraie (des massifs serrés), mixte, épars, ou propre.
-            const rr = (a, b) => a + Math.random() * (b - a), sizeR = () => { const u = Math.random(); return u < 0.45 ? rr(1.0, 2.2) : u < 0.85 ? rr(2.2, 4.5) : rr(4.5, 7.5); };
+            const rr = (a, b) => a + Math.random() * (b - a), sizeR = () => { const u = Math.random(); return u < 0.4 ? rr(1.0, 2.2) : u < 0.8 ? rr(2.2, 4.5) : rr(4.5, 9); };   // (v9.71 : des massifs plus gros par endroit)
             let nR = 0, nF = 0;
             for (const b of blocks) {
                 if (b.n < 400 || !(okField(b.type.id) || b.type === T_.FOURRE)) continue;
-                const u = Math.random(), C = u < 0.35 ? { k: 'RONCERAIE', gap: rr(12, 17), chain: [5, 10], tuft: rr(4, 6), cap: 0.38 } : u < 0.75 ? { k: 'MIXTE', gap: rr(16, 22), chain: [3, 7], tuft: rr(5, 8), cap: 0.22 }
+                const u = Math.random(), C = u < 0.35 ? { k: 'RONCERAIE', gap: rr(11, 16), chain: [6, 12], tuft: rr(4, 6), cap: 0.5 } : u < 0.75 ? { k: 'MIXTE', gap: rr(16, 22), chain: [3, 7], tuft: rr(5, 8), cap: 0.22 }
                         : u < 0.92 ? { k: 'EPARS', gap: rr(26, 36), chain: [2, 4], tuft: rr(7, 10), cap: 0.09 } : null;
                 if (!C) continue;
                 nF++; let cov = 0; const cap = C.cap * b.n, inF = (x, z) => { const k = cellIdx(x, z); return parcelMap[k] === b.id && (okField(landMap[k]) || landMap[k] === T_.FOURRE.id); };
@@ -7702,6 +7705,23 @@ void main() { vP = pcoord;
             }
             window._ronciers = { champs: nF, ronciers: nR };
         })();
+        // (v9.71) LES RONCES BASSES, au lièvre : dans les jachères, les landes, un coin de pré mal tenu — des nappes de ronce rampante de 30 à 40 cm,
+        //  à demi adossées aux bordures, bien différentes des ronciers du lapin (1 à 1,5 m, épais) ; le lièvre s'y remise volontiers, autant qu'en pleine plaine
+        (function paintRoncesBasses() {
+            if (!(BOOT && BOOT.animal === 'LIEVRE')) return;
+            const W = { [T_.JACHERE.id]: [0.3, 0.85], [T_.LANDE.id]: [0.22, 0.7], [T_.PRAIRIE.id]: [0.06, 0.35], [T_.PATURE.id]: [0.04, 0.25] };
+            let nC = 0, m2 = 0;
+            for (const b of blocks) { const w = W[b.type.id]; if (!w || b.n < 300 || Math.random() > w[1]) continue;
+                const cap = w[0] * (0.6 + 0.8 * Math.random()) * b.n, inF = (x, z) => { const k = cellIdx(x, z); return parcelMap[k] === b.id && !LT[landMap[k]].water && landMap[k] !== T_.FOURRE.id && landMap[k] !== T_.CHEMIN.id; };
+                let cov = 0;
+                for (let t = 0; t < 500 && cov < cap; t++) { let x = b.x0 + Math.random() * (b.x1 - b.x0), z = b.z0 + Math.random() * (b.z1 - b.z0); if (!inF(x, z)) continue;
+                    if (Math.random() < 0.5) { const a = Math.random() * 6.283, ux = Math.cos(a), uz = Math.sin(a); let d = 0; while (d < 200 && inF(x + ux * (d + 1), z + uz * (d + 1))) d++; const back = 1 + Math.random() * 3; if (d > back) { x += ux * (d - back); z += uz * (d - back); } }
+                    const R = 1.5 + Math.random() * 5, ph = Math.random() * 6;
+                    for (let dz = -Math.ceil(R * 1.3); dz <= R * 1.3; dz++) for (let dx = -Math.ceil(R * 1.3); dx <= R * 1.3; dx++) { const a = Math.atan2(dz, dx), rr = R * (0.7 + 0.3 * Math.sin(3 * a + ph)); if (dx * dx + dz * dz > rr * rr) continue;
+                        if (!inF(x + dx, z + dz)) continue; const q = cellIdx(x + dx, z + dz); if (!ronceB[q]) { ronceB[q] = 1; cov++; m2++; } } }
+                nC++; }
+            window._roncesBasses = { champs: nC, m2 };
+        })();
         function paintDisk(x, z, rad, id, onlyIf) {
             for (let dz = -Math.ceil(rad); dz <= Math.ceil(rad); dz++) for (let dx = -Math.ceil(rad); dx <= Math.ceil(rad); dx++) {
                 if (dx * dx + dz * dz > rad * rad) continue;
@@ -7713,7 +7733,7 @@ void main() { vP = pcoord;
             }
         }
         // 2) Les limites des parcelles : chemins, allées forestières, haies, fossés ; les clôtures des pâtures
-        const roadSegs = [], hedgePts = [], fenceSegs = [], ditchPts = [];
+        const roadSegs = [], hedgePts = [], fenceSegs = [], ditchPts = []; let genFences = null;
         { const kinds = new Map(), ends = new Map();
           const kindOf = (A, B) => {
               const key = Math.min(A.id, B.id) * 65536 + Math.max(A.id, B.id); let kd = kinds.get(key);
@@ -7747,8 +7767,12 @@ void main() { vP = pcoord;
           //  Entre deux pâtures voisines : UNE clôture pour les deux, à 2 m du bord, dans la pâture au plus petit numéro (et pas une clôture de chaque côté).
           //  On trace la ligne des cases à cette distance du bord, on la suit de proche en proche, on la redresse (Douglas-Peucker à 0,8 m),
           //  puis on la découpe en travées d'au plus 4 m, dans le sens de la ligne (et non plus en morceaux posés d'équerre sur une bande de deux cases).
-          {
+          //  (v9.71) Tracées plus tard (genFences, appelée avant les jardins) : une fois peints les chemins d'exploitation, les mares, les routes, les fermes —
+          //  avant, ce qui était peint ensuite par-dessus la ligne la coupait en bouts.
+          genFences = () => {
             const isPat = q => blocks[q] && blocks[q].type === T_.PATURE, BB = new Map();
+            const BG = new Map(); for (const B of buildings) { const r = (B.r || 3) + 2.5; for (let i = Math.floor((B.x - r) / 16); i <= Math.floor((B.x + r) / 16); i++) for (let j = Math.floor((B.z - r) / 16); j <= Math.floor((B.z + r) / 16); j++) { const kk = i * 65536 + j; let c = BG.get(kk); if (!c) BG.set(kk, c = []); c.push(B); } }
+            const nearBld = (x, z) => { const c = BG.get(Math.floor(x / 16) * 65536 + Math.floor(z / 16)); return !!c && c.some(B => Math.hypot(x - B.x, z - B.z) < (B.r || 3) + 2.5); };
             for (let j = 4; j < MAPN - 4; j++) for (let i = 4; i < MAPN - 4; i++) { const k = j * MAPN + i, q = parcelMap[k]; if (!isPat(q) || landMap[k] !== T_.PATURE.id) continue;
                 let e = BB.get(q); if (!e) BB.set(q, e = [i, i, j, j]); if (i < e[0]) e[0] = i; if (i > e[1]) e[1] = i; if (j < e[2]) e[2] = j; if (j > e[3]) e[3] = j; }
             const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -7758,23 +7782,34 @@ void main() { vP = pcoord;
             for (const [q, e] of BB) {
                 const i0 = e[0] - 1, j0 = e[2] - 1, W = e[1] - e[0] + 3, H = e[3] - e[2] + 3; if (W < 8 || H < 8) continue;
                 const D = new Int8Array(W * H), SRC = new Int32Array(W * H).fill(-1), Q = [];
-                const inQ = (i, j) => { if (i < 0 || j < 0 || i >= MAPN || j >= MAPN) return false; const k = j * MAPN + i; return parcelMap[k] === q; };
+                // (v9.71) le chemin compte comme un bord : une pâture qui longe un chemin a sa clôture à 1,5 m du chemin (avant, la ligne tombait sur le chemin
+                // peint à cheval sur la limite et il n'en restait que des bouts ; deux pâtures de part et d'autre d'un chemin ont chacune la leur)
+                // de même le bois (lisière, régénération) peint sur la parcelle : la clôture suit la lisière, à 1,5 m dans le pré, au lieu de se perdre sous les arbres
+                // et le fossé, la haie : la clôture se pose derrière, à 1,5 m, et non dans le fossé en escalier le long d'une route
+                const ROADL = id => id === T_.CHEMIN.id || id === T_.GOUDRON.id || !!LT[id].wood || !!LT[id].ditch || id === T_.HAIE.id;
+                const inQ = (i, j) => { if (i < 0 || j < 0 || i >= MAPN || j >= MAPN) return false; const k = j * MAPN + i; return parcelMap[k] === q && !ROADL(landMap[k]); };
                 for (let lj = 1; lj < H - 1; lj++) for (let li = 1; li < W - 1; li++) { const i = i0 + li, j = j0 + lj; if (!inQ(i, j)) continue;
-                    for (const [di, dj] of N4) if (!inQ(i + di, j + dj)) { const L = lj * W + li; D[L] = 1; SRC[L] = parcelMap[(j + dj) * MAPN + i + di]; Q.push(L); break; } }
+                    for (const [di, dj] of N4) if (!inQ(i + di, j + dj)) { const L = lj * W + li, kn = (j + dj) * MAPN + i + di; D[L] = 1; SRC[L] = ROADL(landMap[kn]) ? -5 : parcelMap[kn];
+                        if (SRC[L] === -5 && (LT[landMap[kn]].ditch || landMap[kn] === T_.HAIE.id)) {   // derrière la haie ou le fossé, une autre pâture ? une seule clôture pour les deux
+                            for (let d = 2; d <= 5; d++) { const ii = i + di * d, jj = j + dj * d; if (ii < 0 || jj < 0 || ii >= MAPN || jj >= MAPN) break; const k2 = jj * MAPN + ii, id2 = landMap[k2];
+                                if (LT[id2].ditch || id2 === T_.HAIE.id) continue; if (id2 === T_.PATURE.id && parcelMap[k2] !== q && isPat(parcelMap[k2])) SRC[L] = parcelMap[k2]; break; } }
+                        Q.push(L); break; } }
                 for (let h = 0; h < Q.length; h++) { const L = Q[h], li = L % W, lj = L / W | 0; if (D[L] >= 3) continue;
                     for (const [di, dj] of N4) { const a = li + di, c = lj + dj; if (a < 1 || c < 1 || a >= W - 1 || c >= H - 1) continue; const M = c * W + a;
                         if (D[M] || !inQ(i0 + a, j0 + c)) continue; D[M] = D[L] + 1; SRC[M] = SRC[L]; Q.push(M); } }
                 // les cases de la ligne de clôture
                 const keep = new Uint8Array(W * H); let nk = 0;
-                for (let L = 0; L < W * H; L++) { if (!D[L]) continue; const s = SRC[L], want = isPat(s) ? (q < s ? 2 : 0) : 3;
-                    if (D[L] === want && landMap[(j0 + (L / W | 0)) * MAPN + i0 + L % W] === T_.PATURE.id) { keep[L] = 1; nk++; } }
+                for (let L = 0; L < W * H; L++) { if (!D[L]) continue; const s = SRC[L], want = s === -5 ? 2 : isPat(s) ? (q < s ? 2 : 0) : 3;
+                    if (D[L] === want && landMap[(j0 + (L / W | 0)) * MAPN + i0 + L % W] === T_.PATURE.id && !nearBld(i0 + L % W - HALF + 0.5, j0 + (L / W | 0) - HALF + 0.5)) { keep[L] = 1; nk++; } }
                 if (nk < 4) continue;
                 // suivre la ligne de case en case (d'abord les voisines de côté, puis en diagonale)
                 for (let L0 = 0; L0 < W * H; L0++) { if (keep[L0] !== 1) continue;
-                    const chain = []; let L = L0; keep[L] = 2;
-                    for (;;) { chain.push(L); let nx = -1; const li = L % W, lj = L / W | 0;
+                    // (v9.71) on suit la ligne dans les deux sens depuis la case de départ : partie du milieu d'un palier (bord en biais, en escalier),
+                    // elle filait d'un seul côté et s'arrêtait au bout du palier — chaque palier faisait une travée isolée de 2 m
+                    const walk = L => { const out = []; for (;;) { let nx = -1; const li = L % W, lj = L / W | 0;
                         for (const [di, dj] of N8) { const a = li + di, c = lj + dj; if (a < 0 || c < 0 || a >= W || c >= H) continue; const M = c * W + a; if (keep[M] === 1) { nx = M; break; } }
-                        if (nx < 0) break; keep[nx] = 2; L = nx; }
+                        if (nx < 0) return out; keep[nx] = 2; out.push(nx); L = nx; } };
+                    keep[L0] = 2; const fwd = walk(L0), chain = walk(L0).reverse().concat([L0], fwd);
                     // la ligne se referme-t-elle ? (le tour complet de la pâture)
                     const f0 = chain[0], fl = chain[chain.length - 1], closed = chain.length > 6 && Math.abs(f0 % W - fl % W) <= 1 && Math.abs((f0 / W | 0) - (fl / W | 0)) <= 1;
                     if (chain.length < 3) continue;
@@ -7786,7 +7821,7 @@ void main() { vP = pcoord;
                 }
             }
             for (const fs of fenceSegs) { const ca = Math.cos(fs.ang), sa = Math.sin(fs.ang); for (let u = -fs.len / 2; u <= fs.len / 2 + 1e-6; u += 0.5) fenceMap[cellIdx(fs.x + ca * u, fs.z + sa * u)] = 1; }
-          }
+          };
         }
         // les allées forestières en étoile : un rond-point au cœur du massif, d'où rayonnent les allées
         (function paintStars() {
@@ -7867,13 +7902,20 @@ void main() { vP = pcoord;
             for (const l of REEL.hh) { let q = 0; for (const p of reelPts(l, 1)) { paintDisk(p.x, p.z, 1.1, T_.HAIE.id, id => !LT[id].water); if ((q++ & 1) === 0) hedgePts.push({ x: p.x, z: p.z }); } }
             const NB = [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]];
             for (const S of REEL.hs) { const cells = []; reelFill(S.r, k => cells.push(k)); if (!cells.length) continue;
-                // (v9.70) l'eau peu profonde (GUE : 10 à 45 cm, entre mi-mollet et genou) : l'eau qui sèche l'été, les mares et les marais de toute taille,
-                //  et, dans les marais bas du bord de mer et des estuaires (moins de 6 m d'altitude), les « retenues » et bassins de moins de 3 ha —
-                //  les mares de tonne, les bassins des prés salés, les jas — que la BD TOPO range avec les plans d'eau. Restent profonds : lacs, gravières, barrages, ports, canaux, rivières.
+                // (v9.71) le marais du bord de mer : une PRAIRIE où l'eau est à fleur de terre (elle luit dans les creux), avec çà et là une flaque de 6 à 12 cm ;
+                //  (dans la BD TOPO, le marais du Bas-Médoc est fait de « Retenues » intermittentes : c'est lui, et non une nappe d'eau)
+                //  les mares (les mares de tonne, les « retenues » et bassins de moins de 3 ha du marais bas, moins de 6 m d'altitude) : de l'eau basse, 50 cm au plus au milieu ;
+                //  l'eau qui sèche l'été : 25 cm. Restent profonds : lacs, gravières, barrages, ports, canaux larges, rivières. (v9.70 : tout le marais était une nappe d'eau, où l'on ne voyait plus les mares)
                 const nat = S.t || '', low = REEL.alt && (() => { let sx = 0, sz = 0, n = 0; for (let q = 0; q < cells.length; q += Math.max(1, cells.length >> 6)) { sx += cells[q] % MAPN - HALF; sz += (cells[q] / MAPN | 0) - HALF; n++; } return REEL.alt.min + reelAlt(sx / n, sz / n) < 6; })();
-                const shallow = S.i || /Mare|Marais/i.test(nat) || (low && cells.length < 30000 && /Retenue|Réservoir|Estuaire|Lagune|^Plan d'eau$/i.test(nat) && !/barrage|portuaire|gravière|mine/i.test(nat));
+                if (/Marais/i.test(nat) || (S.i && low && /Retenue|Plan d'eau|Lagune|Estuaire/i.test(nat) && !/barrage|portuaire|gravière|mine|orage/i.test(nat))) { for (const k of cells) { if (LT[landMap[k]].water) continue; const x = k % MAPN - HALF, z = (k / MAPN | 0) - HALF;
+                        const pu = Math.sin(x * 0.21 + 1.3) * Math.sin(z * 0.17 + 0.4) + 0.5 * Math.sin((x + z) * 0.33) + 0.3 * Math.sin(x * 0.047 - z * 0.061);
+                        if (pu > 0.9) { landMap[k] = T_.GUE.id; depthMap[k] = 6 + Math.min(6, (pu - 0.9) * 10) | 0; }   // la flaque
+                        else { landMap[k] = T_.PRAIRIE.id; wetMap[k] = 1; } }
+                    continue; }
+                const mare = /Mare/i.test(nat) || (low && cells.length < 30000 && /Retenue|Réservoir|Estuaire|Lagune|^Plan d'eau$/i.test(nat) && !/barrage|portuaire|gravière|mine/i.test(nat));
+                const shallow = S.i || mare;
                 const id = shallow ? T_.GUE.id : T_.EAU.id;
-                for (const k of cells) landMap[k] = id;
+                for (const k of cells) { landMap[k] = id; if (shallow) { const x = k % MAPN, z = k / MAPN | 0; depthMap[k] = mare && !S.i ? 36 + 14 * (0.5 + 0.5 * Math.sin(x * 0.13 + z * 0.07) * Math.cos(z * 0.11 - x * 0.05)) | 0 : 25; } }   // la mare : 36 à 50 cm au milieu
                 if (id === T_.EAU.id) for (const k of cells) { const i = k % MAPN, j = k / MAPN | 0;
                     for (const [di, dj] of NB) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= MAPN || jj >= MAPN) continue; if (!LT[landMap[jj * MAPN + ii]].water) { landMap[k] = T_.GUE.id; break; } } }
             }
@@ -7886,6 +7928,7 @@ void main() { vP = pcoord;
                 const w = h.w, wide = w > 6;
                 if (h.k === 'R' && !wide) for (const p of pts) if (noise(p.x * 4, p.z * 4) > 0.45) paintDisk(p.x, p.z, 3.5, T_.MARAIS.id, id => !LT[id].water && id !== T_.GOUDRON.id && id !== T_.CHEMIN.id);
                 for (const p of pts) paintDisk(p.x, p.z, w / 2 + (wide ? 1 : 0.4), T_.GUE.id);
+                for (const p of pts) { const r = w / 2 + (wide ? 1 : 0.4); for (let dz = -Math.ceil(r); dz <= r; dz++) for (let dx = -Math.ceil(r); dx <= r; dx++) { if (dx * dx + dz * dz > r * r) continue; const k = cellIdx(p.x + dx, p.z + dz); if (landMap[k] === T_.GUE.id) depthMap[k] = 80; } }   // (v9.71) les fossés en eau, les jalles, les canaux : plus profonds que la mare (80 cm au milieu ; au bord, moins)
                 if (wide) for (const p of pts) paintDisk(p.x, p.z, w / 2 - 1.5, T_.EAU.id);
                 if (pts.length > 10) ww.push({ name: h.n || (w >= 8 ? 'la rivière' : h.k === 'C' ? 'le canal' : 'le ruisseau'), named: !!h.n, w, pts: pts.filter((p, i) => i % 3 === 0).map(p => ({ x: p.x, z: p.z, w })) });
             }
@@ -8037,7 +8080,7 @@ void main() { vP = pcoord;
                 if (Math.abs(dx * ca + dz * sa) < B.w / 2 + m && Math.abs(-dx * sa + dz * ca) < B.d / 2 + m) return true; } return false; };
             const T = T_, OPEN = new Set([T.PRAIRIE.id, T.JACHERE.id, T.CHEMIN.id, T.PATURE.id, T.LANDE.id]), BAD = new Set([T.GOUDRON.id, T.VOIE_FERREE.id, T.FUTAIE.id, T.SOUSBOIS.id, T.HAIE.id, T.MARAIS.id, T.FOSSE.id, T.VIGNE.id]);
             const cellOK = (x, z, own) => { if (Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) return false; const k = cellIdx(x, z), id = landMap[k];
-                if (gardenMap[k] || fenceMap[k] || bridgeMap[k] || LT[id].water || BAD.has(id) || (REEL && !OPEN.has(id))) return false; return !inB(x, z, 0.8, own); };
+                if (gardenMap[k] || fenceMap[k] || bridgeMap[k] || LT[id].water || BAD.has(id) || id === T.CHEMIN.id || (REEL && !OPEN.has(id))) return false; return !inB(x, z, 0.8, own); };   // (v9.71) ni sur un chemin : la clôture du jardin le barrait (piéton coincé entre la maison et la grange)
             const roadAt = (x, z) => { const k = cellIdx(x, z); return landMap[k] === T.GOUDRON.id || bridgeMap[k]; };
             const roadDist = (B, sg) => { const ca = Math.cos(B.ang), sa = Math.sin(B.ang); for (let t = B.d / 2 + 0.5; t < 45; t += 1) for (const du of [-B.w / 3, 0, B.w / 3]) if (roadAt(B.x + du * ca - sg * t * sa, B.z + du * sa + sg * t * ca)) return t; return 99; };
             for (const B of buildings) if (B.front === undefined) { const p = roadDist(B, 1), m = roadDist(B, -1); B.front = p < m ? 1 : m < p ? -1 : hsh(B.x, B.z, 5) < 0.5 ? 1 : -1; }   // la façade regarde la route
@@ -8142,6 +8185,7 @@ void main() { vP = pcoord;
                 farm(x, z, Math.random() < 0.4); f++;
             }
         })();
+        if (genFences) genFences();   // (v9.71) les clôtures des pâtures, une fois tout le reste peint
         planGardens();
         function pondAt(x, z, k) {
             for (const p of ponds) { const ca = Math.cos(p.ang), sa = Math.sin(p.ang), dx = x - p.x, dz = z - p.z;
@@ -8168,6 +8212,8 @@ void main() { vP = pcoord;
             const bMask = new Uint8Array(N);   // les maisons et leurs abords
             for (const b of buildings) { const r = b.r + 4, i0 = Math.max(0, Math.floor((b.x - r + HALF) / 4)), i1 = Math.min(n - 1, Math.floor((b.x + r + HALF) / 4)), j0 = Math.max(0, Math.floor((b.z - r + HALF) / 4)), j1 = Math.min(n - 1, Math.floor((b.z + r + HALF) / 4));
                 for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) bMask[j * n + i] = 1; }
+            for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (bMask[j * n + i]) continue;   // (v9.71) et les jardins, les cours closes : le chemin raccordé ne passe plus à travers leurs clôtures (il coinçait le piéton)
+                let g = false; for (let dz = 0.5; dz < 4 && !g; dz += 1) for (let dx = 0.5; dx < 4 && !g; dx += 1) if (gardenMap[cellIdx(i * 4 - HALF + dx, j * 4 - HALF + dz)]) g = true; if (g) bMask[j * n + i] = 1; }
             const nearBuilding = k4 => bMask[k4] === 1;
             const pass = new Uint8Array(N);   // 1 : on peut y tracer un chemin ; 2 : un gué
             for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx(i), z = cz(j), k = cellIdx(x, z), t = LT[landMap[k]];
@@ -8275,20 +8321,22 @@ void main() { vP = pcoord;
         function carveAt(x, z) {
             const gx = Math.round(x + HALF), gz = Math.round(z + HALF), C = CARVE, f = C.near[Math.min(C.nb - 1, Math.max(0, gz / C.B | 0)) * C.nb + Math.min(C.nb - 1, Math.max(0, gx / C.B | 0))];
             if (!f) return null;
-            const R = 6; let dW = 99, dL = 99, dD = 99, deep = 0;   // distance au plus proche carré d'eau, de terre, de fossé
+            const R = 6; let dW = 99, dL = 99, dD = 99, deep = 0, dc = 0;   // distance au plus proche carré d'eau, de terre, de fossé
             for (let cj = gz - R; cj < gz + R; cj++) { if (cj < 0 || cj >= MAPN) continue; const ez = Math.max(cj - gz, 0, gz - cj - 1);
                 for (let ci = gx - R; ci < gx + R; ci++) { if (ci < 0 || ci >= MAPN) continue; const ex = Math.max(ci - gx, 0, gx - ci - 1), d = ex * ex + ez * ez, t = LT[landMap[cj * MAPN + ci]];
-                    if (t.water) { if (d < dW) dW = d; if (d === 0 && t.water > deep) deep = t.water; } else if (d < dL) dL = d;
+                    if (t.water) { if (d < dW) dW = d; if (d === 0 && t.water > deep) { deep = t.water; dc = depthMap[cj * MAPN + ci]; } } else if (d < dL) dL = d;
                     if (t.ditch && d < dD) dD = d; } }
             dW = Math.sqrt(dW); dL = Math.sqrt(dL); dD = Math.sqrt(dD);
-            return { sw: dW < 9 ? (dW === 0 ? Math.min(dL, R) : -Math.min(dW, R)) : null, deep, dD };
+            return { sw: dW < 9 ? (dW === 0 ? Math.min(dL, R) : -Math.min(dW, R)) : null, deep, dD, dc };
         }
         function getHeight(x, z) {
             const t = LT[landMap[cellIdx(x, z)]];   // sous le pont, le lit de la rivière
-            const c = carveAt(x, z); let off = t === T_.MARAIS ? -0.2 : 0;
-            if (c && c.sw != null) { const d = c.sw;   // > 0 : dans l'eau, à d m du bord ; < 0 : à terre
-                off = Math.min(off, d >= 0 ? -0.35 - 0.0875 * Math.min(d, 4) - (d > 4 ? ((c.deep === 2 ? 1.9 : 0.67) - 0.7) * Math.min(1, (d - 4) / 2) : 0)
-                                       : Math.min(0, -0.35 - 0.0875 * d)); }
+            const c = carveAt(x, z), ci = cellIdx(x, z); let off = t === T_.MARAIS ? -0.2 : 0;
+            if (wetMap[ci]) off = -0.325 + 0.045 * (Math.sin(x * 0.29 + 0.7) * Math.sin(z * 0.23 + 1.9) + 0.6 * Math.sin((x - z) * 0.41));   // (v9.71) la prairie du marais : le sol à fleur d'eau, l'eau luit dans les creux
+            if (c && c.sw != null) { const d = c.sw, dv = c.deep === 2 ? 1.9 : 0.35 + (c.dc ? c.dc / 100 : 0.32);   // > 0 : dans l'eau, à d m du bord ; < 0 : à terre ; dv : le fond sous le niveau du sol
+                off = Math.min(off, d >= 0 ? -0.35 - 0.0875 * Math.min(d, 4) - (d > 4 ? (dv - 0.7) * Math.min(1, (d - 4) / 2) : 0)
+                                       : Math.min(0, -0.35 - 0.0875 * d));
+                if (c.deep === 1 && d >= 0) off = Math.max(off, -dv); }
             if (c && c.dD < 9) off = Math.min(off, -0.45 * Math.max(0, 1 - c.dD / 3));   // le fossé
             return baseH(x, z) + off;
         }
@@ -8298,7 +8346,9 @@ void main() { vP = pcoord;
             const t = LT[getLandId(x, z)].water; if (!t) return 0;   // (un pont : la chaussée, pas d'eau)
             const wl = waterLevel(x, z); if (gY == null) gY = groundHeight(x, z); if (gY > wl + 0.2) return 0;
             let f = 0; for (let k = 0; k < 8; k++) { const a = k * 0.7854; if (LT[getLandId(x + Math.cos(a) * 1.3, z + Math.sin(a) * 1.3)].water) f++; } f /= 8;
-            return Math.max(wl - gY, t === 2 ? 0.8 + 0.7 * f : 0.08 + 0.24 * f);   // (v9.70) l'eau basse : 8 cm au bord, 32 cm au milieu — entre mi-mollet et genou, le haut des bottes
+            const dm = t === 1 ? depthMap[cellIdx(x, z)] : 0, mx = dm ? dm / 100 : 0.32;
+            if (dm && dm < 60) return Math.max(0.04, Math.min(mx, wl - gY));   // (v9.71) la mare et la flaque suivent leur fond : 0 au bord, le plein à quelques mètres (le fossé, étroit, garde la loi de la largeur : son fond est plus fin que le relief)
+            return Math.max(wl - gY, t === 2 ? 0.8 + 0.7 * f : mx * (0.25 + 0.75 * f));   // (v9.70) l'eau basse : 8 cm au bord, 32 cm au milieu — entre mi-mollet et genou ; (v9.71) sa profondeur propre : la mare 50 cm, le fossé 80, la flaque du marais 6 à 12
         }
         // la hauteur des pieds : à sec ; dans l'eau jusqu'au ventre, les pieds sur le lit ; ou à la nage, le dos à fleur d'eau (bodyH : la hauteur du dos ; out.m = 0 sec, 1 patauge, 2 nage)
         function wetY(x, z, gY, bodyH, out) {
@@ -8841,7 +8891,7 @@ void main() { vP = pcoord;
                 const x = i * CELL - HALF, z = j * CELL - HALF, o = (j * W + i) * 3;
                 verts[o] = x; verts[o + 1] = waterLevel(x, z); verts[o + 2] = z;
             }
-            const wet = (x, z) => LT[landMap[cellIdx(x, z)]].water > 0;
+            const wet = (x, z) => { const k = cellIdx(x, z); return LT[landMap[k]].water > 0 || wetMap[k] === 1; };
             for (let j = 0; j < SEG; j++) for (let i = 0; i < SEG; i++) {
                 const x = i * CELL - HALF, z = j * CELL - HALF;
                 if (!(wet(x, z) || wet(x + CELL, z) || wet(x, z + CELL) || wet(x + CELL, z + CELL) || wet(x + CELL / 2, z + CELL / 2))) continue;
@@ -8916,11 +8966,14 @@ void main() { vP = pcoord;
         // (v9.70) les ronciers des champs (au lapin) : un pied de ronce tous les 1,6 m, et non un tous les 3 m au hasard — sinon une touffe de 4 m² n'avait souvent
         //  aucune ronce dessinée et le roncier n'était qu'une tache de terre brune ; les massifs se referment en un seul fourré de cannes
         { const FIELD = new Set([T_.PRAIRIE, T_.JACHERE, T_.PATURE, T_.LANDE]);
-          if (BOOT && BOOT.animal === 'LAPIN') for (let z = -HALF + 0.8; z < HALF; z += 1.6) for (let x = -HALF + 0.8; x < HALF; x += 1.6) {
-            const jx = x + (Math.random() - 0.5) * 1.2, jz = z + (Math.random() - 0.5) * 1.2, k = smoothCell(jx, jz); if (landMap[k] !== T_.FOURRE.id) continue;
+          if (BOOT && BOOT.animal === 'LAPIN') for (let z = -HALF + 0.65; z < HALF; z += 1.3) for (let x = -HALF + 0.65; x < HALF; x += 1.3) {   // (v9.71 : un pied tous les 1,3 m, plus serré)
+            const jx = x + (Math.random() - 0.5) * 1.0, jz = z + (Math.random() - 0.5) * 1.0, k = smoothCell(jx, jz); if (landMap[k] !== T_.FOURRE.id) continue;
             const bl = blocks[parcelMap[k]]; if (!bl || !FIELD.has(bl.type)) continue;
             let nb = 0; for (let a = 0; a < 8; a++) if (landMap[smoothCell(jx + Math.cos(a * 0.785) * 3, jz + Math.sin(a * 0.785) * 3)] === T_.FOURRE.id) nb++;   // au cœur du massif, la ronce monte : un dôme ; au bord et en touffe, elle reste basse
-            if (Math.random() < 0.85) V.bramble.push([jx, jz, 0.6 + 0.13 * nb + Math.random() * 0.35]); } }
+            if (Math.random() < 0.93) V.bramble.push([jx, jz, (0.6 + 0.13 * nb + Math.random() * 0.35) * 1.15, Math.min(1.5, 1.0 + 0.055 * nb + Math.random() * 0.15)]); } }   // (v9.71) 1 à 1,5 m de haut, le cœur du massif le plus haut
+        if (BOOT && BOOT.animal === 'LIEVRE') for (let z = -HALF + 0.75; z < HALF; z += 1.5) for (let x = -HALF + 0.75; x < HALF; x += 1.5) {   // (v9.71) les ronces basses du lièvre : 30 à 40 cm, étalées
+            const jx = x + (Math.random() - 0.5) * 1.1, jz = z + (Math.random() - 0.5) * 1.1; if (!ronceB[cellIdx(jx, jz)] || Math.random() > 0.85) continue;
+            V.bramble.push([jx, jz, 0.9 + Math.random() * 0.5, 0.3 + Math.random() * 0.1]); }
         for (const g of gardens) for (const [x, z, s] of g.trees) { V.leafy.push([x, z, s]); V.trunk.push([x, z, s]); addObs(x, z, 0.25); }   // les arbres fruitiers des jardins
         for (const p of hedgePts) { if (LT[getLandId(p.x, p.z)] !== T_.HAIE) continue; V.bush.push([p.x + (Math.random() - 0.5), p.z + (Math.random() - 0.5), 0.9 + Math.random() * 0.5]); if (Math.random() < 0.08) { V.leafy.push([p.x, p.z, 1.2]); V.trunk.push([p.x, p.z, 1.2]); addObs(p.x, p.z, 0.7); } }
         // cultures : épis de blé, rangs de maïs et de vigne (orientés selon la parcelle)
@@ -10048,8 +10101,9 @@ void main() { vP = pcoord;
         if (BUSH_BARE) { const bare = it => bushOK(it) && !HOLLY(it);
             instanced(V.bush, TREES.BUSH_BARE, matTwig, placeBush, it => pickCol([0x5a4a3e, 0x4e4238, 0x625244], it[0], it[1], 20), { filter: bare, maxD: 260 });
             instanced(V.bush, TREES.BUSH_TWIGS, matLeaf, placeBush, it => pickCol([0x6e5e50, 0x625446, 0x786658], it[0], it[1], 21), { filter: bare, maxD: 420 }); }
-        const BRAM_LOW = MAP_KEY === 'GARENNES' || (BOOT && BOOT.animal === 'LAPIN') ? 0.55 : 1;   // au pays du lapin, des ronciers bas : à pied, on voit par-dessus, et les chiens dedans
-        const placeBram = (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(s * 1.1, s * 0.9 * BRAM_LOW * (BRAM_LOW < 1 ? 0.75 + 0.5 * hsh(x, z, 23) : 1), s * 1.1); d.rotation.set(0, hsh(x, z, 21) * 6.283, 0); }, bramOK = it => hsh(it[0], it[1], 34) < 0.5 + 0.5 * GFX.veg;
+        // (v9.71) la hauteur voulue, quand elle est donnée (4e nombre) : ronciers du lapin 1 à 1,5 m, ronces basses du lièvre 30 à 40 cm (v9.66-v9.70 : au pays du lapin, des ronciers de 25 cm à 1,2 m)
+        const BRAM_H = (() => { const g = TREES.BRAMBLE; if (!g.boundingBox) g.computeBoundingBox(); return Math.max(0.5, g.boundingBox.max.y); })();
+        const placeBram = (d, [x, z, s, h]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(s * 1.1, h ? h / BRAM_H : s * 0.9, s * 1.1); d.rotation.set(0, hsh(x, z, 21) * 6.283, 0); }, bramOK = it => hsh(it[0], it[1], 34) < 0.5 + 0.5 * GFX.veg;
         // l'hiver, la ronce garde quelques feuilles, vert sombre lavé de pourpre, ou rousses ; on voit surtout le fouillis des cannes
         instanced(V.bramble, SZN.bare >= 1 ? TREES.BRAMBLE_W : TREES.BRAMBLE, matBram, placeBram, it => pickCol(SZN.bare >= 1 ? [0x34402a, 0x463428, 0x3c3a26, 0x5a3e2a] : SZN.bramble, it[0], it[1], 22).multiplyScalar(1.7), { filter: bramOK, low: TREES.BRAMBLE_L, lodD: 100, maxD: 420 });
         instanced(V.bramble, TREES.BRAMBLE_CANES, matTwig, placeBram, it => pickCol([0x5a2c2a, 0x6a3a30, 0x4e2a28, 0x5a3426, 0x4c3028], it[0], it[1], 24), { filter: bramOK, maxD: 90 });   // les cannes rouge violacé à brun pourpré
@@ -10374,7 +10428,24 @@ void main() { vP = pcoord;
           OBST_DRAWN.hedge = hedge;
           instanced(hedge, TREES.BUSH, matLeaf, (d, [x, z, s]) => { d.position.set(x, groundHeight(x, z) - 0.1, z); d.scale.set(s, 0.82 + hsh(x, z, 63) * 0.14, s); /* une haie taillée, à hauteur d'obstacle (1,3 à 1,5 m) : on la saute */ d.rotation.set(0, hsh(x, z, 60) * 6.283, 0); },
               it => pickCol(hsh(it[0], it[1], 61) < 0.45 ? [0x1a331a, 0x1e381d] : SEASON.bush, it[0], it[1], 62, 0.04), { low: TREES.BUSH_L, lodD: 100, maxD: 480 }); }
-        { const k = V.wires.filter(w => !onRoad(w[0], w[1]) && !hitsRoad(w[0], w[1], Math.cos(w[2]), Math.sin(w[2]), (w[3] || 4) / 2 + 0.1, 0)); V.wires.length = 0; V.wires.push(...k);   // la clôture s'arrête au bord du chemin (une barrière ouverte)
+        { // (v9.71) la clôture qui longe un chemin : on écarte le piquet dans le pré (jusqu'à 3 m), au lieu d'effacer la travée — avant, une pâture au bord
+          // d'un chemin ne gardait que des bouts de 2 à 7 m. On ne coupe (une barrière ouverte) que là où la ligne traverse vraiment le chemin.
+          const clear = (x, z) => LT[landMap[cellIdx(x, z)]] === T_.PATURE && !onRoad(x, z) && !hitsRoad(x, z, 1, 0, 0.6, 0.6), moved = new Map();
+          const shift = (x, z) => { const key = Math.round(x * 4) + ',' + Math.round(z * 4); let q = moved.get(key); if (q !== undefined) return q; q = clear(x, z) ? [x, z] : null;
+              for (let r = 0.5; r <= 3.01 && !q; r += 0.5) { let best = null, bd = 1e9; for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8, px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r; if (clear(px, pz)) { const d = hsh(px, pz, 95); if (d < bd) { bd = d; best = [px, pz]; } } } q = best; }
+              moved.set(key, q); return q; };
+          const k = []; for (const w of V.wires) { const [x, z, a, l0] = w, l = l0 || 4, h = l / 2, ca = Math.cos(a), sa = Math.sin(a);
+              if (!onRoad(x, z) && !hitsRoad(x, z, ca, sa, h + 0.1, 0)) { k.push(w); continue; }
+              const A = shift(x - ca * h, z - sa * h), B = shift(x + ca * h, z + sa * h); if (!A || !B) continue;
+              const mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2, L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.8 || L > 5.5) continue;
+              const na = Math.atan2(B[1] - A[1], B[0] - A[0]); if (onRoad(mx, mz) || hitsRoad(mx, mz, Math.cos(na), Math.sin(na), L / 2, 0)) continue;
+              k.push([mx, mz, na, L]); }
+          // les travées voisines restées en place : leur bout commun suit le piquet écarté (la ligne reste d'un seul tenant)
+          if (moved.size) for (let i = 0; i < k.length; i++) { const [x, z, a, l0] = k[i], l = l0 || 4, h = l / 2, ca = Math.cos(a), sa = Math.sin(a); let A = [x - ca * h, z - sa * h], B = [x + ca * h, z + sa * h], ch = false;
+              for (const P of [A, B]) { const q = moved.get(Math.round(P[0] * 4) + ',' + Math.round(P[1] * 4)); if (q && (q[0] !== P[0] || q[1] !== P[1])) { P[0] = q[0]; P[1] = q[1]; ch = true; } }
+              if (!ch) continue; const L = Math.hypot(B[0] - A[0], B[1] - A[1]), mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2, na = Math.atan2(B[1] - A[1], B[0] - A[0]);
+              if (L >= 0.8 && L <= 5.5 && !hitsRoad(mx, mz, Math.cos(na), Math.sin(na), L / 2, 0)) k[i] = [mx, mz, na, L]; }
+          V.wires.length = 0; V.wires.push(...k);
           const seen = new Set(); for (const [x, z, a, l] of V.wires) for (const sg of [-1, 1]) { const px = x + Math.cos(a) * sg * (l || 4) / 2, pz = z + Math.sin(a) * sg * (l || 4) / 2, key = Math.round(px * 2) + ',' + Math.round(pz * 2);
               if (!seen.has(key)) { seen.add(key); V.posts.push([px, pz, 0]); } } }
         OBST_DRAWN.wires = V.wires; obstReconcile();
@@ -10398,7 +10469,9 @@ void main() { vP = pcoord;
                     if (!bad(q) && !LT[q].water && (rp < 0 || q === T_.GOUDRON.id || q === T_.CHEMIN.id)) rp = q; }
                 if (rp >= 0) { landMap[k] = rp; if (h) st.haie++; else st.fosse++; } }
         }
-        instanced(V.posts, new THREE.CylinderGeometry(0.06, 0.07, 1.3, 5), new THREE.MeshStandardMaterial({ color: 0x6b5235 }), (d, [x, z]) => { d.position.set(x, groundHeight(x, z) + 0.65, z); d.scale.set(1, 1, 1); d.rotation.set(0, 0, 0); });
+        // (v9.71) les piquets : acacia ou châtaignier fendu, gris de pluie ou encore bruns, jamais tout à fait d'aplomb
+        instanced(V.posts, new THREE.CylinderGeometry(0.05, 0.065, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), (d, [x, z]) => { d.position.set(x, groundHeight(x, z) + 0.6, z); d.scale.set(0.85 + hsh(x, z, 88) * 0.35, 0.92 + hsh(x, z, 89) * 0.12, 0.85 + hsh(x, z, 90) * 0.35); d.rotation.set((hsh(x, z, 91) - 0.5) * 0.07, hsh(x, z, 92) * 6.283, (hsh(x, z, 93) - 0.5) * 0.07); },
+            it => pickCol([0x6b5235, 0x5a4a3a, 0x7a7068, 0x635a4e, 0x806a4c], it[0], it[1], 94));
         if (RAIL.pts.length) {
             const sleepers = [], rails = []; let acc = 0;
             for (let i = 0; i < RAIL.pts.length; i++) { const p = RAIL.pts[i]; acc += 1;
@@ -10413,7 +10486,16 @@ void main() { vP = pcoord;
             instanced(rails, new THREE.BoxGeometry(3.05, 0.13, 0.07), new THREE.MeshStandardMaterial({ color: 0x6a4630, roughness: 0.6, metalness: 0.45 }),
                 (d, [x, z, a]) => { d.position.set(x, railY(x, z) + 0.17, z); d.scale.set(1, 1, 1); d.rotation.set(0, a - Math.PI / 2, rollAlong(x, z, Math.sin(a), Math.cos(a), 1.525, railY)); }, null, { maxD: 420 });
         }
-        instanced(V.wires, new THREE.BoxGeometry(4, 0.4, 0.03), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0.7 }), (d, [x, z, a, l]) => { d.position.set(x, groundHeight(x, z) + 0.9, z); d.scale.set((l || 4) / 4, 1, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), (l || 4) / 2)); });
+        // (v9.71) la clôture de pâture : trois rangs de barbelé (≈ 0,45 / 0,80 / 1,15 m), un peu détendus entre deux piquets — et non plus une bande grise pleine.
+        // Chaque fil : un ruban vertical et un ruban à plat (on le voit de côté comme d'en haut), en trois tronçons qui suivent le ventre du fil.
+        const wireGeo = (() => { const P = [], N = [], SAG = 0.035, T = 0.009, NS = 4;
+            const quad = (a, b, c, d, n) => { for (const v of [a, b, c, a, c, d]) { P.push(...v); N.push(...n); } };
+            for (const h of [0.45, 0.8, 1.15]) for (let i = 0; i < NS; i++) { const u0 = -2 + 4 * i / NS, u1 = -2 + 4 * (i + 1) / NS, y = u => h - SAG * (1 - (u / 2) ** 2), y0 = y(u0), y1 = y(u1);
+                quad([u0, y0 - T, 0], [u1, y1 - T, 0], [u1, y1 + T, 0], [u0, y0 + T, 0], [0, 0, 1]);
+                quad([u0, y0, -T], [u1, y1, -T], [u1, y1, T], [u0, y0, T], [0, 1, 0]); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.computeBoundingSphere(); return g; })();
+        instanced(V.wires, wireGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide }), (d, [x, z, a, l]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set((l || 4) / 4, 1, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), (l || 4) / 2)); },
+            it => pickCol([0x55585a, 0x4a4542, 0x5e5a55], it[0], it[1], 87), { maxD: 260 });
         // ponts
         // Ponts de pierre : tablier, parapets et piles dans la rivière
         for (const br of bridges) {
@@ -10473,10 +10555,10 @@ void main() { vP = pcoord;
                 const a = Math.random() * Math.PI * 2, d = minD + Math.random() * (maxD - minD);
                 const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
                 if (Math.abs(px) > CONFIG.pathLimit || Math.abs(pz) > CONFIG.pathLimit) continue;
-                const t = getTerrainData(px, pz), w = prefs[t.key];
+                const t = getTerrainData(px, pz), rb = species === 'LIEVRE' && ronceB[cellIdx(px, pz)], w = rb ? Math.max(prefs[t.key] || 0, 1.15) : prefs[t.key];   // (v9.71) le lièvre adore les ronces basses
                 if (!w) continue;
                 const s = w * 100 - d * 0.15 + (away ? Math.hypot(px - away.x, pz - away.z) * 0.25 : 0) + Math.random() * 20;
-                if (s > bestS) { bestS = s; best = { x: px, z: pz, cover: t.cover }; }
+                if (s > bestS) { bestS = s; best = { x: px, z: pz, cover: rb ? Math.max(t.cover, 0.55) : t.cover }; }
             }
             return best;
         }
@@ -11306,6 +11388,7 @@ void main() { vP = pcoord;
             { const G = wrap.userData.gltf; G.mesh = wrap; G.root = root; G.sk = tpl === MODELS.BICHE && tpl.embed === 'Hind' ? 'CERF' : (tpl.cfg && tpl.cfg.slot) || 'CHIEN'; G.sw = 0; swimRig(G, root); }   // v9.46 : la nage
             if (CV_REACH[tpl.embed] && acts.gallop) try { cervidRig(wrap.userData.gltf, root, tpl); } catch (e) { console.warn('galop des antérieurs', e); }   // v9.56 : les antérieurs au galop (v9.57 : aussi renard, loup, sanglier)
             if (CR_MAX[tpl.embed] && acts.gallop) canidRig(wrap.userData.gltf, root, tpl, wrap);
+            if (tpl.embed === 'Hare' && wrap.userData.gltf.cr && acts.idle) { const G = wrap.userData.gltf; G.hr = { sp: boneOf(root, /^Spine$/), nk: boneOf(root, /^Neck$/), w: 0 }; }   // (v9.71) le lièvre, le lapin arrêtés : l'avant relevé, les antérieurs droits
             if (acts.rise) { acts.rise.setLoop(THREE.LoopOnce); acts.rise.clampWhenFinished = true; }
             if (acts.death) { acts.death.setLoop(THREE.LoopOnce); acts.death.clampWhenFinished = true; }   // mis bas : il s'effondre une fois, et reste à terre   // se relever : une fois, de l'arrière d'abord (cervidés), de l'avant (sanglier)
             return { wrap, root };
@@ -11373,6 +11456,7 @@ void main() { vP = pcoord;
             if (G.post) G.post(); if (G.life && !G.limp) G.life(dt);
             if (G.cv) { G.cv.w += ((G.cur === 'gallop' && !G.swimT ? 1 : 0) - G.cv.w) * Math.min(1, dt * 6); if (G.cv.w > 0.02) cervidForelegs(G); }
             if (G.cr && G.cur === 'gallop' && !G.swimT) { const A = G.acts.gallop, w = A.getEffectiveWeight(); if (w > 0.02) canidReach(G, Math.min(1, w)); }
+            if (G.hr && !G.swimT) hareRest(G);
             if (G.pg && !G.mc) { G.pg.w += ((G.cur === 'gallop' ? 1 : 0) - G.pg.w) * Math.min(1, dt * 5); if (G.pg.w > 0.02) { const r = gallopOverlay(G, vs, dt); dipApply(G); return r; } }
             if (G.sw > 0.01 && G.swB) { swimOverlay(G, vs, dt); return 0; }
             else if (G.swOn) { G.swOn = false; if (G.root) G.root.rotation.x = 0; }
@@ -11595,7 +11679,7 @@ void main() { vP = pcoord;
         }
         // (v9.57) LES CANIDÉS (chiens, loup, renard) : la capture du galop jetait l'antérieur à l'horizontale à l'extension, le pied à hauteur du coude, en « nageur ».
         // Au galop, l'antérieur se tend loin devant mais vers le sol, l'avant-bras à 50–55° de l'aplomb au plus : au-delà, on le ramène en douceur (le pied suit).
-        const CR_MAX = { Dog: 52, WolfDog: 48, FoxT: 52 };
+        const CR_MAX = { Dog: 52, WolfDog: 48, FoxT: 52, Hare: 46 };   // (v9.71) le lièvre et le lapin : l'antérieur ne se jette plus à l'horizontale au galop
         // (v9.59) tout se calcule dans le repère du chien (wrap) et non dans celui du monde : le chien de meute est élargi selon sa race (échelle non uniforme),
         // et une rotation tirée d'une matrice ainsi déformée n'est plus une rotation — l'os se gonflait ou s'écrasait, les membres partaient en tous sens
         const _crM = new THREE.Matrix4();
@@ -11604,7 +11688,8 @@ void main() { vP = pcoord;
         function canidRig(G, root, tpl, wrap) { const legs = [], down = new THREE.Vector3(0, -1, 0), q = new THREE.Quaternion();
             for (const s of ['L', 'R']) { const el = boneOf(root, new RegExp('^Forearm\\.?' + s + '$')), pw = boneOf(root, new RegExp('^Paw\\.?' + s + '$')); if (!el || !pw || !el.parent || !pw.parent) continue;
                 // le pied (métacarpe et doigts) : son axe, pris debout dans la pose de repos (vers le sol), dans le repère de l'os
-                legs.push({ el, pw, ax: down.clone().applyQuaternion(crRelQ(pw, wrap, q).invert()).normalize() }); }
+                const d0 = tpl.embed === 'Hare' ? new THREE.Vector3(0, -1, 1.1).normalize() : down;   // (v9.71) le lièvre : au repos, le pied (métacarpe et doigts) est posé en avant, pas debout
+                legs.push({ el, pw, ax: d0.clone().applyQuaternion(crRelQ(pw, wrap, q).invert()).normalize() }); }
             if (legs.length === 2) G.cr = { legs, max: CR_MAX[tpl.embed] || 60, top: wrap }; }
         const _crE = new THREE.Vector3(), _crP = new THREE.Vector3(), _crF = new THREE.Vector3(0, 0, 1), _crU = new THREE.Vector3(0, 1, 0), _crL = new THREE.Vector3(1, 0, 0), _crT = new THREE.Vector3(), _crQ2 = new THREE.Quaternion(), _crQ3 = new THREE.Quaternion();
         // tourne l'os pour que son segment (direction d, dans le repère du chien) ne pointe pas plus en avant que max (° depuis l'aplomb) : une butée souple, de max - 8° vers max + 4°
@@ -11615,6 +11700,17 @@ void main() { vP = pcoord;
             _crT.set(0, 0, 0).addScaledVector(_crF, Math.sin(a) * h).addScaledVector(_crU, -Math.cos(a) * h).addScaledVector(_crL, lat);
             _crQ2.setFromUnitVectors(d, _crT).multiply(crRelQ(b, top, _crQ3));
             crRelQ(b.parent, top, _crQ3).invert(); b.quaternion.copy(_crQ3.multiply(_crQ2)).normalize(); return true; }
+        // (v9.71) le lièvre et le lapin à l'arrêt : dans la capture, l'avant-bras partait à 43° vers l'avant, le coude loin derrière (une patte en Z, comme accroupi pour bondir) ;
+        //  arrêtés, ils se tiennent l'avant relevé sur des antérieurs presque droits, les pieds sous le menton. On relève un peu la poitrine (la tête garde son port)
+        //  et l'avant-bras revient vers l'aplomb (une butée souple, comme au galop des canidés).
+        const HR_LIFT = 0.2, HR_FA = 14;
+        function hareRest(G) {
+            const A = G.acts.idle, w = A ? Math.min(1, A.getEffectiveWeight()) : 0; if (w < 0.02) return;
+            const H = G.hr, m = G.mesh, C = G.cr, top = C.top;
+            rotModelX(m, H.sp, HR_LIFT * w); rotModelX(m, H.nk, -HR_LIFT * 0.85 * w);
+            for (const L of C.legs) { crRelP(L.el, top, _crE); crRelP(L.pw, top, _crP).sub(_crE); const n = _crP.length(); if (!(n > 1e-5)) continue; _crP.divideScalar(n); crClamp(L.el, _crP, HR_FA, w, top); }
+            C.legs[0].el.parent.updateMatrixWorld(true);
+        }
         function canidReach(G, w) {
             const C = G.cr, top = C.top;
             for (const L of C.legs) {
@@ -13740,11 +13836,18 @@ void main() { vP = pcoord;
         let mainCurve = null, pathGen = null;
         function nextPathPoint(g, turn, minStep, varStep) {
             g.dir.applyAxisAngle(UP, (Math.random()-0.5)*turn);
-            const step = minStep + Math.random()*varStep;
+            let step = minStep + Math.random()*varStep, nd = null, inVine = false;
+            if (VINE_NO_CROSS[selectedAnimal] && VINES.size) {   // (v9.71) le cerf dans la vigne : il file dans le sens des rangs, jamais en travers — on regarde tout le pas (départ, milieu, arrivée), pas seulement 12 m devant
+                const S = vineSysAt(g.cx, g.cz) || vineSysAt(g.cx + g.dir.x * 3, g.cz + g.dir.z * 3) || vineSysAt(g.cx + g.dir.x * step * 0.5, g.cz + g.dir.z * step * 0.5) || vineSysAt(g.cx + g.dir.x * step, g.cz + g.dir.z * step) || vineSysAt(g.cx + g.dir.x * 12, g.cz + g.dir.z * 12);
+                if (S) { inVine = true; const sg = g.dir.x * S.ca + g.dir.z * S.sa >= 0 ? 1 : -1; g.dir.set(S.ca * sg, 0, S.sa * sg); }
+                // une vigne voisine aux rangs d'une autre orientation sur le pas : il s'arrête au bord et prend le sens de ses rangs (il n'y entre pas en travers)
+                for (let d = 2; d <= step; d += 2) { const S2 = vineSysAt(g.cx + g.dir.x * d, g.cz + g.dir.z * d); if (!S2 || S2 === S || Math.abs(g.dir.x * S2.ca + g.dir.z * S2.sa) > 0.985) continue;
+                    step = Math.max(1, d - 2); const sg = g.dir.x * S2.ca + g.dir.z * S2.sa >= 0 ? 1 : -1; nd = [S2.ca * sg, S2.sa * sg]; break; } }
             let nx = g.cx + g.dir.x*step, nz = g.cz + g.dir.z*step;
+            if (inVine && (Math.abs(nx) > CONFIG.pathLimit || Math.abs(nz) > CONFIG.pathLimit)) { g.dir.negate(); nx = g.cx + g.dir.x*step; nz = g.cz + g.dir.z*step; nd = null; }   // au bord du pays, dans la vigne : il fait demi-tour dans son inter-rang (rebondir sur un seul axe le mettrait en travers)
             if (Math.abs(nx) > CONFIG.pathLimit) { g.dir.x *= -1; nx = g.cx + g.dir.x*step; }
             if (Math.abs(nz) > CONFIG.pathLimit) { g.dir.z *= -1; nz = g.cz + g.dir.z*step; }
-            g.cx = nx; g.cz = nz;
+            g.cx = nx; g.cz = nz; if (nd) g.dir.set(nd[0], 0, nd[1]);
             return new THREE.Vector3(nx, 0, nz);
         }
         // Aux limites du pays, l'animal ne bute pas : il les sent venir et tourne en un large arrondi (plus large pour un cerf que pour un lièvre),
@@ -13784,7 +13887,7 @@ void main() { vP = pcoord;
                     const C0 = state.ronde.c, hx = C0.x - g.cx, hz = C0.z - g.cz, hd = Math.hypot(hx, hz);
                     const dehors = woodDensity(g.cx, g.cz) < 0.35 && getTerrainData(g.cx, g.cz).cover < 0.4;
                     if (dehors && selectedAnimal === 'RENARD') { g.outT = (g.outT || 0) + 1; if (g.outT > 4) { state.ronde = null; g.outT = 0; g.homing = false; mainCurve.points.push(nextPathPoint(g, 0.2, 12, 14)); continue; } } else g.outT = 0;
-                    if (hd > state.ronde.r * 0.8 || dehors) g.homing = true; else if (hd < state.ronde.r * 0.3) g.homing = false;
+                    if (hd > state.ronde.r * (selectedAnimal === 'LAPIN' && state.hc ? 3 : 0.8) || dehors) g.homing = true; else if (hd < state.ronde.r * 0.3) g.homing = false;   // (v9.71) le lapin à vue, les chiens aux trousses, ne revient pas au milieu de son roncier : il file vers le suivant
                     if (g.homing) { const mx = dehors ? 0.75 : 0.55, df = Math.max(-mx, Math.min(mx, wrapAngle(Math.atan2(hz, hx) - Math.atan2(g.dir.z, g.dir.x)))); g.dir.applyAxisAngle(UP, -df); }
                     mainCurve.points.push(nextPathPoint(g, 0.9, state.ronde.r < 70 ? 6 : 8, state.ronde.r < 70 ? 6 : 10));
                     continue;
@@ -14997,6 +15100,18 @@ void main() { vP = pcoord;
             if (cr && cr.culee) (res || (res = { x: nx, z: nz, S })).culee = true;
             return res;
         }
+        // (v9.71) l'itinéraire d'un cavalier (suiveur) dans la vigne : sa cible est de l'autre côté de rangs ? il longe son inter-rang jusqu'au bout des rangs
+        // (le côté le plus court), passe par la tournière, puis reprend vers sa cible — comme le piqueux, jamais au travers. Rend le point où aller, ou null.
+        function vineAim(x, z, tx, tz) {
+            const S = vineSysAt(x, z) || vineSysAt(tx, tz); if (!S) return null;
+            const [u0, v0] = vineLoc(S, x, z), [u1, v1] = vineLoc(S, tx, tz), c0 = Math.floor((v0 + S.Rr) / S.across), c1 = Math.floor((v1 + S.Rr) / S.across); if (c0 === c1) return null;
+            let lo = 1e9, hi = -1e9; for (let k = Math.min(c0, c1) + 1; k <= Math.max(c0, c1); k++) for (const [a, b] of S.runs.get(k) || []) { if (a < lo) lo = a; if (b > hi) hi = b; }
+            if (lo > hi) return null;   // pas de rang entre les deux
+            const W = (u, v) => ({ x: S.mx + u * S.ca - v * S.sa, z: S.mz + u * S.sa + v * S.ca }), M = 3.5;
+            if (u0 < lo - 1.5 || u0 > hi + 1.5) return W(u0, v1);   // dans la tournière : on la suit en travers, jusqu'à l'inter-rang de la cible
+            const e = Math.abs(u0 - (lo - M)) + Math.abs(lo - M - u1) <= Math.abs(u0 - (hi + M)) + Math.abs(hi + M - u1) ? lo - M : hi + M;
+            const vc = -S.Rr + (c0 + 0.5) * S.across; return W(e, Math.abs(v0 - vc) < S.across * 0.3 ? v0 : vc);   // le long de l'inter-rang, jusqu'au bout
+        }
         // la culée : le fil d'ancrage oblique, dans l'axe du rang, au-delà du piquet de tête ; au pas le cheval l'enjambe, au galop il s'y prend les pieds
         function vineCuleeHorse(v) {
             const G = state.vineG || (state.vineG = { t: -9 }); if (state.elapsed - G.t < 1.5) return; G.t = state.elapsed;
@@ -15021,6 +15136,7 @@ void main() { vP = pcoord;
             else if (r < (cr.culee ? 0.075 : 0.036) && !h.lame && !h.injured) { h.lame = why; bstat('vigne:chien-boite');   // il s'y est fait mal : il boite (il chasse encore, moins vite)
                 if (!isTrad()) showBanner(`🐕 ${h.name} s'est accroché${perduE(h)} dans ${why} : il boite un peu, mais il chasse.`, 4); chron('boite', `${h.name} boite (${why})`, p.x, p.z); }
         }
+        const VINE_NO_CROSS = { CERF: true };   // (v9.71) le cerf ne passe pas les rangs de vigne en travers : il les suit (les fils et les piquets, trop hauts et trop serrés pour ses bois)
         const VINE_CROSS = { LIEVRE: 0.15, LAPIN: 0.1, RENARD: 0.15, CHEVREUIL: 0.3, CERF: 0.45, SANGLIER: 0.25, LOUP: 0.25 };   // ce que coûte un rang passé en travers
         // la chute : on roule à terre, le cheval s'échappe un peu plus loin
         function startFall(kind) {
@@ -20657,7 +20773,9 @@ void main() { vP = pcoord;
             const a = animalGroup.position;
             if (state.hc) { state.hc.cro++; bstat('crochet-hallali');
                 for (const h of pack) { const hp = h.mesh.position, d = hp.distanceTo(a); if (d < 9 && d > 0.01) { h.overDir = { x: (a.x - hp.x) / d, z: (a.z - hp.z) / d }; h.overT = state.elapsed + 0.4 + Math.random() * 0.35; } } }
-            const ang = Math.atan2(a.z - src.z, a.x - src.x) + (Math.random() < 0.5 ? 1 : -1) * (0.9 + Math.random() * 0.9);
+            const base = Math.atan2(a.z - src.z, a.x - src.x), off = selectedAnimal === 'LAPIN' ? 0.8 + Math.random() * 0.6 : 0.9 + Math.random() * 0.9;
+            const crowd = an => { let n = 0; const cx = Math.cos(an), cz = Math.sin(an); for (const h of pack) { if (h.mode === 'REPOS' || h.mode === 'TENU' || h.mode === 'CAMION') continue; const dx = h.mesh.position.x - a.x, dz = h.mesh.position.z - a.z, d = Math.hypot(dx, dz); if (d < 22 && d > 0.01 && (dx * cx + dz * cz) / d > 0.3) n += 1 + (22 - d) / 11; } return n; };
+            const s1 = crowd(base + off), s2 = crowd(base - off), ang = base + (s1 < s2 || (s1 === s2 && Math.random() < 0.5) ? off : -off);   // (v9.71) il crochète du côté où il n'y a pas de chiens, pas dans la gueule d'un autre
             if (state.animalState === 'DOUBLE') { state.dbl = null; state.jumpLift = 0; }
             if (state.aj) state.aj.j = null;
             state.animalState = state.enduAnim < 20 ? 'TIRED' : 'FLUSH';
@@ -21323,13 +21441,16 @@ void main() { vP = pcoord;
             // le lapin : de roncier en roncier — toutes les 30 à 80 s, il gagne un roncier voisin (12 à 60 m) en traversant le dégagé, et y tourne ; il tient un ou deux champs
             if (selectedAnimal === 'LAPIN' && state.ronde && state.hasLaunched) { const R = state.ronde;
                 if (!R.hopAt) R.hopAt = state.elapsed + rnd(30, 80);
-                else if (state.elapsed > R.hopAt) { R.hopAt = state.elapsed + rnd(30, 80); let best = null, bs = -1;
+                else if (state.elapsed > R.hopAt - 70 && state.elapsed < R.hopAt) { const hn = nearestHound(new THREE.Vector3(R.c.x, animalGroup.position.y, R.c.z), h => onTrueVoie(h) || h.mode === 'DEFAUT');   // (v9.71) bousculé dans son roncier par la tête de la meute : il le quitte pour le voisin, au lieu d'y tourner dans les gueules
+                    if (hn && Math.hypot(hn.mesh.position.x - R.c.x, hn.mesh.position.z - R.c.z) < R.r + 8) { R.hopAt = state.elapsed; bstat('lapin-bouscule'); } }
+                if (R.hopAt && state.elapsed >= R.hopAt) { R.hopAt = state.elapsed + rnd(30, 80); let best = null, bs = -1; const pc = packCentroid();
                     const F = state.lapFields || (state.lapFields = [parcelAt(R.c.x, R.c.z).id]);   // il tient ses un ou deux champs
                     for (let k = 0; k < 60; k++) { const an = Math.random() * 6.283, d = 12 + Math.random() * 50, x = R.c.x + Math.cos(an) * d, z = R.c.z + Math.sin(an) * d;
                         if (Math.abs(x) > CONFIG.pathLimit || Math.abs(z) > CONFIG.pathLimit) continue; const t = getTerrainData(x, z); if (t.cover < 0.8 || t.water) continue;
                         const pid = parcelAt(x, z).id; if (!F.includes(pid) && (F.length >= 2 || Math.random() < 0.7)) continue;
-                        const sc = Math.random() + (R.prev ? Math.min(1, Math.hypot(x - R.prev.x, z - R.prev.z) / 60) : 0); if (sc > bs) { bs = sc; best = { x, z }; } }
-                    if (best) { R.prev = R.c; R.c = best; R.r = rnd(6, 12); bstat('roncier-voisin'); const pid = parcelAt(best.x, best.z).id; if (!F.includes(pid)) { F.push(pid); bstat('lapin-2e-champ'); } } } }
+                        const ax = animalGroup.position.x, az = animalGroup.position.z, aw = pc ? ((x - ax) * (ax - pc.x) + (z - az) * (az - pc.z)) / ((Math.hypot(x - ax, z - az) * Math.hypot(ax - pc.x, az - pc.z)) || 1) : 0;   // plutôt à l'opposé des chiens
+                        const sc = Math.random() + (R.prev ? Math.min(1, Math.hypot(x - R.prev.x, z - R.prev.z) / 60) : 0) + 0.8 * aw; if (sc > bs) { bs = sc; best = { x, z }; } }
+                    if (best) { R.prev = R.c; R.c = best; R.r = rnd(8, 16); bstat('roncier-voisin'); const pid = parcelAt(best.x, best.z).id; if (!F.includes(pid)) { F.push(pid); bstat('lapin-2e-champ'); } } } }
             if (state.ronde && (state.elapsed > state.ronde.until || (state.enduAnim < 25 && selectedAnimal !== 'LAPIN'))) {
                 const R0 = state.ronde; state.ronde = null;
                 if (selectedAnimal === 'RENARD') { state.foxPrevRonde = R0.c; state.roncierCd = 20;   // de fourré en fourré ; parfois il prend son parti, droit devant
@@ -21341,6 +21462,20 @@ void main() { vP = pcoord;
                 const P0 = state.parti; state.parti = null;
                 if (selectedAnimal === 'CERF' && !P0.cyc) { state.waterRunCd = Math.min(state.waterRunCd ?? 40, 4); state.hardeCd = Math.min(state.hardeCd, 50); }   // à l'eau, puis de nouveau le change
             }
+        }
+        // (v9.71) le lapin ne court pas dans la gueule des chiens : un chien devant lui, à moins de 16 m (la menée qui tourne au roncier, un traînard),
+        //  il crochète du côté opposé, et son roncier glisse d'autant à l'écart — avant, en tournant serré au roncier, il revenait sans cesse sur la meute
+        function behavHoundsAhead(dt) {
+            if (selectedAnimal !== 'LAPIN' || !state.hasLaunched || state.parti || state.changeTarget || state.terrierTarget || state.waterTarget || state.pairTarget) return;
+            const P = state.pace; P.hdT = (P.hdT || 0) - dt; if (P.hdT > 0) return; P.hdT = 0.25;
+            const a = animalGroup.position, V = state.paceV, vx = V ? V.x : 0, vz = V ? V.z : 0, vl = Math.hypot(vx, vz); if (vl < 1e-3) return;
+            let hz = null, hd = state.hc ? 10 : 16; for (const h of pack) { if (!h.mesh.visible || h.mode === 'REPOS' || h.mode === 'TENU' || h.mode === 'CAMION' || h.mode === 'PRISE') continue;
+                const p = h.mesh.position, dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz); if (d < hd && d > 0.3 && (dx * vx + dz * vz) / (d * vl) > (state.hc ? 0.5 : 0.35)) { hd = d; hz = p; } }
+            if (!hz) return;
+            const px = -vz / vl, pz = vx / vl, side = (hz.x - a.x) * px + (hz.z - a.z) * pz > 0 ? -1 : 1, bx = a.x - hz.x, bz = a.z - hz.z, bl = Math.hypot(bx, bz) || 1;
+            const dx = bx / bl * 0.6 + px * side * 0.8, dz = bz / bl * 0.6 + pz * side * 0.8;
+            rebuildPathFrom(a.x, a.z, new THREE.Vector3(dx, 0, dz)); P.hdT = 1.6; state.crochetBurst = Math.max(state.crochetBurst || 0, 0.8); bstat('lapin-crochet-chiens');
+            if (state.ronde) { const R = state.ronde, dl = Math.hypot(dx, dz) || 1, sh = R.r * 0.7; const cx = R.c.x + dx / dl * sh, cz = R.c.z + dz / dl * sh; if (Math.abs(cx) < CONFIG.pathLimit && Math.abs(cz) < CONFIG.pathLimit) R.c = { x: cx, z: cz }; }
         }
         // ce qu'il voit : le piqueux, un suiveur — un coup de reins, et souvent un crochet pour s'en écarter
         function behavScare(dt, pd) {
@@ -21562,6 +21697,7 @@ void main() { vP = pcoord;
             if (S) { if (state.elapsed < (state.animWireT || 0)) return;   // pris dans une culée : il se dégage
                 step *= 1 - (VINE_CROSS[selectedAnimal] ?? 0.2) * VINE_LEAF * Math.abs(-ux * S.sa + uz * S.ca); }
             const x0 = a.x, z0 = a.z; obsMove(state.avA || (state.avA = {}), a, a.x + ux * d, a.z + uz * d, step, AN_R);
+            if (VINE_NO_CROSS[selectedAnimal] && VINES.size && !(state.aj && state.aj.j)) { const r = vineHorse(x0, z0, a.x, a.z); if (r && r.blocked) { a.x = r.x; a.z = r.z; } }   // devant un rang : il le longe jusqu'au bout
             if (S) { const cr = vineCross(S, x0, z0, a.x, a.z);
                 if (cr && Math.random() < (cr.culee ? 0.04 : VINE_LOW ? 0.003 : 0.0005) * (selectedAnimal === 'CERF' ? 2.5 : 1)) { state.animWireT = state.elapsed + 1.5 + Math.random() * (selectedAnimal === 'CERF' ? 6 : 2.5); bstat('vigne:pris-dans-les-fils');
                     if (LVL().hudModes && state.elapsed - (state.vineAnimSaid || -99) > 30) { state.vineAnimSaid = state.elapsed; showBanner(`L'animal s'est pris dans ${cr.culee ? "le fil d'une culée" : 'les fils de la vigne'} : il se débat et perd du terrain !`, 4); } } }
@@ -22079,7 +22215,7 @@ void main() { vP = pcoord;
                 const terrain = getTerrainData(a.x, a.z), tf = terrain.water ? 1 : terrain.cover >= 0.5 && COVER_RUN[selectedAnimal] ? Math.max(terrain.anim, COVER_RUN[selectedAnimal]) : terrain.anim;   // au fourré : le lapin file sous les ronces, le sanglier les fend, les chiens s'y empêtrent
                 const sprinting = pd < (selectedAnimal === 'LAPIN' ? 20 : 50) && state.sprintAnim > 3;   // le lapin ne jaillit que sous le nez des chiens
                 const B = BEHAV[selectedAnimal], P = state.pace;
-                if (P) behavScare(dt, pd);
+                if (P) { behavScare(dt, pd); behavHoundsAhead(dt); }
                 if (state.hasLaunched) breakSight(dt);
                 if (state.crochetBurst > 0) { state.crochetBurst -= dt; speed = type.sprintMps * 0.9; drain(0.5); state.calmTime = 0; }
                 else if (sprinting) { speed = type.sprintMps; state.sprintAnim -= dt * 100 / type.sprintDur; drain(1.5); state.calmTime = 0; }
@@ -22118,6 +22254,7 @@ void main() { vP = pcoord;
                 }
             } else if (st0 === 'TIRED') {
                 state.tiredFor = (state.tiredFor || 0) + dt;
+                if (state.pace) behavHoundsAhead(dt);   // (v9.71) sur ses fins aussi, même à l'hallali courant : il crochète, mais pas dans la gueule d'un autre chien
                 // L'HALLALI COURANT : la meute l'a à vue ; il tient devant elle, fait ses crochets, et son avance fond peu à peu jusqu'à ce que les chiens fondent sur lui
                 const lh = type.abois !== 'DAGUE' && state.hasLaunched ? nearestHound(a, onTrueVoie) : null, lhd = lh ? lh.mesh.position.distanceTo(a) : 1e9;
                 if (lh && !state.hc && lhd < 60 && (lh.atVue || lhd < 25) && !(state.hcBurst > 0)) {
@@ -22324,6 +22461,7 @@ void main() { vP = pcoord;
                 emitAnimalScent(); moved = true;
             }
             state.animSpeed = moved ? speed : 0;
+            { const L = state.paceLast; if (L && moved) { const vx = a.x - L.x, vz = a.z - L.z; if (vx * vx + vz * vz > 1e-6) state.paceV = { x: vx, z: vz }; } else if (!moved) state.paceV = null; }   // (v9.71) le sens de sa course (paceLast, lu avant qu'il ne bouge, vaut sa position)
             state.paceLast = { x: a.x, z: a.z };
             // Tapi au gîte, l'animal ne se voit que de près (un lièvre en plaine : une petite boule brune)
             const stNow = state.animalState;
@@ -22917,7 +23055,8 @@ void main() { vP = pcoord;
                         const t = getTerrainData(f.x, f.z);
                         let sp = f.speed * (t.water ? 1 : Math.max(f.mode === 'ARRETER' ? 0.6 : 0.3, f.mounted ? t.horse : t.speed)) * (f.mode === 'SUIVRE' && d > 60 ? 1.8 : f.mode === 'ARRETER' ? 2.2 : f.mode === 'GUIDE' ? (f.mounted ? 1.3 : 1.5) : 1);
                         if (t.water && !(f.jump && f.jump.t >= 0)) sp = wadeV(f.x, f.z, f.mounted ? 1.3 : 1.25, sp, f.mounted ? SWIM_V.CHEVAL : SWIM_V.HOMME, f.mounted ? 14 : 6);   // v9.45 : dans l'eau, selon la profondeur   // (pour arrêter : au grand galop, par les traverses)
-                        const fa = bldAim(f.bav || (f.bav = {}), { x: f.x, z: f.z }, f.tx, f.tz, true), fax = fa ? fa.x - f.x : dx, faz = fa ? fa.z - f.z : dz, fal = Math.hypot(fax, faz) || 1;   // une maison entre deux : il en fait le tour
+                        const vaim = f.mounted && VINES.size ? vineAim(f.x, f.z, f.tx, f.tz) : null, atx = vaim ? vaim.x : f.tx, atz = vaim ? vaim.z : f.tz;   // (v9.71) dans la vigne, à cheval : par le bout des rangs
+                        const fa = bldAim(f.bav || (f.bav = {}), { x: f.x, z: f.z }, atx, atz, true), fax = fa ? fa.x - f.x : atx - f.x, faz = fa ? fa.z - f.z : atz - f.z, fal = Math.hypot(fax, faz) || 1;   // une maison entre deux : il en fait le tour
                         const fu = obsSteer(f.ov || (f.ov = {}), f.x, f.z, fax / fal, faz / fal, 4, 1.25, fal, true);   // (le rayon de isBlocked pour un suiveur, à pied comme à cheval)   // et autour des troncs
                         let nx = f.x + fu.x * sp * dt, nz = f.z + fu.z * sp * dt;
                         if (f.mounted && !f.jump) npcJumpCheck(f, fax / fal, faz / fal, sp); else if (!f.mounted && !f.jump) footJumpCheck(f, fax / fal, faz / fal, sp);
@@ -22932,6 +23071,7 @@ void main() { vP = pcoord;
                             if (!ok) { nx = f.x; nz = f.z; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 4 && f.mode === 'MOVE') { f.mode = 'POSTE'; f.stuck = 0; } }
                         }
                         for (const o of followers) { if (o === f) continue; const ex = nx - o.x, ez = nz - o.z, e = Math.hypot(ex, ez); if (e < 3.2 && e > 1e-3) { nx += ex / e * (3.2 - e) * 0.5; nz += ez / e * (3.2 - e) * 0.5; } }   // pas deux cavaliers au même endroit
+                        if (f.mounted && VINES.size && !(f.jump && f.jump.t >= 0)) { const r = vineHorse(f.x, f.z, nx, nz); if (r) { nx = r.x; nz = r.z; } }   // (v9.71) à cheval, le suiveur suit les rangs de vigne comme le piqueux : jamais au travers
                         if (Math.hypot(nx - f.x, nz - f.z) > 0.01) { if (fa) f.mesh.lookAt(fa.x, f.mesh.position.y, fa.z); else f.mesh.lookAt(f.tx, f.mesh.position.y, f.tz); f.moving = sp; }
                         f.x = nx; f.z = nz;
                     } else if (f.mode === 'ARRETER') { f.moving = 0; f.mesh.lookAt(H0x(), f.mesh.position.y, H0z()); }   // au point de coupe : il attend les chiens
