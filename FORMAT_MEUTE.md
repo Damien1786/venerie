@@ -32,7 +32,7 @@ cochées sur la fiche (`qualities` : nez, voie froide, sagace, finesse, voix, vi
 | race | `race` | « Ariégeois », « Beagle-harrier »… (sinon la race choisie dans l'écran) |
 | statut | `statut`, `etat`, `actif` | `mort`, `réformé`, `vendu`, `donné`, `retraité`, `non`, `false` : le chien n'est pas importé |
 | photo | `photo`, `photos`, `image`, `photoUrl` | une image en `data:image/…;base64,…`, une liste de photos (`[{ "data": … }]`, la première est prise), une adresse web, ou du base64 (sinon : bouton Photos) |
-| jugement | `nez`, `sagesse`, `creance`, `voix`, `train` (ou `vitesse`), `fond`, `eau`, `routes` (ou `chemins`, `goudron`), `cotes` (ou `crochets`), `lancer` | 1 à 5, 0 à 10, 0 à 1, ou un mot : excellent, très bon, bon, assez bon, moyen, faible, mauvais |
+| jugement | `nez`, `sagesse`, `creance`, `voix`, `train` (ou `vitesse`), `fond`, `eau`, `routes` (ou `chemins`, `goudron`), `cotes` (ou `crochets`), `lancer`, `intelligence`, `experience` (ou `metier`) | 1 à 5, 0 à 10, 0 à 1, ou un mot : excellent, très bon, bon, assez bon, moyen, faible, mauvais |
 | emploi | `role`, `emploi` | chien de tête, rapprocheur, requêteur, sûr au change, chien de meute — **plusieurs à la fois** (« chien de tête, rapprocheur ») |
 | défauts | `defauts`, `tares` (et `notes`) | texte libre : babillard, menteur, prend le change, part sur le chevreuil (riot), trop vite / passe la voie, manque de fond, pieds fragiles. Dans les **notes** libres, seules les tournures franches comptent (« menteur », « récri à faux », « prend le change », « part sur le chevreuil », « pieds fragiles »…) |
 
@@ -96,7 +96,7 @@ un chien sans enregistrement garde une voix de synthèse.
   { "nom": "Exemple", "sexe": "M", "naissance": "2021-03-12", "robe": "blanc et noir, tête noire, feu pâle aux joues",
     "pere": "Père", "mere": "Mère", "lignee": "lignée de …", "origine": "équipage de …",
     "nez": 4, "sagesse": 5, "creance": 4, "voix": 3, "train": 4, "fond": 4, "eau": 3,
-    "routes": 4, "cotes": 5, "lancer": 3, "role": "chien de tête", "defauts": "" }
+    "routes": 4, "cotes": 5, "lancer": 3, "intelligence": 4, "experience": 5, "role": "chien de tête", "defauts": "" }
 ] }
 ```
 
