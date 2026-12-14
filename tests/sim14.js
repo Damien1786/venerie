@@ -68,6 +68,11 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
         let on = false; for (const h of pack) { if (!h.mesh.visible || ['CAMION', 'REPOS', 'TENU', 'PRISE'].includes(h.mode)) continue; const dx = h.mesh.position.x - a.x, dz = h.mesh.position.z - a.z, d = Math.hypot(dx, dz);
           if (d < 12 && d > 0.5 && (dx * vx + dz * vz) / (d * vl) > 0.5) { on = true; break; } }
         if (on) { F.face += 1 / 30; if (!F.on) { F.ep++; const k = st + (state.ronde ? '+ronde' : '') + (state.rabat ? '+rabat' : '') + (state.hc ? '+hc' : ''); F.by[k] = (F.by[k] || 0) + 1; } } F.on = on; }; });
+    // QUAL=lance=5,cote=1,route=3 (v9.73) : tous les chiens reçoivent ces notes de « Ma meute » (1 à 5) ; on compte leurs défauts sur les routes et le temps qu'ils y tiennent la voie
+    if (process.env.QUAL) await page.evaluate(q => { const Q = {}; for (const kv of q.split(',')) { const [k, v] = kv.split('='); Q[k] = (+v - 1) / 4; } for (const h of pack) { Object.assign(h, Q); delete h.flankK; }
+      const acc = {}; const tick = (k, dt) => { acc[k] = (acc[k] || 0) + dt; if (acc[k] >= 1) { acc[k] -= 1; bstat(k); } };
+      const _uv = updateHoundVoie; window.updateHoundVoie = updateHoundVoie = (h, dt) => { const pt = houndLog(h)[h.idx]; if (pt && !h.prey && h.dir > 0) tick(pt.night ? 'q:voie-nuit-s' : 'q:voie-s', dt); if (pt && !h.prey && h.dir > 0 && typeof ptRoad === 'function' && ptRoad(pt)) tick(ptRoad(pt) === 2 ? 'q:voie-goudron-s' : 'q:voie-chemin-s', dt); return _uv(h, dt); };
+      const _td = toDefaut; window.toDefaut = toDefaut = h => { const pt = houndLog(h)[h.idx]; if (pt && h.mode === 'VOIE' && !h.prey && typeof ptRoad === 'function' && ptRoad(pt)) bstat(ptRoad(pt) === 2 ? 'q:défaut-goudron' : 'q:défaut-chemin'); return _td(h); }; }, process.env.QUAL);
     await page.waitForTimeout(100);
     const out = await page.evaluate(({maxT, verbose, process_env_NAIVE, process_env_COUPE}) => {
       state.isPaused = true; document.getElementById('pause-screen').style.display = 'none';

@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
   console.log('photos :', await p.evaluate(() => document.getElementById('meute-msg').textContent));
   await inp[2].setInputFiles(fs.readdirSync(D).filter(f => f.endsWith('.wav')).map(f => D + f)); await p.waitForFunction(() => /voix/.test(document.getElementById('meute-msg').textContent), null, { timeout: 30000 });
   console.log('voix :', await p.evaluate(() => document.getElementById('meute-msg').textContent));
-  console.log(await p.evaluate(() => MR.dogs.map(d => `${d.name} ${d.sex || '?'} ${d.born || d.year} ${mrAge(d)} ans · ${d.robe} · ${d.sire} × ${d.dam} · j=${['nez', 'sag', 'cre', 'voix'].map(k => d.j[k] == null ? '·' : mrN5(d.j[k])).join('')} · ${d.role} · [${d.def.join(',')}] · photo ${!!MRP[d.id]} · voix ${MRV[d.id] ? Object.keys(MRV[d.id]).join('+') : '-'}${JSON.stringify(d).match(/Personne|proprio|naisseur/i) ? ' ⚠ PERSONNE' : ''}`).join('\n')));
+  console.log(await p.evaluate(() => MR.dogs.map(d => `${d.name} ${d.sex || '?'} ${d.born || d.year} ${mrAge(d)} ans · ${d.robe} · ${d.sire} × ${d.dam} · j=${['nez', 'sag', 'cre', 'voix', 'route', 'cote', 'lance'].map(k => d.j[k] == null ? '·' : mrN5(d.j[k])).join('')} · ${d.role} · [${d.def.join(',')}] · photo ${!!MRP[d.id]} · voix ${MRV[d.id] ? Object.keys(MRV[d.id]).join('+') : '-'}${JSON.stringify(d).match(/Personne|proprio|naisseur/i) ? ' ⚠ PERSONNE' : ''}`).join('\n')));
   console.log('robes :', await p.evaluate(() => MR.dogs.slice(0, 8).map(d => { const c = mrCoat(d.robe, 'ARIEGEOIS'); return `${d.name}: taches ${c.spots ? c.spots[1] : '-'} manteau ${c.mantleK || 0} moucheté ${c.ticks || 0} tête ${c.headBlack ? 'noire' : 'feu'} joues ${c.cheekTan ? 'feu' : '-'}`; }).join(' | ')));
   await p.screenshot({ path: CAPT + 'mameute_ecran.png' });
   // rechargement : tout revient de la base du navigateur
@@ -24,6 +24,7 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { setPackChoice('MAMEUTE'); window.NO_FILM = true; window.NO_HALLALI_SCENE = true; window.NO_PERDU = true; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
   console.log('meute en chasse :', await p.evaluate(() => `${huntBreed()} — ` + pack.map(h => `${h.name}${h.voice.own ? '🎙' : ''}${h.babil ? '(babil)' : ''}${h.mr ? '' : '(inventé!)'}`).join(', ')));
+  console.log('qualités en chasse (v9.73, routes/côtés/lancer en 0..1) :', await p.evaluate(() => pack.filter(h => h.route != null || h.cote != null || h.lance != null).map(h => `${h.name} r${h.route} c${h.cote} l${h.lance}`).join(' · ') || 'AUCUNE ⚠'));
   await p.addStyleTag({ content: '#pause-screen,.tuto-box,#tuto-box{display:none!important}' });
   await p.evaluate(() => { state.isPaused = true; const c = camera.position; let x = 0, z = 0; for (const h of pack) { x += h.mesh.position.x; z += h.mesh.position.z; } x /= pack.length; z /= pack.length;
     const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz) || 1; c.x = x - dx / d * 9; c.z = z - dz / d * 9; c.y = groundHeight(c.x, c.z) + 2.2; camera.lookAt(x, groundHeight(x, z) + 0.3, z); });

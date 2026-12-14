@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.72)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.73)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -5359,9 +5359,12 @@
         // =====================================================================
         const MR = { breed: 'ARIEGEOIS', dogs: [] }, MRP = {}, MRV = {}, MRPV = {};   // la meute ; les photos (URL locales) ; les voix (AudioBuffer par type) ; les vues (G profil gauche, D profil droit, F face)
         const MR_KINDS = { RECRI: 'récri (voie chaude)', MENEE: 'menée', VUE: 'à vue', HURLE: 'hurlement (perdu, attache)', BALANCE: 'balance (défaut)', ABOIS: 'abois' };
-        const MR_JUG = [['nez', 'Nez'], ['sag', 'Sagesse'], ['cre', 'Créance lièvre'], ['voix', 'Voix'], ['vit', 'Train'], ['fond', 'Fond'], ['eau', 'Eau']];
+        const MR_JUG = [['nez', 'Nez'], ['sag', 'Sagesse'], ['cre', 'Créance lièvre'], ['voix', 'Voix'], ['vit', 'Train'], ['fond', 'Fond'], ['eau', 'Eau'], ['route', 'Routes'], ['cote', 'Côtés'], ['lance', 'Lancer']];
         const MR_ROLES = { TETE: 'chien de tête', RAPP: 'rapprocheur', REQ: 'bon requêteur', CHANGE_SUR: 'sûr au change', MEUTE: 'chien de meute' };
-        const MR_JUG_TIP = { nez: 'Le nez : trouver et tenir la voie, même froide', sag: 'La sagesse : ne pas s\'emballer, ne pas se récrier sans voie, rester avec la meute', cre: 'La créance au lièvre : ne chasser que lui, pas un autre gibier', voix: 'La voix : donner de la gorge, se faire entendre de loin', vit: 'Le train : la vitesse en chasse', fond: 'Le fond : tenir toute la journée', eau: 'L\'eau : va-t-il à l\'eau franchement ? 5 = nage droit pour reprendre la voie sur l\'autre rive ; 1 = refuse l\'eau, longe les berges ou fait le tour de l\'étang' };
+        const MR_JUG_TIP = { nez: 'Le nez : trouver et tenir la voie, même froide', sag: 'La sagesse : ne pas s\'emballer, ne pas se récrier sans voie, rester avec la meute', cre: 'La créance au lièvre : ne chasser que lui, pas un autre gibier', voix: 'La voix : donner de la gorge, se faire entendre de loin', vit: 'Le train : la vitesse en chasse', fond: 'Le fond : tenir toute la journée', eau: 'L\'eau : va-t-il à l\'eau franchement ? 5 = nage droit pour reprendre la voie sur l\'autre rive ; 1 = refuse l\'eau, longe les berges ou fait le tour de l\'étang',
+            route: 'Les routes et chemins : tenir la voie sur un chemin de terre et sur le goudron, où elle tient mal. 5 = la tient sur le goudron tant qu\'elle est fraîche ; 1 = la perd dès le chemin',
+            cote: 'Les côtés et les crochets : chasser sur les côtés de la voie et couper au court le crochet ou le hourvari. 5 = relève le crochet sans surallée ; 1 = en file indienne, suralle chaque crochet',
+            lance: 'Le lancer : au bout de la voie de la nuit, faire ses ronds barrés et ses retours pour retrouver les bonds et lancer l\'animal. 5 = le lance à coup sûr ; 1 = reste planté au bout de la voie ou s\'en va quêter ailleurs' };
         const MR_DEFS = { BABILLARD: 'babillard (voix sans voie)', MENTEUR: 'menteur (récri à faux)', CHANGE: 'prend le change', RIOT: 'part sur le chevreuil / autre gibier', DEVANT: 'mène trop vite, passe la voie', TRAINE: 'manque de fond', FRAGILE: 'pieds fragiles' };
         let mrDB = null;
         const mrNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -5394,6 +5397,7 @@
             lignee: ['lignee', 'lignage', 'ligne', 'souche', 'lineage', 'lignees'], origine: ['origine', 'elevage', 'equipage', 'equipagedorigine', 'elevagedorigine', 'provenance', 'affixe'],
             photo: ['photo', 'image', 'img', 'photos', 'portrait', 'picture'], race: ['race', 'breed'], statut: ['statut', 'etat', 'status', 'situation', 'actif'],
             nez: ['nez', 'nose'], sag: ['sagesse', 'sag'], cre: ['creance', 'creancelievre', 'creancelievres'], voix: ['voix', 'gorge', 'voice'], vit: ['train', 'vitesse', 'pied'], fond: ['fond', 'endurance'], eau: ['eau', 'nage'],
+            route: ['routes', 'route', 'chemins', 'chemin', 'goudron', 'routesetchemins', 'routeschemins', 'chasseroutes'], cote: ['cotes', 'crochets', 'crochet', 'fairelescotes', 'cotescrochets', 'cotesetcrochets', 'couperlescrochets'], lance: ['lancer', 'lance', 'aulancer', 'chiendelancer', 'lanceur'],
             role: ['role', 'emploi', 'poste'], defauts: ['defauts', 'defaut', 'tares', 'vices'], qualites: ['qualites', 'qualite'], notes: ['notes', 'remarques', 'observations', 'commentaire', 'commentaires']
         };
         const MR_PERSON = /proprio|proprietaire|naisseur|eleveur|owner|breeder|contact|telephone|tel$|mail|adresse|responsable|maitre|conducteur/;
@@ -5559,11 +5563,11 @@
         function mrClearAll() { if (!confirm('Effacer toute la meute importée (liste, jugements, photos, voix) de ce navigateur ?')) return; try { mrDB && mrDB.transaction('m', 'readwrite').objectStore('m').clear(); } catch (e) {} MR.dogs = []; for (const k in MRP) { try { URL.revokeObjectURL(MRP[k]); } catch (e) {} delete MRP[k]; } for (const k in MRV) delete MRV[k]; for (const k in MRPV) delete MRPV[k]; renderMeute(); renderPackPick && renderPackPick(); }
         function mrExport() {   // la meute avec vos jugements, pour la garder ou la recharger ailleurs (sans les photos ni les voix)
             const J = { format: 'meute-venerie-1', race: BREEDS[MR.breed] ? BREEDS[MR.breed].name : MR.breed, chiens: MR.dogs.map(d => ({ nom: d.name, sexe: d.sex === 'F' ? 'F' : d.sex === 'M' ? 'M' : '', naissance: d.born || d.year || '', robe: d.robe || '', pere: d.sire || '', mere: d.dam || '', lignee: d.lignee || '', origine: d.origine || '',
-                nez: mrN5(d.j.nez), sagesse: mrN5(d.j.sag), creance: mrN5(d.j.cre), voix: mrN5(d.j.voix), train: mrN5(d.j.vit), fond: mrN5(d.j.fond), eau: mrN5(d.j.eau), role: mrRolesOf(d).map(k => MR_ROLES[k]).join(', '), defauts: (d.def || []).map(k => MR_DEFS[k]).join(', ') })) };
+                nez: mrN5(d.j.nez), sagesse: mrN5(d.j.sag), creance: mrN5(d.j.cre), voix: mrN5(d.j.voix), train: mrN5(d.j.vit), fond: mrN5(d.j.fond), eau: mrN5(d.j.eau), routes: mrN5(d.j.route), cotes: mrN5(d.j.cote), lancer: mrN5(d.j.lance), role: mrRolesOf(d).map(k => MR_ROLES[k]).join(', '), defauts: (d.def || []).map(k => MR_DEFS[k]).join(', ') })) };
             const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(J, null, 1)], { type: 'application/json' })); a.download = 'ma_meute.json'; a.click();
         }
         function mrTemplate() {
-            const H = 'nom;sexe;naissance;robe;pere;mere;lignee;origine;nez;sagesse;creance;voix;train;fond;eau;role;defauts\n', ex = 'Exemple;M;2021-03-12;blanc et noir, tête noire, feu pâle aux joues;Pere;Mere;lignée de …;équipage de …;4;5;4;3;4;4;3;chien de tête;\n';
+            const H = 'nom;sexe;naissance;robe;pere;mere;lignee;origine;nez;sagesse;creance;voix;train;fond;eau;routes;cotes;lancer;role;defauts\n', ex = 'Exemple;M;2021-03-12;blanc et noir, tête noire, feu pâle aux joues;Pere;Mere;lignée de …;équipage de …;4;5;4;3;4;4;3;4;5;3;chien de tête;\n';
             const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + H + ex], { type: 'text/csv' })); a.download = 'modele_meute.csv'; a.click();
         }
         const mrN5 = v => v == null ? '' : Math.round(1 + 4 * v);
@@ -6139,6 +6143,7 @@ void main() { vP = pcoord;
             const d = { id: C ? carNextId(C) : 'mr' + dg.id, mr: dg.id, name: dg.name, born: dg.year || (ref.getFullYear() - age), sex: dg.sex || (Math.random() < 0.5 ? 'M' : 'F'), age,
                 nez, sag, nezG: cl(nez + 0.05), sagG: cl(sag + 0.12), creG: J.cre ?? 0.6, voix: J.voix ?? 0.55,
                 vit: nx(J.vit, 0.93, 1.07) ?? rr(0.96, 1.04), fond: nx(J.fond, 0.82, 1.2) ?? rr(0.92, 1.1), eau: J.eau ?? 0.55,
+                route: J.route ?? null, cote: J.cote ?? null, lance: J.lance ?? null,   // (v9.73) routes et chemins, côtés et crochets, lancer : non notés, le chien fait comme un chien moyen
                 fat: 0, hunts: Math.max(0, Math.round((age - 1) * 16)), prises: Math.round(Math.max(0, (age - 1) * 16) * 0.45), rest: false,
                 car: { BABILLARD: D.includes('BABILLARD') || D.includes('MENTEUR') ? 2 : 0, CHANGEUR: D.includes('CHANGE') ? 2 : 0, FRAGILE: D.includes('FRAGILE') ? 2 : 0 },
                 cre: { LIEVRE: J.cre ?? cl(0.35 + 0.07 * age) }, parents: dg.sire || dg.dam ? [dg.sire || '?', dg.dam || '?'] : null, lignee: dg.lignee || '', origine: dg.origine || '',
@@ -13712,8 +13717,16 @@ void main() { vP = pcoord;
             const age = Math.max(ageD, (state.elapsed - pt.t) / scentLife());
             return age >= 1 ? 0 : pt.factor * (1 - age);
         }
-        // Index le plus récent d'un point de voie utilisable dans le rayon, ou -1
-        function findTrailNear(log, x, z, radius, minIdx, minQ = CONFIG.houndMinQuality) {
+        // (v9.73) LES ROUTES ET CHEMINS : la voie tient mal sur un chemin de terre, presque pas sur le goudron ; un chien noté (« Routes » dans Ma meute)
+        // l'y tient mieux ou plus mal qu'un chien moyen (noté 3, ou non noté : comme avant). Noté 5, il tient sur le goudron une voie fraîche ; noté 1, il la perd dès le chemin.
+        function ptRoad(pt) { if (pt.rd === undefined) { const t = getTerrainData(pt.x, pt.z); pt.rd = t === T_.GOUDRON ? 2 : t === T_.CHEMIN ? 1 : 0; } return pt.rd; }
+        function roadK(h, pt) {
+            if (!h || h.route == null || !pt) return 1; const rd = ptRoad(pt); if (!rd) return 1;
+            const u = Math.max(-1, Math.min(1, (h.route - 0.5) / 0.5));   // -1 (noté 1) … 0 (noté 3) … +1 (noté 5)
+            return rd === 2 ? (u >= 0 ? 1 + 12 * u : 1 + 0.7 * u) : (u >= 0 ? 1 + 1.2 * u : 1 + 0.6 * u);
+        }
+        // Index le plus récent d'un point de voie utilisable dans le rayon, ou -1 (hk : le chien qui cherche, pour sa façon de chasser sur les routes)
+        function findTrailNear(log, x, z, radius, minIdx, minQ = CONFIG.houndMinQuality, hk = null) {
             const r2 = radius * radius;
             const i0 = (x - radius + GOFF) / 12 | 0, i1 = (x + radius + GOFF) / 12 | 0, j0 = (z - radius + GOFF) / 12 | 0, j1 = (z + radius + GOFF) / 12 | 0;
             let best = -1;
@@ -13722,7 +13735,7 @@ void main() { vP = pcoord;
                 for (let k = c.length - 1; k >= 0; k--) {
                     const idx = c[k]; if (idx <= best || idx < minIdx) break;
                     const pt = log[idx], dx = pt.x - x, dz = pt.z - z;
-                    if (dx*dx + dz*dz < r2 && trailQuality(pt) > minQ) { best = idx; break; }
+                    if (dx*dx + dz*dz < r2 && trailQuality(pt) * (hk && hk.route != null ? roadK(hk, pt) : 1) > minQ) { best = idx; break; }
                 }
             }
             return best;
@@ -16013,7 +16026,8 @@ void main() { vP = pcoord;
             let nez = Math.min(1, d.nez * (a >= 10 ? 0.93 : 1) * BT.nez * (0.82 + 0.28 * cre)), sag = Math.min(1, d.sag * BT.sag * (0.7 + 0.45 * cre));
             if (T.includes('CHANGEUR')) sag *= 0.7; if (T.includes('BABILLARD')) sag *= 0.85;
             return { cid: d.id, vigor: d.vit * houndAgeSpeed(a) * BT.vit, fondK: (1 / (d.fond * BT.fond)) * (a >= 9 ? 1 + 0.05 * (a - 8) : 1) * (a <= 1 ? 1.1 : 1),
-                     nez, nezK: 1.3 - 0.6 * nez + (T.includes('BABILLARD') ? 0.08 : 0), sag, eau: d.eau, cre, riotK: 1 - 0.6 * cre, fragile: T.includes('FRAGILE') };
+                     nez, nezK: 1.3 - 0.6 * nez + (T.includes('BABILLARD') ? 0.08 : 0), sag, eau: d.eau, cre, riotK: 1 - 0.6 * cre, fragile: T.includes('FRAGILE'),
+                     route: d.route ?? undefined, cote: d.cote ?? undefined, lance: d.lance ?? undefined };
         }
         function carNewHorse(C, kind) {
             const used = new Set(C.horses.map(h => h.name).concat((C.offers || []).map(h => h.name)));
@@ -22185,7 +22199,7 @@ void main() { vP = pcoord;
                 const tight = state.tapiFin || (!state.hasLaunched && state.derobe && !state.derobe.will);
                 const playerFlush = tp ? 5 : state.tapiFin ? 4 : state.waterHide ? 7 : HOLD * (1 - 0.4 * state.inCover);
                 let houndFlush = packNearAnimal(tp ? 2 : retH ? 0.9 : tight ? 3 : state.rabat ? 3.5 : state.waterHide ? 4 : state.inCover > 0.5 ? CONFIG.bushHoundFlush : 9)
-                    || (!tp && !state.tapiFin && !state.rabat && pack.some(h => onTrueVoie(h) && h.idx >= mainLog.length - 3 && h.mesh.position.distanceTo(a) < (tight ? 5 : 15)));   // arrivés au bout de la voie, ils le bourrent
+                    || (!tp && !state.tapiFin && !state.rabat && pack.some(h => onTrueVoie(h) && h.idx >= mainLog.length - 3 && h.mesh.position.distanceTo(a) < (tight ? 5 : 15) * lanceR(h)));   // arrivés au bout de la voie, ils le bourrent
                 if (retH && houndFlush && Math.random() > dt * 0.8) houndFlush = false;   // il retient son odeur et ne bouge pas : un chien peut lui passer dessus sans le sentir
                 // se dérober avant l'arrivée de la meute : selon l'espèce et la finesse de l'individu
                 if (!state.hasLaunched && state.derobe && state.derobe.will && state.elapsed > 40 && pack.some(h => h.mode === 'VOIE' && !h.prey && h.mesh.position.distanceTo(a) < state.derobe.dist)) {
@@ -23924,12 +23938,24 @@ void main() { vP = pcoord;
                     // ou bien il prend ses ronds devant, là où l'élan l'a mené. Il ne lève le nez au vent qu'une fois arrêté.
                     if (!h.water && !h.field && !h.percer && v0 > 3.5) {
                         const sag = h.sag ?? (h.young ? 0.2 : h.age >= 6 ? 0.75 : 0.5), dbl = lg.slice(Math.max(0, h.idx - 40), h.idx + 1).some(q => q && q.dbl) || state.animalState === 'DOUBLE';
-                        const an = Math.atan2(hz, hx) + (Math.random() - 0.5) * 0.7, len = (6 + Math.random() * 14 + 16 * (1 - sag)) * Math.min(1.4, v0 / 9);
-                        h.surall = { fx: Math.cos(an), fz: Math.sin(an), len, d: 0, v0, back: Math.random() < (dbl ? 0.8 : 0.35 + 0.3 * sag) };
+                        const ck = h.cote != null ? h.cote : 0.5;   // (v9.73) noté « Côtés » : le bon chien suralle peu au crochet et revient vite ; le mauvais s'emporte loin
+                        const an = Math.atan2(hz, hx) + (Math.random() - 0.5) * 0.7, len = (6 + Math.random() * 14 + 16 * (1 - sag)) * Math.min(1.4, v0 / 9) * (1.5 - ck);
+                        h.surall = { fx: Math.cos(an), fz: Math.sin(an), len, d: 0, v0, back: Math.random() < (dbl ? 0.8 : 0.35 + 0.3 * sag) + 0.4 * (ck - 0.5) };
                         if (h.windT > 0) { h.surall.wind = h.windT; h.windT = 0; }
                         bstat(dbl ? 'chien-suralle-double' : 'chien-suralle');
                     }
                 }
+            }
+            // (v9.73) LE LANCER : au bout de la voie de la nuit (l'animal n'est pas encore lancé), le chien noté « Lancer » dans Ma meute fait ses ronds barrés
+            // autour du dernier point, de plus en plus larges, et ses retours sur la voie, pour relever les bonds et mettre le nez sur l'animal
+            // Noté 3 : il requête comme tout chien. Noté 4 ou 5 : ses ronds barrés et un retour. Noté 1 ou 2 : il traîne, cherche de moins loin, abandonne plus tôt.
+            h.rb = null; h.plante = 0; h.nd = !!(pt && pt.night && !state.hasLaunched && h.lance != null && !h.water && !h.field);
+            const bout = h.nd && h.idx >= lg.length - 40;   // au bout de la voie (les derniers 80 m, là où sont les bonds ; la voie y est plus fraîche)
+            if (bout && h.lance < 0.4) h.plante = (0.4 - h.lance) / 0.4 * 25;   // le mauvais chien de lancer reste planté au bout de la voie
+            if (bout && h.lance > 0.6 && !h.percer && !h.surall) {
+                const p0 = lg[Math.max(0, h.idx - 20)] || pt, fl = Math.hypot(pt.x - p0.x, pt.z - p0.z) || 1;
+                h.castX = pt.x; h.castZ = pt.z;
+                h.rb = { cx: pt.x, cz: pt.z, cx0: pt.x, cz0: pt.z, fx: (pt.x - p0.x) / fl, fz: (pt.z - p0.z) / fl, t: 0, acc: 0, n: 0, ph: 'ROND', tx: 0, tz: 0, pt: 0, ret: false };
             }
         }
         // l'emprise d'un champ d'épandage (cases de 4 m, autour du point)
@@ -24153,7 +24179,8 @@ void main() { vP = pcoord;
             for (const h of pack) { if (!filter(h)) continue; const d = h.mesh.position.distanceTo(pos); if (d < bd) { bd = d; best = h; } }
             return best;
         }
-        function packNearAnimal(r) { return pack.some(h => h.mode !== 'REPOS' && h.mode !== 'TENU' && h.mode !== 'CAMION' && h.mesh.position.distanceTo(animalGroup.position) < r); }
+        const lanceR = h => h.lance != null && !state.hasLaunched ? 0.4 + 1.2 * h.lance : 1;   // (v9.73) le bon chien de lancer met le nez sur l'animal de plus loin ; le mauvais lui passe à côté
+        function packNearAnimal(r) { return pack.some(h => h.mode !== 'REPOS' && h.mode !== 'TENU' && h.mode !== 'CAMION' && h.mesh.position.distanceTo(animalGroup.position) < r * lanceR(h)); }
 
         // l'animal s'est mis à l'eau : les chiens qui sont tout près le rejoignent, à la nage s'il le faut
         function houndToWater(h, dt) {
@@ -24807,7 +24834,7 @@ void main() { vP = pcoord;
                     if (L && L !== h && onTrueVoie(L) && L.q > 0.25 && Math.random() < 0.5 + 0.4 * (h.sag ?? (h.young ? 0.2 : 0.6))) { const d = L.mesh.position.distanceTo(hp); if (d > 30 && d < CONFIG.houndHearRange * HEAR.wx) { h.mode = 'RALLIE'; h.rallyTo = L; return; } } }
             }
             // en file indienne au fourré ; ailleurs, les chiens d'expérience chassent sur les côtés de la voie
-            if (h.flankK === undefined) { h.flankK = h.sag != null ? h.sag : h.young ? 0.15 : h.age >= 5 ? 0.7 : 0.45; h.flankSide = Math.random() < 0.5 ? -1 : 1; h.cutT = Math.random(); }
+            if (h.flankK === undefined) { h.flankK = h.cote != null ? 0.25 + 0.65 * h.cote : h.sag != null ? h.sag : h.young ? 0.15 : h.age >= 5 ? 0.7 : 0.45; h.flankSide = Math.random() < 0.5 ? -1 : 1; h.cutT = Math.random(); }   // (v9.73) noté « Côtés » : il chasse sur les côtés d'autant plus
             const p0 = log[h.idx], tq = p0 ? getTerrainData(p0.x, p0.z) : null;
             const open = p0 && !p0.night && h.dir > 0 && !h.prey && tq.cover < 0.55 && woodDensity(p0.x, p0.z) < 0.6;
             const off = open && h.flankK > 0.5 ? h.flankSide * (2 + 3.5 * (h.flankK - 0.5) / 0.5) : 0;   // la meute reste ameutée : quelques mètres de part et d'autre de la voie
@@ -24821,7 +24848,14 @@ void main() { vP = pcoord;
             const reached = i => { const pt = log[i], dx = pt.x - hp.x, dz = pt.z - hp.z; return dx*dx + dz*dz < rr; };
             if (off || h.haut) {   // sur le côté, ou la tête haute, il relève plus vite le crochet ou le hourvari : il coupe au plus court
                 h.cutT -= dt;
-                if (h.cutT <= 0) { h.cutT = 0.5; const j = findTrailNear(log, hp.x, hp.z, h.haut ? 8 : 6, h.idx + 10, CONFIG.houndMinQuality); if (j > h.idx && j - h.idx < 150) { h.idx = j; bstat('chien-coupe-le-crochet'); } }
+                // (v9.73) noté « Côtés » : le bon chien relève le crochet plus loin, plus souvent, et coupe plus grand ; le mauvais suit la voie pas à pas
+                // au-delà de sa portée ordinaire, il ne coupe qu'un vrai crochet (la voie y fait un détour bien plus long que la ligne droite), pas une voie droite
+                const ck = h.cote != null ? h.cote : 0.5, R0 = h.haut ? 8 : 6;
+                if (h.cutT <= 0) { h.cutT = 0.5 * (1.4 - 0.8 * ck); const j = findTrailNear(log, hp.x, hp.z, R0 * (0.6 + 0.8 * ck) + (ck > 0.5 ? Math.abs(off) : 0), h.idx + 10, CONFIG.houndMinQuality, h);   // (sur le côté, le bon chien relève le crochet d'autant plus loin de lui)
+                    let ok = j > h.idx && j - h.idx < 150 * (0.5 + ck), cro = false;
+                    if (ok) { let L = 0; for (let i = h.idx; i < j; i++) L += Math.hypot(log[i + 1].x - log[i].x, log[i + 1].z - log[i].z); cro = L > 1.6 * Math.hypot(log[j].x - log[h.idx].x, log[j].z - log[h.idx].z) + 4;
+                        if (ck > 0.5 && !cro && Math.hypot(log[j].x - hp.x, log[j].z - hp.z) > R0) ok = false; }
+                    if (ok) { h.idx = j; bstat('chien-coupe-le-crochet'); if (cro) bstat('chien-coupe-un-vrai-crochet'); } }
             }
             if (h.dir > 0) {
                 while (h.idx < log.length - 1 && reached(h.idx)) {
@@ -24838,8 +24872,9 @@ void main() { vP = pcoord;
                 if (h.contreTimer <= 0 || h.idx === 0) { h.contreCd = state.elapsed + 90; toDefaut(h); return; }   // la voie s'éteint : il se rabat, requête — et la reprendra dans le bon sens
             }
             const pt = log[h.idx];
-            h.q = trailQuality(pt);
-            const minQh = CONFIG.houndMinQuality * (h.nezK || 1);
+            h.q = trailQuality(pt) * roadK(h, pt);
+            // (v9.73) au bout de la voie de la nuit, le bon chien de lancer tient la voie faible des bonds qu'il relève ; le mauvais la lâche plus vite
+            const minQh = CONFIG.houndMinQuality * (h.nezK || 1) * (pt.night && h.lance != null && !state.hasLaunched && h.idx >= log.length - 40 ? 1.3 - 0.6 * h.lance : 1);
             // une voie très fine (épandage…) : un chien de grand nez, ou remis à la voix, la tient nez à terre
             if (h.q < minQh && !h.fine && h.loseTimer === 0 && h.fineIdx !== h.idx && pt && getTerrainData(pt.x, pt.z) === T_.EPANDAGE) {
                 h.fineIdx = h.idx;
@@ -25091,7 +25126,7 @@ void main() { vP = pcoord;
                     if (Math.hypot(tp.x - hp.x, tp.z - hp.z) < 4) { F0.s += F0.sgn * 6; F0.run += 6; }
                     h.defautTimer += dt * 0.25;
                     if (search) {
-                        const idx = findTrailNear(houndLog(h), hp.x, hp.z, 10, h.lastIdx + 1, CONFIG.houndMinQuality * 0.7);
+                        const idx = findTrailNear(houndLog(h), hp.x, hp.z, 10, h.lastIdx + 1, CONFIG.houndMinQuality * 0.7, h);
                         if (idx >= 0) { h.field = null; startVoie(h, idx, h.prey, false); h.graceT = 3; bstat('chien-repris-après-le-tour'); }
                         else if (tryAirScent(h, h.lastIdx + 1)) h.field = null;
                     }
@@ -25117,7 +25152,7 @@ void main() { vP = pcoord;
                     }
                     if (h.water) moveDog(h, tx, tz, CONFIG.houndCastSpeed * h.vigor * 1.2, dt);
                     if (search) {
-                        const idx = findTrailNear(houndLog(h), hp.x, hp.z, 8, h.lastIdx + 1);
+                        const idx = findTrailNear(houndLog(h), hp.x, hp.z, 8, h.lastIdx + 1, CONFIG.houndMinQuality, h);
                         if (idx >= 0) { h.water = null; startVoie(h, idx, h.prey, false); }
                         else tryPickup(h, 7, h.prey ? 0 : h.lastIdx + 1);
                     }
@@ -25131,6 +25166,27 @@ void main() { vP = pcoord;
                             if (S.back) { h.castAngle = Math.atan2(hp.z - h.castZ, hp.x - h.castX); }   // il revient sur ses pas : ses ronds se font autour du dernier point de voie
                             else { h.castX = hp.x - S.fx * 4; h.castZ = hp.z - S.fz * 4; h.castAngle = Math.atan2(S.fz, S.fx); }   // il prend ses ronds devant, là où il s'est arrêté
                             if (S.wind) h.windT = S.wind; }
+                    } else if (h.rb) {   // (v9.73) au bout de la voie de la nuit, le bon chien de lancer : ses ronds barrés, qui avancent dans le sens de la voie, et un retour
+                        const R = h.rb, L = h.lance, v = CONFIG.houndCastSpeed * CONFIG.castPace * h.vigor;
+                        h.defautTimer += dt * (1.6 - 1.2 * L);   // il s'obstine
+                        if (R.ph === 'ROND') {   // un rond serré autour du point…
+                            R.t += dt; const rad = Math.min(10, 3 + R.t * 1.5), st = dt * v / rad; h.castAngle += st; R.acc += st;
+                            moveDog(h, R.cx + Math.cos(h.castAngle) * rad, R.cz + Math.sin(h.castAngle) * rad, v, dt);
+                            if (R.acc > 6.2) { R.acc = 0; R.n++;
+                                if (R.n === 3 && !R.ret) {   // …un retour : il reprend la voie quelques dizaines de mètres en arrière, pour voir où l'animal a sauté de côté
+                                    const q = houndLog(h)[Math.max(0, h.lastIdx - Math.round(8 + 10 * L))]; R.ret = true;
+                                    if (q) { R.ph = 'RETOUR'; R.tx = q.x; R.tz = q.z; bstat('chien-retour-au-lancer'); }
+                                } else {   // …qu'il barre : il le traverse droit devant, dans le sens où allait la voie, et fait le rond suivant plus loin
+                                    R.ph = 'BARRE'; R.tx = R.cx + R.fx * (rad + 6); R.tz = R.cz + R.fz * (rad + 6); bstat('chien-rond-barre'); }
+                                if (R.n > 7) { h.rb = null; h.castX = R.cx; h.castZ = R.cz; }   // à bout de ronds : il requête au large, comme au défaut ordinaire
+                            }
+                        } else {
+                            moveDog(h, R.tx, R.tz, v * 1.1, dt); R.pt += dt;
+                            if (Math.hypot(R.tx - hp.x, R.tz - hp.z) < 2.5 || R.pt > 8) { R.pt = 0;   // (un buisson, un tronc sur son chemin : il n'insiste pas)
+                                if (R.ph === 'RETOUR') { R.ph = 'BARRE'; R.tx = R.cx0 + R.fx * 6; R.tz = R.cz0 + R.fz * 6; R.cx = R.cx0; R.cz = R.cz0; }   // et il redescend la voie jusqu'au bout
+                                else { R.ph = 'ROND'; R.cx = hp.x; R.cz = hp.z; R.t = 0; h.castAngle = Math.random() * 6.28; }
+                            }
+                        }
                     } else if (h.percer) {   // il perce, droit devant, en zigzaguant un peu
                         const P = h.percer; P.d += CONFIG.houndCastSpeed * h.vigor * 1.1 * dt;
                         const zig = Math.sin(P.d * 0.15) * 5;
@@ -25138,14 +25194,19 @@ void main() { vP = pcoord;
                         h.defautTimer += dt * 0.3;
                         if (P.d > P.len || LT[getLandId(hp.x, hp.z)].water === 2) { h.castX = hp.x; h.castZ = hp.z; h.percer = null; }
                     } else {
-                        h.defautTimer += dt;
+                        // (v9.73) au bout de la voie de la nuit, le mauvais chien de lancer (noté 1 ou 2) traîne et fait de grands ronds qui passent à côté, puis abandonne
+                        const lk = h.nd && h.lance < 0.5 ? h.lance : 0.5;
+                        h.defautTimer += dt * (1.6 - 1.2 * lk);
+                        if (h.plante > 0) { h.plante -= dt; moveDog(h, hp.x, hp.z, 0.5, dt); } else {
                         const radius = Math.min(35, 3 + h.defautTimer * 1.2);   // puis des cercles de plus en plus larges (après la surallée, il revient d'abord vers le point)
                         h.castAngle += dt * CONFIG.houndCastSpeed * CONFIG.castPace / radius;
-                        moveDog(h, h.castX + Math.cos(h.castAngle) * radius, h.castZ + Math.sin(h.castAngle) * radius, CONFIG.houndCastSpeed * CONFIG.castPace * h.vigor, dt);
+                        moveDog(h, h.castX + Math.cos(h.castAngle) * radius, h.castZ + Math.sin(h.castAngle) * radius, CONFIG.houndCastSpeed * CONFIG.castPace * h.vigor * (0.3 + 1.4 * lk), dt); }
                     }
                     if (search && !tryAirScent(h, h.prey ? 0 : h.lastIdx - 10)) {
                         // en perçant, il se contente d'une voie plus faible : il la relève plus loin
-                        const idx = findTrailNear(houndLog(h), hp.x, hp.z, h.percer ? 9 : 6, h.lastIdx + 1, CONFIG.houndMinQuality * (h.percer ? 0.6 : 1));
+                        // (v9.73) au lancer, le bon chien relève les bonds plus loin et sur une voie plus faible ; il chasse aussi les routes selon sa note
+                        const idx = findTrailNear(houndLog(h), hp.x, hp.z, h.nd && !h.percer ? 6 * (0.6 + 0.8 * h.lance) : h.percer ? 9 : 6, h.lastIdx + 1, CONFIG.houndMinQuality * (h.nd && !h.percer ? 1.3 - 0.6 * h.lance : h.percer ? 0.6 : 1), h);
+                        if (idx >= 0 && h.nd) bstat('chien-relève-les-bonds');
                         if (idx >= 0) { const wasP = !!h.percer; startVoie(h, idx, h.prey, false); h.percer = null; if (wasP) h.graceT = 3; }
                         else if (!tryPickup(h, 6, h.prey ? 0 : h.lastIdx + 1) && h.defautTimer > 5) tryRallyToPack(h);
                     }

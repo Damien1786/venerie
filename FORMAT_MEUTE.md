@@ -32,7 +32,7 @@ cochées sur la fiche (`qualities` : nez, voie froide, sagace, finesse, voix, vi
 | race | `race` | « Ariégeois », « Beagle-harrier »… (sinon la race choisie dans l'écran) |
 | statut | `statut`, `etat`, `actif` | `mort`, `réformé`, `vendu`, `donné`, `retraité`, `non`, `false` : le chien n'est pas importé |
 | photo | `photo`, `photos`, `image`, `photoUrl` | une image en `data:image/…;base64,…`, une liste de photos (`[{ "data": … }]`, la première est prise), une adresse web, ou du base64 (sinon : bouton Photos) |
-| jugement | `nez`, `sagesse`, `creance`, `voix`, `train` (ou `vitesse`), `fond`, `eau` | 1 à 5, 0 à 10, 0 à 1, ou un mot : excellent, très bon, bon, assez bon, moyen, faible, mauvais |
+| jugement | `nez`, `sagesse`, `creance`, `voix`, `train` (ou `vitesse`), `fond`, `eau`, `routes` (ou `chemins`, `goudron`), `cotes` (ou `crochets`), `lancer` | 1 à 5, 0 à 10, 0 à 1, ou un mot : excellent, très bon, bon, assez bon, moyen, faible, mauvais |
 | emploi | `role`, `emploi` | chien de tête, rapprocheur, requêteur, sûr au change, chien de meute — **plusieurs à la fois** (« chien de tête, rapprocheur ») |
 | défauts | `defauts`, `tares` (et `notes`) | texte libre : babillard, menteur, prend le change, part sur le chevreuil (riot), trop vite / passe la voie, manque de fond, pieds fragiles. Dans les **notes** libres, seules les tournures franches comptent (« menteur », « récri à faux », « prend le change », « part sur le chevreuil », « pieds fragiles »…) |
 
@@ -42,6 +42,19 @@ cochées sur la fiche (`qualities` : nez, voie froide, sagace, finesse, voix, vi
 - **Créance lièvre** : ne chasser que le lièvre. **Voix** : donner de la gorge, se faire entendre de loin. **Train** : la vitesse en chasse. **Fond** : tenir toute la journée.
 - **Eau** : le chien va-t-il franchement à l'eau ? En chasse, devant un ruisseau, une rivière ou un étang sur la voie, chaque chien choisit de nager droit
   pour reprendre la voie sur l'autre rive, de longer les berges ou de faire le tour de l'étang : à 5, il nage presque toujours ; à 1, presque jamais.
+- **Routes** (v9.73) : tenir la voie sur un chemin de terre et sur une route goudronnée, où elle tient mal. À 3 (ou sans note), le chien fait
+  comme un chien moyen : il tient le chemin, il perd la voie sur le goudron. À 5, il tient sur le goudron une voie fraîche (moins longtemps qu'au
+  champ) ; à 4, seulement s'il a du nez et que la voie est toute fraîche ; à 2, il tient mal le chemin ; à 1, il perd la voie dès le chemin.
+- **Côtés** (v9.73) : chasser sur les côtés de la voie et couper au court le crochet ou le hourvari. À 5, il chasse à quelques mètres de part
+  et d'autre de la voie, relève le crochet plus loin et plus souvent, et suralle peu ; à 1, il suit la voie à la file, pas à pas, et s'emporte
+  loin au-delà de chaque crochet avant de revenir.
+- **Lancer** (v9.73) : au bout de la voie de la nuit, quand la voie s'interrompt (les bonds de l'animal avant de se remettre), faire ses
+  **ronds barrés** (des ronds autour du dernier point, de plus en plus larges, traversés droit dans le sens de la voie) et ses **retours**
+  (revenir sur la voie quelques dizaines de mètres en arrière et la redescendre) pour relever les bonds et mettre le nez sur l'animal.
+  À 5, il serre ses ronds, s'obstine, relève les bonds plus loin et sur une voie plus faible, et lance l'animal de plus loin ; à 1, il traîne,
+  planté au bout de la voie, fait de grands ronds qui passent à côté et abandonne vite pour aller quêter ailleurs.
+
+Les notes vont **de 1 à 5** (1 mauvais, 3 moyen, 5 excellent). Une note laissée vide (« · ») : le chien fait comme un chien moyen.
 
 Dans l'écran « Ma meute », plusieurs **emplois** et plusieurs **défauts** se cochent pour le même chien (un clic allume, un autre éteint).
 La photo principale s'affiche avec, dessous, les vues **G** (profil gauche), **D** (profil droit) et **F** (face) ; un clic les montre en grand.
@@ -82,7 +95,8 @@ un chien sans enregistrement garde une voix de synthèse.
 { "chiens": [
   { "nom": "Exemple", "sexe": "M", "naissance": "2021-03-12", "robe": "blanc et noir, tête noire, feu pâle aux joues",
     "pere": "Père", "mere": "Mère", "lignee": "lignée de …", "origine": "équipage de …",
-    "nez": 4, "sagesse": 5, "creance": 4, "voix": 3, "train": 4, "fond": 4, "eau": 3, "role": "chien de tête", "defauts": "" }
+    "nez": 4, "sagesse": 5, "creance": 4, "voix": 3, "train": 4, "fond": 4, "eau": 3,
+    "routes": 4, "cotes": 5, "lancer": 3, "role": "chien de tête", "defauts": "" }
 ] }
 ```
 
