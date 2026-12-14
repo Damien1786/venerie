@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.76)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.77)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -6874,9 +6874,9 @@ void main() { vP = pcoord;
         // (v9.76) le lièvre SUR SES FINS : finSent, ce qu'il lui reste de sentiment une fois forcé ; finRuse, son envie de filer devant les chiens en défaut
         //  (ou de se taper) et la durée où il retient son odeur tapi ; finPasse, la chance qu'un chien qui lui passe dessus le démarre quand même ;
         //  fatK, la part de l'appauvrissement de sa voie au fil de la menée (0 : comme avant la v9.76, 1 : en entier)
-        Object.assign(LEVELS.DEBUTANT, { finSent: 1, finRuse: 0.35, finPasse: 1.6, fatK: 0 });
-        Object.assign(LEVELS.INTERMEDIAIRE, { finSent: 0.85, finRuse: 0.7, finPasse: 1, fatK: 0.6 });
-        Object.assign(LEVELS.EXPERT, { finSent: 0.72, finRuse: 1, finPasse: 0.7, fatK: 1 });
+        Object.assign(LEVELS.DEBUTANT, { finSent: 1, finRuse: 0.35, finPasse: 1.6, fatK: 0, coiffeGite: 1.3 });
+        Object.assign(LEVELS.INTERMEDIAIRE, { finSent: 0.85, finRuse: 0.7, finPasse: 1, fatK: 0.6, coiffeGite: 1 });
+        Object.assign(LEVELS.EXPERT, { finSent: 0.72, finRuse: 1, finPasse: 0.7, fatK: 1, coiffeGite: 0.7 });   // coiffeGite (v9.77) : la chance qu'un lièvre qui tient trop soit coiffé au gîte
         let selectedLevel = 'DEBUTANT';
         // TRADITION : l'Expert, sans rien à l'écran pour trouver la chasse — ni carte de la meute, ni colonne jaune, ni flèche de la menée,
         // ni « rejoindre » : une carte papier (le pays, où l'on est à peu près), et ce qu'on entend. Les règles de la chasse sont celles de l'Expert.
@@ -6921,7 +6921,7 @@ void main() { vP = pcoord;
             // --- MEUTE ---
             houndSpeed: 9.5, houndSightSpeed: 13, houndSightRange: 35,
             houndQuestSpeed: 9.0, houndRallySpeed: 16.0, houndCastSpeed: 8.0,
-            questPace: 1, castPace: 1, sniffSpeed: 1.3,   // allures de quête et de défaut (plus lentes, la quête trouve moins vite : essayé en v9.14, lièvre lancé de lui-même à 240 s 3 fois sur 4) ; sur un bout de voie, au pas, le nez à terre
+            questPace: 1, castPace: 1, sniffSpeed: 1.8,   // allures de quête et de défaut (plus lentes, la quête trouve moins vite : essayé en v9.14, lièvre lancé de lui-même à 240 s 3 fois sur 4) ; sur un bout de voie, au pas, le nez à terre
             houndMinQuality: 0.22, houndMinQ0: 0.22, trailGap: 8, houndPickupRadius: 7, houndCatchDist: 3,
             houndFlushDist: 12, houndHearRange: 650, contrePiedChance: 0.12, defautGiveUp: 35,
             aboisJoinDist: 30, bayHoldTime: 50,
@@ -20943,7 +20943,7 @@ void main() { vP = pcoord;
                 setTimeout(() => showBanner(`Vous l'avez vu partir : c'est ${state.profile.name}.`, 5), 1200);
             state.hotUntil = state.elapsed + (relance ? 35 : 25);   // la meute qui le relance se récrie à pleine gorge un moment
             if (!relance) hareHideBudget();
-            state.hasLaunched = true; state.inBush = false; state.calmTime = 0; state.waterHide = false; state.tapiPres = null; state.rabat = null; state.tapiFin = null;
+            state.hasLaunched = true; state.inBush = false; state.calmTime = 0; state.waterHide = false; state.tapiPres = null; state.rabat = null; state.tapiFin = null; state.coiffeTry = false; state.noseHold = null;
             behavLaunch(relance);
             if (selectedAnimal === 'LAPIN' && Math.random() < 0.15) state.lapAR = { at: state.elapsed + 3 + Math.random() * 8 };   // rarement, un petit débucher au pré
             const a = animalGroup.position, th = threatInfo();
@@ -22337,6 +22337,28 @@ void main() { vP = pcoord;
                     derobeAide();
                     return;
                 }
+                // (v9.77) COIFFÉ AU GÎTE : le chien lui met le nez dessus et le lièvre, qui a trop attendu, ne démarre pas à temps — le chien le happe là où il est.
+                //  Surtout le lièvre sur ses fins, tapi jusqu'au dernier moment ; le jeune, le moins malin ; presque jamais un lièvre frais, jamais le lièvre de légende.
+                if (houndFlush && !tp && distToPlayer >= playerFlush && (selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN') && !state.prise && !state.waterHide) {
+                    const nh = nearestHound(a, h => h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE'), dn = nh ? nh.mesh.position.distanceTo(a) : 99;
+                    // sur ses fins, il tient souvent jusqu'au nez du chien (quelques secondes au plus) : il ne part qu'au dernier moment — parfois trop tard
+                    if (nh && dn >= 2.4 && state.hasLaunched && state.tapiFin) {
+                        if (state.noseHold == null) state.noseHold = Math.random() < 0.45 * (LVL().coiffeGite ?? 1) ? state.elapsed + 3 + Math.random() * 4 : 0;
+                        if (state.noseHold > state.elapsed) houndFlush = false;
+                    }
+                    if (houndFlush && nh && dn < 2.4 && !state.coiffeTry) {
+                        state.coiffeTry = true;   // une seule fois par remise : s'il en réchappe, il part
+                        const pf = state.profile || { ruse: 1 }, fins = !!state.tapiFin;   // (le vrai lièvre sur ses fins, tapi : pas celui qui s'est remis un moment à bout de souffle)
+                        const base = !state.hasLaunched ? 0.02 : fins ? 0.32 : 0.025;
+                        const P = pf.legende ? 0 : base * Math.max(0.15, 1.6 - (pf.ruse || 1)) * (pf.age === 'JEUNE' ? 1.3 : 1) * (0.6 + 0.4 * (1 - state.enduAnim / 100))
+                            * (LVL().coiffeGite ?? 1) * Math.min(1, (2.4 - dn) / 1.2) * (tight ? 1.2 : 1) * (selectedAnimal === 'LAPIN' ? 0.6 : 1);
+                        if (Math.random() < P) {
+                            animalGroup.visible = true; bstat('coiffé-au-gîte');
+                            startPrise(nh, `${nh.name} l'a coiffé au gîte : ${type.le} a trop attendu pour partir ! (Pris)`);
+                            return;
+                        }
+                    }
+                }
                 if (distToPlayer < playerFlush || houndFlush) {
                     const first = !state.hasLaunched, byPack = houndFlush && distToPlayer >= playerFlush;
                     launchAnimal(byPack);
@@ -22632,6 +22654,7 @@ void main() { vP = pcoord;
                 emitAnimalScent(); moved = true;
             }
             state.animSpeed = moved ? speed : 0;
+            state.animStillT = state.animSpeed < 0.5 ? (state.animStillT || 0) + dt : 0;   // (v9.77) depuis combien de temps il ne bouge plus
             { const L = state.paceLast; if (L && moved) { const vx = a.x - L.x, vz = a.z - L.z; if (vx * vx + vz * vz > 1e-6) state.paceV = { x: vx, z: vz }; } else if (!moved) state.paceV = null; }   // (v9.71) le sens de sa course (paceLast, lu avant qu'il ne bouge, vaut sa position)
             state.paceLast = { x: a.x, z: a.z };
             // Tapi au gîte, l'animal ne se voit que de près (un lièvre en plaine : une petite boule brune)
@@ -24034,12 +24057,12 @@ void main() { vP = pcoord;
         function houndRuse(h) { const e = houndExp(h), i = houndIntel(h); return Math.min(1, 0.5 * e + 0.3 * i + 0.2 * e * i); }
         function toDefaut(h) {
             const lg = houndLog(h), pt = lg[h.idx];
-            const v0 = h.mode === 'VOIE' ? (h.lastSpeed || 0) : 0;   // l'élan qu'il avait sur la voie
+            const v0 = h.mode === 'VOIE' ? Math.max(h.lastSpeed || 0, h.voieV || 0) : 0;   // l'élan qu'il avait sur la voie (v9.77 : son train des dernières secondes, pas celui de l'image où il bute sur le dernier point)
             h.mode = 'DEFAUT'; h.defautTimer = 0; h.lastIdx = h.idx; h.loseTimer = 0; h.dir = 1; h.percer = null; h.field = null; h.fine = false; h.surall = null; h.serre = false; h.serreEv = false;
             const wind = !(h.windCd > state.elapsed) && Math.random() < (h.young ? 0.15 : 0.35);   // au défaut, il s'arrête, lève le nez et prend le vent avant de requêter (pas à chaque fois)
             if (wind) { h.windT = 1 + Math.random() * 1.5; h.windCd = state.elapsed + 25; }
             h.castX = (pt ? pt.x : h.mesh.position.x) + (Math.random() - 0.5) * 3; h.castZ = (pt ? pt.z : h.mesh.position.z) + (Math.random() - 0.5) * 3;   // (chacun requête autour de son point à lui)
-            h.castAngle = Math.random() * Math.PI * 2;
+            h.castAngle = Math.random() * Math.PI * 2; h.castDir = Math.random() < 0.5 ? 1 : -1; h.castR0 = 4 + Math.random() * 5; h.castPh = Math.random() * 6.3;
             // la voie s'arrête au bord de l'eau ?
             h.water = null;
             if (pt) {
@@ -24075,25 +24098,30 @@ void main() { vP = pcoord;
                             h.percer = { fx: Math.cos(an), fz: Math.sin(an), len: (ex || 80) + 30 + Math.random() * 30, d: 0 };
                         }
                         h.fieldLost = true;
-                    } else if (!h.water && Math.random() < exp) h.percer = { fx: hx, fz: hz, len: 50 + Math.random() * 90, d: 0 };
+                    } else if (!h.water && Math.random() < exp * 0.75) h.percer = { fx: hx, fz: hz, len: 50 + Math.random() * 90, d: 0, gen: true };   // (v9.77 : un quart de moins qu'avant, et toujours après sa surallée et son arrêt — les autres reviennent sur leurs pas ou prennent leurs ronds)
+                    // (v9.77) chacun requête à sa façon : un peu devant ou sur un côté du point, dans son sens, de plus ou moins près — la meute s'ouvre au lieu de tourner en rond sur un même point
+                    if (!h.water && !h.field) { const fw = Math.random() * 7, sd = (Math.random() - 0.5) * 9; h.castX = pt.x + hx * fw - hz * sd; h.castZ = pt.z + hz * fw + hx * sd; }
                     // (v9.76) LE CHIEN QUI COMPREND LA RUSE (expérience, intelligence) : le lièvre s'est tapé tout près du bout de la voie — il ne s'emporte pas, il serre
                     //  ses ronds autour du point ; le jeune perce droit devant et passe à côté. Le lièvre a pris le chemin : il perce le long du chemin pour le relever plus loin.
                     const u = houndRuse(h), ap = animalGroup.position;
                     if (!h.water && !h.field && state.hasLaunched && !h.prey) {
                         const tapi = (state.tapiFin || (state.dbl && state.dbl.tapiFin)) && Math.hypot(ap.x - pt.x, ap.z - pt.z) < 35;
                         const road = !tapi && (ptRoad(pt) > 0 || (state.dbl && state.dbl.road && Math.hypot(ap.x - pt.x, ap.z - pt.z) < 400));
-                        if (tapi) { if (Math.random() < 0.2 + 0.75 * u) { h.percer = null; h.serre = true; bstat('chien-comprend:tapi'); } else if (!h.percer) h.percer = { fx: hx, fz: hz, len: 40 + Math.random() * 60, d: 0 }; }
-                        else if (road && Math.random() < 0.25 + 0.7 * u) { h.percer = { fx: hx, fz: hz, len: 70 + Math.random() * 110, d: 0 }; bstat('chien-comprend:chemin'); }
+                        if (tapi) { if (Math.random() < 0.2 + 0.75 * u) { h.percer = null; h.serre = true; h.castX = pt.x; h.castZ = pt.z; bstat('chien-comprend:tapi'); } else if (!h.percer) h.percer = { fx: hx, fz: hz, len: 40 + Math.random() * 60, d: 0, gen: true }; }
+                        else if (road && Math.random() < 0.25 + 0.7 * u) { h.percer = { fx: hx, fz: hz, len: 70 + Math.random() * 110, d: 0, gen: true }; bstat('chien-comprend:chemin'); }
                     }
                     // LA SURALLÉE : lancé sur la voie, il ne s'arrête pas net où elle cesse — son élan le porte encore dix, vingt, trente mètres (le jeune plus loin,
                     // le vieux moins) ; puis il revient sur ses pas (surtout sur une double : l'animal est revenu sur sa voie avant de se jeter de côté),
                     // ou bien il prend ses ronds devant, là où l'élan l'a mené. Il ne lève le nez au vent qu'une fois arrêté.
-                    if (!h.water && !h.field && !h.percer && !h.serre && v0 > 3.5) {
+                    // (v9.77) celui qui va percer devant ne part pas d'un bond du dernier point : son élan le porte d'abord, il s'arrête, puis il pousse devant
+                    const aft = h.percer && h.percer.gen ? h.percer : null;
+                    if (!h.water && !h.field && (!h.percer || aft) && !h.serre && v0 > 1.5) {
                         const sag = h.sag ?? (h.young ? 0.2 : h.age >= 6 ? 0.75 : 0.5), dbl = lg.slice(Math.max(0, h.idx - 40), h.idx + 1).some(q => q && q.dbl) || state.animalState === 'DOUBLE';
                         const ck = h.cote != null ? h.cote : 0.5;   // (v9.73) noté « Côtés » : le bon chien suralle peu au crochet et revient vite ; le mauvais s'emporte loin
-                        const an = Math.atan2(hz, hx) + (Math.random() - 0.5) * 0.7, len = (6 + Math.random() * 14 + 16 * (1 - sag)) * Math.min(1.4, v0 / 9) * (1.5 - ck) * (dbl ? 1.35 - 0.7 * u : 1);
+                        const an = Math.atan2(hz, hx) + (Math.random() - 0.5) * 0.7, len = Math.max(2.5 + Math.random() * 2, (6 + Math.random() * 14 + 16 * (1 - sag)) * Math.min(1.4, Math.max(4.5, v0) / 9) * (1.5 - ck) * (dbl ? 1.35 - 0.7 * u : 1));
                         // (v9.76) sur une double, le chien d'expérience revient aussitôt sur ses pas chercher le saut de côté ; le jeune s'emporte au bout et cherche devant
-                        h.surall = { fx: Math.cos(an), fz: Math.sin(an), len, d: 0, v0, back: Math.random() < (dbl ? 0.4 + 0.75 * u : 0.35 + 0.3 * sag) + 0.4 * (ck - 0.5) };
+                        if (aft) h.percer = null;
+                        h.surall = { fx: Math.cos(an), fz: Math.sin(an), len: aft ? Math.min(len, 6 + Math.random() * 8) : len, d: 0, v0: Math.max(4.5, v0), x0: pt.x, z0: pt.z, side: (Math.random() - 0.5) * 5, after: aft, back: !aft && Math.random() < (dbl ? 0.4 + 0.75 * u : 0.5 + 0.3 * sag) + 0.4 * (ck - 0.5) };
                         if (h.windT > 0) { h.surall.wind = h.windT; h.windT = 0; }
                         bstat(dbl ? 'chien-suralle-double' : 'chien-suralle');
                     }
@@ -25072,7 +25100,7 @@ void main() { vP = pcoord;
                     h.idx++;
                 }
                 // au bout de la voie, et l'animal n'est pas là : il ne reste pas planté sur le dernier point — c'est un défaut (avec sa surallée)
-                if (h.idx >= log.length - 1 && reached(h.idx) && !h.prey && state.animalState !== 'TERRE' && state.animalState !== 'REFUGE' && animalGroup.position.distanceTo(hp) > 25) { h.endT = (h.endT || 0) + dt; if (h.endT > 0.6) { h.endT = 0; toDefaut(h); return; } }
+                if (h.idx >= log.length - 1 && reached(h.idx) && !h.prey && state.animalState !== 'TERRE' && state.animalState !== 'REFUGE' && state.animalState !== 'BAYED' && (animalGroup.position.distanceTo(hp) > 25 || state.animalState === 'HIDE' || (state.animStillT || 0) > 2)) { h.endT = (h.endT || 0) + dt; if (h.endT > 0.15) { h.endT = 0; toDefaut(h); return; } }   // (v9.77) l'animal remis, tapi ou arrêté tout près : la voie s'arrête là, ils ne restent pas plantés en tas sur le dernier point — ils surallent, requêtent, et le bourrent
                 else h.endT = 0;
             } else {
                 while (h.idx > 0 && reached(h.idx)) h.idx--;
@@ -25249,6 +25277,7 @@ void main() { vP = pcoord;
                 }
                 if (h.mode === 'PRISE') { counts.ABOIS++; continue; }   // la prise mène ces chiens-là (priseStep)
                 h.lastSpeed = h.speedNow || 0; h.speedNow = 0;   // (l'élan de l'image d'avant : pour la surallée)
+                if (h.mode === 'VOIE') h.voieV = (h.voieV || 0) + (h.lastSpeed - (h.voieV || 0)) * Math.min(1, dt * 1.2); else if (h.mode !== 'DEFAUT') h.voieV = 0;   // (v9.77) son train sur la voie, lissé : l'arrêt d'un instant au dernier point ne l'efface pas
                 h.fatigueMul = 0.82 + 0.18 * h.stamina / 100;   // fatigué, un chien courant ralentit un peu, mais reste plus vite qu'un animal sur ses fins
                 h.barkTimer -= dt / (state.timeK || 1); h.searchTimer -= dt;   // la voix des chiens reste au rythme réel
                 h.temptCooldown -= dt; h.airCd = (h.airCd || 0) - dt; h.graceT = (h.graceT || 0) - dt; h.stunT = (h.stunT || 0) - dt;
@@ -25380,14 +25409,26 @@ void main() { vP = pcoord;
                     }
                     if (h.mode === 'DEFAUT' && h.water && w.t > 75) h.water = null;   // il abandonne : défaut ordinaire
                 } else if (h.mode === 'DEFAUT') {
-                    if (h.surall) {   // emporté par son élan, au-delà du bout de la voie ; il ralentit, puis se retourne
-                        const S = h.surall, k = Math.min(1, S.d / Math.max(1, S.len)), v = Math.max(2.2, S.v0 * (1 - 0.75 * k));
-                        S.d += v * dt; h.defautTimer += dt * 0.2;
-                        moveDog(h, hp.x + S.fx * 6, hp.z + S.fz * 6, v, dt);
-                        if (S.d >= S.len) { h.surall = null;
-                            if (S.back) { h.castAngle = Math.atan2(hp.z - h.castZ, hp.x - h.castX); }   // il revient sur ses pas : ses ronds se font autour du dernier point de voie
-                            else { h.castX = hp.x - S.fx * 4; h.castZ = hp.z - S.fz * 4; h.castAngle = Math.atan2(S.fz, S.fx); }   // il prend ses ronds devant, là où il s'est arrêté
-                            if (S.wind) h.windT = S.wind; }
+                    if (h.surall) {   // emporté par son élan, au-delà du bout de la voie ; il ralentit, s'arrête un instant, puis revient sur ses pas ou prend ses ronds devant
+                        const S = h.surall;
+                        if (!S.ph) {
+                            const k = Math.min(1, S.d / Math.max(1, S.len)), v = Math.max(1.8, S.v0 * (1 - 0.8 * k * k));
+                            S.d += v * dt; h.defautTimer += dt * 0.2;
+                            moveDog(h, hp.x + S.fx * 6, hp.z + S.fz * 6, v, dt);
+                            if (S.d >= S.len) { S.ph = 'ARRET'; S.p = (0.2 + Math.random() * 0.7) * (h.young ? 1.5 : 1); if (S.wind) { h.windT = S.wind; S.wind = 0; } }
+                        } else if (S.ph === 'ARRET') {   // il s'est aperçu qu'il n'a plus rien : il s'arrête net, le nez bas (ou levé au vent)
+                            S.p -= dt; h.defautTimer += dt * 0.2;
+                            if (S.p <= 0 && !(h.windT > 0)) {
+                                if (S.after) { h.surall = null; const P = S.after; P.d = 0; P.len = Math.max(25, P.len - S.len); h.castX = hp.x; h.castZ = hp.z; h.percer = P; bstat('chien-perce-après-la-surallée'); }   // il pousse droit devant, de là où il s'est arrêté
+                                else if (S.back) { S.ph = 'RETOUR'; S.t = 0; bstat('chien-revient-sur-ses-pas'); }
+                                else { h.surall = null; h.castX = hp.x - S.fx * 3; h.castZ = hp.z - S.fz * 3; h.castAngle = Math.atan2(S.fz, S.fx) + (h.castDir || 1) * 1.2; }   // il prend ses ronds devant, là où il s'est arrêté
+                            }
+                        } else {   // il revient sur ses pas, au trot, le nez à terre, un peu de côté (il cherche où l'animal a sauté)
+                            S.t += dt; h.defautTimer += dt * 0.3;
+                            const tx = S.x0 - S.fz * S.side, tz = S.z0 + S.fx * S.side;
+                            moveDog(h, tx, tz, CONFIG.houndCastSpeed * 0.5 * h.vigor, dt);
+                            if (Math.hypot(tx - hp.x, tz - hp.z) < 2 || S.t > 8) { h.surall = null; h.castX = S.x0; h.castZ = S.z0; h.castAngle = Math.atan2(hp.z - S.z0, hp.x - S.x0); }   // ses ronds, autour du point où il l'a perdue
+                        }
                     } else if (h.tg && state.nightGag && !state.hasLaunched) {   // (v9.75) le tour du gagnage, pour trouver la sortie de la retirée
                         const G = state.nightGag, T = h.tg, v = CONFIG.houndCastSpeed * h.vigor * 1.15, gr = T.lap ? G.r * 1.5 + 10 : G.r;   // un second tour, plus large, si le premier n'a rien donné
                         T.ang += T.sgn * v * dt / gr; T.run += v * dt; h.defautTimer += dt * 0.25;
@@ -25434,8 +25475,8 @@ void main() { vP = pcoord;
                         //  en spirale qui s'élargit puis se resserre (2 ↔ 14 m), et dès que le lièvre ne retient plus son odeur, s'il est à moins de 10 m, il l'évente et va droit dessus
                         const ap = animalGroup.position, TF = state.tapiFin;
                         if (h.serre && TF && state.animalState === 'HIDE' && TF.t >= TF.ret && Math.hypot(ap.x - hp.x, ap.z - hp.z) < 10) { h.castX = ap.x; h.castZ = ap.z; if (!h.serreEv) { h.serreEv = true; bstat('chien-évente-le-tapi'); } }
-                        const radius = h.serre ? 2 + 12 * (1 - Math.abs((h.defautTimer / 9) % 2 - 1)) : Math.min(35, 3 + h.defautTimer * 1.2);
-                        h.castAngle += dt * CONFIG.houndCastSpeed * CONFIG.castPace / radius;
+                        const radius = h.serre ? 2 + 12 * (1 - Math.abs((h.defautTimer / 9) % 2 - 1)) : Math.min(35, (h.castR0 || 3) + h.defautTimer * 1.2) * (1 + 0.25 * Math.sin(2 * h.castAngle + (h.castPh || 0)));   // (v9.77) des ronds qui ne sont pas des cercles
+                        h.castAngle += (h.castDir || 1) * dt * CONFIG.houndCastSpeed * CONFIG.castPace / radius;
                         // (v9.76) le chien qui comprend le lièvre requête plus vivement et relève le défaut plus vite ; le jeune, sans métier, tâtonne
                         moveDog(h, h.castX + Math.cos(h.castAngle) * radius, h.castZ + Math.sin(h.castAngle) * radius, CONFIG.houndCastSpeed * CONFIG.castPace * h.vigor * (0.3 + 1.4 * lk) * (0.8 + 0.42 * houndRuse(h)), dt); }
                     }
@@ -25527,7 +25568,7 @@ void main() { vP = pcoord;
                 h.scentCd = (h.scentCd || 0) - dt;
                 if ((h.mode === 'QUETE' || h.mode === 'DEFAUT') && h.scentCd <= 0 && mainLog.length) {
                     h.scentCd = 0.8 + Math.random() * 0.6;
-                    const j = findTrailNear(mainLog, hp.x, hp.z, 5, 0, CONFIG.houndMinQuality * 0.35);
+                    const j = findTrailNear(mainLog, hp.x, hp.z, 5, h.mode === 'DEFAUT' && !h.prey ? Math.min(mainLog.length - 1, h.lastIdx + 1) : 0, CONFIG.houndMinQuality * 0.35);   // (v9.77) au défaut, la voie qu'il vient de mener ne le retient plus : seulement un bout de voie au-delà
                     if (j >= 0) { h.sniffT = 1.5; if (Math.random() < 0.35) { playHoundVoice(hp, h.voice, 0.3 + 0.4 * Math.min(1, trailQuality(mainLog[j]) * 2), false, false, 'BALANCE'); h.scentCd = 5 + Math.random() * 9; } }
                 }
                 h.sniffT = Math.max(0, (h.sniffT || 0) - dt);

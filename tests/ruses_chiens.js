@@ -1,6 +1,6 @@
 // (v9.76) Les chiens devant les ruses du lièvre SUR SES FINS, selon leur Intelligence et leur Expérience (Ma meute, notées 1 à 5, toute la meute pareil).
 //  TAPI : le lièvre forcé se tape (startTapiFin) à 35-70 m devant la meute, posée sur sa voie ; pendant 120 s on note s'il est relancé par la meute
-//         (et quand), s'il se laisse glisser (la meute partie : souvent le défaut final), combien de fois un chien lui passe dessus sans le démarrer.
+//         (et quand) — ou coiffé au gîte (v9.77) —, s'il se laisse glisser (la meute partie : souvent le défaut final), combien de fois un chien lui passe dessus sans le démarrer.
 //  DOUBLE : le lièvre forcé fait un double (startDouble), la meute à 110-160 m ; temps jusqu'à ce qu'un chien reprenne la voie au-delà du saut de côté
 //         (dans les 120 s), et les surallées sur la double.
 // Chaque essai recharge la carte avec la même graine pour toutes les notes ; la suite diverge vite (le hasard du jeu ne reste pas apparié), d'où le nombre d'essais.
@@ -46,7 +46,7 @@ const mode = process.argv[2] || 'TAPI', N = +(process.argv[3] || 4), NOTES = (pr
             if (idxLand != null && pack.some(h => onTrueVoie(h) && h.idx >= idxLand + 2)) { tRel = state.elapsed - t0; break; } }
         }
         const r1 = x => x == null ? null : Math.round(x);
-        return mode === 'TAPI' ? { chiens: pack.length, tapi: r1(tHide), relance: relT ? r1(relT.t - t0) : null, parMeute: relT ? relT.byPack : null, glisse: d('se-laisse-glisser'), passe: d('chien-lui-passe-dessus'), compris: d('chien-comprend:tapi'), etat: state.animalState }
+        return mode === 'TAPI' ? { chiens: pack.length, tapi: r1(tHide), relance: relT ? r1(relT.t - t0) : null, parMeute: relT ? relT.byPack : null, glisse: d('se-laisse-glisser'), passe: d('chien-lui-passe-dessus'), compris: d('chien-comprend:tapi'), coiffe: d('coiffé-au-gîte'), etat: state.prise ? 'PRIS' : state.animalState }
           : { chiens: pack.length, releve: r1(tRel), surallees: d('chien-suralle-double'), compris: d('chien-comprend:chemin'), etat: state.animalState };
       }, [mode, n, SET]);
       if (errs.length) out.erreurs = errs.slice(0, 3);
@@ -58,7 +58,7 @@ const mode = process.argv[2] || 'TAPI', N = +(process.argv[3] || 4), NOTES = (pr
   console.log('— résumé —');
   for (const n of NOTES) { const L = (R[n] || []).filter(o => !o.skip);
     if (mode === 'TAPI') { const rel = L.filter(o => o.relance != null && o.parMeute), med = a => a.length ? a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)] : '—';
-      console.log(`note ${n} : ${L.length} essais — relancé par la meute ${rel.length}/${L.length} (médiane ${med(rel.map(o => o.relance))} s après la ruse) ; se laisse glisser ${L.filter(o => o.glisse).length} ; un chien lui passe dessus sans le démarrer ${L.filter(o => o.passe).length} ; chiens qui serrent leurs ronds ${L.reduce((s, o) => s + o.compris, 0)}`); }
+      console.log(`note ${n} : ${L.length} essais — relancé par la meute ${rel.length}/${L.length} (médiane ${med(rel.map(o => o.relance))} s après la ruse) ; se laisse glisser ${L.filter(o => o.glisse).length} ; un chien lui passe dessus sans le démarrer ${L.filter(o => o.passe).length} ; chiens qui serrent leurs ronds ${L.reduce((s, o) => s + o.compris, 0)} ; coiffé au gîte ${L.filter(o => o.coiffe).length}`); }
     else { const ok = L.filter(o => o.releve != null), med = a => a.length ? a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)] : '—';
       console.log(`note ${n} : ${L.length} essais — voie reprise au-delà du saut ${ok.length}/${L.length} (médiane ${med(ok.map(o => o.releve))} s) ; surallées sur la double ${L.reduce((s, o) => s + o.surallees, 0)}`); }
   }
