@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.80)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.81)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -5261,6 +5261,7 @@
                     url = URL.createObjectURL(new Blob([ab])); el = new Audio(); el.preload = 'auto';
                     el.onerror = () => fin(false);
                     el.onloadedmetadata = () => {
+                        clearTimeout(timer);   // (v9.81) la garde de 15 s ne vaut que pour l'ouverture du fichier : sans cela, toute conversion de plus de 15 s échouait
                         const d = el.duration;
                         if (!isFinite(d) || d > 240) { soundMsg(`${name} : trop long pour être converti (4 min au plus).`); return fin(false); }
                         soundMsg(`Conversion de ${name} en cours… (${Math.ceil(d)} s, laissez cette fenêtre ouverte)`);
@@ -6170,8 +6171,8 @@ void main() { vP = pcoord;
         }
         function renderListe() {
             const el = document.getElementById('liste-jour'); if (!el || el.style.display === 'none') return;
-            const S = listeState(), D = listeDogs(), sel = new Set(S.ids), q = mrNorm(LJ.q || '');
-            S.ids = S.ids.filter(id => D.some(d => d.id === id && d.ok)); const k = S.ids.length;
+            const S = listeState(), D = listeDogs(), q = mrNorm(LJ.q || '');
+            S.ids = S.ids.filter(id => D.some(d => d.id === id && d.ok)); const k = S.ids.length, sel = new Set(S.ids);   // (v9.81) cochés = ceux qui restent sur la liste
             const shown = D.filter(d => !q || mrNorm(d.name).includes(q)).sort((a, b) => (sel.has(b.id) - sel.has(a.id)) || (b.ok - a.ok) || a.name.localeCompare(b.name, 'fr'));
             const nJ = D.filter(d => /trop jeune/.test(d.why)).length;
             const ttl = LJ.mode === 'car' ? `${esc(CAREER.data.equipage)} — ${calDayTxt()}` : 'Chasse libre, « Ma meute »';
@@ -6358,15 +6359,15 @@ void main() { vP = pcoord;
         // src : position d'un suiveur qui sonne au loin (null = le piqueux lui-même)
         function playFanfare(key, src, who, mine) {
             const f = FANFARES[key]; if (!f) return;
-            if (!src && typeof horseSpook === 'function' && state.gameStarted) setTimeout(() => horseSpook('trompe'), 300);
-            if (!src && typeof VIEW !== 'undefined') VIEW.sonneT = 1;   // le piqueux sonne : on le verra la trompe à la bouche (vue à la troisième personne)   // le piqueux sonne : son cheval doit y être fait
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const now = audioCtx.currentTime;
             const prio = src ? 0.5 : f.prio;
             if (now < hornBusyUntil) {
-                if (prio <= hornPriority) return;
+                if (prio <= hornPriority) { if (src) fanfareHeard(key, f, src, who, mine, 3); return; }   // (v9.81) la trompe est prise : le rapport du suiveur est tout de même porté (bandeau, journal), il n'est plus perdu
                 hornStop();
             }
+            if (!src && typeof horseSpook === 'function' && state.gameStarted) setTimeout(() => horseSpook('trompe'), 300);   // le piqueux sonne : son cheval doit y être fait   // (v9.81) après le refus « la trompe sonne déjà » : une fanfare refusée n'effraie ni ne dresse plus le cheval
+            if (!src && typeof VIEW !== 'undefined') VIEW.sonneT = 1;   // le piqueux sonne : on le verra la trompe à la bouche (vue à la troisième personne)
             let dur;
             if (customSounds[key]) {   // votre enregistrement : joué tel quel, sans l'écho de la synthèse, à un niveau normalisé
                 const buf = customSounds[key], ch = spatialChain(src, 1200, hornLevel);
@@ -6402,7 +6403,7 @@ void main() { vP = pcoord;
             const lv = typeof selectedLevel === 'string' ? selectedLevel : 'DEBUTANT';
             if (mine || lv === 'DEBUTANT' || !state.gameStarted) { showBanner('🎺 ' + f.name + (who ? ` — ${who}` : '') + (mine ? (customSounds[key] ? ' 🎵' : ' (trompe de synthèse)') : ''), dur); return; }
             const c = camera.position, d = src ? Math.hypot(src.x - c.x, src.z - c.z) : 0;
-            const where = !src || d < 40 ? 'près de vous' : `${bearingName(src.x - c.x, src.z - c.z)}, à ${Math.round(d / 10) * 10} m`;
+            const where = !src || d < 40 ? 'près de vous' : `${bearingName(src.x - c.x, src.z - c.z)}, à ${Math.round(d * DIST_K / 10) * 10} m`;   // (v9.81) en mètres annoncés, comme partout
             const prev = state.lastHeard;
             state.lastHeard = { key, t: state.elapsed, x: src ? src.x : c.x, z: src ? src.z : c.z, who, asked: false };
             showBanner(isTrad() ? '🎺 Une trompe sonne…' : lv === 'EXPERT' ? `🎺 Une trompe sonne ${where}…` : `🎺 Une fanfare sonne ${where}${who ? ' — ' + who.split(' (')[0] : ''} · Y : laquelle ?`, dur);
@@ -6424,6 +6425,7 @@ void main() { vP = pcoord;
             if (buf._loud) return buf._loud;
             const d = buf.getChannelData(0), W = Math.max(256, Math.floor(buf.sampleRate * 0.05)), rs = [];
             for (let i = 0; i + W <= d.length; i += W) { let e = 0; for (let j = i; j < i + W; j += 2) e += d[j] * d[j]; rs.push(Math.sqrt(e / (W / 2))); }
+            if (!rs.length) { let e = 0; for (let j = 0; j < d.length; j++) e += d[j] * d[j]; rs.push(Math.sqrt(e / Math.max(1, d.length))); }   // (v9.81) un son de moins de 50 ms : sans cela, 0/0
             rs.sort((x, y) => y - x); const top = rs.slice(0, Math.max(1, Math.ceil(rs.length * 0.2)));
             return (buf._loud = Math.max(0.002, top.reduce((x, y) => x + y, 0) / top.length));
         }
@@ -6569,7 +6571,7 @@ void main() { vP = pcoord;
             // FROID : un coup de gueule bref et sourd sur une voie vieille ; BALANCE : le petit récri hésitant du chien qui balance au défaut ; CHANGE : la voix aiguë et hachée des jeunes chiens qui s'emballent sur le change
             const froid = kind === 'FROID', bal = kind === 'BALANCE', chg = kind === 'CHANGE';
             if (audioCtx.state !== 'running') return false;
-            if (!v.own && !customHoundVoices.length && PACKLOOP.act > 0.05 && PACKLOOP.pos && Math.hypot(pos.x - PACKLOOP.pos.x, pos.z - PACKLOOP.pos.z) < 90) return true;   // la meute enregistrée chante pour eux
+            if (!v.own && !customHoundVoices.length && PACKLOOP.act > 0.05 && PACKLOOP.pos && Math.hypot(pos.x - PACKLOOP.pos.x, pos.z - PACKLOOP.pos.z) < 90) return Math.hypot(pos.x - camera.position.x, pos.z - camera.position.z) <= CONFIG.houndHearRange * HEAR.k;   // la meute enregistrée chante pour eux ; (v9.81) « entendu » seulement à portée de voix (avant : toujours vrai, même à 2 km)
             const now = audioCtx.currentTime;
             voiceSlots = voiceSlots.filter(t => t > now); voiceSlotsC = voiceSlotsC.filter(t => t > now);
             const SL = chg ? voiceSlotsC : voiceSlots;   // (v9.54) les chiens du change ont leurs voix à eux : la menée du bon animal ne les couvre plus
@@ -7192,6 +7194,7 @@ void main() { vP = pcoord;
             say('le relief (RGE ALTI)…');
             { const n = size <= 1000 ? 101 : size <= 3000 ? 301 : 401, Hh = size / 2, bla = Hh / 110540, blo = Hh / (111320 * Math.cos(lat0 * Math.PI / 180));
               const buf = await reelGet(`${REEL_API}/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES&STYLES=&CRS=EPSG:4326&BBOX=${lat0 - bla},${lon0 - blo},${lat0 + bla},${lon0 + blo}&WIDTH=${n}&HEIGHT=${n}&FORMAT=image/x-bil;bits=32`, 'bin');
+              if (buf.byteLength !== n * n * 4) throw new Error('relief indisponible');   // (v9.81) une réponse d'erreur du service ne doit pas être gardée comme relief
               const F = new Float32Array(buf); let mn = 1e9, mx = -1e9; for (const v of F) if (v > -500 && v < 5000) { if (v < mn) mn = v; if (v > mx) mx = v; }
               if (mn > mx) { mn = 0; mx = 0; }
               const d = new Array(F.length); for (let i = 0; i < F.length; i++) d[i] = F[i] > -500 && F[i] < 5000 ? Math.round((F[i] - mn) * 10) : 0;
@@ -7519,7 +7522,7 @@ void main() { vP = pcoord;
               note: "le couvert gelé et couché garde un peu la voie, son odeur s'est éteinte" }); })();
         const T_ = TERRAINS;
         const HALF = CONFIG.mapSize / 2, MAPN = CONFIG.mapSize, WS = HALF / 500, GOFF = HALF + 1100;   // WS : l'échelle par rapport à l'ancien monde de 1 km ; GOFF : décalage des grilles de recherche
-        const landMap = new Uint8Array(MAPN * MAPN), fenceMap = new Uint8Array(MAPN * MAPN), bridgeMap = new Uint8Array(MAPN * MAPN);
+        const landMap = new Uint8Array(MAPN * MAPN), fenceMap = new Uint8Array(MAPN * MAPN), bridgeMap = REEL ? new Uint16Array(MAPN * MAPN) : new Uint8Array(MAPN * MAPN);   // (v9.81) au lieu réel, plus de 255 ponts possibles : numéros sur 16 bits
         // (v9.71) wetMap : 1 = prairie de marais, l'eau à fleur de terre (elle luit dans les creux) ; depthMap : la profondeur au milieu d'une eau basse, en cm (0 = 32 cm, l'ordinaire)
         const wetMap = new Uint8Array(MAPN * MAPN), depthMap = new Uint8Array(MAPN * MAPN);
         const ronceB = new Uint8Array(MAPN * MAPN);   // (v9.71) les ronces basses (30 à 40 cm) des jachères, des landes et des bords de champ : le couvert où le lièvre aime se remiser
@@ -7749,6 +7752,7 @@ void main() { vP = pcoord;
         }
         // 2) Les limites des parcelles : chemins, allées forestières, haies, fossés ; les clôtures des pâtures
         const roadSegs = [], hedgePts = [], fenceSegs = [], ditchPts = []; let genFences = null;
+        const obstSeen = new Set(), obstOnce = (x, z, o) => { const k = (Math.floor(x / 2) + 8192) * 32768 + (Math.floor(z / 2) + 8192) * 2 + o; if (obstSeen.has(k)) return false; obstSeen.add(k); return true; };   // (v9.81) un arbuste, un bout de fossé par carré de 2 m (avant : la parité de x + z, qui gardait tout ou rien d'une limite en diagonale)
         { const kinds = new Map(), ends = new Map();
           const kindOf = (A, B) => {
               const key = Math.min(A.id, B.id) * 65536 + Math.max(A.id, B.id); let kd = kinds.get(key);
@@ -7767,8 +7771,8 @@ void main() { vP = pcoord;
                   const dx = -(B.cz - A.cz), dz = B.cx - A.cx, dl = Math.hypot(dx, dz) || 1, t = (x * dx + z * dz) / dl;   // le long de la limite
                   let e = ends.get(key); if (!e) ends.set(key, e = { t0: t, t1: t, p0: { x, z }, p1: { x, z } });
                   if (t < e.t0) { e.t0 = t; e.p0 = { x, z }; } if (t > e.t1) { e.t1 = t; e.p1 = { x, z }; }
-              } else if (kd === 'HAIE') { paintDisk(x, z, 1.1, T_.HAIE.id); if (((x + z) | 0) % 2 === 0) hedgePts.push({ x, z }); }
-              else { paintDisk(x, z, 0.9, T_.FOSSE.id); if (((x + z) | 0) % 2 === 0) ditchPts.push({ x, z, a: Math.atan2(-(B.cz - A.cz), B.cx - A.cx) }); }
+              } else if (kd === 'HAIE') { paintDisk(x, z, 1.1, T_.HAIE.id); if (obstOnce(x, z, 0)) hedgePts.push({ x, z }); }
+              else { paintDisk(x, z, 0.9, T_.FOSSE.id); if (obstOnce(x, z, 1)) ditchPts.push({ x, z, a: Math.atan2(-(B.cz - A.cz), B.cx - A.cx) }); }
           };
           for (let j = 0; j < MAPN - 1; j++) for (let i = 0; i < MAPN - 1; i++) {
               const k = j * MAPN + i, a = parcelMap[k], b = parcelMap[k + 1], c = parcelMap[k + MAPN];
@@ -7792,7 +7796,7 @@ void main() { vP = pcoord;
                 let e = BB.get(q); if (!e) BB.set(q, e = [i, i, j, j]); if (i < e[0]) e[0] = i; if (i > e[1]) e[1] = i; if (j < e[2]) e[2] = j; if (j > e[3]) e[3] = j; }
             const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
             const rdp = (P, eps) => { if (P.length < 3) return P; const A = P[0], Bp = P[P.length - 1], dx = Bp.x - A.x, dz = Bp.z - A.z, L = Math.hypot(dx, dz) || 1; let im = -1, dm = 0;
-                for (let i = 1; i < P.length - 1; i++) { const d = Math.abs((P[i].x - A.x) * dz - (P[i].z - A.z) * dx) / L; if (d > dm) { dm = d; im = i; } }
+                for (let i = 1; i < P.length - 1; i++) { const d = (dx || dz) ? Math.abs((P[i].x - A.x) * dz - (P[i].z - A.z) * dx) / L : Math.hypot(P[i].x - A.x, P[i].z - A.z); if (d > dm) { dm = d; im = i; } }   // (v9.81) ligne refermée (premier point = dernier) : la distance au point, sinon tout valait 0 et la pâture close n'avait aucune clôture
                 return dm > eps ? rdp(P.slice(0, im + 1), eps).slice(0, -1).concat(rdp(P.slice(im), eps)) : [A, Bp]; };
             for (const [q, e] of BB) {
                 const i0 = e[0] - 1, j0 = e[2] - 1, W = e[1] - e[0] + 3, H = e[3] - e[2] + 3; if (W < 8 || H < 8) continue;
@@ -8986,6 +8990,8 @@ void main() { vP = pcoord;
             const bl = blocks[parcelMap[k]]; if (!bl || !FIELD.has(bl.type)) continue;
             let nb = 0; for (let a = 0; a < 8; a++) if (landMap[smoothCell(jx + Math.cos(a * 0.785) * 3, jz + Math.sin(a * 0.785) * 3)] === T_.FOURRE.id) nb++;   // au cœur du massif, la ronce monte : un dôme ; au bord et en touffe, elle reste basse
             if (Math.random() < 0.93) V.bramble.push([jx, jz, (0.6 + 0.13 * nb + Math.random() * 0.35) * 1.15, Math.min(1.5, 1.0 + 0.055 * nb + Math.random() * 0.15)]); } }   // (v9.71) 1 à 1,5 m de haut, le cœur du massif le plus haut
+        // (v9.81) les nappes de ronces basses ont été posées avant les chemins, les routes, les fossés et l'eau : on retire ce qui est tombé dessus (plus de ronces sur un chemin, plus de gîte dans un fossé)
+        { const NO = new Set(['CHEMIN', 'GOUDRON', 'HAIE', 'VOIE_FERREE', 'GUE']); for (let k = 0; k < ronceB.length; k++) if (ronceB[k]) { const t = LT[landMap[k]]; if (t.water || t.ditch || bridgeMap[k] || NO.has(t.key)) ronceB[k] = 0; } }
         if (BOOT && BOOT.animal === 'LIEVRE') for (let z = -HALF + 0.75; z < HALF; z += 1.5) for (let x = -HALF + 0.75; x < HALF; x += 1.5) {   // (v9.71) les ronces basses du lièvre : 30 à 40 cm, étalées
             const jx = x + (Math.random() - 0.5) * 1.1, jz = z + (Math.random() - 0.5) * 1.1; if (!ronceB[cellIdx(jx, jz)] || Math.random() > 0.85) continue;
             V.bramble.push([jx, jz, 0.9 + Math.random() * 0.5, 0.3 + Math.random() * 0.1]); }
@@ -9892,7 +9898,7 @@ void main() { vP = pcoord;
         function grassTick(force) {
             if (!GRASS.on) return; const c = camera.position, C = GRASS.C, R = GRASS.R, ci0 = Math.floor((c.x + HALF) / C), cj0 = Math.floor((c.z + HALF) / C), r = Math.ceil(R / C);
             const need = [];
-            for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const ci = ci0 + di, cj = cj0 + dj, k = ci * 10000 + cj;
+            for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const ci = ci0 + di, cj = cj0 + dj, k = ci * 10000 + cj; if (ci < 0 || cj < 0) continue;   // (v9.81) hors carte : la clé se décodait de travers, le carré était refait sans fin et prenait la place des vrais
                 const d = Math.hypot((ci + 0.5) * C - HALF - c.x, (cj + 0.5) * C - HALF - c.z); if (d > R + C * 0.75 || GRASS.chunks.has(k)) continue; need.push([d, ci, cj, k]); }
             need.sort((a, b) => a[0] - b[0]);
             for (let i = 0; i < need.length && (force || i < 3); i++) GRASS.chunks.set(need[i][3], grassChunk(need[i][1], need[i][2]));
@@ -9990,7 +9996,7 @@ void main() { vP = pcoord;
         function reliefTick(force) {
             const c = camera.position, C = RELIEF.C, R = RELIEF.R, ci0 = Math.floor((c.x + HALF) / C), cj0 = Math.floor((c.z + HALF) / C), r = Math.ceil(R / C);
             const need = [];
-            for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const ci = ci0 + di, cj = cj0 + dj, k = ci * 10000 + cj;
+            for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const ci = ci0 + di, cj = cj0 + dj, k = ci * 10000 + cj; if (ci < 0 || cj < 0) continue;   // (v9.81) hors carte : la clé se décodait de travers, le carré était refait sans fin et prenait la place des vrais
                 const d = Math.hypot((ci + 0.5) * C - HALF - c.x, (cj + 0.5) * C - HALF - c.z); if (d > R + C * 0.75 || RELIEF.chunks.has(k)) continue; need.push([d, ci, cj, k]); }
             need.sort((a, b) => a[0] - b[0]);
             for (let i = 0; i < need.length && (force || i < 2); i++) RELIEF.chunks.set(need[i][3], reliefChunk(need[i][1], need[i][2]));
@@ -10520,7 +10526,8 @@ void main() { vP = pcoord;
                   asph = new THREE.MeshStandardMaterial({ color: 0x3c3c40, roughness: 0.9 });
             const mid = Math.max(0.5, br.Lx - 12), L0 = Math.max(1, Math.hypot(br.x2 - br.x1, br.z2 - br.z1));
             const deck = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.7, mid), stone); deck.position.set(0, br.H - 0.36, br.Lx / 2); g.add(deck);
-            const road = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.04, mid), br.rail ? new THREE.MeshStandardMaterial({ color: 0x6c645c, roughness: 1 }) : asph);   // (le pont de la voie ferrée : du ballast) road.position.set(0, br.H + 0.01, br.Lx / 2); g.add(road);
+            const road = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.04, mid), br.rail ? new THREE.MeshStandardMaterial({ color: 0x6c645c, roughness: 1 }) : asph);   // (le pont de la voie ferrée : du ballast)
+            road.position.set(0, br.H + 0.01, br.Lx / 2); g.add(road);   // (v9.81) ces deux instructions étaient avalées par le commentaire : aucun pont n'avait sa chaussée
             for (const sx of [-1, 1]) { const par = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, mid), stone); par.position.set(sx * 3.6, br.H + 0.45, br.Lx / 2); g.add(par);
                 const cap = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, mid), dark); cap.position.set(sx * 3.6, br.H + 0.95, br.Lx / 2); g.add(cap); }
             for (const [z0, hA, hB] of [[0, br.h1, br.H], [br.Lx - 6, br.H, br.h2]]) {   // les rampes d'accès
@@ -11383,7 +11390,7 @@ void main() { vP = pcoord;
         function htexKey(key, C, W) { const s = JSON.stringify(C || null); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return HTEX.v + ':' + key + ':' + (h >>> 0).toString(36) + ':' + W; }
         async function htexPut(pk, blob) { const db = await htexDb(); if (!db) return;
             try { const tx = db.transaction('t', 'readwrite'), st = tx.objectStore('t'); const cq = st.count();
-                  cq.onsuccess = () => { if (cq.result > 150) st.clear(); st.put(blob, pk); HTEX.have.add(pk); }; } catch (e) {} }
+                  cq.onsuccess = () => { if (cq.result > 150) { st.clear(); HTEX.have.clear(); } st.put(blob, pk); HTEX.have.add(pk); }; } catch (e) {} }
         function htexGet(pk) { return htexDb().then(db => !db ? null : new Promise(res => { try { const q = db.transaction('t', 'readonly').objectStore('t').get(pk); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } })); }
         // avant de bâtir la meute : les robes dont on aura besoin, si elles sont gardées
         async function houndTexPrefetch() {
@@ -11580,7 +11587,7 @@ void main() { vP = pcoord;
             if (amp !== 1) strideAmp(G, G.cur, amp, A ? A.getEffectiveWeight() : 1);
             if (G.post) G.post(); if (G.life && !G.limp) G.life(dt);
             if (G.cv) { G.cv.w += ((G.cur === 'gallop' && !G.swimT ? 1 : 0) - G.cv.w) * Math.min(1, dt * 6); if (G.cv.w > 0.02) cervidForelegs(G); }
-            if (G.cr && G.cur === 'gallop' && !G.swimT) { const A = G.acts.gallop, w = A.getEffectiveWeight(); if (w > 0.02) canidReach(G, Math.min(1, w)); }
+            if (G.cr && !G.swimT) { const A = G.acts.gallop, w = A && A.isRunning() ? A.getEffectiveWeight() : 0; if (w > 0.02) canidReach(G, Math.min(1, w)); }   // (v9.81) tant que le galop pèse dans le fondu (avant : coupée net au changement d'allure, l'antérieur sautait)
             if (G.hr && !G.swimT) hareRest(G);
             if (G.pg && !G.mc) { G.pg.w += ((G.cur === 'gallop' ? 1 : 0) - G.pg.w) * Math.min(1, dt * 5); if (G.pg.w > 0.02) { const r = gallopOverlay(G, vs, dt); dipApply(G); return r; } }
             if (G.sw > 0.01 && G.swB) { swimOverlay(G, vs, dt); return 0; }
@@ -11718,7 +11725,7 @@ void main() { vP = pcoord;
         // le pelage mouillé : plus sombre et luisant, il sèche peu à peu
         function wetLook(mesh, w) {
             const ud = mesh.userData; if (!w && !ud.wetOn) return;
-            if (!ud.wetMats) { ud.wetMats = []; mesh.traverse(o => { if (o.isMesh && o.material && !o.parent?.userData?.tongue) for (const m of [].concat(o.material)) if (m.color && !ud.wetMats.includes(m)) { ud.wetMats.push(m); m.userData.c0 = m.color.clone(); m.userData.r0 = m.roughness ?? 0.8; } }); }
+            if (!ud.wetMats) { ud.wetMats = []; mesh.traverse(o => { if (o.isMesh && o.material && !o.parent?.userData?.tongue) for (const m of [].concat(o.material)) if (m.color && !ud.wetMats.includes(m)) { ud.wetMats.push(m); if (!m.userData.c0) { m.userData.c0 = m.color.clone(); m.userData.r0 = m.roughness ?? 0.8; } } }); }   // (v9.81) la couleur sèche n'est prise qu'une fois : sur une matière partagée (oreilles), chaque chien mouillé reprenait la couleur déjà assombrie par le précédent
             const q = Math.round(w * 20) / 20; if (q === ud.wetQ) return; ud.wetQ = q; ud.wetOn = q > 0;
             for (const m of ud.wetMats) { m.color.copy(m.userData.c0).multiplyScalar(1 - 0.38 * q); if (m.roughness != null) m.roughness = m.userData.r0 * (1 - 0.5 * q); }
         }
@@ -11759,6 +11766,7 @@ void main() { vP = pcoord;
             for (const L of legs) { const y = L.ys, sm = i => y[(i + N - 2) % N] + 2 * y[(i + N - 1) % N] + 3 * y[i] + 2 * y[(i + 1) % N] + y[(i + 2) % N]; let best = 0; for (let i = 1; i < N; i++) if (sm(i) < sm(best)) best = i;
                 L.D = 0.3; L.c0 = ((best / N - L.D / 2) % 1 + 1) % 1; delete L.ys; }   // l'appui : centré sur le point le plus bas du sabot, un petit tiers du cycle
             A.stop(); A.reset(); if (G.cur && G.acts[G.cur]) { G.acts[G.cur].reset(); G.acts[G.cur].play(); } M.setTime(0);
+            { const c0 = G.cur && G.acts[G.cur]; if (c0) c0.time = Math.random() * c0.getClip().duration; }   // (v9.81) le décalage du repos, remis à zéro juste au-dessus : toute la harde bougeait la tête ensemble
             G.cv = { legs, w: 0, sp: bn('Spine'), nk: bn('Neck1'), reach: CV_REACH[tpl.embed] || 42, fold: CV_FOLD[tpl.embed] || 1 };
         }
         const _cvQ = new THREE.Quaternion(), _cvQ2 = new THREE.Quaternion(), _cvV = new THREE.Vector3(), _cvT = new THREE.Vector3();
@@ -13590,7 +13598,8 @@ void main() { vP = pcoord;
             let rig = null;
             if (HUMAN.skinGeo && opts.anim !== false) {   // un vrai squelette : à pied, animé au pas, au petit trot, au sprint ; en selle, au rythme du cheval
                 const root = THREE.SkeletonUtils.clone(HUMAN.root); let skm = null; root.traverse(o => { if (o.isSkinnedMesh) skm = o; });
-                skm.geometry = HUMAN.skinGeo; { const m0 = humanMat(C); skm.material = m0.userData.sk || (m0.userData.sk = Object.assign(m0.clone(), { skinning: true })); }   // (cette version de Three.js demande une matière « skinning ») skm.frustumCulled = false; skm.castShadow = !!GFX.shadows;
+                skm.geometry = HUMAN.skinGeo; { const m0 = humanMat(C); skm.material = m0.userData.sk || (m0.userData.sk = Object.assign(m0.clone(), { skinning: true })); }   // (cette version de Three.js demande une matière « skinning »)
+                skm.castShadow = !!GFX.shadows;   // (v9.81) était avalé par le commentaire : le corps des personnages ne portait pas d'ombre
                 const by = {}; root.traverse(o => { if (o.isBone) by[o.name] = o; }); root.updateMatrixWorld(true);
                 humanPoseBones(by, mounted ? 'SEAT' : 'STAND'); rig = humanAnimSetup(by, root); rig.mounted = mounted; body.add(root);
             } else { const mesh = new THREE.Mesh(PZ.geo, humanMat(C)); mesh.castShadow = !!GFX.shadows; body.add(mesh); }
@@ -14201,7 +14210,7 @@ void main() { vP = pcoord;
             EAR.hist.push(d); if (EAR.hist.length > 12) EAR.hist.shift();
             const trend = EAR.hist.length >= 12 ? d - EAR.hist[0] : 0;   // sur 3 secondes
             const abois = pack.some(h => h.mode === 'ABOIS'), defaut = !abois && !pack.some(h => h.mode === 'VOIE');
-            const dist = L === 'DEBUTANT' ? `${Math.round(d / 10) * 10} m` : d < 150 ? 'tout près' : d < 400 ? 'à portée' : d < 700 ? 'loin' : 'très loin';
+            const dist = L === 'DEBUTANT' ? `${Math.round(d * DIST_K / 10) * 10} m` : d < 150 ? 'tout près' : d < 400 ? 'à portée' : d < 700 ? 'loin' : 'très loin';
             const st = abois ? (selectedAnimal === 'SANGLIER' ? ' · au ferme !' : ' · aux abois !') : defaut ? ' · en défaut' : trend > 12 ? " · elle s'éloigne" : trend < -12 ? ' · elle revient' : '';
             const side = Math.abs(rel) < 0.45 ? 'devant vous' : Math.abs(rel) > 2.6 ? 'derrière vous' : rel > 0 ? 'sur votre droite' : 'sur votre gauche';
             el.style.display = 'block'; el.style.color = abois ? '#ff9b6b' : defaut ? '#c8c8c8' : '#ffe9b0';
@@ -14231,7 +14240,7 @@ void main() { vP = pcoord;
             setTimeout(() => {
                 const save = camera.position.clone();
                 // (si les chiens prennent pendant le trajet, on arrête là : on ne manque pas la prise en route)
-                for (let t = 0; t < lose && state.gameStarted && !state.inAbois && (pr || !state.prise); t += 0.1) { simStep(0.1); camera.position.copy(save); }
+                try { for (let t = 0; t < lose && state.gameStarted && !state.inAbois && (pr || !state.prise); t += 0.1) { simStep(0.1); camera.position.copy(save); } } catch (e) { console.warn('rejoindre', e); }   // (v9.81) une erreur en route ne fige plus le jeu
                 state.joining = false;
                 if (!state.gameStarted) return;
                 const atPrise = !!state.prise, f = atPrise ? { x: animalGroup.position.x, z: animalGroup.position.z } : huntFront(), mounted = isMounted();
@@ -14271,7 +14280,7 @@ void main() { vP = pcoord;
             if (keyWait && type === 'keydown') { e.preventDefault(); e.stopImmediatePropagation(); if (e.code !== 'Escape') setKey(keyWait, e.code); keyWait = null; renderKeys(); return; }
             const to = REMAP[e.code];
             if (to) { e.preventDefault(); e.stopImmediatePropagation(); const ev = new KeyboardEvent(type, { code: to, key: KEY_CHAR[to] || e.key, shiftKey: e.shiftKey, repeat: e.repeat, bubbles: true }); ev._remapped = true; document.dispatchEvent(ev); return; }
-            if (SWALLOW.has(e.code)) { e.stopImmediatePropagation(); }   // la touche d'origine d'une action déplacée ne fait plus rien
+            if (SWALLOW.has(e.code) || (KEYMAP.KeyM && KEYMAP.KeyM !== 'KeyM' && (e.key === 'm' || e.key === 'M'))) { e.stopImmediatePropagation(); }   // la touche d'origine d'une action déplacée ne fait plus rien
         }, true));
         function setKey(def, code) { for (const k in KEYMAP) if (KEYMAP[k] === code) KEYMAP[k] = KEYMAP[def] || def;   // échange si la touche était prise
             const other = KEY_ACTIONS.find(([, d]) => d !== def && (KEYMAP[d] || d) === code); if (other) KEYMAP[other[1]] = KEYMAP[def] || def;
@@ -15911,10 +15920,10 @@ void main() { vP = pcoord;
             if (dog) {   // le pire : un chien dans la ligne
                 injureHound(dog, 'touché par le coup de fusil', 30 + Math.random() * 25); state.gunDog = (state.gunDog || 0) + 1;
                 showAlert(`MALHEUR ! ${dog.name.toUpperCase()} ÉTAIT DANS LA LIGNE : IL EST TOUCHÉ`); chron('fusil', `Coup de fusil : ${dog.name} était dans la ligne, il est touché`, a.x, a.z); return; }
-            if (d > 9) { showAlert(`TIRÉ DE TROP LOIN (${Math.round(d)} M) : MANQUÉ — À QUELQUES MÈTRES SEULEMENT`); chron('fusil', 'Coup de fusil de trop loin : manqué', a.x, a.z); return; }
+            if (d > 9) { showAlert(`TIRÉ DE TROP LOIN (${Math.round(d * DIST_K)} M) : MANQUÉ — À QUELQUES MÈTRES SEULEMENT`); chron('fusil', 'Coup de fusil de trop loin : manqué', a.x, a.z); return; }
             const aimed = (() => { const ud = animObj.mesh.userData, T = new THREE.Vector3(a.x, a.y + (ud.baseY || 0.6) * 0.9, a.z), dir = T.sub(c).normalize(), fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); return fwd.dot(dir) > Math.cos(9 * Math.PI / 180); })();
             const p = (aimed ? 0.95 : 0.25) * ({ DEBUTANT: 1, INTERMEDIAIRE: 0.95, EXPERT: 0.88 }[selectedLevel] || 0.95) * (d < 6 ? 1 : 0.85);
-            if (Math.random() < p) { state.servedGun = true; state.fusilUp = false; endGame(true, `Servi au fusil de vénerie, à ${Math.max(2, Math.round(d))} m, la ligne libre de chiens : ${le} était trop dangereux pour l'arme blanche. HALLALI !`); return; }
+            if (Math.random() < p) { state.servedGun = true; state.fusilUp = false; endGame(true, `Servi au fusil de vénerie, à ${Math.max(2, Math.round(d * DIST_K))} m, la ligne libre de chiens : ${le} était trop dangereux pour l'arme blanche. HALLALI !`); return; }
             showAlert(aimed ? 'MANQUÉ DE PEU — IL VA CHARGER !' : "MANQUÉ — VISEZ L'ÉPAULE"); chron('fusil', 'Coup de fusil manqué', a.x, a.z);
             if (state.aboisPhase === 'HOLD' && Math.random() < 0.6) startCharge();
         }
@@ -16068,7 +16077,7 @@ void main() { vP = pcoord;
         const carKennelTarget = C => carVoie(C) ? CAR_KENNEL[C.voie] || 40 : CAR.kennelStart, carKennelMax = C => Math.round(carKennelTarget(C) * 1.3);
         function carBuildKennel(C, n, breed) {
             const W = [[1, 6], [2, 7], [3, 7], [4, 7], [5, 6], [6, 5], [7, 4], [8, 4], [9, 2], [10, 2]], tot = 50, out = [];
-            for (const [a, k] of W) for (let i = 0; i < Math.round(k * n / tot); i++) { const d = carNewHound(C, a, null, 2025 + C.season - a); d.breed = breed; out.push(d); }
+            for (const [a, k] of W) for (let i = 0; i < Math.round(k * n / tot); i++) { C._build = out; const d = carNewHound(C, a, null, 2025 + C.season - a); delete C._build; d.breed = breed; out.push(d); }
             const save = C.breed; C.breed = breed; carFounders(C, out); C.breed = save;
             if (C.voie) for (const d of out) d.cre[C.voie] = clamp01(0.1 + 0.045 * d.age + rr(-0.06, 0.06));   // une meute neuve : peu créancée
             return out;
@@ -16111,7 +16120,7 @@ void main() { vP = pcoord;
         const pc0 = v => Math.round(v * 100) + '%';
         function carNextId(C) { C.nextId = (C.nextId || 1) + 1; return C.nextId; }
         function carFreeName(C, letter) {
-            const used = new Set(C.kennel.map(d => d.name));
+            const used = new Set((C.kennel || []).concat(C._build || []).map(d => d.name));
             if (letter) {
                 const pool = (NAMES_BY_LETTER[letter] || []).concat(HOUND_NAMES, EXTRA_HOUND_NAMES).filter((n, i, a) => n[0].normalize('NFD')[0] === letter && !used.has(n) && a.indexOf(n) === i);
                 if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
@@ -16449,7 +16458,7 @@ void main() { vP = pcoord;
                 kennel: [], horses: [], offers: [], history: [], stats: { hunts: 0, prises: 0, byAnimal: {} }, seasons: [], promotions: [], fails: 0 };
             if (voie) { C.kennel = carBuildKennel(C, CAR_KENNEL[voie], C.breed); if (BIGV(voie)) C.caisse = 8000; else if (voie !== 'LAPIN') C.caisse = 3000; carHouseInit(C); }
             if (C.real && MR.dogs.length) mrApplyCareer(C);   // « Mon équipage » : les vrais chiens, s'ils sont importés
-            else { const W = [[1, 6], [2, 7], [3, 7], [4, 7], [5, 6], [6, 5], [7, 4], [8, 4], [9, 2], [10, 2]]; for (const [a, n] of W) for (let i = 0; i < n; i++) C.kennel.push(carNewHound(C, a, null, 2026 - a)); }
+            else if (!voie) { const W = [[1, 6], [2, 7], [3, 7], [4, 7], [5, 6], [6, 5], [7, 4], [8, 4], [9, 2], [10, 2]]; for (const [a, n] of W) for (let i = 0; i < n; i++) C.kennel.push(carNewHound(C, a, null, 2026 - a)); }
             carSeasonSetup(C);
             const b = carNewHorse(C, 'JEUNE'); b.name = 'Bayard'; b.age = 4; b.fougue = 0.85; b.metier = { eau: 0.3, fosse: 0.35, haie: 0.25 }; b.dressage = { chiens: 0.3, trompe: 0.2, fouet: 0.25 }; C.horses.push(b);
             const u = carNewHorse(C, 'VIEUX'); u.name = 'Ulysse'; u.age = 13; u.metier = { eau: 0.92, fosse: 0.9, haie: 0.85 }; C.horses.push(u);
@@ -16534,7 +16543,7 @@ void main() { vP = pcoord;
             const packN = carPackN(C, type), roster = carRoster(C, packN), nList = C.liste ? (C.liste.ids || []).length : 0;
             const avg = (f) => roster.length ? roster.reduce((s, d) => s + f(d), 0) / roster.length : 0;
             const nYoung = roster.filter(d => d.age <= 2).length, nOld = roster.filter(d => d.age >= 8).length;
-            let html = pre + (carVoie(C) ? `<div class="car-card sel" style="margin-bottom:12px"><h3>${CAR.icon[C.voie]} ${C.equipage}, équipage de ${GAME_TYPES[C.voie].name.toLowerCase()}</h3>
+            let html = pre + (carVoie(C) ? `<div class="car-card sel" style="margin-bottom:12px"><h3>${CAR.icon[C.voie]} ${esc(C.equipage)}, équipage de ${GAME_TYPES[C.voie].name.toLowerCase()}</h3>
                 <div class="car-line">🎯 Objectif de la saison : <b>${C.obj.prises} prises</b> en ${carDays(C)} journées — ${(C.seasonStats || {}).prises || 0} prise${((C.seasonStats || {}).prises || 0) > 1 ? 's' : ''} jusqu'ici, ${Math.max(0, carDays(C) - C.day + 1)} journée${carDays(C) - C.day + 1 > 1 ? 's' : ''} à venir.</div>
                 <div class="car-note">Bonus : une prise le jour de la Saint-Hubert, un vieil animal pris, de bonnes relations avec les agriculteurs (≥ 60). La renommée donne des journées : ${carTierDays(C.rep)} la saison prochaine au train où vous allez.${C.mode === 'PROGRESSION' && CAR_PROMO_REP[C.voie] ? ` Pour passer ${GAME_TYPES[CAR_LADDER[CAR_LADDER.indexOf(C.voie) + 1]].le} : objectif rempli et ${CAR_PROMO_REP[C.voie]} de renommée.` : ''}</div></div>`
                 : `<div class="animal-selector" style="margin-bottom:12px">${animals}</div>`) +
@@ -16668,7 +16677,7 @@ void main() { vP = pcoord;
         }
         // une tare s'est-elle montrée chez le chien ou ses ascendants (3 générations) ?
         function carLineTare(C, id, T, depth) { depth = depth || 0; const r = C.sb && C.sb[id]; if (!r || depth > 3) return false; if (r.t && r.t.includes(T)) return true; return carLineTare(C, r.si, T, depth + 1) || carLineTare(C, r.da, T, depth + 1); }
-        function carSetPair(i, side, v) { const C = CAREER.data; C.pairs = C.pairs || []; C.pairs[i] = C.pairs[i] || [null, null]; C.pairs[i][side] = v ? +v : null; saveCareer(); careerScreen(); }
+        function carSetPair(i, side, v) { const C = CAREER.data; C.pairs = C.pairs || []; for (let k = 0; k <= i; k++) if (!Array.isArray(C.pairs[k])) C.pairs[k] = [null, null]; C.pairs[i][side] = v ? +v : null; saveCareer(); careerScreen(); }
         function carProgHtml(C) {
             const P = C.piqueux;
             const opt = (name, val, cur, label, call) => `<label class="prog"><input type="radio" name="${name}" ${cur === val ? 'checked' : ''} onchange="${call}">${label}</label>`;
@@ -17040,7 +17049,7 @@ void main() { vP = pcoord;
             if (sp === 'CHEVREUIL' && pf.look && pf.look.roe) { t.roe = pf.look.roe.ph; t.roeF = +pf.look.roe.f.toFixed(2); }   // (v9.65) l'état de ses bois
             t.servi = /oreille/i.test(msg || '') ? 'OREILLE' : /épieu/i.test(msg || '') ? 'EPIEU' : /dague/i.test(msg || '') ? 'DAGUE' : 'MEUTE';   // comment il a fini
             if (state.changeUses) t.change = state.changeUses;
-            if (sp === 'LIEVRE' || sp === 'LAPIN') t.aPied = !isMounted();
+            if (sp === 'LIEVRE' || sp === 'LAPIN') t.aPied = huntMount(sp) === 'PIED';
             if (state.lapPre) t.pre = true;   // le lapin a fait son petit aller-retour au pré
             if ((state.chron || []).some(e => e.k === 'eau')) t.eau = true;
             if ((state.chron || []).some(e => e.k === 'deharde')) t.deharde = true;
@@ -17064,7 +17073,7 @@ void main() { vP = pcoord;
         function objSp(o) {
             if (o.sp) return o.sp; const k = o.k;
             if (/^LAP/.test(k)) return 'LAPIN'; if (/^(LIEV|PIEDS)/.test(k)) return 'LIEVRE'; if (/^REN/.test(k)) return 'RENARD';
-            if (/^(CHEV|BROC)/.test(k)) return 'CHEVREUIL'; if (/^(SAN|SOLI|GRES|DEF)/.test(k)) return 'SANGLIER';
+            if (/^(CHEV|BROC)/.test(k)) return 'CHEVREUIL'; if (/^(SAN|SOLI|GRES|DEF|CICOR)/.test(k)) return 'SANGLIER';
             if (/^(CERF|MAS|MER|DIXCORS|GVC)/.test(k)) return 'CERF'; if (/^(LOUP|VLOUP|LOUV)/.test(k)) return 'LOUP';
             return 'GEN';
         }
@@ -17163,7 +17172,7 @@ void main() { vP = pcoord;
             if (roster.length < Math.min(6, type.pack)) return;
             if (U.animal === 'LIEVRE') hareMount = (U.invite && C.invite) || carMeute(C) !== 'LIEVRE' ? U.hareMount || 'PIED' : carMonte(C);
             chosenMap = U.map && MAPS[U.map] ? U.map : 'AUTO';
-            if (C.terr) { if (!C.terr.some(t => t.map === chosenMap) && !(U.invite && C.invite && C.invite.map === chosenMap)) chosenMap = C.terr[0].map; C.terrP = C.terrP || {}; C.terrP[chosenMap] = (C.terrP[chosenMap] || 0) + 1; }
+            if (C.terr) { if (!C.terr.some(t => t.map === chosenMap) && !(U.invite && C.invite && C.invite.map === chosenMap)) chosenMap = C.terr[0].map; }
             if (chosenMap !== 'AUTO' && (C.terres ?? 70) < 35 && FARM_MAPS.includes(chosenMap)) chosenMap = 'AUTO';
             const SP = carDaySpecial(C); if (SP && SP.k === 'GEL') return;
             const inv = (U.invite || (C.invite && C.invite.lid)) && C.invite && C.invite.animal === U.animal && (!carCalOn(C) || !C.cal || C.invite.slot === C.cal.i) ? C.invite.by : null;
@@ -17232,7 +17241,7 @@ void main() { vP = pcoord;
                 const E = packExperience(), diff = (pf.age === 'VIEUX' ? 0.85 : pf.age === 'JEUNE' ? 0.25 : 0.55) + (pf.ruse - 1) * 0.5;
                 const m = Math.max(-0.4, Math.min(0.6, diff - E));
                 pf.robust *= 1 + 0.2 * m; pf.ruse *= 1 + 0.5 * m;
-                const tp = (CAREER.data.terrP || {})[MAP_KEY] || 0; if (tp > 1.5) { pf.robust *= 1 + 0.05 * Math.min(4, tp - 1); R.pression = tp; }   // un territoire trop chassé : les animaux sont méfiants
+                const tp = ((CAREER.data.terrP || {})[MAP_KEY] || 0) + 1; if (tp > 1.5) { pf.robust *= 1 + 0.05 * Math.min(4, tp - 1); R.pression = tp; }   // un territoire trop chassé : les animaux sont méfiants
                 R.match = m;
             }
         }
@@ -17245,6 +17254,7 @@ void main() { vP = pcoord;
         // Après la chasse : progrès, fatigue, réputation, carnet
         function careerAfterHunt(win, msg, night) {
             const C = CAREER.data, R = CAREER.run; if (!R) return;
+            if (C.terr && !R.invite && !R.second && typeof MAP_KEY === 'string') { C.terrP = C.terrP || {}; C.terrP[MAP_KEY] = (C.terrP[MAP_KEY] || 0) + 1; }   // (v9.81) la pression de chasse du territoire
             const type = GAME_TYPES[R.animal], lm = CAR.lvlMul[R.level] || 1, T = state.elapsed, mins = T / 60;
             const out = { meute: [], cheval: [], piqueux: [] };
             const louvard = R.animal === 'LOUP' && state.profile && state.profile.age === 'JEUNE';
@@ -17269,7 +17279,7 @@ void main() { vP = pcoord;
                     if (!win) dRep += 1; out.piqueux.push(C.invite && C.invite.av ? `📜 Chasse commune avec ${R.invite} : ${win ? 'les deux meutes ont pris ensemble — une belle journée.' : 'pas de prise, mais une belle journée entre amis.'}` : `📜 Invité de ${R.invite} : ${win ? 'vous avez pris chez lui — on en parlera longtemps.' : 'pas de prise, mais vous avez fait honneur à l’invitation.'}`); C.invite = null; CAREER.ui.invite = false; }
                 const dg = state.degats || 0;
                 if (dg > 120) { const loss = Math.round(dg / 60), pay = Math.round(dg * 0.6 / 10) * 10; C.terres = Math.max(0, (C.terres ?? 70) - loss); C.caisse -= pay;
-                    out.piqueux.push(`<span class="car-bad">🌾 Vous avez piétiné ${Math.round(dg)} m de semis : un agriculteur se plaint ; dédommagement versé ${pay} € ; relations −${loss} (${Math.round(C.terres)}/100).</span>`);
+                    out.piqueux.push(`<span class="car-bad">🌾 Vous avez piétiné ${Math.round(dg * DIST_K)} m de semis : un agriculteur se plaint ; dédommagement versé ${pay} € ; relations −${loss} (${Math.round(C.terres)}/100).</span>`);
                     if (C.terres < 35) { dRep -= 1; out.piqueux.push('<span class="car-bad">🌾 Les agriculteurs ferment leurs plaines à l’équipage (−1 réputation). Offrez-leur un repas pour vous réconcilier.</span>'); } }
                 else if (dg < 30) C.terres = Math.min(100, (C.terres ?? 70) + 1);
             }
@@ -17488,7 +17498,7 @@ void main() { vP = pcoord;
             if (carReal(C) && fresh) { C.invite = null; evsInvite(C); }
         }
         // ce qui reste à répartir (une chasse au loup de plusieurs jours compte pour une journée)
-        const carCalHunts = C => C.history.filter(x => x.season === C.season && !x.relache && !x.night);
+        const carCalHunts = C => C.history.filter(x => x.season === C.season && !x.relache && !x.night && !x.second);
         function carCalLeft(C) {
             if (carReal(C)) return { hunts: 999, mine: 999 };   // mon équipage : on chasse les jours du calendrier, et les jours libres qu'on veut
             const h = carCalHunts(C);
@@ -17895,7 +17905,7 @@ void main() { vP = pcoord;
                 d: () => 'Un garde vous signale des collets posés au bord des coulées, dans votre territoire.',
                 o: [{ l: 'Porter plainte, faire des tournées (−100 €)', n: 'On relève les collets, on surveille.', f: C => { C.caisse -= 100; repAdd(C, 1); return "Les collets ont été relevés ; le garde fera des tournées. Le propriétaire vous en sait gré (+1 réputation)."; } },
                     { l: 'Ne rien faire', n: 'Les chiens passeront peut-être à côté.', f: C => { if (Math.random() < 0.45) { const d = pickOf(C.kennel.filter(x => !x.injury)); if (d) { d.injury = { why: 'pris dans un collet', days: 10 + Math.floor(Math.random() * 8), sev: 'SERIEUX', care: 'CHENIL' }; return `<span class="car-bad">${esc(d.name)} s'est pris dans un collet : vilaine blessure, ${d.injury.days} jours d'arrêt.</span>`; } } return 'Les chiens sont passés à côté, cette fois.'; } }] },
-            SAINT_HUBERT_VILLAGE: { cond: C => !C.date || [9, 10].includes(new Date(C.date).getMonth()), make: () => ({ v: pickOf(['Saint-Martin-des-Bois', 'Les Essarts', 'Villiers-le-Chêne', 'La Chapelle-aux-Chênes', 'Montigny']) }),
+            SAINT_HUBERT_VILLAGE: { cond: C => !C.date || [9, 10].includes(C.date[1]), make: () => ({ v: pickOf(['Saint-Martin-des-Bois', 'Les Essarts', 'Villiers-le-Chêne', 'La Chapelle-aux-Chênes', 'Montigny']) }),
                 t: () => '⛪ Une messe de Saint-Hubert au village',
                 d: (C, E) => `Le curé de ${E.v} vous écrit : le village célèbre la Saint-Hubert. Il aimerait que l'équipage vienne sonner la messe, et que la meute soit bénie sur le parvis.`,
                 o: [{ l: "Y aller avec les sonneurs et la meute (−80 €)", n: "Une matinée de transport ; tout le village sera là.", f: C => { C.caisse -= 80; repAdd(C, 2); terAdd(C, 3); return "Le parvis était plein ; les trompes ont fait pleurer les anciens, la meute a été bénie. On en parle dans tout le canton (+2 réputation, relations +3)."; } },
@@ -18252,7 +18262,7 @@ void main() { vP = pcoord;
             if (carCalOn(C) && C.fil && !C.leg && !C.fil.res) {   // une carrière d'avant la légende : le fil en cours devient la légende
                 const F0 = C.fil; C.leg = legNew(C, F0.sp, null); C.leg.nom = F0.nom; C.leg.markKnown = F0.pieds.length > 0; legHist(C, 'on commence à parler de lui'); }
             if (!carCalOn(C) || (C.fil && C.fil.season === C.season)) return;
-            const sp = carVoie(C) || 'SANGLIER', L = LEGENDES[sp] || LEGENDES.SANGLIER;
+            const sp = carMeute(C) || 'SANGLIER', L = LEGENDES[sp] || LEGENDES.SANGLIER;
             const prev = C.fil;
             if (prev && prev.season !== C.season) (C.legendes = C.legendes || []).push({ season: prev.season, titre: prev.titre, res: prev.res || 'court toujours' });
             // la légende : la même que la saison passée si elle court toujours, sinon une nouvelle (le fils de celle qu'on a prise, ou qui est morte)
@@ -18416,7 +18426,7 @@ void main() { vP = pcoord;
             const d = carDateObj(C), m = d.getMonth(), j = d.getDate();
             if (C.gel) return { k: 'GEL', t: '❄️ Grand froid', d: "La terre est gelée à pierre fendre : les chiens se couperaient les pieds, la voie ne tient pas. On ne chasse pas aujourd'hui." };
             if (C.fil && C.fil.decisive != null && C.cal && C.fil.decisive === C.cal.i && !C.fil.res && carCalOn(C) && !C.wolf) return { k: 'FIL', t: `${C.fil.ic} Journée décisive : ${C.fil.titre}`, d: `Les valets l'ont fait au limier à ${C.fil.lieu || 'la Combe'}. Tout le pays est venu : ${C.fil.qui}, la légende du pays, est devant vous. Ce que vous savez de lui : ${Math.min(C.fil.know, FIL_KNOW)}/${FIL_KNOW}.` };
-            if (m === 10 && j <= 8 && C.stHubert !== C.season && (!carCalOn(C) || !C.cal || C.cal.season !== C.season || calSth(C, C.cal.i))) return { k: 'STHUBERT', t: '⛪ La Saint-Hubert', d: "La messe de Saint-Hubert est dite au rendez-vous, la meute est bénie, les trompes sonnent la messe. Tout le pays vient suivre : beaucoup de suiveurs, une quête pour l'équipage, et l'honneur double si l'on prend." };
+            if (C.stHubert !== C.season && (carCalOn(C) && C.cal && C.cal.season === C.season ? !!C.cal.slots[C.cal.i] && calSth(C, C.cal.i) : m === 10 && j <= 8)) return { k: 'STHUBERT', t: '⛪ La Saint-Hubert', d: "La messe de Saint-Hubert est dite au rendez-vous, la meute est bénie, les trompes sonnent la messe. Tout le pays vient suivre : beaucoup de suiveurs, une quête pour l'équipage, et l'honneur double si l'on prend." };
             if (C.day === 1) return { k: 'OUVERTURE', t: "🎺 Journée d'ouverture", d: "Première journée de la saison : on ouvre la saison devant les boutons et les amis de l'équipage." };
             return null;
         }
@@ -18503,7 +18513,7 @@ void main() { vP = pcoord;
             if (ret.length) lines.push(`Réformés, trop vieux pour suivre : ${ret.map(d => `${esc(d.name)} (${d.age} ans, ${d.prises} prises)`).join(', ')}.`);
             const best = s => C.kennel.filter(d => d.sex === s && d.age >= 3 && d.age <= 8).sort((a, b) => (b.nez + b.sag + b.vit) - (a.nez + a.sag + a.vit))[0];
             const nPup = Math.max(3, Math.min(Math.round(carKennelTarget(C) / 5), carKennelTarget(C) - C.kennel.length + 2));
-            let pairs = (C.pairs || []).map(([a, b]) => [C.kennel.find(d => d.id === a && d.sex === 'M'), C.kennel.find(d => d.id === b && d.sex === 'F')]).filter(([a, b]) => a && b && a.age >= 2 && b.age >= 2 && a.age <= 10 && b.age <= 9);
+            let pairs = (C.pairs || []).filter(Array.isArray).map(([a, b]) => [C.kennel.find(d => d.id === a && d.sex === 'M'), C.kennel.find(d => d.id === b && d.sex === 'F')]).filter(([a, b]) => a && b && a.age >= 2 && b.age >= 2 && a.age <= 10 && b.age <= 9);
             if (!pairs.length && C.staff && C.staff.premier) {   // le premier valet : les meilleurs, sans trop de parenté
                 const M = C.kennel.filter(d => d.sex === 'M' && d.age >= 3 && d.age <= 8), Fm = C.kennel.filter(d => d.sex === 'F' && d.age >= 3 && d.age <= 8), cand = [];
                 for (const a of M) for (const b of Fm) { const F = carCOI(C, a.id, b.id); cand.push({ a, b, s: (a.nezG + a.sagG + (a.creG ?? 0.5) + b.nezG + b.sagG + (b.creG ?? 0.5)) / 6 - 3 * F - 0.3 * (taresOf(a).length + taresOf(b).length) }); }
@@ -18518,9 +18528,9 @@ void main() { vP = pcoord;
                 const F = carCOI(C, sire.id, dam.id), nL = Math.max(1, Math.round(nP * (1 - 0.8 * F)));   // la consanguinité : moins de chiots, plus faibles
                 for (let i = 0; i < nL && C.kennel.length < carKennelMax(C); i++) { const p = carNewHound(C, 1, [sire, dam], born); p.breed = C.breed; p.hunts = 0; p.prises = 0; p.coi = F;
                     if (F > 0) { p.vit *= 1 - 0.25 * F; p.fond *= 1 - 0.4 * F; p.nezG = clamp01(p.nezG - 0.2 * F); }
-                    C.kennel.push(p); sbAdd(C, p); pups.push(p.name + (taresOf(p).length ? ` <span class="car-bad">(${taresOf(p).map(T => TARES[T].n).join(', ')})</span>` : '')); }
+                    C.kennel.push(p); sbAdd(C, p); pups.push(esc(p.name) + (taresOf(p).length ? ` <span class="car-bad">(${taresOf(p).map(T => TARES[T].n).join(', ')})</span>` : '')); }
                 if (F >= 0.0625) lines.push(`<span class="car-bad">${esc(sire.name)} × ${esc(dam.name)} : consanguinité ${(F * 100).toFixed(1)} % — portée réduite, chiots moins vigoureux.</span>`);
-                if (pups.length) lines.push(`Les jeunes chiens nés en ${born} (lettre <b>${letterOf(born)}</b>), de ${esc(sire.name)} × ${esc(dam.name)}, entrent dans la meute : ${pups.map(esc).join(', ')}.`);
+                if (pups.length) lines.push(`Les jeunes chiens nés en ${born} (lettre <b>${letterOf(born)}</b>), de ${esc(sire.name)} × ${esc(dam.name)}, entrent dans la meute : ${pups.join(', ')}.`);
             });
             C.pairs = [];
             for (const d of C.kennel) sbUpdate(C, d);
@@ -19929,12 +19939,12 @@ void main() { vP = pcoord;
             if (r.sure === true || r.sure === false) { showAlert("L'ENCEINTE DE CETTE BRISÉE EST DÉJÀ FAITE"); return; }
             const rem = r.cand.remise || { x: r.at.x + 120, z: r.at.z };   // (sur une voie de riot, on fait le tour pour rien)
             const rad = Math.max(60, Math.min(180, Math.hypot(r.at.x - rem.x, r.at.z - rem.z) * 0.9)), per = 2 * Math.PI * rad * 1.1, dur = per / 11;   // à grands pas, le limier devant, en coupant par les layons
-            const left = BOIS.limit - BOIS.t, mmss = t => `${Math.floor(t / 60)} min ${String(Math.round(t % 60)).padStart(2, '0')}`;
+            const left = BOIS.limit - BOIS.t, mmss = t => { t = Math.round(t); return `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')}`; };
             if (dur > left) { showAlert(`PAS LE TEMPS : L'ENCEINTE DEMANDE ${mmss(dur)}, IL VOUS RESTE ${mmss(left)}`); return; }
             BOIS.t += dur;
-            if (r.riot) { r.sure = null; showBanner(`Enceinte faite (${mmss(dur)}, ${Math.round(per)} m) : votre limier n'y relève rien de sûr… ce n'était peut-être pas notre animal.`, 7); return; }
+            if (r.riot) { r.sure = null; showBanner(`Enceinte faite (${mmss(dur)}, ${Math.round(per * DIST_K)} m) : votre limier n'y relève rien de sûr… ce n'était peut-être pas notre animal.`, 7); return; }
             r.sure = !r.cand.exited;
-            showBanner(r.sure ? `🐕 Enceinte faite en ${mmss(dur)} (${Math.round(per)} m) : aucune voie n'en ressort. Il y est : vous l'avez fermé !`
+            showBanner(r.sure ? `🐕 Enceinte faite en ${mmss(dur)} (${Math.round(per * DIST_K)} m) : aucune voie n'en ressort. Il y est : vous l'avez fermé !`
                               : `🐕 Enceinte faite en ${mmss(dur)} : votre limier relève sa voie de sortie… il a vidé l'enceinte.`, 7);
             showAlert(r.sure ? "ANIMAL FERMÉ : IL EST DANS L'ENCEINTE" : "IL A VIDÉ L'ENCEINTE");
         }
@@ -20299,6 +20309,7 @@ void main() { vP = pcoord;
             const it = trompeItems()[i]; if (!it || !state.trompeMenu) return;
             if (audioCtx.state !== 'running') audioCtx.resume();
             closeTrompeMenu(); hornStop(); hornBusyUntil = 0; hornPriority = 0;
+            if (typeof tutoEv === 'function') tutoEv('sonner');   // (v9.81) la chasse guidée : toute fanfare choisie au menu valide l'étape (seules la Vue et le Bien-aller le faisaient)
             if (it.fn) { it.fn(); return; }
             if (it.n) { sonner(it.n); return; }
             if (it.k === 'VUE') sonner(1); else if (it.k === 'BIEN_ALLER') sonner(2); else sonnerKey(it.k);
@@ -20397,8 +20408,9 @@ void main() { vP = pcoord;
             const c = camera.position, found = [], haut = isMounted();   // du haut du cheval, on lit moins bien qu'à genoux
             // on cherche la voie sous ses pieds ; à défaut, à quelques pas — là où les chiens viennent de passer
             const look = R => { found.length = 0;
-                const j = findTrailNear(mainLog, c.x, c.z, R, 0, 0.005); if (j >= 0) found.push({ log: mainLog, i: j, main: true, sp: selectedAnimal, spec: state.huntSpec || (state.huntSpec = piedSpec(selectedAnimal, state.profile)), who: state.profile });
-                for (const w of wildlife) { if (!w.log || !w.log.length || found.length >= 4) continue; const k = findTrailNear(w.log, c.x, c.z, R, Math.max(0, w.log.length - 1500), 0.005);
+                const j = findTrailNear(mainLog, c.x, c.z, R, 0, -1);   // (v9.81) le pied se lit tant que le sol l'a gardé, même quand la voie n'a plus de sentiment (avant : « aucune voie ici » sur des pieds de dix minutes)
+                if (j >= 0) found.push({ log: mainLog, i: j, main: true, sp: selectedAnimal, spec: state.huntSpec || (state.huntSpec = piedSpec(selectedAnimal, state.profile)), who: state.profile });
+                for (const w of wildlife) { if (!w.log || !w.log.length || found.length >= 4) continue; const k = findTrailNear(w.log, c.x, c.z, R, Math.max(0, w.log.length - 1500), -1);
                     if (k >= 0) found.push({ log: w.log, i: k, main: false, sp: w.key, spec: w.spec || (w.spec = piedSpec(w.key, w.profile)), who: w.profile, w }); } };
             look(9); let far = false; if (!found.length) { look(22); far = found.length > 0; }
             if (!found.length) { showAlert("AUCUNE VOIE ICI : PORTEZ-VOUS LÀ OÙ PASSENT LES CHIENS, OU OÙ L'ANIMAL EST PASSÉ"); return; }
@@ -20702,7 +20714,7 @@ void main() { vP = pcoord;
             if (RS && RS.special === 'OUVERTURE') lines.push("Journée d'ouverture : les boutons, les amis de l'équipage et les voisins sont venus nombreux.");
             if (RS && RS.invite) lines.push(`Vous êtes l'invité de ${RS.invite} : son maître d'équipage vous accueille et vous montre son territoire.`);
             { const FQ = followerQuality(), nb = FQ.n >= 1.25 ? 'nombreux' : FQ.n >= 0.9 ? 'en bon nombre' : 'peu nombreux', xp = FQ.q >= 0.75 ? 'aguerris : ils cadreront bien la chasse et donneront des vues' : FQ.q >= 0.5 ? 'qui connaissent la chasse' : 'encore novices : la chasse sera peu cadrée, les vues rares';
-              lines.push(FQ.career ? `Les suiveurs de l'équipage (renommée ${FQ.rep}/100) sont ${nb}, ${xp}. Hélez-les à la voix (E, jusqu'à ${Math.round(FQ.hail)} m) ou appelez-en un (U).` : `Les suiveurs sont ${nb}, ${xp}.`); }
+              lines.push(FQ.career ? `Les suiveurs de l'équipage (renommée ${FQ.rep}/100) sont ${nb}, ${xp}. Hélez-les à la voix (E, jusqu'à ${Math.round(FQ.hail * DIST_K)} m) ou appelez-en un (U).` : `Les suiveurs sont ${nb}, ${xp}.`); }
             lines.push(`Au rendez-vous${R.name ? ', ' + R.name : ''}, l'équipage est réuni. Les trompes sonnent « ${FANFARES[selectedAnimal].name} ». Le temps : ${state.weather.name.toLowerCase()}, ${state.weather.note}.`,
                 "Les valets de limier arrivent au rapport et se présentent au maître d'équipage, chapeau bas.");
             const byWho = {};
@@ -21054,7 +21066,7 @@ void main() { vP = pcoord;
         }
         function launchAnimal(byPack, derobe) {
             const relance = state.hasLaunched;
-            { const a = animalGroup.position; if (isMounted() && Math.hypot(a.x - camera.position.x, a.z - camera.position.z) < 22) setTimeout(() => horseSpook('gibier', null, { x: a.x, z: a.z }), 150); }
+            { const a = animalGroup.position; if (isMounted() && Math.hypot(a.x - camera.position.x, a.z - camera.position.z) < 22 && !(state.spookLT > state.elapsed) && (state.spookLT = state.elapsed + 6)) setTimeout(() => horseSpook('gibier', null, { x: a.x, z: a.z }), 150); }
             if (!relance && TUTO.on && TUTO.i < tutoLancerI() && state.elapsed < 600) {   // la chasse guidée : le lièvre tient au gîte jusqu'à l'étape « Le lancer »
                 if (!TUTO.holdSaid && pack.some(h => h.mesh.position.distanceTo(animalGroup.position) < 40)) { TUTO.holdSaid = true; showBanner('Les chiens sont tout près du gîte : le lièvre tient encore. Finissez les premières étapes, il partira ensuite.'.replace('le lièvre', tuLe()), 5); }
                 return;
@@ -21150,11 +21162,7 @@ void main() { vP = pcoord;
                 { k: 'FERME', n: 'tient le ferme', d: "Il s'arrête souvent face aux chiens et charge : soyez prêt à servir, attention aux chiens décousus.", m: { ferme: 1.7 }, sig: ['ferme'] },
                 { k: 'REMISE', n: 'se remet au fourré', d: "Il se jette dans les ronciers les plus épais et s'y tient : il faut le relancer.", m: { remise: 2.2, tapi: 1.6 }, sig: ['remise', 'tapi'] },
                 { k: 'COMPAGNIE', n: 'se mêle aux compagnies', d: "Il cherche d'autres sangliers pour s'y mêler : il faudra déharder.", m: { harde: 2.4, change: 1.5 }, hardeMax: 3, sig: ['harde', 'change'] }],
-            LAPIN: [
-                { k: 'ROUTE', n: 'prend les routes', d: "Il court sur les routes et les chemins durs, où la voie ne tient pas : il faut relever les chiens au bout.", m: { road: 2.4 }, sig: ['road'] },
-                { k: 'RABAT', n: 'se rabat sur sa voie', d: "Il revient se tapir à côté de sa voie et laisse passer la meute : regardez derrière.", m: { rabat: 2.6, tapi: 1.4 }, sig: ['rabat'] },
-                { k: 'BOUCLE', n: 'tourne en rond', d: "Il se fait lapiner et boucle dans son enceinte : la menée tourne, patientez.", m: { ronde: 1.8, double: 1.2 }, boucle: true, sig: ['ronde'] },
-                { k: 'DOUBLE', n: 'double ses voies', d: "Il revient sur ses pas puis fait un saut de côté : les chiens filent au bout et perdent tout.", m: { double: 2.6 }, sig: ['double'] }], LIEVRE: [
+            LIEVRE: [
                 { k: 'ROUTE', n: 'prend les routes', d: "Il court sur les routes et les chemins durs, où la voie ne tient pas : il faut relever les chiens au bout.", m: { road: 2.4 }, sig: ['road'] },
                 { k: 'RABAT', n: 'se rabat sur sa voie', d: "Il revient se tapir à côté de sa voie et laisse passer la meute : regardez derrière.", m: { rabat: 2.6, tapi: 1.4 }, sig: ['rabat'] },
                 { k: 'BOUCLE', n: 'tourne en rond', d: "Il se fait lapiner et boucle dans son enceinte : la menée tourne, patientez.", m: { ronde: 1.8, double: 1.2 }, boucle: true, sig: ['ronde'] },
@@ -21216,7 +21224,7 @@ void main() { vP = pcoord;
             const B = state.weatherBase; if (!B || !state.dayTotal) return;
             const f = 1 - state.timeRemaining / state.dayTotal, r = Math.random;
             const W = state.wx || (state.wx = {
-                shower: r() < ({ COUVERT: 0.55, BRUINE: 0.5, VENT: 0.3, GELEE: 0.15, SEC: 0.12 }[B.key] ?? 0.2) ? { at: 0.22 + r() * 0.45, dur: 240 + r() * 300, I: 0.4 + r() * 0.6, ph: r() * 6 } : null,
+                shower: r() < ({ COUVERT: 0.55, BRUINE: 0.5, VENT: 0.3, GELEE: 0.15, SEC: 0.12, NEIGE: 0 }[B.key] ?? 0.2) ? { at: 0.22 + r() * 0.45, dur: 240 + r() * 300, I: 0.4 + r() * 0.6, ph: r() * 6 } : null,
                 windShift: r() < 0.5 ? 0.3 + r() * 0.4 : null, melt: B.key === 'GELEE' ? 0.2 + r() * 0.15 : null, said: {},
                 snowfall: B.key === 'NEIGE' && r() < 0.45 ? { at: 0.15 + r() * 0.5, dur: 300 + r() * 420, I: 0.2 + r() * 0.8, ph: r() * 6 } : null });
             // l'intensité d'une averse ou d'une chute de neige : elle monte, passe par son plus fort avec des sautes, puis retombe
@@ -21338,7 +21346,7 @@ void main() { vP = pcoord;
             { const S = state.contreStats; if (S && S.n) J.push(`La meute a pris ${S.n} fois le contre-pied (${fmtDur(S.dur || 0)} à rebours)${S.corr ? ` ; vous avez remis ${S.corr} chien${S.corr > 1 ? 's' : ''} dans le bon sens` : ' : elle en est revenue seule, la voie éteinte — rompez-les (Maj+C) et remettez-les dans le bon sens (V)'}.`); }
             { const B = state.botteStats; if (B && B.n) J.push(`Vous avez mené ${B.n} fois des chiens à la botte (${B.chiens} chien${B.chiens > 1 ? 's' : ''})${B.bons ? `, dont ${B.bons} rompu${B.bons > 1 ? 's' : ''} sur la voie : l'animal a pris du champ` : ''}${B.echap ? ` ; ${B.echap} se ${B.echap > 1 ? 'sont échappés' : 'est échappé'} de la botte` : ''}.`); }
             if (state.rompreStats && state.rompreStats.bonne) J.push(`<span style="color:#e0a080">Attention : ${state.rompreStats.bonne} chien${state.rompreStats.bonne > 1 ? 's' : ''} rompu${state.rompreStats.bonne > 1 ? 's' : ''} sur la bonne voie.</span>`);
-            if (T.distT) { const dm = T.distSum / T.distT; J.push(`Vous êtes resté en moyenne à ${Math.round(dm / 10) * 10} m de la tête de la meute${dm > 450 ? ' : c’est loin — coupez par les allées, écoutez la menée, la carte (M) aide' : dm < 180 ? ' : bien au contact' : ''}.`); }
+            if (T.distT) { const dm = T.distSum / T.distT; J.push(`Vous êtes resté en moyenne à ${Math.round(dm * DIST_K / 10) * 10} m de la tête de la meute${dm > 450 ? ' : c’est loin — coupez par les allées, écoutez la menée, la carte (M) aide' : dm < 180 ? ' : bien au contact' : ''}.`); }
             if (state.useTruck) { const r = C.find(e => e.k === 'relais'); J.push(r ? `Relais donné à ${fmtDur(r.t - t0)} de chasse.` : 'Le relais n’a pas été donné.'); }
             if (state.rejoins) J.push(`Vous avez dû rejoindre la chasse ${state.rejoins} fois.`);
             { const vs = C.filter(e => e.k === 'vuesonnee').length, hv = C.filter(e => e.k === 'hourvari' && /reviennent/.test(e.txt)).length;
@@ -21863,7 +21871,8 @@ void main() { vP = pcoord;
             const order = []; while (opts.length) { let s = 0; for (const o of opts) s += o[1]; let r = Math.random() * s, i = 0; for (; i < opts.length - 1; i++) { r -= opts[i][1]; if (r <= 0) break; } order.push(opts.splice(i, 1)[0][0]); }
             for (const k of order) {
                 const before = state.animalState;
-                if (k === 'double') startDouble(); else if (k === 'troupeau') startTroupeauRuse(); else if (k === 'tapi') startTapiFin(); else if (k === 'road') startRoadRuse(); else if (k === 'water') startWaterRun(); else if (k === 'rabat') startRabat();
+                if (k === 'troupeau') { const t0 = state.troupeau; startTroupeauRuse(); if (state.troupeau !== t0) { bstat('ruse-ultime-troupeau'); return; } continue; }   // (v9.81) cette ruse ne change pas l'état : on en lançait une autre par-dessus
+                if (k === 'double') startDouble(); else if (k === 'tapi') startTapiFin(); else if (k === 'road') startRoadRuse(); else if (k === 'water') startWaterRun(); else if (k === 'rabat') startRabat();
                 if (state.animalState !== before) { bstat('ruse-ultime-' + k); if (LVL().hudModes) showBanner('Sur ses fins, il ruse encore : ' + ({ double: 'il fait un double', tapi: 'il se tape', road: 'il prend le chemin', water: "il va à l'eau", rabat: 'il se rabat' }[k]) + ' !', 4); return; }
             }
         }
@@ -22011,7 +22020,9 @@ void main() { vP = pcoord;
                 if (dist > 0.01) { animStep(dx / dist, dz / dist, dist, step); lookFlat(animalGroup, t.x, t.z); }
                 state.hareDist += step;
                 emitAnimalScent(); { const lp = mainLog[mainLog.length - 1]; if (lp && !d.tapiFin && !d.filer) lp.dbl = true; }   // voie doublée : l'aller et le retour se mêlent
-                if (dist < 0.7) { d.i++; if (d.i >= d.pts.length) { d.jumpT = 0; d.from = { x: a.x, z: a.z }; if (!d.water) obsJump(d.from, d.land); } }
+                if (d.gi !== d.i) { d.gi = d.i; d.gd = dist; d.gt = 0; } else if (dist < d.gd - 1) { d.gd = dist; d.gt = 0; } else d.gt += dt;
+                if (d.gt > 6) bstat('double:point-inaccessible');   // (v9.81) un point qu'il n'atteint pas (obstacle) : il passe au suivant
+                if (dist < 0.7 || d.gt > 6) { d.i++; if (d.i >= d.pts.length) { d.jumpT = 0; d.from = { x: a.x, z: a.z }; if (!d.water) obsJump(d.from, d.land); } }
                 return speed;
             }
             // le saut de côté : aucune odeur ne relie les deux voies
@@ -22152,12 +22163,13 @@ void main() { vP = pcoord;
         }
         function tryRuses(type) {
             const a = animalGroup.position, pf = state.profile;
-            state.roadRuseCooldown -= 1 / 30;
-            state.hardeCd -= 1 / 30;
+            // (v9.81) les délais des ruses courent en temps de chasse (SIM_DT) : ils perdaient 1/30 s par appel, donc deux fois trop vite à 60 images/s, et trois fois trop lentement en accéléré
+            state.roadRuseCooldown -= SIM_DT;
+            state.hardeCd -= SIM_DT;
             if (state.changeTarget || state.pairTarget || state.hardeTarget) return;   // il va vers son congénère ou sa harde : rien ne l'en détourne
             // (même quand il a pris son parti : la vieille ligne est une route toute tracée)
             if (RAIL.segs.length && selectedAnimal !== 'LAPIN') {   // la voie ferrée désaffectée : tous les grands et petits animaux de chasse l'empruntent
-                state.railRuseCd = (state.railRuseCd ?? 70) - 1 / 30;
+                state.railRuseCd = (state.railRuseCd ?? 70) - SIM_DT;
                 if (state.railRuseCd <= 0) { state.railRuseCd = (60 + Math.random() * 90) / pf.ruse;
                     const th = threatInfo(), pr = { LIEVRE: 0.85, RENARD: 0.85, CHEVREUIL: 0.75, LOUP: 0.7, CERF: 0.6, SANGLIER: 0.5 }[selectedAnimal] || 0.5;
                     if (th.d > 40 && th.d < 450 && Math.random() < pr && startRailRuse()) { state.railRuseCd += 120; return; } }
@@ -22177,12 +22189,12 @@ void main() { vP = pcoord;
                 }
             }
             // chevreuil : il va chercher un congénère et se fait chasser à deux un moment
-            if (selectedAnimal === 'CHEVREUIL' && !state.pairUsed && !state.pairTarget && state.enduAnim < 85 && Math.random() < 0.004 * pf.ruse * carK('pair')) {
+            if (selectedAnimal === 'CHEVREUIL' && !state.pairUsed && !state.pairTarget && state.enduAnim < 85 && Math.random() < 0.12 * SIM_DT * pf.ruse * carK('pair')) {   // (v9.81) par seconde de chasse, plus par appel
                 let best = null, bd = 380;
                 for (const w of wildlife) { if (!w.same || w.mode !== 'REST') continue; const d = Math.hypot(w.mesh.position.x - a.x, w.mesh.position.z - a.z); if (d < bd) { bd = d; best = w; } }
                 if (best) { state.pairUsed = true; state.pairTarget = best; ruseEvent('pair'); rebuildPathTowards(a.x, a.z, best.mesh.position.x, best.mesh.position.z); return; }
             }
-            state.waterRunCd = (state.waterRunCd === undefined ? 40 : state.waterRunCd) - 1 / 30;
+            state.waterRunCd = (state.waterRunCd === undefined ? 40 : state.waterRunCd) - SIM_DT;
             const wr = { CHEVREUIL: 0.9, CERF: 1, SANGLIER: 0.35, RENARD: 0.25, LAPIN: 0.05, LIEVRE: 0.05, LOUP: 0.15 }[selectedAnimal];
             if (state.waterRunCd <= 0) {
                 state.waterRunCd = (120 + Math.random() * 150) / pf.ruse / Math.max(0.5, carK('water'));
@@ -22596,7 +22608,7 @@ void main() { vP = pcoord;
                 }
                 if (pd < 40 && state.enduAnim > 40 && !(state.crochetBurst > 0)) { speed = Math.max(speed, Math.min(type.sprintMps, houndSV() + 0.8)); drain(0.6); }
                 speed *= tf;
-                if (state.enduAnim < 20) { state.animalState = 'TIRED'; if (!state.refugeTried) refugeSeek(); }
+                if (state.enduAnim < 20 && state.animalState === 'FLUSH') { state.animalState = 'TIRED'; if (!state.refugeTried) refugeSeek(); }   // (v9.81) pas par-dessus une ruse lancée dans la même image (rabat orphelin)
                 // les doubles se font quand il est serré sans être sous la dent
                 if (state.doubleCooldown <= 0 && !state.parti && !state.changeTarget && !state.pairTarget && !state.hardeTarget && !(state.eauFin && state.waterTarget) && Math.random() < type.doubleRate * state.profile.ruse * carK('double') * dt / 60) { const lead = houndLead(); if (lead > (selectedAnimal === 'LAPIN' ? 14 : ruseLead()) && lead < Math.max(pressR(), ruseLead() * 2.5)) startDouble(); }
                 // hors d'atteinte depuis un moment : il cherche une remise
@@ -22783,7 +22795,7 @@ void main() { vP = pcoord;
             // il fuit avec la harde, puis s'en sépare
             if (state.hardeRun && (state.animalState === 'FLUSH' || state.animalState === 'TIRED')) {
                 const R = state.hardeRun, wp = R.w.mesh.position;
-                R.steer -= 1 / 30;
+                R.steer -= SIM_DT;
                 if (state.elapsed > R.until || R.w.mode !== 'FLEE') {
                     state.hardeRun = null;
                     const fx = wp.x - a.x, fz = wp.z - a.z, ang = Math.atan2(fz, fx) + (Math.random() < 0.5 ? 1 : -1) * (1.1 + Math.random() * 0.6);
@@ -23250,7 +23262,7 @@ void main() { vP = pcoord;
             state.holdTimer = CONFIG.holdAfterBolt;
             if (lap) { state.holdTimer = 0.1; if (Math.random() < 0.15) state.lapAR = { at: state.elapsed + 2 + Math.random() * 5 }; }   // le lapin gicle : les chiens repartent aussitôt derrière, à vue
             for (const h of pack) if (h.mode !== 'REPOS') { h.mode = 'TENU'; h.prey = null; }
-            if (d) { d.mode = 'RETURN'; d.mesh.visible = true; d.digSpot = null; d.mesh.position.set(t.hx, 0, t.hz); }
+            if (d) { const und = d.mode === 'UNDER'; d.mode = 'RETURN'; d.mesh.visible = true; d.digSpot = null; if (und) d.mesh.position.set(t.hx, 0, t.hz); }   // (v9.81) il ne ressort par la gueule que s'il était sous terre
             digStake.visible = false;
             showAlert(furet ? 'LE LAPIN GICLE DEVANT LE FURET ! LES CHIENS REPARTENT DERRIÈRE' : lap ? 'LE LAPIN GICLE DU TERRIER ! LES CHIENS REPARTENT DERRIÈRE' : dogGicle ? 'LE RENARD GICLE DEVANT LE CHIEN DE TERRE ! ON TIENT LES CHIENS…' : byItself ? `${GAME_TYPES[selectedAnimal].le.toUpperCase()} S'EST DÉROBÉ PAR UNE AUTRE GUEULE !` : `${GAME_TYPES[selectedAnimal].le.toUpperCase()} A SAUTÉ ! ON TIENT LES CHIENS…`);
             if (furet) { const ang = Math.random() * 6.28, t2 = terriers.filter(o => o !== t && Math.hypot(o.hx - t.hx, o.hz - t.hz) < 60)[0];   // il sort par la même gueule, ou par une voisine
@@ -23360,7 +23372,7 @@ void main() { vP = pcoord;
             if (truth === 'LUI') { const look = mainCurve.getPointAt(Math.min(1, (state.hareDist - state.curveOffset + 25) / mainCurve.getLength())); dx = look.x - x; dz = look.z - z; }
             else if (w && w.curve) { const l = w.curve.getPointAt(Math.min(1, (w.along + 25) / w.curveLen)); dx = l.x - x; dz = l.z - z; }
             f.sight = { x, z, t: state.elapsed, truth, opinion, conf, ident, dirName: bearingName(dx, dz), tired: truth === 'LUI' && state.animalState === 'TIRED',
-                        pack: truth === 'LUI' && pack.some(h => h.mode === 'VOIE' && h.mesh.position.distanceTo(new THREE.Vector3(x, 0, z)) < 200) };
+                        pack: pack.some(h => h.mode === 'VOIE' && h.mesh.position.distanceTo(new THREE.Vector3(x, 0, z)) < 200) };
             f.cooldown = CONFIG.followerCooldown; f.flash = 4; state.followerGlobalCd = 25;
             if (truth === 'LUI') f.lastLui = state.elapsed;
             state.reports.push({ x, z, t: state.elapsed, genuine: truth === 'LUI', opinion, f });
@@ -23554,7 +23566,7 @@ void main() { vP = pcoord;
             const when = secs < 40 ? "à l'instant" : secs < 90 ? "il y a une minute" : `il y a ${ago} minutes`;
             let txt = `J'ai vu passer ${s.ident ? s.ident.name : T.article} ${when}${s.ident ? ` — j'en suis sûr à ${s.ident.conf} %` : ''}, il filait ${s.dirName}. `;
             // ce qu'il a vu, sans juger à votre place (sauf au niveau débutant)
-            txt += s.tired ? "Il était sur ses fins. " : s.truth === 'LUI' ? "" : "Il m'a paru frais. ";
+            txt += s.tired ? "Il était sur ses fins. " : s.opinion === 'CHANGE' ? "Il m'a paru frais. " : "";   // (v9.81) son impression, pas la vérité : la phrase trahissait le change à coup sûr
             txt += s.pack ? "Les chiens n'étaient pas loin derrière." : "Je n'ai pas vu de chiens derrière lui.";
             if (LVL().read === 2) txt += s.opinion === 'LUI' ? ` À mon avis, c'est votre animal (${s.conf} %).` : ` À mon avis, c'est un change (${s.conf} %).`;
             return txt;
@@ -23571,7 +23583,7 @@ void main() { vP = pcoord;
                     const wa = wl > 0.05 && d > 1 ? ((c.x - o.x) * W.x + (c.z - o.z) * W.z) / (d * wl) * Math.min(1, wl / 3) : 0; return { o, d, reach: 450 * (1 + 0.35 * wa) }; }).filter(q => q.d < q.reach).sort((a, b) => b.o.chg.t - a.o.chg.t)[0];
                 if (farC && (!far || farC.o.chg.t > far.r.t)) { playVoice(); const o = farC.o; showBanner(`📣 ${o.name}, de loin : « Au change ! ${chgSay(o)} »${LVL().mapModes ? ' (colonne jaune là où ils l’ont pris)' : ''}`, 9); if (LVL().mapModes) state.guideMark = { x: o.chg.x, z: o.chg.z, f: null }; return; }   // (v9.54)
                 if (far) { shoutToFollower(far.r.f, far.d); return; }
-                showAlert(`AUCUN SUIVEUR À PORTÉE DE VOIX (${Math.round(hail)} M) — U POUR EN APPELER UN`); return;
+                showAlert(`AUCUN SUIVEUR À PORTÉE DE VOIX (${Math.round(hail * DIST_K)} M) — U POUR EN APPELER UN`); return;
             }
             if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) > 20) playVoice();   // on le hèle
             state.dialog = f;
@@ -23589,7 +23601,7 @@ void main() { vP = pcoord;
         // la réponse criée de loin : où il l'a vu, par où il est parti ; en Débutant et en Intermédiaire, une colonne marque l'endroit
         function shoutToFollower(f, d) {
             playVoice(); const s = f.sight, c = camera.position, T = GAME_TYPES[selectedAnimal], secs = state.elapsed - s.t;
-            const dx = s.x - c.x, dz = s.z - c.z, dist = Math.round(Math.hypot(dx, dz) / 10) * 10;
+            const dx = s.x - c.x, dz = s.z - c.z, dist = Math.round(Math.hypot(dx, dz) * DIST_K / 10) * 10;
             const when = secs < 40 ? "à l'instant" : secs < 90 ? 'il y a une minute' : `il y a ${Math.round(secs / 60)} minutes`;
             let txt = `${f.name}, de loin : « Il a passé ${when}, à ${dist} m ${bearingName(dx, dz)} de vous, et il filait ${s.dirName} ! ${s.tired ? 'Il était sur ses fins !' : ''}${s.pack ? ' Les chiens suivaient.' : ' Pas de chiens derrière !'}`;
             if (LVL().read === 2) txt += s.opinion === 'LUI' ? ` C'est le vôtre, je crois !` : ` Ça m'a l'air d'un change !`;
@@ -23714,7 +23726,7 @@ void main() { vP = pcoord;
                             if (tf < th * 0.9) { f.cut = { x: P.x, z: P.z }; break; } } } }
                 if (f.cut) { f.tx = f.cut.x; f.tz = f.cut.z; } else { const lp = lead.mesh.position, hd = headingOf(lead.mesh); f.tx = lp.x + hd.x * 40; f.tz = lp.z + hd.z * 40; }
                 if (dist < 40) {   // le fouet claque : « Derrière ! »
-                    playWhip(); const nb = H.filter(h => h.mesh.position.distanceTo(new THREE.Vector3(f.x, h.mesh.position.y, f.z)) < 60);
+                    playWhip(Math.hypot(f.x - camera.position.x, f.z - camera.position.z)); const nb = H.filter(h => h.mesh.position.distanceTo(new THREE.Vector3(f.x, h.mesh.position.y, f.z)) < 60);
                     const got = f.stopFail ? nb.filter(() => Math.random() < 0.35) : nb;
                     for (const h of got) { h.mode = 'ARRETE'; h.holder = f; h.prey = null; h.arreteT = state.elapsed; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; h.chgStop = true; }
                     f.mode = 'TIENT'; f.tienT = state.elapsed; lifeGesture((f.persons || (f.persons = personsOf(f.mesh)))[0], 'SALUE', null, 1.2);
@@ -23989,7 +24001,7 @@ void main() { vP = pcoord;
                     if (th) { flushWild(w, th.x, th.z); continue; }
                 }
                 w.mesh.visible = true;
-                const tw0 = getTerrainData(p.x, p.z), step = (tw0.water ? wadeV(p.x, p.z, (w.mesh.userData && w.mesh.userData.baseY) || 0.6, speed, SWIM_V[w.key] || 1, (GAME_TYPES[w.key] || type).sprintMps || 10) : speed * tw0.anim) * dt;   // (v9.45 : dans l'eau, selon la profondeur et sa taille)
+                const tw0 = getTerrainData(p.x, p.z), step = (tw0.water ? wadeV(p.x, p.z, (w.quad && w.quad.userData && w.quad.userData.baseY) || 0.6, speed, SWIM_V[w.key] || 1, (GAME_TYPES[w.key] || type).sprintMps || 10) : speed * tw0.anim) * dt;   // (v9.45 : dans l'eau, selon la profondeur et sa taille)
                 w.along = Math.min(w.curveLen, w.along + step);
                 const pt = w.curve.getPointAt(w.along / w.curveLen);
                 const look = w.curve.getPointAt(Math.min(1, (w.along + 1.5) / w.curveLen));
@@ -23997,7 +24009,7 @@ void main() { vP = pcoord;
                 p.x = pt.x; p.z = pt.z;
                 lookFlat(w.mesh, look.x, look.z);
                 w.speedNow = speed;
-                p.y = wetY(p.x, p.z, groundHeight(p.x, p.z), (w.mesh.userData && w.mesh.userData.baseY) || 0.6) + (dPl < 250 ? animateGait(w.anim, speed, dt, null) : 0);
+                p.y = wetY(p.x, p.z, groundHeight(p.x, p.z), (w.quad && w.quad.userData && w.quad.userData.baseY) || 0.6) + (dPl < 250 ? animateGait(w.anim, speed, dt, null) : 0);
                 if (dPl < 250 && w.quad) bankTick(w, w.mesh, w.quad.children[0], dt);
                 if (p.distanceTo(w.lastEmit) > 0.8) {
                     const f = emitScentPair(p, null, w.key, 1);
@@ -24565,13 +24577,14 @@ void main() { vP = pcoord;
 
         // C : ROMPRE. Le piqueux arrête au fouet et à la voix (« Derrière ! ») les chiens qui chassent près de lui.
         // Sur le change, c'est une correction (ils s'en souviennent) ; sur la bonne voie, c'est une faute : on a coupé la chasse.
-        function playWhip() {
+        function playWhip(far) {
+            const vol = far == null ? 1 : Math.pow(Math.max(0, 1 - far / (300 * HEAR.k)), 2); if (vol < 0.02) return;
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const t0 = audioCtx.currentTime + 0.55, n = Math.floor(audioCtx.sampleRate * 0.12), buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = buf.getChannelData(0);
             for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);
             for (const dt0 of [0, 0.35]) {
                 const src = audioCtx.createBufferSource(), hp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
-                src.buffer = buf; hp.type = 'highpass'; hp.frequency.value = 1400; g.gain.value = 0.9;
+                src.buffer = buf; hp.type = 'highpass'; hp.frequency.value = 1400; g.gain.value = 0.9 * vol;
                 src.connect(hp); hp.connect(g); g.connect(AUDIO_OUT); src.start(t0 + dt0);
             }
         }
@@ -24810,7 +24823,7 @@ void main() { vP = pcoord;
         }
         function truckComeToMe() {
             const L = truckGoTo(camera.position.x, camera.position.z); truck.follow = !!L; truck.followT = 8; truck.posted = false;
-            showAlert(L ? `🚚 LE CAMION DÉMARRE ET VIENT À VOUS (${Math.round(L)} M, ENVIRON ${Math.max(4, Math.round(L / 18))} S) — K À SON ARRIVÉE POUR DÉCOUPLER` : "AUCUNE ROUTE NE MÈNE JUSQU'À VOUS");
+            showAlert(L ? `🚚 LE CAMION DÉMARRE ET VIENT À VOUS (${Math.round(L * DIST_K)} M, ENVIRON ${Math.max(4, Math.round(L / 18))} S) — K À SON ARRIVÉE POUR DÉCOUPLER` : "AUCUNE ROUTE NE MÈNE JUSQU'À VOUS");
             return L;
         }
         function updateTruck(dt) {
@@ -24866,7 +24879,7 @@ void main() { vP = pcoord;
             const p = truck.path[truck.path.length - 1], dtT = L / 9 + 20; truck.path = null; truck.x = p.x; truck.z = p.z; truck.mesh.visible = true; truck.mesh.position.set(p.x, groundHeight(p.x, p.z), p.z);
             const R = state.recherche; R.t += dtT; state.elapsed += dtT; for (const h of perdusList()) if (h.perdu && !h.perdu.come) h.perdu.howlT = Math.min(h.perdu.howlT, 4 + Math.random() * 8);
             camera.position.set(p.x + 3, groundHeight(p.x + 3, p.z) + 1.7, p.z); camera.rotation.set(0, -Math.PI / 2, 0); closeTruckMap();
-            showBanner(`🚚 Le camion vous dépose ${Math.round(L)} m plus loin (≈ ${Math.max(1, Math.round(dtT / 60))} min). Coupez le moteur, écoutez.`, 4);
+            showBanner(`🚚 Le camion vous dépose ${Math.round(L * DIST_K)} m plus loin (≈ ${Math.max(1, Math.round(dtT / 60))} min). Coupez le moteur, écoutez.`, 4);
         }
         function truckKey(map) {
             if (state.recherche && !state.recherche.done) { state.truckMapMode = 'TRUCK'; openTruckMap(); setHud('truck-info', 'text', 'Cliquez une route ou un chemin : le camion vous y mène. Coupez le moteur, écoutez (T), pibolez (G).'); return; }
@@ -24877,7 +24890,7 @@ void main() { vP = pcoord;
             else if (n && state.hasLaunched && truckNearHunt()) giveRelais();
             else if (n && near) releaseTruck();
             else if (near && isHorseHunt() && !state.horseSwapped && state.hasLaunched) swapHorse();
-            else if (n && state.hasLaunched) { truck.follow = false; truck.posted = false; truck.huntT = 0; { const f = huntFront(); showAlert(`🚚 LE CAMION DU RELAIS REJOINT LA CHASSE PAR LES ROUTES (IL EST À ${Math.round(Math.hypot(f.x - truck.x, f.z - truck.z))} M DE LA TÊTE) — K DÈS QU'IL EST À MOINS DE ${RELAIS_RANGE} M POUR DONNER LE RELAIS`); } }
+            else if (n && state.hasLaunched) { truck.follow = false; truck.posted = false; truck.huntT = 0; { const f = huntFront(); showAlert(`🚚 LE CAMION DU RELAIS REJOINT LA CHASSE PAR LES ROUTES (IL EST À ${Math.round(Math.hypot(f.x - truck.x, f.z - truck.z) * DIST_K)} M DE LA TÊTE) — K DÈS QU'IL EST À MOINS DE ${RELAIS_RANGE} M POUR DONNER LE RELAIS`); } }
             else truckComeToMe();
         }
         function releaseTruck() {
@@ -25059,7 +25072,7 @@ void main() { vP = pcoord;
                 let r = 0; const lead = state.packLeadHound && onTrueVoie(state.packLeadHound) ? state.packLeadHound : null;
                 for (const h of pack) { if (!(h.mode === 'VOIE' && h.prey) || h.mesh.position.distanceTo(vp) > 45 || (h.valetT || 0) > state.elapsed) continue;
                     h.valetT = state.elapsed + 60; if (Math.random() < 0.7) { h.prey = null; h.mode = 'RALLIE'; h.rallyTo = lead; h.chgStop = true; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; r++; } }
-                if (r) { v.cnt.rompus += r; playWhip(); if (state.elapsed - v.rompT > 30) { v.rompT = state.elapsed; showBanner(`${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change et les renvoie à la tête.`, 4); chron('valetrompt', `${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change`, v.x, v.z); } }
+                if (r) { v.cnt.rompus += r; playWhip(Math.hypot(vp.x - camera.position.x, vp.z - camera.position.z)); if (state.elapsed - v.rompT > 30) { v.rompT = state.elapsed; showBanner(`${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change et les renvoie à la tête.`, 4); chron('valetrompt', `${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change`, v.x, v.z); } }
             }
         }
         // --- les cartes : glisser pour déplacer, molette (ou + / −) pour zoomer, double-clic pour recentrer ; en lieu réel, le Plan IGN en fond ---
@@ -25100,7 +25113,7 @@ void main() { vP = pcoord;
         }
         function mapIgnToggle() { if (!REEL) return; MAPV.ignOn = !MAPV.ignOn; for (const id of ['pm-ign', 'tm-ign']) { const b = document.getElementById(id); if (b) b.classList.toggle('sel', MAPV.ignOn); } MAPV.redraw && MAPV.redraw(); }
         // une échelle qui suit le zoom
-        function mapScale(ctx, S, k, col, font) { const R = S / (2 * k), bar = [10, 20, 50, 100, 200, 500, 1000, 2000].reduce((b, v) => v * k <= S * 0.3 ? v : b, 10); ctx.fillStyle = col; ctx.fillRect(10, S - 14, bar * k, 3); ctx.font = font; ctx.fillText(bar >= 1000 ? bar / 1000 + ' km' : bar + ' m', 12, S - 20); }
+        function mapScale(ctx, S, k, col, font) { const R = S / (2 * k), bar = [10, 20, 50, 100, 200, 500, 1000, 2000].reduce((b, v) => v * k / DIST_K <= S * 0.3 ? v : b, 10); ctx.fillStyle = col; ctx.fillRect(10, S - 14, bar * k / DIST_K, 3); ctx.font = font; ctx.fillText(bar >= 1000 ? bar / 1000 + ' km' : bar + ' m', 12, S - 20); }   // (v9.81) l'échelle des cartes en mètres annoncés, comme les distances du jeu
         // La carte de la meute (M) : où sont les chiens, pour couper au plus court ; un nombre de coups d'œil par chasse selon le niveau
         const PMAP = { open: false, t: 0 };
         function packMapKey() {
@@ -25184,7 +25197,7 @@ void main() { vP = pcoord;
             if (state.recherche && !state.recherche.done) { rechTruckGo(x, z); return; }
             if (state.truckMapMode === 'VALET') { postValet(x, z); setTruckMapMode('VALET'); return; }
             const L = truckGoTo(x, z); truck.follow = false; truck.posted = !!L;
-            setHud('truck-info', 'text', L ? `Le camion part : ${Math.round(L)} m par les routes (environ ${Math.ceil(L / 9 / 60)} min).` : "Aucune route ne mène là : cliquez plus près d'une route ou d'un chemin.");
+            setHud('truck-info', 'text', L ? `Le camion part : ${Math.round(L * DIST_K)} m par les routes (environ ${Math.ceil(L / 18 / 60)} min).` : "Aucune route ne mène là : cliquez plus près d'une route ou d'un chemin.");
             drawTruckMap();
         }
         // =====================================================================
@@ -25225,7 +25238,7 @@ void main() { vP = pcoord;
         }
         function perduStep(h, dt) {
             const P = h.perdu, hp = h.mesh.position; if (!P) { h.mode = 'RALLIE'; return; }
-            if (P.answerT > 0) { P.answerT -= dt; if (P.answerT <= 0) { playHoundVoice(hp, h.voice, 1, false, true, null); h.recriT = 0.45; } }
+            if (!P.couche && P.answerT > 0) { P.answerT -= dt; if (P.answerT <= 0) { playHoundVoice(hp, h.voice, 1, false, true, null); h.recriT = 0.45; } }   // (v9.81) couché, il répond plus bas (ci-dessous) : le délai n'est plus décompté deux fois
             if (!P.couche && P.why === 'fourbu' && !state.recherche && state.elapsed - P.t0 > P.coucheT) { P.couche = true; bstat('perdu:couche'); }   // épuisé, seul : il se couche en rond
             if (P.couche && state.recherche && state.recherche.kind === 'MATIN') P.couche = false;   // le lendemain matin : il s'est refait dans la nuit, il vient à la pibole
             if (P.couche) {   // couché en rond, à bout : il ne vient pas, il répond à peine ; il faut aller jusqu'à lui
@@ -25342,7 +25355,8 @@ void main() { vP = pcoord;
             rechercheUI(null); const R = state.recherche;
             state.perduRes = { searched: !!R, matin: !!(R && R.kind === 'MATIN'), found: (state.perdusFound || []).slice(), lost: perdusList().map(h => ({ name: h.name, cid: h.cid, why: h.perdu && h.perdu.why })) };
             state.recherche = null; state.rechDone = true; state.isPaused = false;
-            const W = state.rechWin || FILM.last || { win: false, msg: '' }; endGame(W.win, W.msg);
+            const W = state.rechWin || FILM.last || { win: false, msg: '' };
+            HAL.done = FILM.done = true; try { endGame(W.win, W.msg); } finally { HAL.done = FILM.done = false; }   // (v9.81) l'hallali et le film ont déjà été montrés : après le comptage des chiens, on va au rapport (avant : ils repassaient, honneurs et curée ajoutés deux fois)
         }
         // le rapport : les chiens perdus et retrouvés
         function perduReport() {
@@ -26133,7 +26147,7 @@ void main() { vP = pcoord;
         function refugeRompre() {
             const R = state.refuge; if (!R || R.phase !== 'SERRE') return false;
             const c = camera.position, a = animalGroup.position, d = Math.hypot(c.x - a.x, c.z - a.z);
-            if (d > 70) { showAlert(`TROP LOIN POUR ROMPRE (${Math.round(d)} M) : APPROCHEZ-VOUS DES CHIENS, À LA MAISON`); return true; }
+            if (d > 70) { showAlert(`TROP LOIN POUR ROMPRE (${Math.round(d * DIST_K)} M) : APPROCHEZ-VOUS DES CHIENS, À LA MAISON`); return true; }
             playVoice(); playWhip(); setTimeout(() => horseSpook('fouet'), 500);
             let n = 0; for (const h of pack) if (!['REPOS', 'CAMION'].includes(h.mode)) { h.mode = 'TENU'; h.prey = null; n++; }
             R.phase = 'ROMPU'; R.rompuT = state.elapsed;
@@ -26155,7 +26169,7 @@ void main() { vP = pcoord;
             if (R.phase === 'SERRE') { showAlert("D'ABORD ROMPRE LES CHIENS : MAJ+C (OU R)"); return true; }
             if (n === 1 && (R.phase === 'ROMPU' || R.phase === 'RETRAITE' || R.phase === 'NON')) {
                 if (R.visited) { showAlert('VOUS LEUR AVEZ DÉJÀ PARLÉ'); return true; }
-                if (!refugeAtDoor(R)) { R.goDoor = true; state.guideMark = { x: R.door.x, z: R.door.z, f: null }; showAlert(`ALLEZ À LA MAISON (${Math.round(Math.hypot(c.x - R.door.x, c.z - R.door.z))} M) : LES GENS VOUS ATTENDENT DEVANT LA PORTE`); return true; }
+                if (!refugeAtDoor(R)) { R.goDoor = true; state.guideMark = { x: R.door.x, z: R.door.z, f: null }; showAlert(`ALLEZ À LA MAISON (${Math.round(Math.hypot(c.x - R.door.x, c.z - R.door.z) * DIST_K)} M) : LES GENS VOUS ATTENDENT DEVANT LA PORTE`); return true; }
                 refugeTalk(R); return true; }
             if (n === 1 && R.phase === 'OUI') {   // on le fait sortir par le fond du jardin, et on lui laisse son avance
                 const pc = refugeAway(R); R.res = 'RELANCE'; R.choice = 'RELANCE';
@@ -26190,7 +26204,7 @@ void main() { vP = pcoord;
         function refugeAway(R) {
             const a = animalGroup.position, c = camera.position; let vx = a.x - c.x, vz = a.z - c.z;
             let mx = 0, mz = 0, k = 0; for (const b of buildings) { const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 150) { mx += b.x; mz += b.z; k++; } }
-            if (k) { const ox = a.x - mx / k, oz = a.z - mz / k, ol = Math.hypot(ox, oz) || 1; vx = vx / (Math.hypot(vx, vz) || 1) + ox / ol * 1.3; vz = vz / (Math.hypot(vx, vz) || 1) + oz / ol * 1.3; }
+            if (k) { const ox = a.x - mx / k, oz = a.z - mz / k, ol = Math.hypot(ox, oz) || 1; const vl = Math.hypot(vx, vz) || 1; vx = vx / vl + ox / ol * 1.3; vz = vz / vl + oz / ol * 1.3; }
             const l = Math.hypot(vx, vz) || 1; return { x: vx / l, z: vz / l }; }
         // il repart, reposé : la chasse reprend, avec son avance
         function refugeRelease(R, dir, txt) {
@@ -26203,7 +26217,7 @@ void main() { vP = pcoord;
         function refugeVoice() {
             const R = state.refuge; if (!R || R.phase !== 'RELANCE') return false;
             const c = camera.position, idx = findTrailNear(mainLog, c.x, c.z, 45, R.exitIdx, 0.02);
-            if (idx < 0) { showAlert(`PORTEZ LES CHIENS LÀ OÙ IL EST SORTI (${Math.round(Math.hypot(c.x - R.exitP.x, c.z - R.exitP.z))} M) POUR LES REMETTRE SUR SA VOIE`); return true; }
+            if (idx < 0) { showAlert(`PORTEZ LES CHIENS LÀ OÙ IL EST SORTI (${Math.round(Math.hypot(c.x - R.exitP.x, c.z - R.exitP.z) * DIST_K)} M) POUR LES REMETTRE SUR SA VOIE`); return true; }
             playVoice(); let n = 0; for (const h of pack) if (h.mode === 'TENU' || h.mode === 'BOTTE') { startVoie(h, idx, null, false, n > 2); n++; }
             const av = Math.round(state.elapsed - R.relT);
             R.phase = 'FINI'; R.avance = av; refugeUI();
@@ -26228,7 +26242,7 @@ void main() { vP = pcoord;
             if (R.phase === 'SERRE') { const left = Math.ceil(R.limit - (state.elapsed - R.t0)); if (left !== R.left) { R.left = left; refugeUI(); } }
             if (R.goDoor && refugeAtDoor(R) && ['ROMPU', 'NON', 'RETRAITE'].includes(R.phase) && !R.visited) refugeTalk(R);
             if (R.phase === 'ATTENTE') {
-                const near = Math.hypot(c.x - a.x, c.z - a.z) < 50 || pack.some(h => h.mode !== 'CAMION' && h.mesh.position.distanceTo(a) < 50);
+                const near = Math.hypot(c.x - a.x, c.z - a.z) < 50 || pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mode !== 'PERDU' && h.mesh.position.distanceTo(a) < 50);
                 if (near) { R.nearT += dt; if (!R.nearSaid || state.elapsed - R.nearSaid > 40) { R.nearSaid = state.elapsed; showAlert("TROP PRÈS : TANT QUE VOUS ÊTES LÀ, IL NE RESSORTIRA PAS — ÉCARTEZ-VOUS (50 M)"); } }
                 else R.waitT += dt;
                 if (state.timeRemaining < 90) { R.res = 'RESTE'; refugeEnd(R, 'RESTE', `⏳ ${cap1(le)}, réfugié ${refugeWhere(R)}, n'en est pas ressorti avant la nuit : vous avez sonné la retraite. Il est gracié, malgré vous.${R.seen ? ' Des riverains vous ont vus attendre devant chez eux, la meute à la main.' : ''}`); playFanfare('RETRAITE'); return; }
@@ -26348,7 +26362,7 @@ void main() { vP = pcoord;
             return false;
         }
         function exitAbois(broken) {
-            state.inAbois = false;
+            state.inAbois = false; if (state.aboisDown) { state.aboisDown = null; camera.rotation.z = 0; }
             ['top-hud', 'bottom-hud'].forEach(id => document.getElementById(id).style.display = '');
             ['abois-ui', 'dodge-prompt'].forEach(id => document.getElementById(id).style.display = 'none');
             document.getElementById('crosshair').classList.remove('abois-active');
@@ -26590,8 +26604,8 @@ void main() { vP = pcoord;
             else { txt = canEar() ? "Trop en arrière — approchez tout près pour l'oreille, ou revenez vers l'épaule" : "Trop en arrière — revenez vers l'épaule"; col = '#ffdd44'; }
             if (state.aboisDown) { txt = 'À TERRE — RELEVEZ-VOUS…'; col = '#ff8844'; }
             else if (state.fusilUp && state.aboisPhase !== 'CHARGE') { const dg = lineDog(), d = Math.hypot(a.x - c.x, a.z - c.z);
-                if (dg) { txt = `NE TIREZ PAS — ${dg.name} EST DANS LA LIGNE`; col = '#ff4444'; } else if (d > 9) { txt = `FUSIL ÉPAULÉ — TROP LOIN (${Math.round(d)} M) : APPROCHEZ À QUELQUES MÈTRES`; col = '#ffdd44'; }
-                else { txt = `LIGNE LIBRE, ${Math.round(d)} M — ESPACE : TIREZ (${state.fusilShots ?? 2} CARTOUCHE${(state.fusilShots ?? 2) > 1 ? 'S' : ''})`; col = '#44ff44'; } }
+                if (dg) { txt = `NE TIREZ PAS — ${dg.name} EST DANS LA LIGNE`; col = '#ff4444'; } else if (d > 9) { txt = `FUSIL ÉPAULÉ — TROP LOIN (${Math.round(d * DIST_K)} M) : APPROCHEZ À QUELQUES MÈTRES`; col = '#ffdd44'; }
+                else { txt = `LIGNE LIBRE, ${Math.round(d * DIST_K)} M — ESPACE : TIREZ (${state.fusilShots ?? 2} CARTOUCHE${(state.fusilShots ?? 2) > 1 ? 'S' : ''})`; col = '#44ff44'; } }
             else if (state.aboisPhase !== 'CHARGE' && !state.fusilUp && ['SANGLIER', 'CERF', 'LOUP'].includes(selectedAnimal) && fusilOk().ok && (state.fusilShots ?? 2) > 0) txt += '  ·  F : fusil de vénerie';
             if (!state.aboisDown && state.aboisPhase !== 'CHARGE' && !state.fusilUp && s.r > 2.5 && fenceBetween(c.x, c.z, a.x, a.z)) { txt = state.fj && state.fj.jump ? 'Vous enjambez la clôture…' : isHorseHunt() ? "Une clôture vous sépare de lui : avancez dessus (Z) pour l'enjamber — ou P : remonter à cheval" : "Une clôture vous sépare de lui : avancez dessus (Z) pour l'enjamber"; col = '#ffdd44'; }
             if (state.aboisHits) txt += `  ·  renversé ${state.aboisHits}/3`;
@@ -26673,7 +26687,8 @@ void main() { vP = pcoord;
             const L = P.lead, dir = () => ({ x: Math.sin(P.ang), z: Math.cos(P.ang) });
             // les chiens qui arrivent sur la prise la rejoignent
             for (const h of pack) {
-                if (h.pr || ['CAMION', 'TENU', 'REPOS'].includes(h.mode) || !h.mesh.visible) continue;
+                if (h.pr) { h.mesh.visible = true; continue; }   // (v9.81) les chiens de la prise sont toujours montrés (pris loin du piqueux, le chien de tête restait invisible)
+                if (['CAMION', 'TENU', 'REPOS', 'PERDU'].includes(h.mode)) continue;
                 if (h.mesh.position.distanceTo(a) < (P.stage === 'COIFFE' ? 25 : 60)) priseJoin(h);
             }
             P.barkT -= dt; if (P.barkT <= 0) { P.barkT = 0.25 + Math.random() * 0.5; const q = P.ring.concat(L)[Math.floor(Math.random() * (P.ring.length + 1))]; if (q && q.voice) playHoundVoice(q.mesh.position, q.voice, 0.85, false, false, P.stage === 'COIFFE' ? 'VUE' : 'HURLE'); }
@@ -27001,7 +27016,7 @@ void main() { vP = pcoord;
                 else g.add(buildPerson(COAT_COLORS[(i * 3) % COAT_COLORS.length], false));
                 g.lookAt(a.x, p.y, a.z); HAL.group.add(g); HAL.spect.push(g); } }
             // la meute, en demi-cercle serré devant l'animal, qui pousse pour l'approcher
-            const hs = pack.filter(h => h.mesh && h.mode !== 'CAMION').slice(0, 32), k = hs.length;
+            const hs = pack.filter(h => h.mesh && h.mode !== 'CAMION' && h.mode !== 'PERDU').slice(0, 32), k = hs.length;   // (v9.81) le chien perdu n'est pas à l'hallali : il était amené dans le cercle, puis « retrouvé » aussitôt
             HAL.hounds = hs.map((h, i) => { const r = R0 + 1.0 + (i % 3) * 0.75 + Math.random() * 0.3, an = freeAn(r, ang + ((i + 0.5) / Math.max(1, k) - 0.5) * 2.0, PR_DOG);
                 const p = at(r, an); h.mesh.visible = true; h.mesh.position.set(p.x, p.y, p.z); lookFlat(h.mesh, a.x, a.z);
                 return { h, r, an, push: Math.random() * 0.6, ph: Math.random() * 6.3 }; });
@@ -27155,11 +27170,13 @@ void main() { vP = pcoord;
             if (state.prise && R.tPrise == null) R.tPrise = state.elapsed;
             if (state.elapsed - R.last < R.dt) return; R.last = state.elapsed;
             const H = R.H, a = animalGroup.position, c = camera.position, s = new Float32Array(FILM_HD + H.length * 5);
-            const ahd = headingOf(animalGroup), m = state.inBoat || state.fallAnim ? 2 : isMounted() ? 1 : 0, v = state.playerSpeed || 0;
+            const ahd = headingOf(animalGroup), m = state.inBoat || state.fallAnim ? 2 : isMounted() ? 1 : 0;
+            // (v9.81) aux abois, vitesse et direction du joueur ne sont plus tenues à jour : on prend le déplacement réel de la caméra (avant : le piqueux du film courait sur place, dans son dernier cap)
+            const pc = FILM.pc || (FILM.pc = { x: c.x, z: c.z, t: state.elapsed }), pdt = state.elapsed - pc.t, v = state.inAbois ? (pdt > 0.05 && pdt < 1 ? Math.hypot(c.x - pc.x, c.z - pc.z) / pdt : 0) : state.playerSpeed || 0; pc.x = c.x; pc.z = c.z; pc.t = state.elapsed;
             s[0] = state.elapsed; s[1] = a.x; s[2] = a.z; s[3] = a.y - groundHeight(a.x, a.z); s[4] = Math.atan2(ahd.x, ahd.z); s[5] = state.animSpeed || 0;
             s[6] = state.animalState !== 'TERRE' && animObj.mesh ? 1 : 0;   // (au jeu, on ne le voit que de près ; la caméra du film, elle, le voit)
              s[7] = FILM_ST.indexOf(state.animalState); s[8] = c.x; s[9] = c.z; s[10] = m; s[11] = v;
-            s[12] = m === 1 ? (state.hd ?? camera.rotation.y) : state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : camera.rotation.y;
+            s[12] = m === 1 ? (state.hd ?? camera.rotation.y) : !state.inAbois && state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : camera.rotation.y;
             s[13] = 1 - state.timeRemaining / (state.dayTotal || 1); s[14] = state.prise ? (['COIFFE', 'TENU'].includes(state.prise.stage) ? 0 : 3) : state.animPose === 'LIE' ? 1 : state.animPose === 'SIT' ? 2 : 0;
             for (let i = 0; i < H.length; i++) { const h = H[i], o = FILM_HD + i * 5, p = h.mesh && h.mesh.position;
                 if (!p || h.mode === 'CAMION' || (!h.mesh.visible && Math.hypot(p.x - c.x, p.z - c.z) < 200)) { s[o] = NaN; continue; }   // loin du piqueux, le chien est caché mais il court
@@ -27561,7 +27578,7 @@ void main() { vP = pcoord;
             if (H.cur) { endHallali(true); return; }
             if (H.hon) { if (H.hon.st === 'CHOIX') honChoose(H.hon.sel); else { hornStop(); afterHonneurs(); } return; }
             hornStop(); hornBusyUntil = 0; hornPriority = 0;
-            if (honOk()) { H.step = 2; startHonneurs(); } else afterHonneurs();
+            if (honOk()) { H.step = 2; halHeldGive(H.valet); startHonneurs(); } else afterHonneurs();   // (v9.81) l'animal tenu haut est remis au valet, comme dans le déroulé normal
         }
         function halKey(code) {
             const H = HAL; if (!H.on) return;
@@ -28266,7 +28283,7 @@ void main() { vP = pcoord;
             if (terrierDog && terrierDog.mesh.visible) dot(terrierDog.mesh.position.x, terrierDog.mesh.position.z, 2.5, '#ffee66', '#000');
             const offMap = {};
             for (const h of pack) {
-                if (h.mode === 'CAMION' || h.mode === 'TENU') continue;
+                if (h.mode === 'CAMION' || h.mode === 'TENU' || h.mode === 'PERDU') continue;
                 const near = Math.hypot(h.mesh.position.x - c.x, h.mesh.position.z - c.z) <= 60;
                 const col = Lv.mapModes || near ? (h.hudColor || '#aaa') : '#9c9c9c';   // en expert : on voit où sont les chiens, pas ce qu'ils font
                 const [mx, my] = toMap(h.mesh.position.x, h.mesh.position.z);
@@ -28277,7 +28294,7 @@ void main() { vP = pcoord;
                 const o = offMap[k], a = o.a / o.n, ex = S / 2 + Math.cos(a) * (S / 2 - 10), ey = S / 2 + Math.sin(a) * (S / 2 - 10);
                 ctx.save(); ctx.translate(ex, ey); ctx.rotate(a); ctx.fillStyle = '#b8b8b8'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-5, -5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-                ctx.fillStyle = '#eee'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${o.n}🐕 ${Math.round(o.d / o.n / 10) * 10}m`, ex - Math.cos(a) * 24, ey - Math.sin(a) * 12 + 3); ctx.textAlign = 'start';
+                ctx.fillStyle = '#eee'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${o.n}🐕 ${Math.round(o.d / o.n * DIST_K / 10) * 10}m`, ex - Math.cos(a) * 24, ey - Math.sin(a) * 12 + 3); ctx.textAlign = 'start';
             }
             selfMark();
         }
@@ -28388,7 +28405,7 @@ void main() { vP = pcoord;
             state.farHintT = (state.farHintT || 0) - dt;
             if (state.hasLaunched && !state.inAbois && !state.joining && !state.inBoat && state.farHintT <= 0 && !isTrad()) {
                 const c = camera.position, f = huntFront(), d = Math.hypot(f.x - c.x, f.z - c.z);
-                if (d > 550) { state.farHintT = 75; showBanner(`La chasse est loin (≈ ${Math.round(d / 50) * 50} m) : M pour voir où est la meute, J pour la rejoindre par les chemins.`, 6); }
+                if (d > 550) { state.farHintT = 75; showBanner(`La chasse est loin (≈ ${Math.round(d * DIST_K / 50) * 50} m) : M pour voir où est la meute, J pour la rejoindre par les chemins.`, 6); }
                 else if (state.animalState === 'BAYED' && isMounted() && d < 300 && d > 40 && getTerrainData(f.x, f.z).horse < 0.3) { state.farHintT = 60; showBanner('Les chiens tiennent l\'animal au ferme dans le fourré : le cheval n\'y avance qu\'au pas — forcez les ronces, ou mettez pied à terre (P) au plus près.', 6); }
             }
             if(state.timeRemaining <= 0 && !state.prise) {
@@ -28407,7 +28424,7 @@ void main() { vP = pcoord;
                 updatePlayer(dt);
                 if (state.prise) priseStep(dt); else updateAnimal(dt);
                 if (state.gameStarted && !state.inAbois) {
-                    updatePack(dt);
+                    updatePack(dt); houndSnapTick(dt);   // (v9.81) le chien qui happe l'animal à l'hallali courant : n'était appelé qu'aux abois, où il ne peut rien faire
                     updateWildlife(dt);
                     updateFollowers(dt); updateGuideBeacon(); updateTruck(dt); chronTick(dt); valetsTick(dt);
                     updateLivestock(dt);
