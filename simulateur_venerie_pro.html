@@ -4609,7 +4609,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.78)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.79)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -6942,7 +6942,7 @@ void main() { vP = pcoord;
             isSniffing: false, spd: 0, guideMark: null, jumpT: 0, jumpCd: 0, jumpDur: 0.6, jumpH: 0.75, jumpKind: null, jumpFate: null, camFx: 0, landDip: 0, fallAnim: null, horseMove: null, horseCall: false, bayHold: 0, horseRide: null, kmFoot: 0, kmHorse: 0,
             body: { foot: makeBody('foot'), horse: makeBody('horse') },
             wind: new THREE.Vector3(1, 0, 0), windAngle: Math.random()*Math.PI*2, windTarget: 0, windTimer: 0,
-            timeK: 1, pace: null, rabat: null, tapiFin: null, finBurst: 0, derobe: null, parti: null, ronde: null, scareCd: 0, paceLast: null, paceV: null, bstats: null, wolfDay: 1, nightFrom: null, nightPts: null, nightLen: 0, phase: null, boisReport: null, boisWho: null, boisOthers: null, batT: 0, hardes: null, hardeTarget: null, inHarde: null, hardeRun: null, hardeUses: 0, hardeCd: 40, inHardeT: 0,
+            timeK: 1, pace: null, rabat: null, tapiFin: null, finBurst: 0, derobe: null, parti: null, ronde: null, scareCd: 0, paceLast: null, paceV: null, bstats: null, wolfDay: 1, nightFrom: null, nightPts: null, nightVia: null, quete: null, tutoRun: false, nightLen: 0, phase: null, boisReport: null, boisWho: null, boisOthers: null, batT: 0, hardes: null, hardeTarget: null, inHarde: null, hardeRun: null, hardeUses: 0, hardeCd: 40, inHardeT: 0,
             pairTarget: null, pairUsed: false, tapiPres: null, tapiT: 0, tapiFreshGone: false, tapiSwitchT: 0, tapiQuietT: 0, useTruck: false, truckMapOpen: false, fermeDepart: false, contre: null, contreStats: null, rompreStats: null, botteStats: null, botteT0: 0, botteHintT: 0, botteSaidT: -999, recherche: null, rechDone: false, rechWin: null, perdusTot: 0, perdusFound: null, perduRes: null, perduSaidT: -99, tiredFor: 0, crochetCd: 0, crochetBurst: 0, lunge: null, lungeT: 2, dodgeMove: null, hotUntil: 0, hareDist: 0, sprintAnim: 100, enduAnim: 100, enduAnimMax: 100, animSpeed: 0, animPhase: 0,
             animalState: 'HIDE', hasLaunched: false, giteTimer: 0, calmTime: 0, remiseCheck: 0, doubleCooldown: 20, dbl: null,
             emitCounter: 0, lastEmitPos: new THREE.Vector3(),
@@ -10627,6 +10627,22 @@ void main() { vP = pcoord;
             const wet = !!(state.weather && state.weather.rain) || (state.weather && state.weather.key === 'VENT'); if (wet) w *= woodDensity(px, pz) >= 0.35 || t.wood ? 0.45 : 1.1;
             return w;
         }
+        // (v9.79) LA QUÊTE, AU LIÈVRE : pas de brisée. On découple au rendez-vous, les chiens quêtent autour du piqueux, et c'est à lui de lire le pays :
+        //  le lièvre a mangé cette nuit dans une jeune culture ou une herbe (blé levé, semis, colza, luzerne, prairie, betteraves…) ; de son gagnage part la retirée, jusqu'au gîte.
+        const QUETE_SPECIES = ['LIEVRE'];
+        const GAGNAGE_W = { BLE: 1, SEMIS: 0.9, LUZERNE: 1, COLZA: 0.9, PRAIRIE: 0.75, BETTERAVE: 0.7, JACHERE: 0.5, CHAUME_BLE: 0.45, PATURE: 0.4, MOUTARDE: 0.4, CHAUME_MAIS: 0.35, PHACELIE: 0.3, VIGNE: 0.3, DECHAUMAGE: 0.2 };
+        function gagnageLike(x, z) { if (Math.abs(x) > CONFIG.pathLimit || Math.abs(z) > CONFIG.pathLimit) return 0; const t = getTerrainData(x, z); return t.water ? 0 : GAGNAGE_W[t.key] || 0; }
+        function findGagnage(px, pz, rMin, rMax) {   // un point de gagnage en plein champ (pas sur sa bordure), entre rMin et rMax du rendez-vous
+            let best = null, bs = 0;
+            for (let k = 0; k < 260; k++) { const a = Math.random() * 6.283, d = rMin + Math.random() * (rMax - rMin), x = px + Math.cos(a) * d, z = pz + Math.sin(a) * d, w = gagnageLike(x, z);
+                if (!w || isBlocked(x, z, 2, false)) continue; const key = getTerrainData(x, z).key; let inF = 0;
+                for (let q = 0; q < 8; q++) if (getTerrainData(x + Math.cos(q * 0.785) * 22, z + Math.sin(q * 0.785) * 22).key === key) inF++;
+                if (inF < 6) continue; let sc = w * (0.7 + 0.6 * Math.random()); if (sc <= bs) continue;
+                if (eauSurLigne(px, pz, x, z)) sc *= 0.3;   // de préférence pas derrière une rivière ou un étang : on y mène la meute à cheval
+                if (sc > bs) { bs = sc; best = { x, z, key, name: getTerrainData(x, z).name, d }; } }
+            return best; }
+        function eauSurLigne(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az) || 1; for (let u = 10; u < d; u += 8) if (waterDepth(ax + (bx - ax) * u / d, az + (bz - az) * u / d) > 0.6) return true; return false; }
+        function segDist(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, u = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / l2)); return Math.hypot(px - ax - vx * u, pz - az - vz * u); }
         function lookFlat(group, x, z) { group.lookAt(x, group.position.y, z); }
         // AU GÎTE EN PLAINE : le lièvre (le lapin, le renard, le chevreuil) se couche au fond d'un sillon, dans son axe, et s'y plaque ;
         // sans sillon, dans sa forme, contre quelques mottes ou touffes. Le sanglier et le cerf sont trop gros : arrêtés en plein champ, ils se voient.
@@ -13771,7 +13787,8 @@ void main() { vP = pcoord;
         }
         function scentLife() { return CONFIG.scentLifetime * (state.weather ? Math.max(0.5, 1 + (state.weather.life - 1) * 1.35) : 1); }   // la tenue de la voie : le temps la fait durer ou s'éventer
         function trailQuality(pt) {
-            if (pt.night) return pt.factor * Math.max(0, 1 - state.elapsed / 1500);   // voie de la nuit : vieille, elle ne vieillit plus beaucoup
+            // voie de la nuit : vieille, elle ne vieillit plus beaucoup. (v9.79) En quête, elle ne s'efface pas pendant qu'on mène les chiens au gagnage (vieille de plusieurs heures, dix minutes n'y changent rien) : elle ne s'efface qu'une fois le lièvre lancé
+            if (pt.night) return pt.factor * Math.max(0, 1 - (state.quete ? (state.hasLaunched ? state.elapsed - Math.max(0, (state.launchT || 0) - 240) : 0) : state.elapsed) / 1500);
             const ageD = pt.dist == null ? 0 : (state.hareDist - pt.dist) / CONFIG.scentMaxDist;
             const age = Math.max(ageD, (state.elapsed - pt.t) / scentLife()) / (pt.lk ?? ptLife(pt));   // (v9.76) le couvert la garde, la terre sèche et ventée l'évente
             return age >= 1 ? 0 : pt.factor * (1 - age);
@@ -14026,17 +14043,20 @@ void main() { vP = pcoord;
             let x = from.x, z = from.z;
             const pts = state.nightPts ? state.nightPts.map(q => ({ x: q.x, z: q.z })) : []; state.nightGag = null; state.nightBonds = 0;
             if (pts.length) { x = pts[pts.length - 1].x; z = pts[pts.length - 1].z; }
-            let dir = Math.atan2(gz - z, gx - x);
-            for (let k = 0; k < 2000; k++) {
-                const d = Math.hypot(gx - x, gz - z); if (d < 2.5) break;
-                dir += wrapAngle(Math.atan2(gz - z, gx - x) - dir) * 0.22 + (Math.random() - 0.5) * 0.9;
-                const step = Math.min(d, 2); x += Math.cos(dir) * step; z += Math.sin(dir) * step;
-                pts.push({ x, z });
-            }
+            let dir = Math.atan2(gz - z, gx - x), kVia = -1;
+            const walk = (tx, tz) => { dir = Math.atan2(tz - z, tx - x);
+                for (let k = 0; k < 2000; k++) {
+                    const d = Math.hypot(tx - x, tz - z); if (d < 2.5) break;
+                    dir += wrapAngle(Math.atan2(tz - z, tx - x) - dir) * 0.22 + (Math.random() - 0.5) * 0.9;
+                    const step = Math.min(d, 2); x += Math.cos(dir) * step; z += Math.sin(dir) * step;
+                    pts.push({ x, z });
+                } };
+            if (state.nightVia) { walk(state.nightVia.x, state.nightVia.z); kVia = pts.length - 1; }   // (v9.79) la quête : il est venu à son gagnage, puis s'est retiré
+            walk(gx, gz);
             const small = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN' || selectedAnimal === 'CHEVREUIL';
             if (pts.length > 30) {
                 // au gagnage, il a piétiné en étoile : des pointes qui partent et reviennent
-                const kc = Math.floor(pts.length * rnd(0.2, 0.45)), C0 = pts[kc], star = []; let gR = 0;
+                const kc = kVia > 0 ? kVia : Math.floor(pts.length * rnd(0.2, 0.45)), C0 = pts[kc], star = []; let gR = 0;
                 for (let sI = 0, nS = small ? 4 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 2); sI < nS; sI++) {
                     const an = Math.random() * 6.3, len = rnd(12, small ? 30 : 20), out = []; gR = Math.max(gR, len);
                     for (let d = 2; d <= len; d += 2) out.push({ x: C0.x + Math.cos(an) * d, z: C0.z + Math.sin(an) * d });
@@ -14073,7 +14093,9 @@ void main() { vP = pcoord;
                 const p = pts[i];
                 if (gap > 0) { gap -= 2; continue; }
                 if (i > 8 && i < pts.length - 4 && Math.random() < gapP) { gap = (8 + Math.random() * 18) * Math.min(1.6, pf.ruse); continue; }
-                const q = q0 * getTerrainData(p.x, p.z).factor * (0.7 + Math.random() * 0.6) * (p.g ? 1.25 : p.r ? 0.9 : 1);   // (v9.75) le gagnage piétiné sent plus fort que la retirée
+                let q = q0 * getTerrainData(p.x, p.z).factor * (0.7 + Math.random() * 0.6) * (p.g ? 1.25 : p.r ? 0.9 : 1);   // (v9.75) le gagnage piétiné sent plus fort que la retirée
+                if (p.g && state.nightVia) q = Math.max(q, CONFIG.houndMinQuality * (0.85 + 0.6 * Math.random()));
+                else if (p.r && state.nightVia) q = Math.max(q, CONFIG.houndMinQuality * (0.6 + 0.75 * Math.random()));   // la retirée : par mauvais temps elle ne tient plus que par bribes (un point sur deux environ), les chiens la remontent en balançant   // (v9.79) en quête : au gagnage, piétiné toute la nuit, il reste toujours de quoi mettre les chiens sur la voie, même par mauvais temps (la retirée, elle, dépend du temps)
                 if (q <= 0.02) continue;
                 mainLog.add(p.g ? { x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true, gag: 1 } : p.r ? { x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true, ret: 1 } : { x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true });
                 if (n++ % 2 === 0) {   // se revoit au sol, très pâle
@@ -18718,6 +18740,7 @@ void main() { vP = pcoord;
         async function startGameRun() {
             resetRun();
             TUTO.on = false; tutoRender();
+            state.tutoRun = !!(BOOT && BOOT.tuto && !BOOT.tutoUsed);
             if (BOOT && BOOT.tuto && !BOOT.tutoUsed) { BOOT.tutoUsed = true; const kind = BOOT.tuto === 'CHEVAL' ? 'CHEVAL' : 'PIED'; const iv = setInterval(() => { if (!state.gameStarted) { clearInterval(iv); return; } if (!state.phase && !state.isPaused) { clearInterval(iv); tutoStart(kind); } }, 600); }   // après l'assemblée, au début de la chasse
             hornStop();
             if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -18761,7 +18784,18 @@ void main() { vP = pcoord;
             // l'animal s'est remisé loin du rendez-vous : il faudra rapprocher sa voie de la nuit
             const RD = { LAPIN: [90, 180], LIEVRE: [140, 260], RENARD: [180, 350], CHEVREUIL: [220, 400], SANGLIER: [260, 450], CERF: [300, 520], LOUP: [320, 560] }[selectedAnimal] || [150, 300];
             const lvD = ({ DEBUTANT: 0.7, INTERMEDIAIRE: 1, EXPERT: 1.25 }[selectedLevel] || 1) * (state.faune ? state.faune.loin : 1);   // au pays pauvre, il s'est remisé plus loin
-            const g0 = (carry ? findCover(selectedAnimal, carry.x, carry.z, 0, 150, null) : findCover(selectedAnimal, px, pz, RD[0] * lvD, RD[1] * lvD, null)
+            // (v9.79) LA QUÊTE (lièvre) : on ne découple plus sur sa voie. Son gagnage de la nuit est à quelques centaines de mètres du rendez-vous, dans une culture
+            // ou une herbe ; son gîte plus loin encore, au bout de la retirée. Les chiens quêtent autour du piqueux : à lui de les mener au gagnage.
+            let QT = null, qg = null;
+            if (QUETE_SPECIES.includes(selectedAnimal) && !carry && !PEN && !state.tutoRun && !window.NO_QUETE) {
+                const k = { DEBUTANT: [160, 260], INTERMEDIAIRE: [230, 380], EXPERT: [300, 480] }[selectedLevel] || [230, 380], fk = huntMount() === 'PIED' ? 0.6 : 1;
+                QT = findGagnage(px, pz, k[0] * fk, k[1] * fk);
+                if (QT) { let bd = -1;   // le gîte, au bout d'une retirée qui ne repasse pas par le rendez-vous
+                    for (let i = 0; i < 6; i++) { const c = findCover(selectedAnimal, QT.x, QT.z, RD[0] * lvD, RD[1] * lvD, { x: px, z: pz }) || findCover(selectedAnimal, QT.x, QT.z, 60, 200, { x: px, z: pz }); if (!c) continue;
+                        const sd = segDist(px, pz, QT.x, QT.z, c.x, c.z) * (eauSurLigne(QT.x, QT.z, c.x, c.z) ? 0.3 : 1); if (sd > bd) { bd = sd; qg = c; } if (sd > QT.d * 0.75) break; }
+                    if (!qg) QT = null; }
+            }
+            const g0 = qg || (carry ? findCover(selectedAnimal, carry.x, carry.z, 0, 150, null) : findCover(selectedAnimal, px, pz, RD[0] * lvD, RD[1] * lvD, null)
                        || findCover(selectedAnimal, px, pz, 60, 200, null)) || { x: carry ? carry.x : px + 80, z: carry ? carry.z : pz + 80, cover: 0.3 };
             let G0 = g0;
             if (PEN) {   // la remise de l'animal brisé ; s'il a vidé l'enceinte, il est allé plus loin
@@ -18772,17 +18806,26 @@ void main() { vP = pcoord;
             { const ang = Math.atan2(hz - pz, hx - px) + (Math.random() - 0.5) * 1.2, r0 = 25 + Math.random() * 25;
               state.nightFrom = { x: px + Math.cos(ang) * r0, z: pz + Math.sin(ang) * r0 }; }
             if (PEN) { state.nightFrom = { x: PEN.at.x, z: PEN.at.z }; state.nightPts = PEN.cand.pts.slice(PEN.at.i || 0); }
+            state.nightVia = null; state.quete = null;
+            if (QT) {   // il est venu d'ailleurs à son gagnage (du côté opposé au rendez-vous de préférence), y a mangé, puis s'est retiré au gîte
+                let bf = null, bd = -1;
+                for (let i = 0; i < 10; i++) { const an = Math.random() * 6.283, r0 = 45 + Math.random() * 40, fx = QT.x + Math.cos(an) * r0, fz = QT.z + Math.sin(an) * r0;
+                    if (Math.abs(fx) > CONFIG.pathLimit || Math.abs(fz) > CONFIG.pathLimit || getTerrainData(fx, fz).water) continue;
+                    const d = Math.hypot(fx - px, fz - pz) - 0.5 * Math.hypot(fx - hx, fz - hz) * 0; if (d > bd) { bd = d; bf = { x: fx, z: fz }; } }
+                if (bf) { state.nightFrom = bf; state.nightVia = { x: QT.x, z: QT.z };
+                    state.quete = { x: QT.x, z: QT.z, key: QT.key, name: QT.name, d: QT.d, px, pz, found: false, hintT: 0, mx: QT.x + (Math.random() - 0.5) * 70, mz: QT.z + (Math.random() - 0.5) * 70 }; }
+            }
             animalGroup.position.set(hx, groundHeight(hx,hz), hz);
             state.lastEmitPos.copy(animalGroup.position);
             generatePath(hx, hz, new THREE.Vector3(hx - px, 0, hz - pz));
-            state.timeRemaining = Math.round((type.timeLimit + Math.round((state.nightLen || 0) * 0.5)) * (CAREER.on && CAREER.run && CAREER.run.second ? 0.6 : 1));   // le temps du rapprocher ; le second animal de la journée : l'après-midi seulement
+            state.timeRemaining = Math.round((type.timeLimit + Math.round((state.nightLen || 0) * 0.5) + (state.quete ? 150 + Math.round(state.quete.d * 0.9) : 0)) * (CAREER.on && CAREER.run && CAREER.run.second ? 0.6 : 1));   // le temps du rapprocher ; le second animal de la journée : l'après-midi seulement
             state.dayTotal = state.timeRemaining; state.duskSaid = 0; state.mapLooks = L.mapLooks || 0; closePackMap(); DUSK.last = -1; setDusk(0);
             PRE_ROSTER = CAREER.run ? null : mrFreeRoster();   // la liste du jour, tirée une seule fois (pour les robes à reprendre, puis pour la meute)
             await houndTexPrefetch();   // les robes déjà peintes lors d'une chasse précédente, reprises de la mémoire du navigateur
             await initPack();
             if (state.useTruck) placeTruck(px, pz); else { truck.active = false; truck.mesh.visible = false; }
             // on découple à la brisée : les chiens quêtent là où l'animal a passé cette nuit
-            if (state.nightFrom) for (const h of pack) h.anchor = { x: state.nightFrom.x, z: state.nightFrom.z, until: state.elapsed + 300 };
+            if (state.nightFrom && !state.quete) for (const h of pack) h.anchor = { x: state.nightFrom.x, z: state.nightFrom.z, until: state.elapsed + 300 };   // (en quête, au lièvre : ils quêtent autour du piqueux)
             if (carry) {   // une nuit de repos ne suffit pas : il repart avec la fatigue accumulée
                 state.enduAnimMax = Math.max(30, carry.enduAnimMax - 3);
                 state.enduAnim = Math.min(state.enduAnimMax, carry.enduAnim + (state.profile.age === 'JEUNE' ? 45 : 30));
@@ -18819,7 +18862,9 @@ void main() { vP = pcoord;
             if (CAREER.run) carHuntBanner();
             if (!CAREER.run || state.useTruck) setTimeout(() => { if (state.gameStarted && !state.hasLaunched) showBanner(state.useTruck
                 ? `${pack.filter(h => h.rapp).length} rapprocheurs sont découplés à la brisée${state.boisWho ? ' de ' + state.boisWho : ''}${LVL().mapModes ? ' (✕ sur la carte)' : ''} ; le reste de la meute attend au camion : c'est votre relais. Une fois l'animal lancé, le valet suit la chasse par les routes — K pour donner le relais quand il en est près.`
-                : `Les chiens sont découplés à la brisée${state.boisWho ? ' de ' + state.boisWho : ''}${LVL().mapModes ? ' (✕ sur la carte)' : ''} : rapprochez la voie de la nuit jusqu'à la remise.`, 7); }, CAREER.run ? 6000 : 2500);
+                : state.quete ? queteBanner()
+                : `Les chiens sont découplés à la brisée${state.boisWho ? ' de ' + state.boisWho : ''}${LVL().mapModes ? ' (✕ sur la carte)' : ''} : rapprochez la voie de la nuit jusqu'à la remise.`, state.quete ? 11 : 7); }, CAREER.run ? 6000 : 2500);
+            if (CAREER.run && !state.useTruck && state.quete) setTimeout(() => { if (state.gameStarted && !state.hasLaunched) showBanner(queteBanner(), 11); }, 11000);
             if (carry) setTimeout(() => showBanner(`Jour ${state.wolfDay} : on reprend la voie à la brisée d'hier soir. ${state.profile.name[0].toUpperCase() + state.profile.name.slice(1)} a passé la nuit non loin.`, 6), 5500);
             requestLock();
         }
@@ -19357,7 +19402,12 @@ void main() { vP = pcoord;
             const c = camera.position, cx = Math.floor(c.x / IND.C), cz = Math.floor(c.z / IND.C), key = cx + ',' + cz;
             if (!IND.on) { IND.on = true;   // ses fumées de la nuit, à la reposée (au gîte : ses crottes, un peu plus loin, au gagnage)
                 const a = animalGroup.position, pf = state.profile, far = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN';
-                if (pf && IND_CROTTE.has(selectedAnimal)) { const an = Math.random() * 6.283, d = far ? 8 + Math.random() * 15 : 1.5 + Math.random() * 3; indDrop(selectedAnimal, a.x + Math.cos(an) * d, a.z + Math.sin(an) * d, pf, 60 + Math.random() * 200, true); } }
+                if (pf && IND_CROTTE.has(selectedAnimal)) { const an = Math.random() * 6.283, d = far ? 8 + Math.random() * 15 : 1.5 + Math.random() * 3; indDrop(selectedAnimal, a.x + Math.cos(an) * d, a.z + Math.sin(an) * d, pf, 60 + Math.random() * 200, true); }
+                if (state.quete && pf) { const Q = state.quete;   // (v9.79) au gagnage : ses crottes de la nuit, et la culture broutée par places
+                    for (let i = 0; i < 3; i++) { const an = Math.random() * 6.283, d = 3 + Math.random() * 16; indDrop(selectedAnimal, Q.x + Math.cos(an) * d, Q.z + Math.sin(an) * d, pf, 150 + Math.random() * 400, true); }
+                    if (T_[Q.key] && T_[Q.key].veg || Q.key === 'BLE' || Q.key === 'SEMIS') for (let i = 0; i < 2; i++) { const an = Math.random() * 6.283, d = 2 + Math.random() * 12, x = Q.x + Math.cos(an) * d, z = Q.z + Math.sin(an) * d;
+                        const o = { id: 'q' + IND.dyn.length, x, z, kind: 'ABROUTI', sp: 'LIEVRE', t0: state.elapsed - (4 + Math.random() * 6) * 3600, terr: Q.key, ang: Math.random() * 6.283, h: Math.random(), main: true, dyn: true };
+                        o.obj = indBuild(o); if (o.obj) scene.add(o.obj); IND.dyn.push(o); } } }
             if (state.hasLaunched && !IND.prevLaunched && state.profile) { const a = animalGroup.position, sp = selectedAnimal;
                 if (sp === 'LIEVRE' || sp === 'CHEVREUIL' || sp === 'CERF') { const o = { id: 'g' + IND.dyn.length, x: a.x, z: a.z, kind: sp === 'LIEVRE' ? 'GITE' : 'COUCHE', sp, t0: state.elapsed, terr: getTerrainData(a.x, a.z).key, ang: animalGroup.rotation.y, h: Math.random(), main: true, dyn: true };   // (v9.65) le gîte, la reposée qu'il vient de quitter
                     if (!getTerrainData(a.x, a.z).water) { o.obj = indBuild(o); if (o.obj) scene.add(o.obj); IND.dyn.push(o); } }
@@ -20971,7 +21021,7 @@ void main() { vP = pcoord;
         // scare : coups de reins quand il voit quelqu'un ; rabat : se taper près de sa voie, laisser passer la meute et reprendre sa voie chassée.
         // =====================================================================
         const BEHAV = {
-            LAPIN: { varA: 0.45, varT: 3,  stop: 4.5,  stopMin: 18, stopDur: [2, 7],  easyLead: 30,  scare: 1.0, rabat: 0.02,  rabatLen: 120, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [10, 25] }, LIEVRE:    { varA: 0.4,  varT: 6,  stop: 3.0,  stopMin: 50, stopDur: [4, 15], easyLead: 110, leadVar: 0.35, scare: 1.0, rabat: 0.03,  rabatLen: 650, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [40, 70] },
+            LAPIN: { varA: 0.45, varT: 3,  stop: 4.5,  stopMin: 18, stopDur: [2, 7],  easyLead: 30,  scare: 1.0, rabat: 0.02,  rabatLen: 120, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [10, 25] }, LIEVRE:    { varA: 0.4,  varT: 6,  stop: 3.0,  stopMin: 50, stopDur: [4, 15], easyLead: 140, leadVar: 0.35, scare: 1.0, rabat: 0.03,  rabatLen: 650, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [40, 70] },
             RENARD:    { varA: 0.28, varT: 9,  stop: 1.4,  stopMin: 90, stopDur: [3, 10], easyLead: 170,  scare: 0.8, rabat: 0.02,  rabatLen: 300, ronde: [100, 300], rondeP: [0.9, 0.35], rondeR: [60, 120], partiP: 0.85, partiMul: 1.1 },
             CHEVREUIL: { varA: 0.35, varT: 11, stop: 2.0,  stopMin: 80, stopDur: [4, 14], easyLead: 150, scare: 1.0, rabat: 0.012, rabatLen: 350 },
             SANGLIER:  { varA: 0.06, varT: 25, stop: 0.12, stopMin: 250, stopDur: [3, 6],  scare: 0.4, rabat: 0, partiStart: [300, 700], partiMul: 1.0 },
@@ -21172,7 +21222,7 @@ void main() { vP = pcoord;
         }
         function fmtDur(s) { s = Math.round(s); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}`; }
         // le récit du soir : la carte de la chasse, ses grandes étapes, et le jugement du maître d'équipage
-        const CHRON_ICON = { filer: '🛤', refus: '🤫', ralliechg: '↩', temoin: '📣', refuge: '🏡', grace: '🕊️', debuche: '🌾', hallcour: '🎺', curee: '🍖', honneurs: '🦶', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', botte: '🐕', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
+        const CHRON_ICON = { quete: '🐕', filer: '🛤', refus: '🤫', ralliechg: '↩', temoin: '📣', refuge: '🏡', grace: '🕊️', debuche: '🌾', hallcour: '🎺', curee: '🍖', honneurs: '🦶', harde: '👥', hardeRun: '👥', deharde: '↗', boire: '🐎', cheval: '🐎', meteo: '🌦', valet: '🎺', valetvue: '🎺', valetrompt: '✋', vuesonnee: '🎺', fvue: '🎺', sonne: '🎺', sonnefaux: '🎺', entendue: '👂', taiaut: '🗣', taiautfaux: '🗣', bienaller: '🎺', hourvari: '🎺', brisee: '🌿', lance: '🎺', vue: '👁', defaut: '❓', releve: '✔', change: '⚠', chfin: '↩', relais: '🚚', botte: '🐕', voix: '🗣', rallie: '📯', rompre: '✋', abois: '⚔', eau: '💧', pris: '🏁', fin: '🏁', rejoint: '🐎', car: '💡' };
         function huntStoryHTML() {
             const C = (state.chron || []).filter(e => e.k !== 'voix' || true);
             if (!C.length || !state.hasLaunched) return '';
@@ -21777,14 +21827,16 @@ void main() { vP = pcoord;
         // --- LES DOUBLES : l'animal revient sur sa propre voie (10 à 60 m) puis fait un saut de côté ---
         // l'avance de l'animal sur les chiens qui le chassent (pas sur le piqueux)
         function houndLead() { const a = animalGroup.position, h = nearestHound(a, onTrueVoie); return h ? h.mesh.position.distanceTo(a) : threatInfo().d; }
+        // (v9.79) avant de revenir sur ses pas, il compte tous les chiens qui le cherchent : ceux qui sont en défaut ou qui rallient tout près, pas seulement ceux qui tiennent la voie
+        function ruseDist() { const a = animalGroup.position, h = nearestHound(a, k => !k.prey && (k.mode === 'VOIE' || k.mode === 'DEFAUT' || k.mode === 'RALLIE' || k.mode === 'QUETE')); return Math.min(houndLead(), h ? h.mesh.position.distanceTo(a) : 1e9); }
         // l'avance qu'il lui faut avant de ruser sur sa voie (double, hourvari, rabat) : il ne ruse pas dans le nez des chiens, il s'en donne d'abord
         // (sur ses fins, il ruse où il peut : ces seuils ne jouent plus)
-        const RUSE_LEAD = { LAPIN: 25, LIEVRE: 120, RENARD: 140, CHEVREUIL: 170, SANGLIER: 150, CERF: 230, LOUP: 230 };
+        const RUSE_LEAD = { LAPIN: 25, LIEVRE: 165, RENARD: 140, CHEVREUIL: 170, SANGLIER: 150, CERF: 230, LOUP: 230 };
         function ruseLead() { const sp = selectedAnimal; return (RUSE_LEAD[sp] || 120) * (/^(CERF|SANGLIER|LOUP)$/.test(sp) && CONFIG.mapSize < 6000 ? 0.8 : 1); }
         function startDouble() {
             const type = GAME_TYPES[selectedAnimal], a = animalGroup.position, pf = state.profile || { ruse: 1 };
             // la longueur du retour dépend de l'avance qu'il a sur les chiens, et de ce qu'il veut faire
-            const lead = houndLead(), maxL = { LAPIN: 40, LIEVRE: 220, CHEVREUIL: 160, RENARD: 120, CERF: 160, SANGLIER: 60, LOUP: 80 }[selectedAnimal] || 80;
+            const lead = selectedAnimal === 'LIEVRE' ? ruseDist() : houndLead(), maxL = { LAPIN: 40, LIEVRE: 220, CHEVREUIL: 160, RENARD: 120, CERF: 160, SANGLIER: 60, LOUP: 80 }[selectedAnimal] || 80;
             const r0 = Math.random() * (0.8 + 0.3 * pf.ruse);
             let D = r0 < 0.4 ? rnd(8, 30) : r0 < 0.75 ? lead * rnd(0.15, 0.3) : lead * rnd(0.3, 0.6);
             if (selectedAnimal === 'LAPIN') {   // le lapin double tout près des chiens
@@ -21794,11 +21846,12 @@ void main() { vP = pcoord;
                 if (pack.some(h => h.atVue)) return;
                 const fin = state.animalState === 'TIRED' || state.enduAnim < 20;
                 if (!fin && lead < ruseLead()) return;   // pas assez d'avance : il file d'abord
+                if (fin && selectedAnimal === 'LIEVRE' && lead < ruseLead() * 0.6) return;   // (v9.79) même sur ses fins, le lièvre ne double pas sous le nez des chiens : il lui faut du champ, sinon il file, se tape ou se rabat
                 // il revient vers la meute pendant qu'elle vient à lui : au bout du double, il doit lui rester assez d'avance pour sauter de côté
                 // et filer hors de sa vue (au moins la portée de vue des chiens ici) — sinon il retombe dans les chiens
                 const lh = nearestHound(a, onTrueVoie), vH = Math.max(houndV() * 0.6, (lh && lh.speedNow) || houndV());
                 const vA = Math.max(2, (state.enduAnim < 20 ? type.tiredMps * (0.68 + 0.32 * state.enduAnim / 20) : type.cruiseMps * 0.85) * getTerrainData(a.x, a.z).anim);
-                const keep = Math.max(45, sightRangeAt(a) + 5, fin ? 0 : ruseLead() * 0.55), Dmax = (lead - keep) / (1 + vH / vA);   // au bout du double, il garde encore une belle avance
+                const keep = Math.max(45, sightRangeAt(a) + 5, fin ? (selectedAnimal === 'LIEVRE' ? 65 : 0) : ruseLead() * (selectedAnimal === 'LIEVRE' ? 0.62 : 0.55)), Dmax = (lead - keep) / (1 + vH / vA);   // au bout du double, il garde encore une belle avance
                 if (Dmax < 8) return;
                 D = Math.max(8, Math.min(D, maxL, Dmax));
             }
@@ -22301,7 +22354,7 @@ void main() { vP = pcoord;
                 // le lapin, lui, ne supporte pas longtemps la meute qui bat le roncier autour de lui : il déboule
                 if (!state.hasLaunched && selectedAnimal === 'LAPIN') { state.rodeT = pack.some(h => (h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE') && h.mesh.position.distanceTo(a) < 55) ? (state.rodeT || 0) + dt : Math.max(0, (state.rodeT || 0) - dt * 0.5);
                     if (state.rodeT > (state.rodeLim || (state.rodeLim = 20 + Math.random() * 25))) { launchAnimal(true); bstat('lapin-deboule'); if (LVL().hudModes) showBanner("La meute bat le roncier tout autour : il déboule !", 4); return; } }
-                if (!state.hasLaunched && state.elapsed > (selectedAnimal === 'LAPIN' ? 150 : 240) && pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 220)) { launchAnimal(true, true); if (selectedAnimal === 'LAPIN' || !derobeAide(true)) showBanner("Dérangé par les chiens qui rôdent, il est parti de lui-même.", 4); return; }
+                if (!state.hasLaunched && state.elapsed > (state.quete ? (state.quete.found ? Math.min(state.quete.foundT + 600, Math.max(state.quete.foundT + 300, (state.quete.voieT || 0) + 120)) : 1e9) : selectedAnimal === 'LAPIN' ? 150 : 240) && pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 220)) { launchAnimal(true, true); if (selectedAnimal === 'LAPIN' || !derobeAide(true)) showBanner("Dérangé par les chiens qui rôdent, il est parti de lui-même.", 4); return; }
                 if (tp) {   // tapi à côté du lièvre frais
                     state.tapiT += dt;
                     if (!state.tapiFreshGone) {
@@ -24336,6 +24389,7 @@ void main() { vP = pcoord;
             for (const h of pack) {
                 if (h.mode === 'ABOIS' || h.mode === 'REPOS' || h.mode === 'TENU' || h.mode === 'CAMION' || h.mode === 'PERDU') continue;
                 if (huntingAhead(h)) continue;   // un chien qui chasse bien n'a pas besoin de vous ; celui de la voie de la nuit, si
+                if (state.quete && !state.hasLaunched && idx >= 0 && onTrueVoie(h) && h.dir > 0 && h.idx >= idx) continue;   // (v9.79) en quête : le chien déjà plus avant que vous sur la voie de la nuit continue, on ne le ramène pas en arrière
                 if (h.mesh.position.distanceTo(c) > CONFIG.voiceRange) continue;
                 if (h.mode === 'BOTTE' && idx < 0) { nB++; continue; }   // à la botte, sans voie ici : ils restent derrière vous
                 if (h.mode === 'BOTTE') { h.botteHold = false; nBV++; }
@@ -25352,7 +25406,7 @@ void main() { vP = pcoord;
                             let bw = 0, bx = 0, bz = 0;
                             for (let k = 0; k < 12; k++) { const aa = a + (Math.random() - 0.5) * 2.4, rr2 = 20 + Math.random() * 70, px = hp.x + Math.cos(aa) * rr2, pz = hp.z + Math.sin(aa) * rr2;
                                 if (Math.hypot(px - cam.x, pz - cam.z) > 160) continue;   // sans s'écarter de la quête de l'équipage
-                                const w = giteLike(px, pz) * (0.75 + 0.5 * Math.random()); if (w > bw) { bw = w; bx = px; bz = pz; } }
+                                const w = Math.max(giteLike(px, pz), state.quete && !state.quete.found ? 0.9 * gagnageLike(px, pz) : 0) * (0.75 + 0.5 * Math.random()); if (w > bw) { bw = w; bx = px; bz = pz; } }   // (v9.79) en quête : aussi les gagnages
                             if (bw > 0) { h.tx = bx; h.tz = bz; h.retargetTimer = 4 + Math.random() * 3; h.iq = true; }
                         }
                     }
@@ -25681,8 +25735,36 @@ void main() { vP = pcoord;
         // =====================================================================
         // --- VOIE PERDUE ---
         // =====================================================================
+        // (v9.79) la quête : ce qu'on dit au départ, et l'aide d'un homme du pays quand la voie tarde (selon le niveau)
+        const QUETE_LIEU = { BLE: 'le blé levé', SEMIS: 'les semis', LUZERNE: 'la luzerne', COLZA: 'le colza', PRAIRIE: 'la prairie', BETTERAVE: 'les betteraves', JACHERE: 'la jachère', CHAUME_BLE: 'le chaume de blé', PATURE: 'la pâture', MOUTARDE: 'la moutarde',
+            CHAUME_MAIS: 'le chaume de maïs', PHACELIE: 'la phacélie', VIGNE: 'la vigne', DECHAUMAGE: 'le déchaumé', LABOUR: 'le labour', HAIE: 'la haie', SOUSBOIS: 'le taillis', FUTAIE: 'la futaie', REGEN: 'la jeune coupe', FOURRE: 'le roncier', MAIS: 'le maïs', LANDE: 'la lande', MARAIS: 'le marais', BETT_ARR: 'les betteraves arrachées', TOURNESOL: 'le chaume de tournesol' };
+        function queteLieu(key, name) { return QUETE_LIEU[key] || (name || 'le champ').toLowerCase(); }
+        function queteWhere(full, T) { const Q = T || state.quete, c = camera.position, d = Math.hypot(Q.x - c.x, Q.z - c.z);
+            return `${bearingName(Q.x - c.x, Q.z - c.z)}${full ? `, à ${Math.round(d * DIST_K / 50) * 50 || 50} m` : ''}`; }
+        function queteBanner() { const Q = state.quete, nm = queteLieu(Q.key, Q.name);
+            return selectedLevel === 'DEBUTANT' ? `Au lièvre, pas de brisée : les chiens quêtent autour de vous. Menez-les à son gagnage de la nuit — ${nm}, ${queteWhere(true)} (cercle pointillé sur la carte, M). Ils y prendront sa voie et la remonteront, par la retirée, jusqu'au gîte.`
+                : selectedLevel === 'INTERMEDIAIRE' ? `Au lièvre, pas de brisée : les chiens quêtent autour de vous. Lisez le pays et menez-les aux gagnages (blé levé, semis, colza, luzerne, prairies) : là où il a mangé cette nuit, ils prendront sa voie et la remonteront jusqu'au gîte.`
+                : `Pas de brisée : les chiens quêtent autour de vous. À vous de trouver le gagnage de la nuit.`; }
+        function queteTick() {
+            const Q = state.quete; if (!Q || state.hasLaunched) return;
+            if (Q.found) {   // tant que des chiens travaillent la voie de la nuit, il ne part pas de lui-même ; s'ils l'ont perdue, un rappel de ce qu'il reste à faire
+                if (pack.some(h => onTrueVoie(h))) { Q.voieT = state.elapsed; Q.lostSaid = false; }
+                // le rapprocher qui n'aboutit pas (la voie coupée par l'eau, trop fine, les chiens qui tournent au gagnage) : au bout d'un moment, un homme du pays a vu le lièvre se gîter
+                const a = animalGroup.position, T2 = { DEBUTANT: 240, INTERMEDIAIRE: 330, EXPERT: 450 }[selectedLevel] || 330;
+                if (state.elapsed > (Q.gT || Q.foundT + T2) && !pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 60)) { Q.gT = state.elapsed + 180; Q.giteHint = (Q.giteHint || 0) + 1; bstat('quête:aide-gîte');
+                    showBanner(`Un homme du pays vous hèle : « Votre lièvre ? J'en ai vu un se gîter au petit jour${QUETE_LIEU[getTerrainData(a.x, a.z).key] ? ' dans ' + QUETE_LIEU[getTerrainData(a.x, a.z).key] : ''}, ${queteWhere(selectedLevel !== 'EXPERT', a)}. »`, 9); }
+                else if (!Q.lostSaid && state.elapsed > (Q.voieT || Q.foundT) + 25 && LVL().hudModes) { Q.lostSaid = true; bstat('quête:voie-perdue'); showBanner(selectedLevel === 'DEBUTANT' ? "Les chiens ont perdu la voie de la nuit. Portez-les en avant, dans le sens où ils allaient, ou remettez-les à la voix (V) là où ils l'avaient encore." : "Les chiens ont perdu la voie de la nuit : à vous de les porter en avant.", 7); }
+                return; }
+            if (pack.some(h => onTrueVoie(h))) { Q.found = true; Q.foundT = state.elapsed; bstat('quête:voie-trouvée'); const h = pack.find(k => onTrueVoie(k)), c = camera.position; chron('quete', 'Les chiens prennent la voie de la nuit', h.mesh.position.x, h.mesh.position.z);
+                if (LVL().hudModes) showBanner(`🐕 ${h.name} a connaissance de la voie de la nuit${houndLog(h)[h.idx] && houndLog(h)[h.idx].gag ? ' : c\'est le gagnage, piétiné en tous sens. Laissez-les démêler, ils en sortiront par la retirée' : houndLog(h)[h.idx] && houndLog(h)[h.idx].ret ? ' : c\'est la retirée, elle mène au gîte' : ''}.`, 7);
+                return; }
+            const T1 = { DEBUTANT: 150, INTERMEDIAIRE: 240, EXPERT: 420 }[selectedLevel] || 240;
+            if (state.elapsed > (Q.hintT || T1)) { Q.hintT = state.elapsed + 200; Q.hints = (Q.hints || 0) + 1; bstat('quête:aide');
+                showBanner(`Un homme du pays, au bord du champ : « Des lièvres ? Ils mangent la nuit dans ${queteLieu(Q.key, Q.name)}, ${queteWhere(selectedLevel !== 'EXPERT')}. »`, 9); }
+        }
         function updateLostTimer(dt) {
-            if (!state.hasLaunched && state.nightFrom && state.elapsed > 180 && !pack.some(h => onTrueVoie(h)) && LVL().hudModes && !state.rappHint) {
+            queteTick();
+            if (!state.hasLaunched && state.nightFrom && !state.quete && state.elapsed > 180 && !pack.some(h => onTrueVoie(h)) && LVL().hudModes && !state.rappHint) {
                 state.rappHint = true;
                 showBanner("Les chiens ne retrouvent pas la voie de la nuit : ramenez-les à la brisée (✕ sur la carte) et remettez-les à la voix (V).", 8);
             }
@@ -27759,7 +27841,10 @@ void main() { vP = pcoord;
                 if (truck.path) { ctx.strokeStyle = 'rgba(255,238,68,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let q = truck.i; q < truck.path.length; q += 2) { const [x, y] = toMap(truck.path[q].x, truck.path[q].z); q === truck.i ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
                 const [tx, ty] = toMap(truck.x, truck.z); ctx.fillStyle = '#ffffff'; ctx.fillRect(tx - 4, ty - 3, 8, 6); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.strokeRect(tx - 4, ty - 3, 8, 6);
             }
-            if (state.nightFrom && !state.hasLaunched && LVL().mapModes) {   // la brisée de la nuit
+            if (state.quete && !state.quete.found && !state.hasLaunched && selectedLevel === 'DEBUTANT') {   // (v9.79) en Débutant : le secteur du gagnage, à peu près
+                const Q = state.quete, [qx, qy] = toMap(Q.mx, Q.mz), [qx2] = toMap(Q.mx + 75, Q.mz); ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#ffcc66'; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.arc(qx, qy, Math.max(6, Math.abs(qx2 - qx)), 0, 6.283); ctx.stroke(); ctx.restore(); }
+            if (state.nightFrom && !state.quete && !state.hasLaunched && LVL().mapModes) {   // la brisée de la nuit
                 const [bx, by] = toMap(state.nightFrom.x, state.nightFrom.z); ctx.strokeStyle = '#ffcc66'; ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.moveTo(bx - 4, by - 4); ctx.lineTo(bx + 4, by + 4); ctx.moveTo(bx + 4, by - 4); ctx.lineTo(bx - 4, by + 4); ctx.stroke();
             }

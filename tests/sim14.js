@@ -142,7 +142,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
           let tx, tz;
           if (state.animalState === 'BAYED') { tx = animalGroup.position.x; tz = animalGroup.position.z; }
           else if (onV.length) { tx = onV.reduce((s,h)=>s+h.mesh.position.x,0)/onV.length; tz = onV.reduce((s,h)=>s+h.mesh.position.z,0)/onV.length; window._lastV = { x: tx, z: tz }; }
-          else if (!state.hasLaunched) { const lv = window._lastV || c; tx = lv.x; tz = lv.z; }
+          else if (!state.hasLaunched) { const lv = state.quete && state.quete.giteHint ? animalGroup.position : window._lastV || (state.quete ? state.quete : c); tx = lv.x; tz = lv.z; if (state.quete && !window._lastV && !window._qArr && Math.hypot(tx - c.x, tz - c.z) < 30) { window._qArr = 1; add('gagnage@' + Math.round(t) + 's'); } }   // (v9.79) en quête : le robot mène la meute au gagnage
           else { const rep = state.reports.filter(r => r.genuine && state.elapsed - r.t < 90).pop();
                  if (rep) { tx = rep.x; tz = rep.z; } else if (mainLog.length) { const pt = mainLog[mainLog.length - 1]; tx = pt.x; tz = pt.z; } else { tx = animalGroup.position.x; tz = animalGroup.position.z; } }
           const cc = process_env_COUPE && typeof coupeCourt === 'function' ? coupeCourt() : null; if (cc) { tx = cc.x; tz = cc.z; window._ccT = (window._ccT || 0) + 1 / 30; }   // COUPE=1 : il coupe au court, en dedans de la boucle
