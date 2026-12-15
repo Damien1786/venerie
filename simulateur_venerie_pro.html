@@ -4462,6 +4462,7 @@
         <div id="dig-ui"><div id="dig-text">Creusez !</div><div class="dig-track"><div id="dig-bar"></div></div></div>
         <div id="minimap-label"><span style="color:#44ff44">●</span> meute <span style="color:#ff8800">◆</span> animal <span style="color:#66bbff">■</span> suiveurs <span style="color:#ffee44">!</span> vue · légende : Échap → ❓</div>
         <canvas id="minimap" width="220" height="220"></canvas>
+        <canvas id="boussole" width="192" height="192" title="La boussole : le repère du haut est là où vous regardez" style="display:none; position:absolute; right:256px; bottom:20px; width:96px; height:96px; pointer-events:none; filter:drop-shadow(0 0 6px rgba(0,0,0,0.8))"></canvas>
         <div id="gait-hud" style="display:none; position:absolute; left:50%; transform:translateX(-50%); bottom:186px; font-size:0.85rem; color:#f2e6c8; text-shadow:1px 1px 3px #000; background:rgba(0,0,0,0.35); padding:2px 10px; border-radius:6px; pointer-events:none; white-space:nowrap"></div>
         <div id="event-feed" title="Cliquer (ou ²) : tous les messages en entier" onclick="event.stopPropagation(); openFeedLog()" onmousedown="event.stopPropagation()" style="position:absolute; right:20px; bottom:268px; width:330px; font-size:0.72rem; line-height:1.3; color:#f0e6cc; text-shadow:1px 1px 2px #000; pointer-events:auto; cursor:pointer; background:rgba(0,0,0,0.32); border-radius:6px; padding:3px 7px; display:none"></div>
 
@@ -4609,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.79)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.80)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -10641,6 +10642,22 @@ void main() { vP = pcoord;
                 if (eauSurLigne(px, pz, x, z)) sc *= 0.3;   // de préférence pas derrière une rivière ou un étang : on y mène la meute à cheval
                 if (sc > bs) { bs = sc; best = { x, z, key, name: getTerrainData(x, z).name, d }; } }
             return best; }
+        // (v9.80) LE GAGNAGE DES GRANDS ANIMAUX, lu dans le pays : le cerf viande aux prairies, aux jeunes cultures et aux jeunes coupes, à portée de la lisière ;
+        // le sanglier va au maïs, vermille les prairies, retourne la glandée à l'automne ; le chevreuil broute le colza, la luzerne, les ronces et les jeunes plants.
+        const GAG_GROS = {
+            CERF: { PRAIRIE: 1, LUZERNE: 1, BLE: 0.9, COLZA: 0.9, PATURE: 0.8, REGEN: 0.8, MAIS: 0.7, BETTERAVE: 0.7, SEMIS: 0.7, JACHERE: 0.6, LANDE: 0.5, FOURRE: 0.5, SOUSBOIS: 0.45, CHAUME_MAIS: 0.4, PEUPLERAIE: 0.4 },   // (en grande forêt : les ronces du taillis, la jeune coupe)
+            SANGLIER: { MAIS: 1, PRAIRIE: 0.8, CHAUME_MAIS: 0.8, PATURE: 0.7, BETTERAVE: 0.6, BLE: 0.5, MARAIS: 0.5, JACHERE: 0.4, SEMIS: 0.4, FUTAIE: 0.3, SOUSBOIS: 0.3 },
+            CHEVREUIL: { COLZA: 1, LUZERNE: 1, REGEN: 0.9, BLE: 0.8, SEMIS: 0.7, FOURRE: 0.7, PRAIRIE: 0.7, JACHERE: 0.6, HAIE: 0.6, LANDE: 0.5, SOUSBOIS: 0.5, VIGNE: 0.5, MOUTARDE: 0.5 } };
+        function gagnageGros(fx, fz, gx, gz) {   // entre la brisée et la remise, un peu à l'écart de la ligne droite : le meilleur gagnage du voisinage
+            const W = GAG_GROS[selectedAnimal], D = Math.hypot(gx - fx, gz - fz); if (!W || D < 140 || window.NO_FAISCEAU) return null;
+            const u = 0.28 + Math.random() * 0.2, cx = fx + (gx - fx) * u, cz = fz + (gz - fz) * u, R = Math.min(95, D * 0.32), aut = SEASON_KEY.startsWith('AUTOMNE'); let best = null, bs = 0.25;
+            for (let k = 0; k < 70; k++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * R, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+                if (Math.abs(x) > CONFIG.pathLimit || Math.abs(z) > CONFIG.pathLimit) continue; const t = getTerrainData(x, z); if (t.water || isBlocked(x, z, 2, false) || gardenMap[cellIdx(x, z)]) continue;
+                let w = W[t.key] || 0; if (aut && (t.key === 'FUTAIE' || t.key === 'SOUSBOIS')) w = Math.max(w, selectedAnimal === 'SANGLIER' ? 0.85 : selectedAnimal === 'CERF' ? 0.55 : w);   // la glandée, la faînée
+                if (!w) continue;
+                if (woodDensity(x, z) < 0.3) { let lis = 0; for (let q = 0; q < 8; q++) if (woodDensity(x + Math.cos(q * 0.785) * 30, z + Math.sin(q * 0.785) * 30) > 0.35) lis++; w *= lis ? 1.25 : 0.8; }   // il mange à portée du couvert
+                w *= 0.8 + 0.4 * Math.random(); if (w > bs) { bs = w; best = { x, z, key: t.key }; } }
+            return best; }
         function eauSurLigne(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az) || 1; for (let u = 10; u < d; u += 8) if (waterDepth(ax + (bx - ax) * u / d, az + (bz - az) * u / d) > 0.6) return true; return false; }
         function segDist(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, u = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / l2)); return Math.hypot(px - ax - vx * u, pz - az - vz * u); }
         function lookFlat(group, x, z) { group.lookAt(x, group.position.y, z); }
@@ -11430,12 +11447,40 @@ void main() { vP = pcoord;
         }
         function parseGlb(buf) { return new Promise((res, rej) => new THREE.GLTFLoader().parse(buf, '', res, rej)); }
         function b64buf(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+        // (v9.80) LA PEAU DU BAS DES MEMBRES. Sur ces modèles, des sommets de l'avant-bras, du poignet, du canon ou du jarret restaient liés pour un quart à trois quarts
+        //  à l'os de la poitrine ou du bassin : dès que le membre bougeait, la peau s'étirait en lames et en éclats vers le corps (le bout des antérieurs du lièvre, au galop
+        //  et à la prise ; le renard ; les postérieurs du sanglier et des cervidés). Du tiers du segment (coude → pied, grasset → pied) vers le bas, le sommet n'obéit plus
+        //  qu'aux os du membre ; la transition est progressive (30 % → 55 % du segment), l'attache au corps n'est pas touchée. Fait une fois, sur le gabarit.
+        const SKIN_T0 = 0.15;   // où commence la correction, en fraction du segment coude → pied (0,3 pour les postérieurs)
+        function skinLimbFix(scene) {
+            let nfix = 0; const m4 = new THREE.Matrix4(), v = new THREE.Vector3(); scene.updateMatrixWorld(true);
+            scene.traverse(o => { if (!o.isSkinnedMesh || !o.skeleton) return;
+                const g = o.geometry.attributes, S = o.skeleton, W = g.skinWeight, J = g.skinIndex, P = g.position; if (!W || !J || !P) return;
+                const nk = a => !a.normalized ? 1 : a.array instanceof Int16Array ? 1 / 32767 : a.array instanceof Uint16Array ? 1 / 65535 : a.array instanceof Int8Array ? 1 / 127 : a.array instanceof Uint8Array ? 1 / 255 : 1;
+                const names = S.bones.map(b => b.name), kp = nk(P), kw = nk(W), N = P.count, flt = W.array instanceof Float32Array;
+                const bp = S.boneInverses.map(m => new THREE.Vector3().setFromMatrixPosition(m4.copy(m).invert())), axial = names.map(n => !/[LR]$/.test(n));
+                for (const s of ['L', 'R']) for (const [A, B] of [['Forearm', 'Paw'], ['Shin', 'Foot']]) {
+                    const ia = names.indexOf(A + s), ib = names.indexOf(B + s); if (ia < 0 || ib < 0) continue;
+                    const iu = S.bones.indexOf(S.bones[ia].parent), a = bp[ia], d = bp[ib].clone().sub(a), L2 = d.lengthSq(); if (!(L2 > 1e-8)) continue;
+                    for (let i = 0; i < N; i++) {
+                        v.fromBufferAttribute(P, i).multiplyScalar(kp).applyMatrix4(o.bindMatrix).sub(a); const t = v.dot(d) / L2, t0 = A === 'Forearm' ? SKIN_T0 : 0.3; if (t < t0) continue;
+                        const ji = [J.getX(i), J.getY(i), J.getZ(i), J.getW(i)], w = [W.getX(i) * kw, W.getY(i) * kw, W.getZ(i) * kw, W.getW(i) * kw];
+                        let lw = 0, ax = 0; for (let k = 0; k < 4; k++) { if (ji[k] === ia || ji[k] === ib || ji[k] === iu) lw += w[k]; else if (axial[ji[k]]) ax += w[k]; }
+                        const u = Math.min(1, (t - t0) / 0.25), f = u * u * (3 - 2 * u); if (lw < 0.2 || ax * f < 0.02) continue;
+                        let sum = 0; for (let k = 0; k < 4; k++) { if (axial[ji[k]]) w[k] *= 1 - f; sum += w[k]; } if (!(sum > 1e-4)) continue;
+                        let big = 0, tot = 0; for (let k = 0; k < 4; k++) { w[k] = flt ? w[k] / sum : Math.round(w[k] / sum / kw); tot += w[k]; if (w[k] > w[big]) big = k; }
+                        if (!flt) w[big] += Math.round(1 / kw) - tot;   // (entiers normalisés : la somme reste exacte)
+                        W.setXYZW(i, w[0], w[1], w[2], w[3]); nfix++; } }
+                W.needsUpdate = true; });
+            return nfix;
+        }
         async function loadEmbeddedModels() {
             let data = null; try { data = JSON.parse(document.getElementById('glb-data').textContent); } catch (e) { return; }
             for (const n in EMBED) {
                 const dn = EMBED[n].file || n; if (!data[dn]) continue;
                 try {
                     const g = await parseGlb(b64buf(data[dn])); fixMaterials(g.scene);
+                    try { skinLimbFix(g.scene); } catch (e) { console.warn('peau des membres', n, e); }
                     const E = EMBED[n], S = MODEL_SLOTS[E.slot];
                     const tpl = { scene: g.scene, clips: clipsOf(g.animations), k: E.k, rotY: E.rotY || 0, S, embed: n, cfg: E };
                     if (E.wm) for (const nm of ['canter', 'sprint']) tpl.clips[nm] = g.animations.find(a => a.name === nm) || null;
@@ -14044,14 +14089,21 @@ void main() { vP = pcoord;
             const pts = state.nightPts ? state.nightPts.map(q => ({ x: q.x, z: q.z })) : []; state.nightGag = null; state.nightBonds = 0;
             if (pts.length) { x = pts[pts.length - 1].x; z = pts[pts.length - 1].z; }
             let dir = Math.atan2(gz - z, gx - x), kVia = -1;
+            // (v9.80) la physionomie du pays : le grand animal qui rentre ne coupe pas tout droit ; de deux pas possibles, il prend celui qui longe la haie, le bois, le couvert,
+            // et s'écarte de la route, des maisons et de l'eau. (Le lièvre, lui, n'a pas ces précautions : sa retirée reste telle quelle.)
+            const hug = !['LIEVRE', 'LAPIN'].includes(selectedAnimal) && !window.NO_FAISCEAU;
+            const covAt = (px, pz) => { const t = getTerrainData(px, pz); return t.water ? -3 : (t === T_.GOUDRON ? -1 : 0) + woodDensity(px, pz) + (t.cover || 0) * 0.8 + (t.key === 'HAIE' ? 0.5 : 0) - (isBlocked(px, pz, 1.5, false) ? 2 : 0); };
             const walk = (tx, tz) => { dir = Math.atan2(tz - z, tx - x);
                 for (let k = 0; k < 2000; k++) {
                     const d = Math.hypot(tx - x, tz - z); if (d < 2.5) break;
-                    dir += wrapAngle(Math.atan2(tz - z, tx - x) - dir) * 0.22 + (Math.random() - 0.5) * 0.9;
+                    const turn = wrapAngle(Math.atan2(tz - z, tx - x) - dir) * 0.22; let nz = (Math.random() - 0.5) * 0.9;
+                    if (hug && d > 12) { let bs = -99; for (let c = 0; c < 3; c++) { const n2 = (Math.random() - 0.5) * 0.9, a2 = dir + turn + n2, sc = covAt(x + Math.cos(a2) * 8, z + Math.sin(a2) * 8) + Math.random() * 0.35; if (sc > bs) { bs = sc; nz = n2; } } }
+                    dir += turn + nz;
                     const step = Math.min(d, 2); x += Math.cos(dir) * step; z += Math.sin(dir) * step;
                     pts.push({ x, z });
                 } };
-            if (state.nightVia) { walk(state.nightVia.x, state.nightVia.z); kVia = pts.length - 1; }   // (v9.79) la quête : il est venu à son gagnage, puis s'est retiré
+            const via = state.nightVia || (!state.nightPts ? gagnageGros(x, z, gx, gz) : null);   // (v9.80) les grands animaux : un gagnage choisi dans le pays
+            if (via) { walk(via.x, via.z); kVia = pts.length - 1; }   // (v9.79) la quête : il est venu à son gagnage, puis s'est retiré
             walk(gx, gz);
             const small = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN' || selectedAnimal === 'CHEVREUIL';
             if (pts.length > 30) {
@@ -14067,7 +14119,7 @@ void main() { vP = pcoord;
                 for (let i = 0; i <= kc; i++) if (Math.hypot(pts[i].x - C0.x, pts[i].z - C0.z) < gR + 10) pts[i].g = 1;
                 for (const q of star) q.g = 1;
                 for (let i = kc + 1; i < pts.length; i++) pts[i].r = 1;
-                state.nightGag = { x: C0.x, z: C0.z, r: gR + 8 };
+                state.nightGag = { x: C0.x, z: C0.z, r: gR + 8, key: getTerrainData(C0.x, C0.z).key, pays: !!via };
                 pts.splice(kc + 1, 0, ...star);
                 // avant de se remettre, plusieurs bonds : la voie s'interrompt, les chiens doivent chercher
                 // (v9.75) le lièvre, avant de se remettre : un ou deux bonds, ou plus de quatre, parfois dix ou douze
@@ -14104,6 +14156,7 @@ void main() { vP = pcoord;
                 }
             }
             state.nightLen = pts.length * 2;
+            state.nightTrail = pts.map(q => ({ x: q.x, z: q.z, g: q.g ? 1 : 0, r: q.r ? 1 : 0 }));   // (v9.80) pour le faisceau d'indices de la nuit
             state.nightRetIdx = -1; for (let i = 0; i < mainLog.length; i++) if (mainLog[i].ret) { state.nightRetIdx = i; break; }   // où commence la retirée
         }
         function generatePath(startX, startZ, fleeDir) {
@@ -19081,7 +19134,8 @@ void main() { vP = pcoord;
                     if (S.galop) { const v = p.t != null && q.t != null && p.t > q.t ? dl / (p.t - q.t) : 6; S.half = Math.max(0.55, Math.min(3.4, (0.25 + 0.3 * v) * S.galop)); S.acc = Math.min(S.acc, S.half * 0.99); }   // le bond : plus long quand il va vite
                     let d = S.half - S.acc;
                     while (d <= dl) { const x = q.x + dx / dl * d - dz / dl * S.side * S.lat, z = q.z + dz / dl * d + dx / dl * S.side * S.lat; S.side = -S.side;
-                        const m = mudAt(x, z);
+                        let m = mudAt(x, z);
+                        if (p.night && main && m > 0 && m < 0.5 && !SNOW && !(DAY.frostB > 0.2) && getTerrainData(x, z).key === 'CHEMIN') m = 0.5;   // (v9.80) au passage d'un chemin de terre, le pied de la nuit se revoit, même par temps sec
                         if (m > 0.3 && Math.random() < m) { const i = S.n % MUD.N, s = 0.75 + 0.25 * Math.min(1, m);
                             MUD_P.set(x, groundHeight(x, z) + 0.035, z); MUD_Q.setFromAxisAngle(UP, Math.atan2(dx, dz) + Math.PI); MUD_S.set(S.pw * s, 1, S.ph * s);
                             MUD_M.compose(MUD_P, MUD_Q, MUD_S); S.mesh.setMatrixAt(i, MUD_M); S.pts[i] = { x, z, t: p.night ? -1 : state.elapsed }; S.n++; S.mesh.count = Math.min(S.n, MUD.N); S.mesh.instanceMatrix.needsUpdate = true; }
@@ -19397,6 +19451,48 @@ void main() { vP = pcoord;
             while (IND.steam.length < hot.length * 4) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: IND.steamTex, transparent: true, depthWrite: false, opacity: 0 })); sp.userData.t = Math.random() * 3; scene.add(sp); IND.steam.push(sp); }
             IND.steam.forEach((sp, i) => { const s = hot[Math.floor(i / 4)]; if (!s) { sp.visible = false; return; } sp.visible = true; const u = sp.userData; u.t = (u.t + dt) % 3; const f = u.t / 3;
                 sp.position.set(s.x + Math.sin(i * 1.7 + u.t) * 0.04, groundHeight(s.x, s.z) + 0.04 + f * 0.35, s.z + Math.cos(i * 2.3 + u.t) * 0.04); sp.scale.setScalar(0.06 + f * 0.18); sp.material.opacity = 0.5 * Math.sin(Math.PI * f) * (1 - indAgeMin(s) / 15); }); }
+        // (v9.80) LE FAISCEAU D'INDICES DE LA NUIT : le long de la voie de la nuit de l'animal de chasse, ce qu'il a laissé — au gagnage (fumées, laissées, moquettes ;
+        // la culture abroutie, le maïs couché, les vermillis, les boutis, la glandée retournée), puis de loin en loin sur la retirée (ses fumées, un frottis frais au rut,
+        // des boutis sous bois, le frottoir près de la souille). Aucun n'indique la remise : c'est leur suite qui y mène, avec les pieds marqués aux passages mous.
+        function indFaisceau() {
+            const T = state.nightTrail, pf = state.profile, sp = selectedAnimal; state.faisceauN = 0;
+            if (!T || T.length < 12 || !pf || window.NO_FAISCEAU || !IND_CROTTE.has(sp) || sp === 'RENARD' || sp === 'LAPIN') return;
+            const G = state.nightGag, aut = SEASON_KEY.startsWith('AUTOMNE'), rn = (a, b) => a + Math.random() * (b - a);
+            const dirAt = i => { const a = T[i], b = T[Math.min(T.length - 1, i + 14)]; return { dx: b.x - a.x, dz: b.z - a.z }; };
+            const ok = (x, z) => Math.abs(x) < HALF - 20 && Math.abs(z) < HALF - 20 && !getTerrainData(x, z).water && !isBlocked(x, z, 1, false) && !gardenMap[cellIdx(x, z)];
+            const crotte = (x, z, fz, i) => { if (!ok(x, z)) return; const s = indDrop(sp, x, z, pf, rn(200, 520), true); if (s) { s.nuit = true; s.fz = fz; s.dir = dirAt(i); state.faisceauN++; } };
+            const objet = (kind, x, z, fz, i, o2) => { if (!ok(x, z)) return null;
+                const o = Object.assign({ id: 'f' + IND.dyn.length, x, z, kind, sp: kind === 'ABROUTI' ? sp : IND_SP[kind] || sp, t0: state.elapsed - rn(4, 9) * 3600, terr: getTerrainData(x, z).key, ang: Math.random() * 6.283, h: Math.random(), main: true, dyn: true, nuit: true, fz, dir: dirAt(i) }, o2 || {});
+                try { o.obj = indBuild(o); } catch (e) { o.obj = null; } if (!o.obj) return null;
+                scene.add(o.obj); indObs(o, true); IND.dyn.push(o); state.faisceauN++; return o; };
+            const near = (i, r0, r1) => { let x = T[i].x, z = T[i].z; for (let k = 0; k < 5; k++) { const an = Math.random() * 6.283, d = rn(r0, r1); x = T[i].x + Math.cos(an) * d; z = T[i].z + Math.sin(an) * d; if (ok(x, z)) break; } return [x, z]; };
+            // ---- au gagnage ----
+            const iG = T.map((q, i) => q.g ? i : -1).filter(i => i >= 0), quete = !!state.quete;
+            if (iG.length && G && !quete && sp !== 'LOUP') {   // (le loup ne gagne pas : ses laissées jalonnent sa route, pas un gagnage)
+                const pick = () => iG[Math.floor(Math.random() * iG.length)], k = G.key, bois = woodDensity(G.x, G.z) > 0.35;
+                for (let n = 0, N = sp === 'LIEVRE' ? 2 : 2 + (Math.random() < 0.5 ? 1 : 0); n < N; n++) { const i = pick(); crotte(...near(i, 1, 5), 'G', i); }
+                if (sp === 'SANGLIER') {
+                    if (k === 'MAIS') for (let n = 0; n < 2; n++) { const i = pick(); objet('MAIS_DEGAT', ...near(i, 0, 4), 'G', i); }
+                    else if (bois) { const i = pick(); objet('BOUTIS', ...near(i, 0, 4), 'G', i); if (aut) { const j = pick(); objet('GLANDEE', ...near(j, 0, 4), 'G', j); } }
+                    else if (['PRAIRIE', 'PATURE', 'JACHERE', 'LUZERNE', 'MARAIS'].includes(k)) for (let n = 0; n < 2; n++) { const i = pick(); objet('VERMILLIS', ...near(i, 0, 5), 'G', i); }
+                    else { const i = pick(); objet('BOUTIS', ...near(i, 0, 4), 'G', i); } }
+                else if ((sp === 'CERF' || sp === 'CHEVREUIL' || sp === 'LIEVRE') && !bois && (GAGNAGE_W[k] || (GAG_GROS[sp] && GAG_GROS[sp][k])) && k !== 'MAIS' && k !== 'CHAUME_MAIS')
+                    for (let n = 0; n < 2; n++) { const i = pick(); objet('ABROUTI', ...near(i, 0, 5), 'G', i); } }
+            // ---- sur la retirée, de loin en loin ----
+            const iR = T.map((q, i) => q.r ? i : -1).filter(i => i >= 0); if (iR.length < 20) return;
+            const pas = Math.max(8, Math.min(Math.round(({ DEBUTANT: 45, INTERMEDIAIRE: 65, EXPERT: 85 }[selectedLevel] || 65) / 2), Math.floor((iR.length - 12) / 2.4))); let frot = false, n = 0;   // (au moins deux, même sur une courte retirée)
+            for (let a = Math.round(pas * rn(0.5, 0.9)); a < iR.length - 12 && n < 9; a += Math.round(pas * rn(0.75, 1.25)), n++) { const i = iR[a], q = T[i], w = woodDensity(q.x, q.z), u = Math.random();
+                if (sp === 'CERF' && aut && w > 0.35 && u < 0.35) { if (objet('FROT_CERF', ...near(i, 1, 4), 'R', i, { t0: state.elapsed - rn(5, 9) * 3600 })) continue; }   // au rut, il marque en rentrant
+                if (sp === 'SANGLIER' && w > 0.3 && u < 0.4) { if (objet('BOUTIS', ...near(i, 0.5, 4), 'R', i)) continue; }
+                if (sp === 'SANGLIER' && !frot) { const so = [...waterTargets, ...souilleTargets].find(t => Math.hypot(t.x - q.x, t.z - q.z) < 45);   // la souille sur le chemin du retour : il s'y vautre, puis se frotte
+                    if (so && w > 0.2) { frot = true; if (objet('FROTTOIR', ...near(i, 2, 6), 'R', i, { souille: { x: so.x, z: so.z } })) continue; } }
+                crotte(...near(i, 0.5, 3.5), 'R', i); }
+        }
+        // ce que la loupe ajoute à un indice de la nuit de l'animal de chasse (Débutant : le sens ; Intermédiaire : la nature ; au-delà : rien, à vous de lire)
+        function indNuitTxt(s, Lv) {
+            if (!s || !s.nuit || !s.fz || Lv === 'EXPERT' || Lv === 'TRADITION') return '';
+            if (s.fz === 'G') return ` <div class="car-good">🌙 De la nuit, et de votre animal : il a mangé ici — c'est son <b>gagnage</b>. Sa retirée en part : d'autres indices la jalonnent${Lv === 'DEBUTANT' ? ', jusqu\'à sa remise' : ''}.</div>`;
+            return ` <div class="car-good">🌙 De la nuit, sur sa <b>retirée</b> : il est rentré par ici au petit jour${Lv === 'DEBUTANT' && s.dir && (s.dir.dx || s.dir.dz) ? ', en tirant ' + bearingName(s.dir.dx, s.dir.dz) : ''}. ${Lv === 'DEBUTANT' ? 'Portez vos chiens de ce côté.' : 'Sa remise est au bout.'}</div>`; }
         function indTick(dt) {
             if (!state.gameStarted || state.phase === 'BOIS') { for (const T of IND_TAGS) T.s.visible = false; return; }
             const c = camera.position, cx = Math.floor(c.x / IND.C), cz = Math.floor(c.z / IND.C), key = cx + ',' + cz;
@@ -19404,10 +19500,11 @@ void main() { vP = pcoord;
                 const a = animalGroup.position, pf = state.profile, far = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN';
                 if (pf && IND_CROTTE.has(selectedAnimal)) { const an = Math.random() * 6.283, d = far ? 8 + Math.random() * 15 : 1.5 + Math.random() * 3; indDrop(selectedAnimal, a.x + Math.cos(an) * d, a.z + Math.sin(an) * d, pf, 60 + Math.random() * 200, true); }
                 if (state.quete && pf) { const Q = state.quete;   // (v9.79) au gagnage : ses crottes de la nuit, et la culture broutée par places
-                    for (let i = 0; i < 3; i++) { const an = Math.random() * 6.283, d = 3 + Math.random() * 16; indDrop(selectedAnimal, Q.x + Math.cos(an) * d, Q.z + Math.sin(an) * d, pf, 150 + Math.random() * 400, true); }
+                    for (let i = 0; i < 3; i++) { const an = Math.random() * 6.283, d = 3 + Math.random() * 16, s = indDrop(selectedAnimal, Q.x + Math.cos(an) * d, Q.z + Math.sin(an) * d, pf, 150 + Math.random() * 400, true); if (s) { s.nuit = true; s.fz = 'G'; } }
                     if (T_[Q.key] && T_[Q.key].veg || Q.key === 'BLE' || Q.key === 'SEMIS') for (let i = 0; i < 2; i++) { const an = Math.random() * 6.283, d = 2 + Math.random() * 12, x = Q.x + Math.cos(an) * d, z = Q.z + Math.sin(an) * d;
-                        const o = { id: 'q' + IND.dyn.length, x, z, kind: 'ABROUTI', sp: 'LIEVRE', t0: state.elapsed - (4 + Math.random() * 6) * 3600, terr: Q.key, ang: Math.random() * 6.283, h: Math.random(), main: true, dyn: true };
-                        o.obj = indBuild(o); if (o.obj) scene.add(o.obj); IND.dyn.push(o); } } }
+                        const o = { id: 'q' + IND.dyn.length, x, z, kind: 'ABROUTI', sp: 'LIEVRE', t0: state.elapsed - (4 + Math.random() * 6) * 3600, terr: Q.key, ang: Math.random() * 6.283, h: Math.random(), main: true, dyn: true, nuit: true, fz: 'G' };
+                        o.obj = indBuild(o); if (o.obj) scene.add(o.obj); IND.dyn.push(o); } }
+                try { indFaisceau(); } catch (e) { console.warn('faisceau d\'indices', e); } }
             if (state.hasLaunched && !IND.prevLaunched && state.profile) { const a = animalGroup.position, sp = selectedAnimal;
                 if (sp === 'LIEVRE' || sp === 'CHEVREUIL' || sp === 'CERF') { const o = { id: 'g' + IND.dyn.length, x: a.x, z: a.z, kind: sp === 'LIEVRE' ? 'GITE' : 'COUCHE', sp, t0: state.elapsed, terr: getTerrainData(a.x, a.z).key, ang: animalGroup.rotation.y, h: Math.random(), main: true, dyn: true };   // (v9.65) le gîte, la reposée qu'il vient de quitter
                     if (!getTerrainData(a.x, a.z).water) { o.obj = indBuild(o); if (o.obj) scene.add(o.obj); IND.dyn.push(o); } }
@@ -19495,7 +19592,7 @@ void main() { vP = pcoord;
         const IND_QUAND = ["de l'heure", "de la nuit, d'un jour ou deux", 'de quelques jours', 'de semaines, ou plus'];
         const IND_ESP = [['CERF', 'Cerf, biche'], ['CHEVREUIL', 'Chevreuil'], ['SANGLIER', 'Sanglier'], ['LIEVRE', 'Lièvre'], ['LAPIN', 'Lapin'], ['RENARD', 'Renard'], ['LOUP', 'Loup']];
         function indAgeCls(s) { if (IND_CROTTE.has(s.kind)) { const st = indStage(s); return st === 'FUMANT' || st === 'CHAUD' || st === 'FRAIS' ? 0 : st === 'NUIT' || st === 'TERNE' ? 1 : st === 'SEC' ? 2 : 3; }
-            if (s.main) return 0; const d = indAgeMin(s) / 1440; return d < 0.1 ? 0 : d < 2 ? 1 : d < 15 ? 2 : 3; }
+            if (s.main && !s.nuit) return 0; const d = indAgeMin(s) / 1440; return d < 0.1 ? 0 : d < 2 ? 1 : d < 15 ? 2 : 3; }
         function indVerdict(s) { const w = s.who, sp = s.sp;
             const qui = IND_CROTTE.has(s.kind) ? (sp === 'CERF' ? (w === 'CERF' ? "un cerf d'âge" : w === 'BICHE' ? 'une biche' : 'une biche ou un jeune cerf') : sp === 'SANGLIER' ? (w === 'GROS' ? 'un gros sanglier' : w === 'ROUSSE' ? 'une bête rousse' : 'une laie ou un ragot')
                     : sp === 'LIEVRE' ? (w === 'BOUQUIN' ? 'un bouquin, selon les anciens' : w === 'HASE' ? 'une hase, selon les anciens' : 'un trois-quarts') : sp === 'CHEVREUIL' ? 'un chevreuil' : sp === 'LAPIN' ? 'des lapins' : sp === 'RENARD' ? 'un renard' : 'un loup')
@@ -19561,7 +19658,7 @@ void main() { vP = pcoord;
                 J.n++; if (okSp && dA === 0) { J.ok++; J.pts += kT; } else if (okSp && dA === 1) { J.approx++; J.pts += 0.5 * kT; } else if (okSp) J.age++; else J.faux++;
                 res = okSp && dA === 0 ? '<div class="car-good">✔ Bien lu.</div>' : okSp && dA === 1 ? '<div class="car-good">≈ Le bon animal ; pour l\'âge, à peu près.</div>' : okSp ? '<div class="car-bad">Le bon animal, mais pas l\'âge.</div>' : '<div class="car-bad">✘ Ce n\'est pas cela.</div>';
                 chron('indice', `Vous lisez ${IND_MOT[s.kind]} : ${(IND_ESP.find(e => e[0] === L.jug.sp) || [, '?'])[1].toLowerCase()}, ${IND_QUAND[L.jug.age]} — ${okSp && dA === 0 ? 'juste' : okSp && dA === 1 ? 'à peu près' : 'faux'}`, s.x, s.z); }
-            const full = IND_CROTTE.has(s.kind) ? indCrotteTxt(s, lv === 'TRADITION' ? 'EXPERT' : lv) : indOtherTxt(s, lv);
+            const full = (IND_CROTTE.has(s.kind) ? indCrotteTxt(s, lv === 'TRADITION' ? 'EXPERT' : lv) : indOtherTxt(s, lv)) + indNuitTxt(s, lv);
             document.getElementById('loupe-desc').innerHTML = res + `<div class="car-good" style="margin:4px 0">🏷 ${V.txt}.</div>` + (lv === 'TRADITION' ? `<div>🔎 ${indObsTxt(s)}</div>` : `<div>🔎 ${full}</div>`);
             document.getElementById('loupe-form').innerHTML = '';
             if (lv !== 'TRADITION') indLegendOn(true); }
@@ -19700,7 +19797,7 @@ void main() { vP = pcoord;
             }
             if (k) { ctx.fillStyle = 'rgba(240,230,200,0.9)'; ctx.fillRect(S * 0.08, S * 0.9, k * 10, 10); ctx.fillStyle = '#222'; ctx.font = '10px sans-serif';
                 for (let cm = 0; cm <= 10; cm++) { ctx.fillRect(S * 0.08 + cm * k, S * 0.9, 1, cm % 5 ? 5 : 10); if (cm % 5 === 0) ctx.fillText(cm + ' cm', S * 0.08 + cm * k + 2, S * 0.9 - 2); } } }
-        const IND_GUIDE = `<b>Les indices de présence</b> — on les lit comme le pied. <b>Fumées</b> : le cerf et la biche (formées, en troches au rut, en plateaux au printemps ; aiguillonnées chez la biche et le jeune cerf, sans aiguillon et creusées en cupule chez le vieux cerf). <b>Moquettes</b> : le chevreuil. <b>Laissées</b> : le sanglier (en boudin), le renard, le loup. <b>Crottes</b> : le lièvre (éparses ou en petit tas) et le lapin (en crottier).
+        const IND_GUIDE = `<b>Les indices de présence</b> — on les lit comme le pied. Ceux <b>de la nuit</b> de votre animal jalonnent son gagnage et sa retirée : de l'un à l'autre, avec ses pieds aux passages mous (chemins, fossés, labours), ils mènent vers sa remise. <b>Fumées</b> : le cerf et la biche (formées, en troches au rut, en plateaux au printemps ; aiguillonnées chez la biche et le jeune cerf, sans aiguillon et creusées en cupule chez le vieux cerf). <b>Moquettes</b> : le chevreuil. <b>Laissées</b> : le sanglier (en boudin), le renard, le loup. <b>Crottes</b> : le lièvre (éparses ou en petit tas) et le lapin (en crottier).
             <br><b>Fraîcheur</b> : chaudes, fumantes par temps froid, luisantes de mucus → de la nuit, encore molles → ternies, croûtées → sèches, décolorées → délavées, moisies. La pluie les vieillit vite, le froid les garde.
             <br><b>Frottis</b> : le cerf entre 0,5 et 1,8 m (frayure en juillet-août, marquage au rut), le chevreuil entre 0,1 et 0,75 m sur de fines tiges (frayure en mars-avril), la terre grattée au pied (la régalis). <b>Gîte</b> du lièvre : une cuvette ovale, jamais un terrier. <b>Reposée</b> du chevreuil : une cuvette grattée jusqu'à la terre. <b>Frottoir du cerf</b> : un gros arbre isolé (30 à 50 cm), l'écorce usée et polie jusqu'à 1,8 m, des coups d'andouillers, de la boue au rut ; il y revient chaque année. <b>Écorçage</b> : le cerf et la biche mangent l'écorce des perches de 0,5 à 1,8 m — l'été en longues lanières arrachées vers le haut, l'hiver raclée à petits coups d'incisives (sillons verticaux) ; épicéa, frêne, érable surtout. Le lapin et le lièvre rongent au pied, à fines dents par paires. <b>Frottoir du sanglier</b> : la boue sur un arbre, près de la souille. <b>Boutis</b>, <b>vermillis</b> : la terre fouillée au boutoir. <b>Cultures</b> : coupure nette en biseau, lièvre ou lapin ; mâchée, cerf ou chevreuil.`;
         function indLoupe() {
@@ -19713,9 +19810,9 @@ void main() { vP = pcoord;
             state.loupe.marks = IND.marks || []; state.loupe.base = ctx.getImageData(0, 0, cv.width, cv.height);
             let txt, form = '';
             if (mounted && IND_CROTTE.has(s.kind)) txt = `${lv === 'DEBUTANT' || lv === 'INTERMEDIAIRE' ? cap1(IND_MOT[s.kind]) : 'Des crottes'}, ${s.kind === 'LAPIN' && lv !== 'EXPERT' && lv !== 'TRADITION' ? 'vu' : 'vues'} du haut du cheval : ${IND_AGE_ROUGH[indStage(s)]}, sans doute. <span class="car-note">🐎 Pied à terre (P) pour en juger de près.</span>`;
-            else if (lv === 'DEBUTANT') { txt = IND_CROTTE.has(s.kind) ? indCrotteTxt(s, Lv) : indOtherTxt(s, Lv); state.loupe.done = true; }
+            else if (lv === 'DEBUTANT') { txt = (IND_CROTTE.has(s.kind) ? indCrotteTxt(s, Lv) : indOtherTxt(s, Lv)) + indNuitTxt(s, lv); state.loupe.done = true; }
             else if (state.indLus && state.indLus.has(s.id)) { state.loupe.done = true; state.loupe.deja = true;
-                txt = `<span class="car-note">Déjà lu.</span> ` + (lv === 'TRADITION' ? indObsTxt(s) : IND_CROTTE.has(s.kind) ? indCrotteTxt(s, Lv) : indOtherTxt(s, Lv)); }
+                txt = `<span class="car-note">Déjà lu.</span> ` + (lv === 'TRADITION' ? indObsTxt(s) : (IND_CROTTE.has(s.kind) ? indCrotteTxt(s, Lv) : indOtherTxt(s, Lv)) + indNuitTxt(s, lv)); }
             else { txt = indObsTxt(s); form = null; }
             document.getElementById('loupe-desc').innerHTML = ((lv === 'DEBUTANT' || state.loupe.deja) && !(mounted && IND_CROTTE.has(s.kind)) ? `<div class="car-good" style="margin-bottom:4px">🏷 ${indVerdict(s).txt}.</div>` : '') + `<div>🔎 ${txt}</div>`;
             document.getElementById('loupe-guide').innerHTML = lv === 'DEBUTANT' ? IND_GUIDE : lv !== 'TRADITION' ? '<button class="btn btn-small" onclick="indGuideShow()">📖 Le guide des indices</button>' : '';
@@ -23193,7 +23290,7 @@ void main() { vP = pcoord;
             for (let tries = 0; followers.length < n && tries < 9000; tries++) {
                 const x = c.x + (Math.random() - 0.5) * 1100, z = c.z + (Math.random() - 0.5) * 1100;   // les suiveurs sont autour du rendez-vous
                 if (Math.abs(x) > HALF - 40 || Math.abs(z) > HALF - 40) continue;
-                if (!isRoadOrEdge(x, z) && Math.random() < 0.92) continue;
+                if (AG.nb > 200 ? !(agAt(x, z) && (tries > 3000 || agVue(x, z) > 0.45)) : (!isRoadOrEdge(x, z) && Math.random() < 0.92)) continue;   // (v9.80) sur une allée (route, chemin, lisière, bordure de champ), là où la vue porte
                 const mounted = isHorseHunt() ? Math.random() < 0.7 : Math.random() < 0.15;
                 if (isBlocked(x, z, 3, mounted) || LT[getLandId(x, z)].water) continue;
                 if (Math.hypot(x - c.x, z - c.z) < 50) continue;
@@ -23209,7 +23306,8 @@ void main() { vP = pcoord;
                 scene.add(mesh);
                 const sk = FQ.skill;
                 followers.push({ num: followers.length + 1, name: names[followers.length % names.length], x, z, mesh, horse, mounted, hasTrompe: hasT,
-                    skill: sk[0] + Math.random() * (sk[1] - sk[0]), mode: 'POSTE', held: false, tx: x, tz: z, speed: mounted ? 7 : 2.6,
+                    skill: sk[0] + Math.random() * (sk[1] - sk[0]), mode: 'POSTE', held: false, tx: x, tz: z, speed: mounted ? 8.2 : 3,   // (v9.80) un peu plus vite (7 et 2,6 avant) : par les allées, le détour est plus long qu'à travers l'enceinte
+                    
                     repost: 40 + Math.random() * 80, cooldown: Math.random() * 10, flash: 0, seen: new Set(), sight: null, pitch: 650 + Math.random() * 250, phase: 0, moving: 0 });
             }
         }
@@ -23269,7 +23367,10 @@ void main() { vP = pcoord;
             f.mesh.lookAt(x, f.mesh.position.y, z);
             const dir = `${bearingName(f.x - camera.position.x, f.z - camera.position.z)} (suiveur n° ${f.num})`;
             const tete = ident ? ` — ${ident.name}, sûr à ${ident.conf} %` : '';
-            const say = tete + (LVL().read === 2 ? (opinion === 'LUI' ? ` — pour lui, c'est votre animal (${conf} %)` : ` — pour lui, c'est un change (${conf} %)`) : (ident ? '' : ' — allez lui demander (E)'));
+            // (v9.80) il vient de lui-même au-devant du piqueux, par les allées, lui dire ce qu'il a vu (deux suiveurs au plus à la fois ; pas celui à qui l'on a dit de garder son passage)
+            const rap = !f.held && (f.mode === 'POSTE' || f.mode === 'MOVE') && followers.filter(o => o.mode === 'RAPPORT').length < 2 && state.elapsed - (state.rapLastT || -99) > 40;   // (pas un défilé : 40 s au moins après le dernier rapport porté)
+            if (rap) { f.mode = 'RAPPORT'; f.rapUntil = state.elapsed + 170; f.rapT0 = state.elapsed + 3; f.planT = 0; f.path = null; bstat('suiveur:part-au-rapport'); }
+            const say = tete + (LVL().read === 2 ? (opinion === 'LUI' ? ` — pour lui, c'est votre animal (${conf} %)` : ` — pour lui, c'est un change (${conf} %)`) : '') + (rap ? ' — il vient à vous' : ident ? '' : ' — allez lui demander (E)');
             if (f.hasTrompe) playFanfare('VUE', f.mesh.position, `${f.name} ${dir}${say}`);
             else { playPibole(f.mesh.position, type.blasts, 3, f.pitch); showBanner(`📯 ${type.blasts} coups de pibole ${dir} : ${f.name} a vu ${type.article}${say}`, 6); }
         }
@@ -23279,27 +23380,66 @@ void main() { vP = pcoord;
         }
         // Cadrer la chasse : se poster en avant de la meute, sur un chemin ou en lisière, là où l'animal risque de passer
         function followerChooseCadre(f) {
-            const pc = packCentroid() || { x: camera.position.x, z: camera.position.z };
+            const pc = packCentroid() || { x: camera.position.x, z: camera.position.z }, C = [];
             const a = animalGroup.position;
             let dx = a.x - pc.x, dz = a.z - pc.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+            const ok = (x, z, sep) => !(Math.abs(x) > HALF - 40 || Math.abs(z) > HALF - 40 || !agAt(x, z) || isBlocked(x, z, 3, f.mounted) || (sep && followers.some(o => o !== f && Math.hypot(o.tx - x, o.tz - z) < sep)));   // chacun son poste : ils se répartissent
             // un suiveur aguerri lit la chasse : il anticipe la refuite (là où l'animal va passer) ; un novice devine la direction à l'oreille
             if (state.hasLaunched && typeof mainCurve !== 'undefined' && mainCurve && Math.random() < f.skill * 0.85) {
                 const L0 = mainCurve.getLength(), ahead = Math.min(1, (state.hareDist - state.curveOffset + 120 + 200 * Math.random()) / L0), P = mainCurve.getPointAt(ahead), spread = 160 * (1.2 - f.skill);
-                for (let k = 0; k < 60; k++) { const x = P.x + (Math.random() - 0.5) * spread * 2, z = P.z + (Math.random() - 0.5) * spread * 2;
-                    if (Math.abs(x) > HALF - 40 || Math.abs(z) > HALF - 40 || !isRoadOrEdge(x, z) || isBlocked(x, z, 3, f.mounted)) continue;
-                    if (followers.some(o => o !== f && Math.hypot(o.tx - x, o.tz - z) < 60)) continue;   // chacun son poste : ils se répartissent
-                    f.tx = x; f.tz = z; f.mode = 'MOVE'; return true; }
+                for (let k = 0; k < 60 && C.length < 5; k++) { const x = P.x + (Math.random() - 0.5) * spread * 2, z = P.z + (Math.random() - 0.5) * spread * 2;
+                    if (ok(x, z, 60)) C.push({ x, z, v: agVue(x, z) + 0.2 }); }
             }
-            const err = (Math.random() - 0.5) * 1.6 * (1.25 - f.skill), ca = Math.cos(err), sa = Math.sin(err);
-            const ux = dx * ca - dz * sa, uz = dx * sa + dz * ca;
-            for (let k = 0; k < 50; k++) {
-                const d = 150 + Math.random() * 300, side = (Math.random() - 0.5) * 220;
-                const x = pc.x + ux * d - uz * side, z = pc.z + uz * d + ux * side;
-                if (Math.abs(x) > HALF - 40 || Math.abs(z) > HALF - 40 || !isRoadOrEdge(x, z) || isBlocked(x, z, 3, f.mounted)) continue;
-                if (k < 35 && followers.some(o => o !== f && Math.hypot(o.tx - x, o.tz - z) < 50)) continue;
-                f.tx = x; f.tz = z; f.mode = 'MOVE'; return true;
+            if (C.length < 3) {
+                const err = (Math.random() - 0.5) * 1.6 * (1.25 - f.skill), ca = Math.cos(err), sa = Math.sin(err);
+                const ux = dx * ca - dz * sa, uz = dx * sa + dz * ca;
+                for (let k = 0; k < 50 && C.length < 6; k++) {
+                    const d = 150 + Math.random() * 300, side = (Math.random() - 0.5) * 220;
+                    const x = pc.x + ux * d - uz * side, z = pc.z + uz * d + ux * side;
+                    if (ok(x, z, k < 35 ? 50 : 0)) C.push({ x, z, v: agVue(x, z) }); }
             }
-            return false;
+            // (v9.80) le poste où la vue porte le mieux, et que l'on gagne par les allées (routes, chemins, lisières, bordures de champs) — jamais à travers l'enceinte
+            C.sort((p, q) => q.v - p.v);
+            const maxL = f.mounted ? 1600 : 480;
+            for (const p of C.slice(0, 3)) if (followerRoute(f, p.x, p.z, 2) && f.plen < maxL) { f.mode = 'MOVE'; f.moveT = state.elapsed; return true; }
+            f.path = null; f.tx = f.x; f.tz = f.z; return false;
+        }
+        // (v9.80) PAR LES ALLÉES. L'itinéraire d'un suiveur jusqu'au point d'allée le plus proche de (x, z) ; faux s'il n'y en a pas.
+        function followerRoute(f, x, z, rGoal) {
+            const a = agNearest(f.x, f.z, 3), b = agNearest(x, z, Math.ceil((rGoal || 12) / 8)); if (!a || !b) return false;   // (rayons en cases de 8 m)
+            const R = agPath(a, b); if (!R) return false;
+            f.path = R.pts; f.pi = 0; f.plen = R.len; f.pgoal = { x, z }; const e = R.pts[R.pts.length - 1];
+            if (Math.hypot(e.x - x, e.z - z) < 7) { e.x = x; e.z = z; }   // le but est sur l'allée : on y va au mètre près
+            f.tx = e.x; f.tz = e.z; return true;
+        }
+        function followerWaypoint(f) {
+            const P = f.path; if (!P || !P.length) return null;
+            while (f.pi < P.length - 1 && Math.hypot(P[f.pi].x - f.x, P[f.pi].z - f.z) < 6) f.pi++;
+            if (f.pi < P.length - 1 && agLine(f.x, f.z, P[f.pi + 1].x, P[f.pi + 1].z)) f.pi++;   // il coupe l'angle tant qu'il reste sur l'allée
+            return P[f.pi];
+        }
+        // « Suivez-moi » : sa place derrière vous, gagnée par les allées ; si vous entrez dans une enceinte, il vous attend au bord
+        function followerSuivreRoute(f, sx, sz) {
+            if ((!f.path || !f.pgoal || Math.hypot(f.pgoal.x - sx, f.pgoal.z - sz) > 9) && state.elapsed > (f.planT || 0)) { f.planT = state.elapsed + 1.2;
+                if (!followerRoute(f, sx, sz, 120)) { f.path = null; f.tx = f.x; f.tz = f.z; } }
+            else if (f.path) { const e = f.path[f.path.length - 1]; f.tx = e.x; f.tz = e.z; } else { f.tx = f.x; f.tz = f.z; }
+        }
+        // AU RAPPORT : il a vu l'animal ; il vient au-devant du piqueux en visant là où celui-ci sera (sa vitesse, sa direction), par les allées
+        function followerRapportPlan(f) {
+            const c = camera.position, PV = state.pv || { vx: 0, vz: 0 }, v = f.speed * (f.mounted ? 1.35 : 1.6);
+            let T = Math.min(35, Math.hypot(c.x - f.x, c.z - f.z) / v), ok = false;
+            for (let it = 0; it < 2; it++) { ok = followerRoute(f, c.x + PV.vx * T, c.z + PV.vz * T, 14); if (!ok) break; T = Math.min(35, f.plen / v); }
+            if (!ok) ok = followerRoute(f, c.x, c.z, 100);
+            return ok && f.plen / v < 150;
+        }
+        function followerRapportTell(f, far) {
+            const c = camera.position, s = f.sight; s.told = state.rapLastT = state.elapsed; f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.repost = 6 + Math.random() * 10; bstat('suiveur:rapport' + (far ? ':crié-de-l-allée' : ''));
+            const RS = state.rapStats || (state.rapStats = { n: 0, dt: 0 }); RS.n++; RS.dt += state.elapsed - s.t;
+            f.mesh.lookAt(c.x, f.mesh.position.y, c.z);
+            const P = f.persons || (f.persons = personsOf(f.mesh)); if (P[0]) { f.pointAt = { x: s.x, y: groundHeight(s.x, s.z) + 0.6, z: s.z }; f.pointT = state.elapsed + 4; lifeGesture(P[0], 'POINT', f.pointAt, 3.5); }
+            if (LVL().mapModes) state.guideMark = { x: s.x, z: s.z, f: null };
+            chron('temoin', `${f.name} vous porte ce qu'il a vu`, f.x, f.z);
+            showBanner(`🗣 ${f.name} ${far ? "vous crie de l'allée" : 'vient au-devant de vous'} : « ${followerSaysSight(f)} »${LVL().mapModes ? " (colonne jaune à l'endroit de la vue)" : ''}`, 10);
         }
         function updateFollowers(dt) {
             state.followerGlobalCd -= dt;
@@ -23307,29 +23447,41 @@ void main() { vP = pcoord;
             const visible = animalGroup.visible && (st === 'FLUSH' || st === 'TIRED' || st === 'DOUBLE' || st === 'RABAT' || st === 'REMISE' || st === 'BAYED' || st === 'BAT_EAU' || st === 'HARDE');
             const coverAt = getTerrainData(a.x, a.z).cover;
             const suiv = followers.filter(f => f.mode === 'SUIVRE'), hy = camera.rotation.y, bx = Math.sin(hy), bz = Math.cos(hy);   // derrière vous
+            { const PV = state.pv || (state.pv = { x: c.x, z: c.z, vx: 0, vz: 0 }); if (dt > 0) { const k = Math.min(1, dt / 1.5), ux = (c.x - PV.x) / dt, uz = (c.z - PV.z) / dt; if (Math.hypot(ux, uz) < 18) { PV.vx += (ux - PV.vx) * k; PV.vz += (uz - PV.vz) * k; } PV.x = c.x; PV.z = c.z; } }   // (v9.80) où va le piqueux : sa vitesse lissée sur 1,5 s
             followers.forEach((f, idx) => {
                 f.cooldown -= dt; f.flash -= dt; f.repost -= dt;
                 if (f.mode === 'SUIVRE' && f.followUntil && state.elapsed > f.followUntil) { f.followUntil = 0; f.mode = 'POSTE'; f.repost = 0; }
                 if (f.mode === 'SUIVRE') { const k = suiv.indexOf(f), m = suiv.length, an = (k - (m - 1) / 2) * 0.62, r = 9 + (k % 2) * 4.5, ca = Math.cos(an), sa = Math.sin(an);
-                    f.tx = c.x + (bx * ca - bz * sa) * r; f.tz = c.z + (bx * sa + bz * ca) * r; }
+                    followerSuivreRoute(f, c.x + (bx * ca - bz * sa) * r, c.z + (bx * sa + bz * ca) * r); }
                 f.moving = 0;
-                if (f.mode === 'GUIDE') {   // il vous mène là où il a vu l'animal, en vous attendant
-                    f.tx = f.guide.x; f.tz = f.guide.z;
+                if (f.mode === 'GUIDE') {   // il vous mène là où il a vu l'animal, en vous attendant — (v9.80) par les allées, jusqu'au bord de l'enceinte
+                    if (!f.path && !f.gDirect) f.gDirect = !followerRoute(f, f.guide.x, f.guide.z, 20);
+                    if (f.gDirect) { f.tx = f.guide.x; f.tz = f.guide.z; }
                     const dp = Math.hypot(f.x - c.x, f.z - c.z);
                     if (Math.hypot(f.tx - f.x, f.tz - f.z) < 3) {
-                        f.mode = 'POSTE'; f.held = true; state.guideMark = null;
-                        showAlert(`${f.name.toUpperCase()} : « C'EST ICI QU'IL EST PASSÉ, IL FILAIT ${f.guide.dirName.toUpperCase()} »`);
+                        const gd = Math.hypot(f.guide.x - f.x, f.guide.z - f.z);
+                        f.mode = 'POSTE'; f.held = true; f.path = null; state.guideMark = null;
+                        showAlert(gd > 12 ? `${f.name.toUpperCase()} : « C'EST LÀ, À ${Math.round(gd * DIST_K / 10) * 10} M ${bearingName(f.guide.x - f.x, f.guide.z - f.z).toUpperCase()}, QU'IL EST PASSÉ ; IL FILAIT ${f.guide.dirName.toUpperCase()} »` : `${f.name.toUpperCase()} : « C'EST ICI QU'IL EST PASSÉ, IL FILAIT ${f.guide.dirName.toUpperCase()} »`);
                     } else if (dp > 30) { f.mesh.lookAt(c.x, f.mesh.position.y, c.z); f.waitT = (f.waitT || 0) + dt; }
                 }
                 if (f.mode === 'ARRETER' || f.mode === 'TIENT') stopperTick(f, dt);
-                if (f.mode === 'MOVE' || f.mode === 'SUIVRE' || f.mode === 'ARRETER' || (f.mode === 'GUIDE' && Math.hypot(f.x - c.x, f.z - c.z) <= 30)) {
-                    const dx = f.tx - f.x, dz = f.tz - f.z, d = Math.hypot(dx, dz);
+                if (f.mode === 'RAPPORT') {   // (v9.80) il porte son renseignement au piqueux
+                    const dp = Math.hypot(f.x - c.x, f.z - c.z), end = !f.path || (f.pi >= f.path.length - 1 && Math.hypot(f.tx - f.x, f.tz - f.z) < 4);
+                    if (!f.sight || state.elapsed > f.rapUntil) { f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.repost = 8; bstat('suiveur:rapport-manqué'); }
+                    else if (state.dialog === f) { f.sight.told = state.elapsed; f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.repost = 8; }
+                    else if (state.elapsed > f.rapT0 && (dp < 14 || (dp < 55 && end && f.path))) followerRapportTell(f, dp >= 14);
+                    else if (state.elapsed > (f.planT || 0)) { f.planT = state.elapsed + 4; if (!followerRapportPlan(f)) { f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.repost = 8; bstat('suiveur:rapport-trop-loin'); } }
+                }
+                if (f.mode === 'MOVE' || f.mode === 'SUIVRE' || f.mode === 'ARRETER' || f.mode === 'RAPPORT' || (f.mode === 'GUIDE' && Math.hypot(f.x - c.x, f.z - c.z) <= 30)) {
+                    if (f.mode === 'MOVE' && !f.path && !followerRoute(f, f.tx, f.tz, 6)) { f.mode = 'POSTE'; f.tx = f.x; f.tz = f.z; }
+                    const W = f.mode !== 'ARRETER' && !(f.mode === 'GUIDE' && f.gDirect) ? followerWaypoint(f) : null, gx = W ? W.x : f.tx, gz = W ? W.z : f.tz;   // (v9.80) le prochain point de passage sur l'allée
+                    const dx = gx - f.x, dz = gz - f.z, d = Math.hypot(f.tx - f.x, f.tz - f.z), dw = Math.hypot(dx, dz) || 1;
                     if (f.mode === 'SUIVRE') f.going = f.going ? d > 2.5 : d > 7;   // il ne repart que si vous vous éloignez (pas de piétinement)
                     if (f.mode === 'SUIVRE' ? f.going : d > 2) {
                         const t = getTerrainData(f.x, f.z);
-                        let sp = f.speed * (t.water ? 1 : Math.max(f.mode === 'ARRETER' ? 0.6 : 0.3, f.mounted ? t.horse : t.speed)) * (f.mode === 'SUIVRE' && d > 60 ? 1.8 : f.mode === 'ARRETER' ? 2.2 : f.mode === 'GUIDE' ? (f.mounted ? 1.3 : 1.5) : 1);
+                        let sp = f.speed * (t.water ? 1 : Math.max(f.mode === 'ARRETER' ? 0.6 : 0.3, f.mounted ? t.horse : t.speed)) * (f.mode === 'SUIVRE' && d > 60 ? 1.8 : f.mode === 'ARRETER' ? 2.2 : f.mode === 'GUIDE' ? (f.mounted ? 1.3 : 1.5) : f.mode === 'RAPPORT' ? (f.mounted ? 1.35 : 1.6) : 1);
                         if (t.water && !(f.jump && f.jump.t >= 0)) sp = wadeV(f.x, f.z, f.mounted ? 1.3 : 1.25, sp, f.mounted ? SWIM_V.CHEVAL : SWIM_V.HOMME, f.mounted ? 14 : 6);   // v9.45 : dans l'eau, selon la profondeur   // (pour arrêter : au grand galop, par les traverses)
-                        const vaim = f.mounted && VINES.size ? vineAim(f.x, f.z, f.tx, f.tz) : null, atx = vaim ? vaim.x : f.tx, atz = vaim ? vaim.z : f.tz;   // (v9.71) dans la vigne, à cheval : par le bout des rangs
+                        const vaim = f.mounted && VINES.size ? vineAim(f.x, f.z, gx, gz) : null, atx = vaim ? vaim.x : gx, atz = vaim ? vaim.z : gz;   // (v9.71) dans la vigne, à cheval : par le bout des rangs
                         const fa = bldAim(f.bav || (f.bav = {}), { x: f.x, z: f.z }, atx, atz, true), fax = fa ? fa.x - f.x : atx - f.x, faz = fa ? fa.z - f.z : atz - f.z, fal = Math.hypot(fax, faz) || 1;   // une maison entre deux : il en fait le tour
                         const fu = obsSteer(f.ov || (f.ov = {}), f.x, f.z, fax / fal, faz / fal, 4, 1.25, fal, true);   // (le rayon de isBlocked pour un suiveur, à pied comme à cheval)   // et autour des troncs
                         let nx = f.x + fu.x * sp * dt, nz = f.z + fu.z * sp * dt;
@@ -23338,18 +23490,24 @@ void main() { vP = pcoord;
                         else if (isBlocked(nx, nz, 1.5, f.mounted)) {
                             let ok = false;
                             for (const da of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) {
-                                const ca = Math.cos(da), sa = Math.sin(da), vx = (dx * ca - dz * sa) / d, vz = (dx * sa + dz * ca) / d;
+                                const ca = Math.cos(da), sa = Math.sin(da), vx = (dx * ca - dz * sa) / dw, vz = (dx * sa + dz * ca) / dw;
                                 const tx = f.x + vx * sp * dt, tz = f.z + vz * sp * dt;
                                 if (!isBlocked(tx, tz, 1.5, f.mounted)) { nx = tx; nz = tz; ok = true; break; }
                             }
-                            if (!ok) { nx = f.x; nz = f.z; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 4 && f.mode === 'MOVE') { f.mode = 'POSTE'; f.stuck = 0; } }
+                            if (!ok) { nx = f.x; nz = f.z; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 4 && f.mode === 'MOVE') { f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.stuck = 0; } else if (f.stuck > 3 && f.path && f.mode !== 'MOVE') { f.path = null; f.planT = 0; f.stuck = 0; } }
                         }
                         for (const o of followers) { if (o === f) continue; const ex = nx - o.x, ez = nz - o.z, e = Math.hypot(ex, ez); if (e < 3.2 && e > 1e-3) { nx += ex / e * (3.2 - e) * 0.5; nz += ez / e * (3.2 - e) * 0.5; } }   // pas deux cavaliers au même endroit
                         if (f.mounted && VINES.size && !(f.jump && f.jump.t >= 0)) { const r = vineHorse(f.x, f.z, nx, nz); if (r) { nx = r.x; nz = r.z; } }   // (v9.71) à cheval, le suiveur suit les rangs de vigne comme le piqueux : jamais au travers
-                        if (Math.hypot(nx - f.x, nz - f.z) > 0.01) { if (fa) f.mesh.lookAt(fa.x, f.mesh.position.y, fa.z); else f.mesh.lookAt(f.tx, f.mesh.position.y, f.tz); f.moving = sp; }
+                        if (Math.hypot(nx - f.x, nz - f.z) > 0.01) { if (fa) f.mesh.lookAt(fa.x, f.mesh.position.y, fa.z); else f.mesh.lookAt(gx, f.mesh.position.y, gz); f.moving = sp; }
                         f.x = nx; f.z = nz;
+                        // (v9.80) il piétine sans gagner sur son point de passage (un fourré, des troncs serrés entre lui et l'allée) : il reste où il est, ou refait son itinéraire
+                        if (W && !t.water && !(f.jump && f.jump.t >= 0)) { f.pwT = (f.pwT || 0) + dt;   // (pas dans l'eau : au gué, on avance lentement)
+                            if (f.pwT > 5) { const pd = Math.hypot(gx - nx, gz - nz);
+                                if (f.pwP === f.path && f.pwPi === f.pi && pd > f.pwD - 2.5) { bstat('suiveur:piétine');
+                                    if (f.mode === 'MOVE') { f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.moving = 0; f.repost = 20 + Math.random() * 30; } else { f.path = null; f.planT = 0; } }
+                                f.pwT = 0; f.pwD = pd; f.pwP = f.path; f.pwPi = f.pi; } }
                     } else if (f.mode === 'ARRETER') { f.moving = 0; f.mesh.lookAt(H0x(), f.mesh.position.y, H0z()); }   // au point de coupe : il attend les chiens
-                    else if (f.mode === 'MOVE') { f.mode = 'POSTE'; f.repost = CONFIG.followerRepost[0] + Math.random() * (CONFIG.followerRepost[1] - CONFIG.followerRepost[0]); }
+                    else if (f.mode === 'MOVE') { f.mode = 'POSTE'; f.path = null; f.repost = CONFIG.followerRepost[0] + Math.random() * (CONFIG.followerRepost[1] - CONFIG.followerRepost[0]); }
                 }
                 // les cavaliers se reportent d'eux-mêmes en avant pour cadrer la chasse
                 if (f.mode === 'POSTE' && !f.held && state.hasLaunched && f.repost <= 0) {
@@ -23444,17 +23602,17 @@ void main() { vP = pcoord;
             const f = state.dialog; if (!f) return;
             const N = f.name.toUpperCase();
             if (n === 1) { f.held = false; showAlert(followerChooseCadre(f) ? `${N} VA SE POSTER EN AVANT` : "PAS DE BON POSTE EN VUE"); }
-            else if (n === 2) { f.mode = 'SUIVRE'; f.held = false; showAlert(`${N} VOUS SUIT`); }
-            else if (n === 3) { f.mode = 'POSTE'; f.held = true; f.tx = f.x; f.tz = f.z; showAlert(`${N} GARDE CE PASSAGE`); }
+            else if (n === 2) { f.mode = 'SUIVRE'; f.held = false; f.path = null; f.planT = 0; showAlert(`${N} VOUS SUIT PAR LES ALLÉES`); }
+            else if (n === 3) { f.mode = 'POSTE'; f.held = true; f.path = null; f.tx = f.x; f.tz = f.z; showAlert(`${N} GARDE CE PASSAGE`); }
             else if (n === 4 && f.sight && state.elapsed - f.sight.t < 600) {
                 for (const o of followers) if (o.mode === 'GUIDE') o.mode = 'POSTE';
-                f.mode = 'GUIDE'; f.held = false; f.guide = { x: f.sight.x, z: f.sight.z, dirName: f.sight.dirName };
+                f.mode = 'GUIDE'; f.held = false; f.path = null; f.gDirect = false; f.guide = { x: f.sight.x, z: f.sight.z, dirName: f.sight.dirName };
                 state.guideMark = { x: f.sight.x, z: f.sight.z, f };
                 showAlert(`${N} VOUS MÈNE OÙ IL A VU L'ANIMAL — SUIVEZ-LE (COLONNE JAUNE)`);
             } else if (n === 4) return;
             else if (n === 6 && f.chg && state.elapsed - f.chg.t < 600) {   // (v9.54)
                 for (const o of followers) if (o.mode === 'GUIDE') o.mode = 'POSTE';
-                f.mode = 'GUIDE'; f.held = false; f.guide = { x: f.chg.x, z: f.chg.z, dirName: f.chg.dirChg };
+                f.mode = 'GUIDE'; f.held = false; f.path = null; f.gDirect = false; f.guide = { x: f.chg.x, z: f.chg.z, dirName: f.chg.dirChg };
                 state.guideMark = { x: f.chg.x, z: f.chg.z, f };
                 showAlert(`${N} VOUS MÈNE LÀ OÙ LES CHIENS ONT PRIS LE CHANGE — SUIVEZ-LE`);
             } else if (n === 6) return;
@@ -23467,7 +23625,7 @@ void main() { vP = pcoord;
             const f = rec ? rec.f : closestFollower(450, true);
             if (!f) { showAlert("AUCUN SUIVEUR À PORTÉE"); return; }
             playVoice();
-            f.mode = 'SUIVRE'; f.held = false;
+            f.mode = 'SUIVRE'; f.held = false; f.path = null; f.planT = 0;
             showAlert(rec ? `${f.name.toUpperCase()} (N° ${f.num}), QUI A VU L'ANIMAL, VIENT À VOUS — PARLEZ-LUI (E) POUR QU'IL VOUS Y MÈNE` : `${f.name.toUpperCase()} VIENT À VOUS`);
         }
         // AU CHANGE, ARRÊTER LES CHIENS : on envoie un ou deux suiveurs (à cheval de préférence) couper la menée au-devant des chiens qui chassent le change ;
@@ -24546,6 +24704,67 @@ void main() { vP = pcoord;
             RG.walk = w;
         })();
         function rgCell(x, z) { return [Math.max(0, Math.min(RG.n - 1, Math.floor((x + HALF) / 4))), Math.max(0, Math.min(RG.n - 1, Math.floor((z + HALF) / 4)))]; }
+        // (v9.80) LES ALLÉES DES SUIVEURS (mailles de 8 m) : 3 = goudron, 2 = chemin, 1 = lisière de bois ou bordure de champ (du côté découvert).
+        // Les suiveurs ne coupent pas les enceintes comme le piqueux : ils vont d'un poste à l'autre par les allées, et se postent là où la vue porte.
+        const AG = { n: MAPN / 8 | 0, w: null, g: null, came: null, st: null, cl: null, gen: 0, nb: 0 };
+        (function buildAllees() {
+            const n = AG.n, w = new Uint8Array(n * n), rn = RG.n, N4 = [[8, 0], [-8, 0], [0, 8], [0, -8]]; let nb = 0;
+            for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
+                const x = i * 8 - HALF + 4, z = j * 8 - HALF + 4, k = j * n + i;
+                let r = 0; for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) { const q = (2 * j + dj) * rn + 2 * i + di; if (RG.walk[q] > r) r = RG.walk[q]; }
+                if (r) { w[k] = r + 1; nb++; continue; }
+                const k0 = cellIdx(x, z), T = LT[landMap[k0]]; if (T.water || T.wood || !(T.horse > 0.3) || landMap[k0] === T_.HAIE.id) continue;
+                const p0 = parcelMap[k0];
+                for (const [dx, dz] of N4) { const k1 = cellIdx(x + dx, z + dz), T1 = LT[landMap[k1]]; if (T1.water) continue;
+                    if (T1.wood || parcelMap[k1] !== p0 || landMap[k1] === T_.HAIE.id) { w[k] = 1; nb++; break; } }
+            }
+            AG.w = w; AG.nb = nb; AG.g = new Float32Array(n * n); AG.came = new Int32Array(n * n); AG.st = new Uint32Array(n * n); AG.cl = new Uint32Array(n * n);
+        })();
+        function agCell(x, z) { const n = AG.n; return [Math.max(0, Math.min(n - 1, Math.floor((x + HALF) / 8))), Math.max(0, Math.min(n - 1, Math.floor((z + HALF) / 8)))]; }
+        function agAt(x, z) { const c = agCell(x, z); return AG.w[c[1] * AG.n + c[0]]; }
+        function agNearest(x, z, maxR) {
+            const [ci, cj] = agCell(x, z), n = AG.n;
+            for (let r = 0; r <= maxR; r++) { let best = null, bd = 1e9;
+                for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+                    if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+                    const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= n || j >= n || !AG.w[j * n + i]) continue;
+                    const d = Math.hypot(i * 8 - HALF + 4 - x, j * 8 - HALF + 4 - z); if (d < bd) { bd = d; best = [i, j]; } }
+                if (best) return best; }
+            return null;
+        }
+        // A* sur les allées (les tableaux sont réutilisés d'un appel à l'autre : pas d'allocation). Rend les points de passage et la longueur, ou null.
+        function agPath(a, b, maxNodes = 50000) {
+            const n = AG.n, W = AG.w, g = AG.g, came = AG.came, st = AG.st, cl = AG.cl, gen = ++AG.gen;
+            const s0 = a[1] * n + a[0], t = b[1] * n + b[0], heap = [[0, s0]]; g[s0] = 0; st[s0] = gen; came[s0] = -1;
+            const hf = k => Math.hypot((k % n) - b[0], ((k / n) | 0) - b[1]) * 0.8;
+            const push = (fv, k) => { heap.push([fv, k]); let c = heap.length - 1; while (c > 0) { const q = (c - 1) >> 1; if (heap[q][0] <= heap[c][0]) break; const tmp = heap[q]; heap[q] = heap[c]; heap[c] = tmp; c = q; } };
+            const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c;
+                if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break; const tmp = heap[m]; heap[m] = heap[c]; heap[c] = tmp; c = m; } } return top; };
+            let done = false, nodes = 0;
+            while (heap.length && nodes < maxNodes) {
+                const k = pop()[1]; if (cl[k] === gen) continue; cl[k] = gen; nodes++; if (k === t) { done = true; break; }
+                const i = k % n, j = (k / n) | 0;
+                for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+                    if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
+                    const kk = jj * n + ii, wv = W[kk]; if (!wv || cl[kk] === gen) continue;
+                    const ng = g[k] + (di && dj ? 1.414 : 1) * (wv === 3 ? 0.8 : wv === 2 ? 0.85 : 1.15);
+                    if (st[kk] !== gen || ng < g[kk]) { g[kk] = ng; st[kk] = gen; came[kk] = k; push(ng + hf(kk), kk); }
+                }
+            }
+            if (!done) return null;
+            const raw = []; for (let k = t; k !== -1; k = came[k]) raw.push(k); raw.reverse();
+            // le point de passage d'une case : son centre ; sur un chemin ou une route, l'axe réel (la moyenne des quarts de case carrossables), pour ne pas longer le chemin dans les arbres
+            const pts = [], rn = RG.n; let len = 0;
+            for (let q = 0; q < raw.length; q++) { const k = raw[q], i = k % n, j = (k / n) | 0; let x = i * 8 - HALF + 4, z = j * 8 - HALF + 4;
+                if (W[k] >= 2) { let sx = 0, sz = 0, c = 0; for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) if (RG.walk[(2 * j + dj) * rn + 2 * i + di]) { sx += di * 4 + 2; sz += dj * 4 + 2; c++; } if (c) { x = i * 8 - HALF + sx / c; z = j * 8 - HALF + sz / c; } }
+                else if (q > 0 && q < raw.length - 1 && raw[q] - raw[q - 1] === raw[q + 1] - raw[q] && W[raw[q - 1]] < 2 && W[raw[q + 1]] < 2) continue;   // en lisière, aligné : un point de passage de moins
+                if (pts.length) len += Math.hypot(x - pts[pts.length - 1].x, z - pts[pts.length - 1].z);
+                pts.push({ x, z }); }
+            return { pts, len };
+        }
+        function agLine(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0); for (let u = 4; u < d; u += 4) if (!agAt(x0 + (x1 - x0) * u / d, z0 + (z1 - z0) * u / d)) return false; return true; }
+        // ce que l'on voit d'un poste : la part des regards (8 directions, à 35 et 70 m) qui portent sur du découvert
+        function agVue(x, z) { let v = 0; for (let k = 0; k < 8; k++) { const ca = Math.cos(k * 0.7854), sa = Math.sin(k * 0.7854); for (const r of [35, 70]) { const T = getTerrainData(x + ca * r, z + sa * r); if (!T.wood && T.cover < 0.5) v++; else break; } } return v / 16; }
         function nearestRoadCell(x, z, maxR) {
             const [ci, cj] = rgCell(x, z);
             for (let r = 0; r <= maxR; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
@@ -25766,7 +25985,7 @@ void main() { vP = pcoord;
             queteTick();
             if (!state.hasLaunched && state.nightFrom && !state.quete && state.elapsed > 180 && !pack.some(h => onTrueVoie(h)) && LVL().hudModes && !state.rappHint) {
                 state.rappHint = true;
-                showBanner("Les chiens ne retrouvent pas la voie de la nuit : ramenez-les à la brisée (✕ sur la carte) et remettez-les à la voix (V).", 8);
+                showBanner("Les chiens ne retrouvent pas la voie de la nuit : ramenez-les à la brisée (✕ sur la carte) et remettez-les à la voix (V)." + (state.faisceauN ? " Ou lisez le pays : ses indices de la nuit (F) jalonnent son gagnage et sa retirée." : ''), 9);
             }
             if (state.prise) { state.lostTimer = 0; const lw = document.getElementById('lost-warning'); if (lw) lw.style.display = 'none'; return; }
             const limit = GAME_TYPES[selectedAnimal].lostLimit * LVL().lostMul;
@@ -27003,8 +27222,9 @@ void main() { vP = pcoord;
         // derrière l'animal, la meute : au lancer, au débuché, à l'eau, à la vue, quand elle passe à son tour là où il est passé
         const FILM_PACK = { lance: ['La meute empaume la voie', 'LOW'], debuche: ['La meute débuche', 'TELE'], eau: ["La meute bat l'eau", 'HIGH'], water: ["La meute bat l'eau", 'HIGH'],
             vue: ['La meute à pleine gorge', 'PACK'], valetvue: ['La meute à pleine gorge', 'PACK'], vuesonnee: ['La meute à pleine gorge', 'PACK'], hallcour: ["La meute à l'hallali", 'LOW'], double: ['La meute dans la ruse', 'HIGH'] };
-        function filmPlan(win) {
+        function filmPlan(win, srv) {
             const R = FILM.rec, S = R && R.S; if (!S || S.length < 60 || R.st !== state || !state.hasLaunched) return null;
+            if (!win || R.tPrise != null) srv = null;   // (pris par la meute : pas de coup à montrer)
             const t0 = S[0][0]; let t1 = S[S.length - 1][0]; if (R.tPrise != null) t1 = Math.min(t1, R.tPrise + 6);   // la prise : le chien qui le coiffe, le saisit, le secoue, puis la meute qui le met bas
             const CH = state.chron || [], C = CH.filter(e => e.t > t0 + 1.5 && e.t < t1 - 8), L = []; let first = true;
             const at = t => { const F = filmAt(t); return F.k < 0.5 ? F.A : F.B; };
@@ -27042,11 +27262,16 @@ void main() { vP = pcoord;
             // le dernier plan : la prise (ou l'animal servi), ou la retraite — sonnée par le piqueux
             const cf = win ? [...CH].reverse().find(e => e.k === 'coiffe' && e.t <= t1 + 1) : null, tF = cf ? Math.min(cf.t, t1 - 1) : t1 - 2.5;
             const P = pick.filter(s => s.t < tF - 9).sort((a, b) => a.t - b.t);
-            P.push({ t: tF, k: 'fin', title: win ? (cf ? 'La prise' : "L'hallali") : 'La retraite', rig: win ? 'ORBIT' : 'HIGH', fan: win ? 'HALLALI' : null, txt: cf ? cf.txt : '', last: true, who: win ? 'A' : horsed(tF) ? 'H' : 'P' });
+            if (cf) srv = null;
+            // servi à l'épieu ou à la dague : la chasse s'arrête à l'instant du coup — le film, lui, le montre (v9.80) : le plan se prolonge de quelques secondes, jouées par filmArme
+            const SRV_EXT = 3.6;
+            P.push({ t: tF, k: 'fin', title: win ? (cf ? 'La prise' : "L'hallali") : 'La retraite', rig: win ? 'ORBIT' : 'HIGH', fan: win ? 'HALLALI' : null, txt: cf ? cf.txt : srv ? (srv.w === 'EPIEU' ? (srv.recu ? "reçu à l'épieu" : "servi à l'épieu") : 'servi à la dague') : '', last: true, serve: srv || null, who: win ? 'A' : horsed(tF) ? 'H' : 'P' });
             for (const s of P) {   // la fenêtre de chaque plan, en temps de chasse ; le téléobjectif est un peu ralenti
                 s.sp = s.rig === 'TELE' ? 0.7 : 1; const pr = s.last && cf, span = (pr ? 8 : s.last ? 7 : 6) * s.sp, post = s.last ? Math.min(pr ? 5.5 : 2.5, t1 - s.t) : span * 0.7;
-                s.tb = Math.min(t1, s.t + post); s.ta = Math.max(t0, s.tb - span); s.dur = (s.tb - s.ta) / s.sp; }
-            return { P: P.filter(s => s.dur > 2), t0, t1, tl, win };
+                s.tb = Math.min(t1, s.t + post); s.ta = Math.max(t0, s.tb - span);
+                if (s.serve) { s.tb = t1 + SRV_EXT; s.ta = Math.max(t0, t1 - 5.2); }   // cinq secondes d'abois, puis le coup
+                s.dur = (s.tb - s.ta) / s.sp; }
+            return { P: P.filter(s => s.dur > 2), t0, t1, tl, win, serve: srv || null };
         }
         // la caméra de chaque plan, posée au début du plan
         function filmRigInit(s) {
@@ -27070,7 +27295,10 @@ void main() { vP = pcoord;
                 const b0 = Math.min(cl(sz * 40, 22, 60), Math.max(8, fogR)), b = vantage([b0, b0 * 0.72, b0 * 0.5, b0 * 0.33], 0);
                 s.fix = new THREE.Vector3(b.x, groundHeight(b.x, b.z) + 1.9 + b.cov * 1.8 + (b.occ > 2 ? 1.2 : 0), b.z); s.fov = cl(2 * Math.atan(sz * 3.4 / Math.max(b.r, 1)) * 180 / Math.PI, 7, 45); s.near = Math.min(4, b.r * 0.3);
             } else if (s.rig === 'HIGH') { s.fov = 42; s.r = Math.min(cl(sz * 14, 9, 26), Math.max(7, fogR)); s.near = 2; }
-            else if (s.rig === 'ORBIT') { s.fov = 46; s.r = s.who === 'A' || !s.who ? ({ CERF: 9, SANGLIER: 8, CHEVREUIL: 7.5, LOUP: 8 })[selectedAnimal] || 6 : 9; s.near = s.r * 0.3; }
+            else if (s.rig === 'ORBIT') { s.fov = 46; s.r = s.who === 'A' || !s.who ? ({ CERF: 9, SANGLIER: 8, CHEVREUIL: 7.5, LOUP: 8 })[selectedAnimal] || 6 : 9; s.near = s.r * 0.3;
+                if (s.serve) { const L = FILM.rec.S[FILM.rec.S.length - 1], ux = L[1] - L[8], uz = L[2] - L[9], l = Math.hypot(ux, uz) || 1, nx = -uz / l, nz = ux / l; let sd = 0;
+                    for (let o = FILM_HD; o < L.length; o += 5) if (!isNaN(L[o])) sd += Math.sign((L[o] - L[1]) * nx + (L[o + 1] - L[2]) * nz);
+                    const k = sd > 0 ? -1 : 1; s.a0 = Math.atan2(nz * k, nx * k) - 0.1 * (s.tb - s.ta - 2.4); s.r = Math.max(6, s.r - 1.2); s.near = 1.2; } }
             else if (s.rig === 'PACK') { s.fov = 55; s.near = 1; }
             else s.near = Math.max(1, Math.min(4, sz * 4));   // (le suivi)
             camera.fov = s.fov; camera.near = s.near || 0.1; camera.updateProjectionMatrix();   // on coupe le tout premier plan : pas d'herbe ni de fougère collée à l'objectif
@@ -27080,7 +27308,8 @@ void main() { vP = pcoord;
             const look = P.clone().add(filmSubj(t - 0.3, F.v2)).add(filmSubj(t + 0.3, F.v3)).multiplyScalar(1 / 3);   // un peu lissé : le panoramique ne saute pas d'un point à l'autre
             if (s.fix) want.copy(s.fix);
             else if (s.rig === 'HIGH') { const a = s.a0 + tau * 0.05; want.set(P.x + Math.cos(a) * s.r, 0, P.z + Math.sin(a) * s.r); want.y = Math.max(groundHeight(want.x, want.z), P.y) + s.r * 0.62; }
-            else if (s.rig === 'ORBIT') { const a = s.a0 + tau * 0.1; want.set(P.x + Math.cos(a) * s.r, 0, P.z + Math.sin(a) * s.r); want.y = groundHeight(want.x, want.z) + 1.5 + (getTerrainData(want.x, want.z).cover || 0) * 1.4; look.y -= 0.1; }
+            else if (s.rig === 'ORBIT') { const a = s.a0 + tau * 0.1; want.set(P.x + Math.cos(a) * s.r, 0, P.z + Math.sin(a) * s.r); want.y = groundHeight(want.x, want.z) + 1.5 + (getTerrainData(want.x, want.z).cover || 0) * 1.4; look.y -= 0.1;
+                if (s.serve && VIEW.g && FILM.avatar) { look.x += (VIEW.g.position.x - look.x) * 0.4; look.z += (VIEW.g.position.z - look.z) * 0.4; look.y += 0.35; } }
             else if (s.rig === 'PACK') { want.set(P.x - d.x * 5 + n.x * 3.5, 0, P.z - d.z * 5 + n.z * 3.5); want.y = groundHeight(want.x, want.z) + 1.0 + (getTerrainData(want.x, want.z).cover || 0) * 1.4; look.x += d.x * 5; look.z += d.z * 5; }
             else { const b = Math.max(6, Math.min(12, sz * 10)); want.set(P.x - d.x * b + n.x * b / 3, 0, P.z - d.z * b + n.z * b / 3); want.y = groundHeight(want.x, want.z) + Math.max(1.6, Math.min(3, sz * 3.5)) + (woodDensity(P.x, P.z) > 0.4 ? 1.5 : 0) + (getTerrainData(P.x, P.z).cover || 0) * 1.5; }
             want.y = Math.max(want.y, groundHeight(want.x, want.z) + 0.5);
@@ -27089,13 +27318,109 @@ void main() { vP = pcoord;
             F.cp.y = Math.max(F.cp.y, groundHeight(F.cp.x, F.cp.z) + 0.45);
             camera.position.copy(F.cp); camera.lookAt(F.lp);
         }
+        // --- LE FILM, AUX ABOIS (v9.80) : le piqueux à pied fait face à l'animal, l'épieu (ou la dague) en main ; servi à l'arme blanche, on le voit porter le coup.
+        //     L'épieu se tient à deux mains, le corps de trois quarts, le pied gauche devant ; on sert au défaut de l'épaule, l'animal tombe du côté opposé.
+        const FARM = { g: null, cal: undefined, w: 0, kind: 'EPIEU', va: 0, vp: 0, dead: false, was: false };
+        // le défaut de l'épaule : [en avant du milieu du corps, demi-largeur, hauteur], puis la demi-épaisseur de l'animal couché sur le flanc
+        const FARM_AN = { CERF: [0.5, 0.26, 0.85, 0.27], SANGLIER: [0.32, 0.2, 0.5, 0.22], LOUP: [0.28, 0.13, 0.5, 0.15], CHEVREUIL: [0.24, 0.12, 0.48, 0.13], RENARD: [0.16, 0.08, 0.24, 0.09] };
+        const FARM_W = { EPIEU: { psi: 0.7, reach: 2.0, step: 0.45, tip: 1.86, leg: [0.8, 0.9, 0.42, 0.12] }, DAGUE: { psi: 0.3, reach: 0.74, step: 0.35, tip: 0.36, leg: [1.0, 1.2, 0.55, 0.3] } };   // (leg : la fente — cuisse et genou de devant, cuisse et genou de derrière)
+        function farmBuild() {
+            if (FARM.g) return FARM.g;
+            const ash = M(0x8a6a44), iron = new THREE.MeshStandardMaterial({ color: 0xb8bec4, metalness: 0.8, roughness: 0.3 }), leather = M(0x4a2e1a), horn = M(0x2a211a);
+            const cyl = (r1, r0, l, z, m) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, l, 8), m); c.rotation.x = Math.PI / 2; c.position.z = z; c.castShadow = true; return c; };
+            const e = new THREE.Group();   // l'épieu : la hampe de frêne, la douille, la traverse (l'arrêt), le fer en feuille ; la main arrière à 35 cm du talon, la pointe vers +z
+            e.add(cyl(0.02, 0.024, 1.72, 0.51, ash)); e.add(cyl(0.02, 0.028, 0.16, 1.43, iron)); e.add(cyl(0.027, 0.027, 0.52, 0.19, leather));
+            const bl = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), iron); bl.scale.set(0.85, 0.2, 3.4); bl.position.z = 1.66; e.add(bl);
+            const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.24, 6), iron); bar.rotation.z = Math.PI / 2; bar.position.z = 1.4; e.add(bar);
+            const d = new THREE.Group();   // la dague de vénerie : la poignée, la garde, la lame
+            d.add(cyl(0.018, 0.02, 0.13, -0.005, horn)); const gd = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.014, 0.014), iron); gd.position.z = 0.065; d.add(gd);
+            const db = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), iron); db.scale.set(0.3, 0.07, 2.9); db.position.z = 0.215; d.add(db);
+            e.visible = d.visible = false; scene.add(e); scene.add(d);
+            return FARM.g = { EPIEU: e, DAGUE: d };
+        }
+        // les bras, une fois pour toutes : la garde (G) et le coup (T), le buste plus ou moins penché — dans le repère du corps (il regarde vers +z, sa gauche vers +x)
+        function farmCal() {
+            if (FARM.cal !== undefined) return FARM.cal; FARM.cal = null;
+            try {
+                const g = buildPerson('TENUE', false, { trompe: false, body: 'piqueux' }), A = g.userData.anim; if (!A || !A.b.hand_r || !A.b.spine_01) return null;
+                const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z);
+                const lean = l => { hset(A, 'spine_01', -l * 0.45); hset(A, 'spine_02', -l * 0.3); hset(A, 'spine_03', -l * 0.25); g.updateMatrixWorld(true); };
+                const out = {};
+                { const W = FARM_W.EPIEU, u = v(Math.sin(W.psi) * 0.98, -0.2, Math.cos(W.psi) * 0.98);   // la hampe : vers l'animal, la pointe un peu basse
+                    const wr = v(-0.24, 1.16, 0.06), wr2 = wr.clone().addScaledVector(u, 0.32);
+                    lean(0.2); const G = { lean: 0.2, r: armReach(A, 'r', wr, v(-0.32, 1.26, -0.04), 0.15), l: armReach(A, 'l', wr.clone().addScaledVector(u, 0.38), v(0.26, 1.22, 0.3), 0.15) };
+                    lean(0.5); const T = { lean: 0.5, r: armReach(A, 'r', wr2, v(-0.25, 1.25, 0.12), 0.15), l: armReach(A, 'l', wr2.clone().addScaledVector(u, 0.38), v(0.3, 1.2, 0.42), 0.15) };
+                    out.EPIEU = { G, T }; }
+                { lean(0.15); const G = { lean: 0.15, r: armReach(A, 'r', v(-0.26, 1.12, 0.22), v(-0.34, 1.24, -0.02), 0.15), l: [0.25, 0, 0, 0.5] };   // la dague : le poing à la hanche, puis le bras tendu vers le bas, le buste penché sur l'animal
+                    lean(1.0); const T = { lean: 1.0, r: armReach(A, 'r', v(-0.12, 0.8, 0.63), v(-0.2, 1.05, 0.52), 0.1), l: [0.5, 0, 0, 0.7] };
+                    out.DAGUE = { G, T }; }
+                return FARM.cal = out;
+            } catch (e) { console.warn('film : étalonnage de l\'arme', e); return null; }
+        }
+        function farmOff() {
+            const g = VIEW.footG, A = g && g.userData.anim; FARM.w = 0; FARM.va = FARM.vp = 0; FARM.dead = false;
+            if (FARM.g) FARM.g.EPIEU.visible = FARM.g.DAGUE.visible = false;
+            if (A && FARM.was) { for (const n of ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'upperarm_r', 'lowerarm_r', 'upperarm_l', 'lowerarm_l', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r']) hset(A, n, 0, 0, 0); handCurl(A, 'r', 0); handCurl(A, 'l', 0); }
+            FARM.was = false;
+        }
+        const _fv1 = new THREE.Vector3(), _fv2 = new THREE.Vector3(), _fv3 = new THREE.Vector3();
+        // F, A : l'instant du film ; ep : les secondes écoulées depuis le dernier instant enregistré (0 pendant la chasse)
+        function filmArme(F, A, ep, dt) {
+            const g = VIEW.footG, Ab = g && g.userData.anim, sv = FILM.plan && FILM.plan.serve, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+            const ok = A[10] === 0 && Ab && A[6] && FILM_ST[A[7]] === 'BAYED' && FARM_AN[selectedAnimal];
+            let ax = fL(F, 1), az = fL(F, 2), px = fL(F, 8), pz = fL(F, 9);
+            if (!ok || Math.hypot(ax - px, az - pz) > 14) { if (FARM.was || FARM.w) farmOff(); return; }
+            const kind = sv ? sv.w : FARM.kind, W = FARM_W[kind], C = farmCal(), P = C && C[kind]; if (!P) return;
+            const wp = farmBuild()[kind], an = FARM_AN[selectedAnimal], LC = lifeCal(false) || { kY: 1, kP: 1 };
+            FARM.w = Math.min(1, FARM.w + dt * 3); FARM.was = true; const w = sm(FARM.w);
+            let ah = fAng(F, 4), th = 0, roll = 0, sink = 0; FARM.va = 0; FARM.vp = 0; FARM.dead = false;
+            // ---- l'épilogue : le coup ----
+            const recu = ep > 0 && sv && sv.recu;
+            if (recu) {   // reçu à l'épieu : il s'enferre dans sa charge ; le piqueux, lui, ne bouge pas, l'épieu calé
+                const r0 = Math.hypot(px - ax, pz - az) || 1, cx = (px - ax) / r0, cz = (pz - az) / r0, rc = W.tip - 0.2 + an[0] * 1.2, vc = Math.max(6, A[5] || 0), run = Math.max(0, r0 - rc), tc = run / vc, k = Math.min(run, vc * ep);
+                ax += cx * k; az += cz * k; ah = Math.atan2(cx, cz); FARM.va = ep < tc ? vc : 0; th = 0.25 + 0.2 * sm((ep - tc) / 0.12) * (1 - sm((ep - tc - 0.5) / 0.8));
+                roll = sm((ep - tc - 0.25) / 0.9); FARM.tHit = tc;
+            }
+            const fx = Math.sin(ah), fz = Math.cos(ah), lx = fz, lz = -fx, sd = recu ? 1 : (px - ax) * lx + (pz - az) * lz >= 0 ? 1 : -1;
+            // le défaut de l'épaule, du côté du piqueux (de face, à la charge : le poitrail)
+            let tx = recu ? ax + fx * an[0] * 1.2 : ax + fx * an[0] + lx * sd * an[1], tz = recu ? az + fz * an[0] * 1.2 : az + fz * an[0] + lz * sd * an[1], gyA = groundHeight(ax, az), ty = gyA + an[2] * (recu ? 0.9 : 1);
+            if (ep > 0 && sv && !recu) {   // servi : il s'avance (0,6 s), se fend et porte le coup (0,22 s), tient, puis retire le fer
+                const r0 = Math.hypot(tx - px, tz - pz) || 1, dx = (tx - px) / r0, dz = (tz - pz) / r0, k1 = sm(ep / 0.6), k2 = sm((ep - 0.6) / 0.22), k3 = sm((ep - 1.55) / 0.7);
+                const dist = r0 + (W.reach + W.step - r0) * k1 - W.step * k2 + 0.4 * k3;
+                px = tx - dx * dist; pz = tz - dz * dist; th = k2 * (1 - k3); roll = sm((ep - 1.0) / 0.9); FARM.tHit = 0.78;
+                FARM.vp = ep < 0.6 ? Math.min(2.2, Math.abs(W.reach + W.step - r0) / 0.6) : 0;
+            }
+            if (roll > 0) {   // il tombe sur le flanc, du côté opposé au coup (les petits animaux ont leur propre chute)
+                if (['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal)) FARM.dead = true;
+                else { const a = roll * Math.PI / 2, s = Math.sin(a); animalGroup.position.set(ax, gyA + an[3] * s, az); animalGroup.rotation.set(0, ah, 0); animalGroup.rotateZ(sd * a);
+                    tx -= lx * sd * an[2] * s * 0.8; tz -= lz * sd * an[2] * s * 0.8; ty = gyA + an[2] * Math.cos(a) + an[3] * s; } }
+            else if (recu) { animalGroup.position.set(ax, gyA, az); animalGroup.rotation.set(0, ah, 0); }
+            // ---- le piqueux : face à l'animal, de trois quarts ----
+            const face = Math.atan2(tx - px, tz - pz), y0 = VIEW.g.rotation.y, dy = Math.atan2(Math.sin(face - W.psi - y0), Math.cos(face - W.psi - y0));
+            VIEW.g.position.set(px, groundHeight(px, pz), pz); VIEW.g.rotation.y = y0 + dy * w;
+            const mix = (a, b) => (a + (b - a) * th) * w, arm = (sd2, a, b) => { hset(Ab, 'upperarm_' + sd2, mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])); hset(Ab, 'lowerarm_' + sd2, mix(a[3], b[3])); };
+            const ln = mix(P.G.lean, P.T.lean); hset(Ab, 'spine_01', -ln * 0.45); hset(Ab, 'spine_02', -ln * 0.3); hset(Ab, 'spine_03', -ln * 0.25);
+            hset(Ab, 'neck_01', ln * 0.5, W.psi * w * 0.4 / LC.kY); hset(Ab, 'head', ln * 0.2, W.psi * w * 0.55 / LC.kY);
+            arm('r', P.G.r, P.T.r); arm('l', P.G.l, P.T.l); handCurl(Ab, 'r', 1.15 * w); handCurl(Ab, 'l', kind === 'EPIEU' ? 1.15 * w : 0.3 * w);
+            // les jambes : fléchies, le pied gauche devant ; il se fend pour porter le coup (en marche, ses pas sont ceux de la marche)
+            const v = ep > 0 ? FARM.vp : fL(F, 11), lg = w * (1 - sm((v - 0.3) / 0.9)), m2 = (a, b) => (a + (b - a) * th) * lg;
+            if (lg > 0.01) { const lgT = W.leg; hset(Ab, 'thigh_l', m2(0.38, lgT[0])); hset(Ab, 'calf_l', -m2(0.42, lgT[1])); hset(Ab, 'foot_l', m2(0.04, 0.1)); hset(Ab, 'thigh_r', -m2(0.12, lgT[2])); hset(Ab, 'calf_r', -m2(0.35, lgT[3])); hset(Ab, 'foot_r', m2(0.2, 0.3));
+                VIEW.g.updateMatrixWorld(true); const low = Math.min(Ab.b.foot_l.b.getWorldPosition(_fv1).y, Ab.b.foot_r.b.getWorldPosition(_fv2).y) - VIEW.g.position.y; if (low > 0.094) VIEW.g.position.y -= low - 0.094; }
+            VIEW.g.updateMatrixWorld(true);
+            // ---- l'arme : dans la main droite, pointée sur le défaut de l'épaule ----
+            const hp = Ab.b.hand_r.b.getWorldPosition(_fv1), el = Ab.b.lowerarm_r.b.getWorldPosition(_fv2), tg = _fv3.set(tx, ty, tz);
+            hp.addScaledVector(el.subVectors(hp, el).normalize(), 0.07);
+            if (kind === 'DAGUE' && th < 0.999) { const fw = el.set(Math.sin(VIEW.g.rotation.y + W.psi), -0.25, Math.cos(VIEW.g.rotation.y + W.psi)).multiplyScalar(2).add(hp); tg.lerp(fw, 1 - th); }   // la dague tenue devant soi, puis plongée
+            wp.visible = w > 0.25; wp.position.copy(hp); wp.lookAt(tg);
+            const other = FARM.g[kind === 'EPIEU' ? 'DAGUE' : 'EPIEU']; other.visible = false;
+        }
         // l'animal, les chiens et le piqueux, à l'instant t de la chasse
         function filmPose(t, dt) {
-            const F = filmAt(t), A = F.k < 0.5 ? F.A : F.B, R = FILM.rec;
+            const F = filmAt(t), A = F.k < 0.5 ? F.A : F.B, R = FILM.rec, ep = FILM.plan && FILM.plan.serve && t > FILM.plan.t1 ? t - FILM.plan.t1 : 0;   // (ep : après le dernier instant enregistré, le coup)
             animalGroup.visible = !!A[6];
             if (A[6]) { const x = fL(F, 1), z = fL(F, 2); animalGroup.position.set(x, groundHeight(x, z) + fL(F, 3), z); animalGroup.rotation.set(0, fAng(F, 4), 0);
                 if (animObj.mesh) { const G = animObj.mesh.userData.gltf, pc = A[14]; if (G) { G.lookAt = null; G.tapi = pc === 1 && FILM_ST[A[7]] === 'HIDE'; }
-                    animateGait(animObj, fL(F, 5), dt, pc === 1 ? 'LIE' : pc === 2 ? 'SIT' : pc === 3 ? 'DEAD' : null); } }
+                    animateGait(animObj, ep > 0 ? FARM.va || 0 : fL(F, 5), dt, pc === 1 ? 'LIE' : pc === 2 ? 'SIT' : pc === 3 || (ep > 0 && FARM.dead) ? 'DEAD' : null); } }
             for (let i = 0; i < R.H.length; i++) { const h = R.H[i], o = FILM_HD + i * 5; if (!h.mesh) continue;
                 if (isNaN(F.A[o]) || isNaN(F.B[o])) { h.mesh.visible = false; continue; }
                 const x = fL(F, o), z = fL(F, o + 1), v = Math.hypot(F.B[o] - F.A[o], F.B[o + 1] - F.A[o + 1]) / F.dAB, fl = A[o + 4];
@@ -27107,7 +27432,8 @@ void main() { vP = pcoord;
             if (pm < 2) { viewAvatar(pm === 1); const x = fL(F, 8), z = fL(F, 9), v = fL(F, 11);
                 VIEW.g.position.set(x, groundHeight(x, z), z); VIEW.g.rotation.set(0, fAng(F, 12) + Math.PI, 0);
                 if (VIEW.horseG) { VIEW.horseG.rotation.set(0, 0, 0); VIEW.horseG.position.set(0, 0, 0); }
-                if (pm === 1 && VIEW.gl) { VIEW.gl.jumpK = null; try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) humanAnim(VIEW.footG, v, dt); }
+                if (pm === 1 && VIEW.gl) { VIEW.gl.jumpK = null; try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) humanAnim(VIEW.footG, ep > 0 ? FARM.vp || 0 : v, dt); }
+            try { filmArme(F, A, ep, dt); } catch (e) { if (!FARM.err) { FARM.err = true; console.warn('film : arme', e); } }
             return F;
         }
         function filmUI() {
@@ -27123,7 +27449,9 @@ void main() { vP = pcoord;
         function filmStart(win, msg, night, replay) {
             if (FILM.on || night) return false;
             if (!replay && (FILM.noAuto || window.NO_FILM || window.NO_HALLALI_SCENE)) return false;
-            const plan = filmPlan(win); if (!plan || plan.P.length < 2) return false;
+            const srv = win && /épieu|dague/i.test(msg || '') ? { w: /épieu/i.test(msg) ? 'EPIEU' : 'DAGUE', recu: /^Reçu/.test(msg) } : null;
+            const plan = filmPlan(win, srv); if (!plan || plan.P.length < 2) return false;
+            farmOff(); FARM.kind = srv ? srv.w : aboisWeapon(); FARM.hit = false;
             const T = GAME_TYPES[selectedAnimal], R = FILM.rec, km = (state.hareDist * DIST_K / 1000).toFixed(1);
             const seq = [{ card: true, dur: 3.2, t: 'Le film de la chasse', s: `${T.name} — ${LVL().name}${state.profile && state.profile.label ? ' — ' + state.profile.label.split(' —')[0] : ''}` }, ...plan.P,
                 { card: true, dur: 4.6, fan: win ? 'RETRAITE_PRISE' : null, t: win ? 'Pris' : 'La retraite', s: (win ? `Après ${fmtDur(plan.t1 - plan.tl)} de chasse et ${km} km de voie.` : msg) }];
@@ -27175,6 +27503,7 @@ void main() { vP = pcoord;
                 return; }
             const t = g.ta + Math.min(F.tau, g.dur) * g.sp, Fa = filmPose(t, dt * g.sp);
             filmCam(g, t, F.tau, dt, false);
+            if (g.serve && !FARM.hit && t - F.plan.t1 > (FARM.tHit || 0.78)) { FARM.hit = true; try { playSound('strike'); playThud(0.7); } catch (e) {} }   // le coup porté
             setDusk(Math.min(0.88, fL(Fa, 13)));   // (la nuit qui tombe, mais qu'on voie encore quelque chose)
             try { updateFog(dt); } catch (e) {} DUSK.woodK = 0;
             noir.style.opacity = Math.max(0, 1 - F.tau / 0.45, 1 - (g.dur - F.tau) / (g.last ? 0.9 : 0.45)).toFixed(3);
@@ -27199,7 +27528,7 @@ void main() { vP = pcoord;
             animalGroup.position.copy(S.ap); animalGroup.quaternion.copy(S.aq); animalGroup.visible = S.av;
             for (const [h, p, q, v] of S.hounds) { h.mesh.position.copy(p); h.mesh.quaternion.copy(q); h.mesh.visible = v; setJaw(h, 0); }
             for (const [m, v] of S.fol) m.visible = v;
-            horseView.visible = S.hv; if (VIEW.g) VIEW.g.visible = false;
+            horseView.visible = S.hv; if (VIEW.g) VIEW.g.visible = false; farmOff();
             DUSK.e = S.dusk; state.phase = S.phase;
             if (F.replay) return;
             const hd = HAL.done; HAL.done = F.halDone; F.done = true;
@@ -27803,7 +28132,32 @@ void main() { vP = pcoord;
             mc.restore();
         }
         const mmCtx = document.getElementById('minimap').getContext('2d', { willReadFrequently: true });   // (un canevas tenu par le processeur : sur la carte graphique, il attendait parfois 60 à 80 ms qu'elle ait fini)
+        // (v9.80) LA BOUSSOLE DE POCHE, en Tradition : la rose tourne, le repère du haut est là où l'on regarde ; dessous, le cap en clair.
+        const BSL = { el: null, ctx: null, t: 0, on: false, last: 9 };
+        function updateBoussole(dt) {
+            const el = BSL.el || (BSL.el = document.getElementById('boussole')), on = isTrad() && state.gameStarted && !state.phase && !(typeof FILM !== 'undefined' && FILM.on);
+            if (on !== BSL.on) { BSL.on = on; el.style.display = on ? '' : 'none'; BSL.last = 9; } if (!on) return;
+            BSL.t -= dt; if (BSL.t > 0) return; BSL.t = 0.05;
+            const ry = camera.rotation.y; if (Math.abs(ry - BSL.last) < 0.002) return; BSL.last = ry;
+            const g = BSL.ctx || (BSL.ctx = el.getContext('2d')), S = 192, R = 90;
+            g.clearRect(0, 0, S, S); g.save(); g.translate(S / 2, S / 2);
+            g.beginPath(); g.arc(0, 0, R, 0, 6.2832); g.fillStyle = '#b8964a'; g.fill();                     // le boîtier de laiton
+            g.beginPath(); g.arc(0, 0, R - 7, 0, 6.2832); g.fillStyle = '#f1e8cf'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#6a5426'; g.stroke();   // le cadran
+            g.save(); g.rotate(ry);                                                                           // la rose : le nord reste au nord
+            for (let k = 0; k < 72; k++) { const a = k * 0.087266, big = k % 18 === 0, mid = k % 9 === 0, l = big ? 13 : mid ? 10 : k % 3 === 0 ? 7 : 4;
+                g.beginPath(); g.moveTo(Math.sin(a) * (R - 9), -Math.cos(a) * (R - 9)); g.lineTo(Math.sin(a) * (R - 9 - l), -Math.cos(a) * (R - 9 - l)); g.lineWidth = big ? 3 : mid ? 2 : 1; g.strokeStyle = '#3a2f18'; g.stroke(); }
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            for (const [t, a, big] of [['N', 0, 1], ['E', 1.5708, 1], ['S', 3.1416, 1], ['O', 4.7124, 1], ['NE', 0.7854, 0], ['SE', 2.3562, 0], ['SO', 3.927, 0], ['NO', 5.4978, 0]]) {
+                g.save(); g.rotate(a); g.translate(0, -(R - (big ? 36 : 34))); g.font = big ? 'bold 27px Georgia, serif' : '15px Georgia, serif'; g.fillStyle = t === 'N' ? '#b3261e' : big ? '#2a2112' : '#6a5a3a'; g.fillText(t, 0, 0); g.restore(); }
+            g.beginPath(); g.moveTo(0, -(R - 52)); g.lineTo(7, 0); g.lineTo(-7, 0); g.closePath(); g.fillStyle = '#b3261e'; g.fill();          // l'aiguille : rouge au nord
+            g.beginPath(); g.moveTo(0, R - 52); g.lineTo(7, 0); g.lineTo(-7, 0); g.closePath(); g.fillStyle = '#4a4a4a'; g.fill();
+            g.restore();
+            g.beginPath(); g.arc(0, 0, 4.5, 0, 6.2832); g.fillStyle = '#b8964a'; g.fill(); g.strokeStyle = '#3a2f18'; g.lineWidth = 1; g.stroke();
+            g.beginPath(); g.moveTo(0, -(R - 20)); g.lineTo(8, -(R + 1)); g.lineTo(-8, -(R + 1)); g.closePath(); g.fillStyle = '#1c1c1c'; g.fill(); g.strokeStyle = '#f1e8cf'; g.lineWidth = 1.5; g.stroke();   // le repère : là où vous regardez
+            g.restore();
+        }
         function updateMinimap(dt) {
+            updateBoussole(dt);
             { const el = MM.el || (MM.el = document.getElementById('minimap')); if (el.style.display === 'none') el.style.display = ''; }   // (en Tradition aussi : le pays seul, pour se situer)
             state.minimapTimer -= dt;
             if (state.minimapTimer > 0) return;
@@ -27868,9 +28222,9 @@ void main() { vP = pcoord;
             // suiveurs : petits carrés, jaunes quand ils sonnent
             for (const f of followers) {
                 const [mx, my] = toMap(f.x, f.z); if (mx < -5 || my < -5 || mx > S + 5 || my > S + 5) continue;
-                ctx.fillStyle = f.flash > 0 && Math.floor(state.elapsed * 4) % 2 ? '#ffee44' : f.mode === 'SUIVRE' ? '#66bbff' : f.mode === 'MOVE' ? '#bbbbbb' : '#f0f0f0';
+                ctx.fillStyle = f.flash > 0 && Math.floor(state.elapsed * 4) % 2 ? '#ffee44' : f.mode === 'SUIVRE' ? '#66bbff' : f.mode === 'RAPPORT' ? '#ffd76a' : f.mode === 'MOVE' ? '#bbbbbb' : '#f0f0f0';   // (v9.80) doré : il vient vous porter ce qu'il a vu
                 ctx.fillRect(mx - 2.5, my - 2.5, 5, 5); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.strokeRect(mx - 2.5, my - 2.5, 5, 5);
-                if (f.flash > 0 || f.mode === 'GUIDE') { ctx.fillStyle = '#fff'; ctx.font = '9px sans-serif'; ctx.fillText(String(f.num), mx + 4, my - 3); }
+                if (f.flash > 0 || f.mode === 'GUIDE' || f.mode === 'RAPPORT') { ctx.fillStyle = '#fff'; ctx.font = '9px sans-serif'; ctx.fillText(String(f.num), mx + 4, my - 3); }
             }
             for (const w of wildlife) {
                 const p = w.mesh.position;
