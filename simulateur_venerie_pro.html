@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.85)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.86)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -8493,8 +8493,39 @@ void main() { vP = pcoord;
             WINDU.uSunV.value.copy(POST.sunW).transformDirection(camera.matrixWorldInverse); WINDU.uSunC.value.copy(dirLight.color).multiplyScalar(dirLight.intensity * (1 - 0.7 * cl));
             dirLight.position.set(c.x + SUN.x * 150, c.y + sy * 150, c.z + SUN.z * 150); dirLight.target.position.copy(c); dirLight.target.updateMatrixWorld();
         }
+        // (v9.86) la température de l'air : la saison et le temps du jour fixent le minimum (au lever du soleil) et le maximum (vers 14 h 30, heure solaire) ;
+        // entre les deux, elle monte avec le soleil puis retombe vers le soir ; une averse ou une chute de neige la font baisser un moment
+        const TEMP_SAISON = { AUTOMNE_DEBUT: [9, 20], AUTOMNE: [5, 13], HIVER: [0, 7], FIN_HIVER: [1, 10] };
+        const TEMP_TEMPS = { SEC: [-2, 3], COUVERT: [2, -2], BRUINE: [2, -3], VENT: [1, -1], GELEE: [-4, 0], BROUILLARD: [1, -3], BISE: [-3, -4], NEIGE: [-4, -5] };
+        function airTemp(h) {
+            const B = state && (state.weatherBase || state.weather); if (!B) return null;
+            let D = state.tempDay;
+            if (!D || D.k !== B.key) {   // tiré une fois par journée de chasse
+                const S0 = TEMP_SAISON[SEASON_KEY] || [5, 13], W0 = TEMP_TEMPS[B.key] || [0, 0], lat = (46.5 - (DAY.lat || 46.5)) * 0.5, j = (Math.random() - 0.5) * 4, a = (Math.random() - 0.5) * 2;
+                let lo = S0[0] + W0[0] + lat + j, hi = S0[1] + W0[1] + lat + j + a;
+                if (B.key === 'GELEE') lo = Math.min(lo, -1 - Math.random() * 3);   // gelée blanche : il a gelé au petit jour
+                if (B.key === 'BISE' && SEASON_KEY !== 'AUTOMNE_DEBUT') lo = Math.min(lo, 1);
+                const gris = B.key === 'COUVERT' || B.key === 'BRUINE' || B.key === 'BROUILLARD';   // sous les nuages, l'air change peu du matin au soir ; par ciel clair, beaucoup
+                hi = Math.min(Math.max(hi, lo + (gris ? 2.5 : 4)), lo + (gris ? 5 : B.key === 'SEC' ? 14 : B.key === 'GELEE' ? 13 : 9));
+                D = state.tempDay = { k: B.key, lo, hi };
+            }
+            let lo = D.lo, hi = D.hi;
+            if (B.key === 'NEIGE') { const c = SNOWQ.cold ?? 0.6; lo = Math.min(lo, -1 - 6 * c); hi = Math.min(hi, lo + 3 + 4 * (1 - c)); }   // la neige tient : il fait froid, d'autant plus qu'elle est durcie
+            const rise = 24 - (DAY.sunset || 17.3) + 0.5, peak = 14.5, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+            let T = h <= rise ? lo : h <= peak ? lo + (hi - lo) * (1 - Math.cos(Math.PI * (h - rise) / (peak - rise))) / 2 : hi - (hi - lo) * 0.6 * sm(peak, (DAY.sunset || 17.3) + 3, h);
+            const w = state.weather;
+            if (w && w.precip && w.key === 'BRUINE' && B.key !== 'BRUINE') T -= 2.5 * w.precip;   // l'averse rafraîchit l'air
+            if (w && w.snowing) T = Math.min(T, 0.5) - 0.8 * (w.precip || 0.5);
+            return T;
+        }
+        function tempLabel() {
+            const T = airTemp(DAY.h); if (T == null) return '';
+            const st = state.tempShown = state.tempShown == null ? T : state.tempShown + (T - state.tempShown) * 0.25;   // l'air change doucement
+            const r = Math.round(st), v = r === 0 ? 0 : r;
+            return ` · 🌡️ ${v} °C${v <= 0 ? ' ❄' : ''}`;
+        }
         function duskLabel(f) {
-            return (state.dayTotal ? '🕰️ ' + dayLegal(DAY.h) + ' · ' : '') + (f < 0.1 && DAY.mist > 0.25 ? '🌫️ Brume du matin' : f < 0.12 && DAY.sinEl < 0.3 ? '🌅 Soleil bas du matin' : f < 0.35 ? '☀️ Plein jour' : f < 0.6 ? '🌤️ L\'après-midi avance' : f < 0.78 ? '🌇 Le soleil décline' : f < 0.92 ? '🌆 Le jour baisse' : '🌙 La nuit tombe');
+            return (state.dayTotal ? '🕰️ ' + dayLegal(DAY.h) + ' · ' : '') + (f < 0.1 && DAY.mist > 0.25 ? '🌫️ Brume du matin' : f < 0.12 && DAY.sinEl < 0.3 ? '🌅 Soleil bas du matin' : f < 0.35 ? '☀️ Plein jour' : f < 0.6 ? '🌤️ L\'après-midi avance' : f < 0.78 ? '🌇 Le soleil décline' : f < 0.92 ? '🌆 Le jour baisse' : '🌙 La nuit tombe') + tempLabel();
         }
         // --- LE CIEL : dégradé, halo et disque du soleil, nuages qui passent (plus ou moins couverts selon le temps du jour) ---
         const SKYU = { uTop: { value: new THREE.Color(SKY.top) }, uHor: { value: new THREE.Color(SKY.hor) }, uFog: { value: new THREE.Color(SKY.fog) }, uSunDir: { value: SUN.clone() },
@@ -18821,7 +18852,7 @@ void main() { vP = pcoord;
             Object.assign(state, makeState());
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
-            for (const k of ['taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
+            for (const k of ['tempDay', 'tempShown', 'taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
                 'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'ecouteT', 'rodeT', 'rodeLim', 'leadK', 'leadKT', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
             resetKeys();
             for (const p of scentBuffer) p.active = false;
@@ -21390,7 +21421,7 @@ void main() { vP = pcoord;
             else if (B.key !== 'BROUILLARD' && (MIST_OF[B.key] || [0])[0] >= 0.4 && DAY.mist < 0.12 && f > 0.03) say('brumeMatin', B.key === 'GELEE' ? '☀️ Le soleil monte : la brume se lève sur les prés blancs de gelée.' : '☀️ Le soleil monte : la brume du matin se lève, on voit plus loin.', 5);
             if (B.key === 'BISE' && f > 0.5) { e.scent = B.scent * 0.92; note = "la bise sèche tout : la voie ne tient plus"; say('bise', 'La bise forcit : la voie s\'évente, les chiens chassent par à-coups.', 5); }
             if (B.key === 'SEC' && f > 0.35 && f < 0.65) { e.scent = B.scent * (selectedAnimal === 'LIEVRE' ? 0.82 : ['CERF', 'SANGLIER', 'LOUP'].includes(selectedAnimal) ? 0.9 : 0.86); e.life = B.life * 0.88; note = 'la chaleur de midi sèche la voie'; say('midi', selectedAnimal === 'LIEVRE' ? 'Le soleil chauffe les labours : la voie du lièvre ne tient plus, les chiens vont tomber en défaut à chaque terre nue.' : 'Le soleil chauffe : la voie sèche vite, les chiens vont peiner.'); }
-            if (W.melt && f > W.melt) { e.key = 'COUVERT'; e.name = 'Gelée fondue'; e.scent = 1.02; e.life = 1.1; note = 'le sentiment revient'; say('melt', 'Le soleil fait fondre la gelée : le sentiment revient, les chiens chassent mieux.'); }
+            if (W.melt && f > W.melt && (airTemp(DAY.h) > 0.5 || f > W.melt + 0.25)) { e.key = 'COUVERT'; e.name = 'Gelée fondue'; e.scent = 1.02; e.life = 1.1; note = 'le sentiment revient'; say('melt', 'Le soleil fait fondre la gelée : le sentiment revient, les chiens chassent mieux.'); }   // (v9.86) la gelée fond quand l'air passe au-dessus de zéro
             const SF = W.snowfall;
             if (SF && f > SF.at && !SF.t0) { SF.t0 = state.elapsed;
                 say('neige', '🌨 Il se remet à neiger : la neige fraîche couvre les voies et les pieds déjà passés.', 7); }
@@ -25490,7 +25521,7 @@ void main() { vP = pcoord;
                 if (Math.hypot(hp.x - camera.position.x, hp.z - camera.position.z) < 260) hp.y = groundHeight(hp.x, hp.z) + animateGait(h, h.speedNow || 0, dt, h.perdu && h.perdu.couche ? 'LIE' : h.perdu && h.perdu.sit && !(h.speedNow > 0.2) ? 'SIT' : null);
                 if (h.perdu && h.perdu.ferme && Math.hypot(hp.x - camera.position.x, hp.z - camera.position.z) < 30) perduFound(h, 'ferme'); }   // à la porte de la ferme : on vous le rend
             R.hud -= dt; if (R.hud <= 0) { R.hud = 1; const left = Math.max(0, R.dur - R.t);
-                setHud('timer-val', 'text', R.kind === 'SOIR' ? `🌆 Recherche — la nuit dans ${Math.ceil(left / 60)} min` : `🌄 Recherche — ${dayLegal(R.hour)}`); }
+                setHud('timer-val', 'text', (R.kind === 'SOIR' ? `🌆 Recherche — la nuit dans ${Math.ceil(left / 60)} min` : `🌄 Recherche — ${dayLegal(R.hour)}`) + tempLabel()); }
             updateMinimap(dt); updateFog(dt); updateRain(dt);
             if (R.t >= R.dur) rechercheEnd(R.kind === 'SOIR' ? 'nuit' : 'midi');
         }
@@ -28585,8 +28616,8 @@ void main() { vP = pcoord;
             if (state.phase === 'HALLALI') { hallaliStep(dt); return; }
             if (state.phase === 'FILM') return;
             tutoTick(dt);
-            if (state.phase === 'BOIS') { setDusk(0); boisStep(dt); return; }
-            if (state.phase === 'ASSEMBLEE') { setDusk(0); assembleeStep(dt); return; }
+            if (state.phase === 'BOIS') { setDusk(0); setHud('timer-val', 'text', '🕰️ ' + dayLegal(DAY.h) + ' · 🌅 Au petit jour' + tempLabel()); boisStep(dt); return; }   // (v9.86) l'heure et la température au bois et à l'assemblée aussi
+            if (state.phase === 'ASSEMBLEE') { setDusk(0); setHud('timer-val', 'text', '🕰️ ' + dayLegal(DAY.h) + ' · L\'assemblée' + tempLabel()); assembleeStep(dt); return; }
             if (state.recherche) { if (!state.recherche.done) rechercheStep(dt); return; }   // le soir ou le lendemain : à la recherche du chien perdu
             state.elapsed += dt;
             state.timeRemaining = Math.max(0, state.timeRemaining - dt);
