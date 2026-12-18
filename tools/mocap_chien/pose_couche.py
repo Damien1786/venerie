@@ -25,13 +25,15 @@ CERVIDE = {
     'Neck1': [0, 0.90, 0.44], 'Neck2': [0, 0.93, 0.36], 'Head': [0, -0.30, 0.95],
     'Tail1': [0, -0.75, -0.66],
 }
-# au gîte : ramassé en boule, plaqué ; les pattes de derrière repliées sous lui, les longs pieds à plat vers l'avant, les pattes de devant
-# allongées sous le menton, l'encolure rentrée, la tête basse posée presque à terre (les oreilles, le jeu les couche sur le dos)
+# au gîte : plaqué au sol, une boule basse (v9.83, d'après photos de lièvres au gîte dans un labour et dans l'herbe) : le dos en dôme à fleur de terre,
+# la croupe au plus haut ; les pattes de derrière repliées sous lui (la cuisse vers l'avant et le bas, le jarret en arrière, les longs pieds à plat vers l'avant),
+# les coudes ramenés en arrière le long du poitrail, les avant-bras à plat sous le menton ; l'encolure rentrée, la tête basse, le menton presque à terre ;
+# les oreilles, c'est le jeu qui les couche sur le dos au gîte (et les redresse à demi quand il écoute)
 LIEVRE = {
-    'Hips': [0, 0.30, 0.95], 'Spine': [0, 0.02, 1], 'Chest': [0, -0.12, 0.99], 'Neck': [0, 0.20, 0.98], 'Head': [0, -0.30, 0.95],
-    'UpperArm.L': [0.05, -0.85, -0.52], 'Forearm.L': [0.03, -0.22, 0.97], 'Paw.L': [0, -0.06, 1],
-    'Thigh.L': [0.22, -0.30, 0.93], 'Shin.L': [0.10, -0.28, -0.95], 'Foot.L': [0.08, -0.08, 0.99],
-    'Tail1': [0, -0.15, -0.99],
+    'Hips': [0, 0.05, 1], 'Spine': [0, -0.06, 1], 'Chest': [0, -0.2, 0.98], 'Neck': [0, -0.1, 0.99], 'Head': [0, -0.55, 0.83],
+    'UpperArm.L': [0.05, -0.40, -0.92], 'Forearm.L': [0.02, -0.08, 1], 'Paw.L': [0, -0.03, 1],
+    'Thigh.L': [0.15, -0.6, 0.78], 'Shin.L': [0.05, -0.12, -0.99], 'Foot.L': [0.03, -0.04, 1],
+    'Tail1': [0, 0.05, -1],
 }
 # à la bauge, couché sur le flanc (la pose est décrite comme debout, puis tout le corps roule sur le côté) : les membres fléchis, ramenés sous lui comme un porc qui dort,
 # ceux du dessus un peu en avant de ceux du dessous ; la hure posée à terre, la queue molle
@@ -63,6 +65,8 @@ TETE = [(0, 0.0), (4, 0.35), (8, 0.0), (12, -0.28), (16, 0.0)]   # la tête qui 
 # modèle : (pose, roulis du corps (sur le flanc droit : le côté gauche en haut), tête qui tourne ?)
 POSES = {'RedDeerHind': (CERVIDE, 0, TETE), 'RedDeerStag': (CERVIDE, 0, TETE),
          'Hare': (LIEVRE, 0, [(0, 0.0), (16, 0.0)]), 'WildBoar': (SANGLIER, np.radians(74), [(0, 0.0), (8, 0.04), (16, 0.0)])}
+
+SETTLE_Q = {'Hare': 1.0}
 
 def acc(J, b, i):
     A = J['accessors'][i]; V = J['bufferViews'][A['bufferView']]; n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[A['type']]
@@ -131,9 +135,9 @@ class Settle:
         sk0 = M.skin(M.globals({})); self.base = sk0[:, 1].min(); self.sk0 = sk0
         dom = M.jw[np.arange(len(M.jw)), M.ww.argmax(1)]; nm = [M.name[M.joints[k]] for k in dom]   # l'os qui porte chaque sommet
         self.front = np.array([n in side(FRONT) for n in nm]); self.hind = np.array([n in side(HIND) for n in nm])
-    def put(self, L):
-        M = self.M; par = M.par[self.hi]; Gp = M.globals(L)[par]; up = np.linalg.inv(Gp[:3, :3]) @ np.array([0, 1, 0])
-        def low(dy): return M.skin(M.globals(L, self.T0 + up * dy))[:, 1].min() - self.base
+    def put(self, L, q=None):   # q : le centile de la peau posé au sol (le lièvre : quelques sommets de l'aisselle, tirés par l'avant-bras replié, passent sous terre)
+        M = self.M; par = M.par[self.hi]; Gp = M.globals(L)[par]; up = np.linalg.inv(Gp[:3, :3]) @ np.array([0, 1, 0]); q = SETTLE_Q.get(getattr(M, 'label', ''), q)
+        def low(dy): y = M.skin(M.globals(L, self.T0 + up * dy))[:, 1]; return (np.percentile(y, q) if q else y.min()) - self.base
         lo, hi_ = -1.5, 0.5
         for _ in range(44):
             mid = (lo + hi_) / 2
