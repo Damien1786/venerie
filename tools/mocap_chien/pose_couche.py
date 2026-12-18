@@ -25,15 +25,16 @@ CERVIDE = {
     'Neck1': [0, 0.90, 0.44], 'Neck2': [0, 0.93, 0.36], 'Head': [0, -0.30, 0.95],
     'Tail1': [0, -0.75, -0.66],
 }
-# au gîte : plaqué au sol, une boule basse (v9.83, d'après photos de lièvres au gîte dans un labour et dans l'herbe) : le dos en dôme à fleur de terre,
-# la croupe au plus haut ; les pattes de derrière repliées sous lui (la cuisse vers l'avant et le bas, le jarret en arrière, les longs pieds à plat vers l'avant),
-# les coudes ramenés en arrière le long du poitrail, les avant-bras à plat sous le menton ; l'encolure rentrée, la tête basse, le menton presque à terre ;
-# les oreilles, c'est le jeu qui les couche sur le dos au gîte (et les redresse à demi quand il écoute)
+# au gîte : plaqué au sol, au fond de sa forme (v9.83-v9.84, d'après des photos de lièvres au gîte) : le dos en dôme, la croupe au plus haut ;
+# la tête en extension, le cou allongé vers l'avant et le bas, le menton posé à terre entre les pattes de devant ;
+# les pattes de devant à plat, allongées dans le prolongement de la tête ; les pattes de derrière repliées sous lui
+# (la cuisse vers l'avant et le bas, le jarret en arrière, les longs pieds à plat) ;
+# les oreilles plaquées sur le cou et le dos (le jeu les redresse à demi quand il écoute)
 LIEVRE = {
-    'Hips': [0, 0.05, 1], 'Spine': [0, -0.06, 1], 'Chest': [0, -0.2, 0.98], 'Neck': [0, -0.1, 0.99], 'Head': [0, -0.55, 0.83],
-    'UpperArm.L': [0.05, -0.40, -0.92], 'Forearm.L': [0.02, -0.08, 1], 'Paw.L': [0, -0.03, 1],
+    'Hips': [0, 0.05, 1], 'Spine': [0, -0.08, 1], 'Chest': [0, -0.35, 0.95], 'Neck': [0, -0.85, 0.53], 'Head': [0, -0.1, 1],
+    'UpperArm.L': [0.04, -0.9, 0.42], 'Forearm.L': [0.02, -0.12, 0.99], 'Paw.L': [0, -0.03, 1],
     'Thigh.L': [0.15, -0.6, 0.78], 'Shin.L': [0.05, -0.12, -0.99], 'Foot.L': [0.03, -0.04, 1],
-    'Tail1': [0, 0.05, -1],
+    'Ear.L': [0.2, 0.35, -0.92], 'Tail1': [0, 0.05, -1],
 }
 # à la bauge, couché sur le flanc (la pose est décrite comme debout, puis tout le corps roule sur le côté) : les membres fléchis, ramenés sous lui comme un porc qui dort,
 # ceux du dessus un peu en avant de ceux du dessous ; la hure posée à terre, la queue molle
