@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.84)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.85)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -14108,6 +14108,55 @@ void main() { vP = pcoord;
         const SLOPE_K = { LIEVRE: [0.35, 0.9], LAPIN: [0.6, 0.4], RENARD: [0.7, 0.2], CHEVREUIL: [0.8, 0.15], SANGLIER: [1.1, -0.1], CERF: [0.9, -0.25], LOUP: [0.7, 0.1] };
         function animSlopeK(gr) { const K = SLOPE_K[selectedAnimal] || [0.8, 0.15]; return gr > 0 ? Math.max(0.7, 1 - K[0] * gr) : Math.max(0.8, Math.min(1.06, 1 - K[1] * -gr)); }
         function houndSlopeK(gr) { return gr > 0 ? Math.max(0.68, 1 - 1.0 * gr) : Math.max(0.9, 1 - 0.15 * -gr); }   // le chien courant ralentit à la montée ; à la descente, il se retient un peu
+        // (v9.85) Les boucles du lièvre : une première grande (1 à 3 km de diamètre en vrai, ramenée au pays du jeu), puis de plus en plus courtes à mesure que ses forces s'en vont.
+        // Il tourne d'un même côté autour d'un centre fixe : il revient vers son lancer par l'autre bord de la boucle, pas en revenant sur ses pas dans le nez des chiens.
+        function hareLoopR0() {
+            const pf = state.profile || {}, sc = Math.min(1, CONFIG.mapSize / 3000);
+            return (400 + Math.random() * 400) * sc * (hareMount === 'PIED' ? 0.75 : 1) * (pf.age === 'JEUNE' ? 0.8 : 1);
+        }
+        function hareLoopPlace(L, g) {
+            const a = Math.atan2(g.dir.z, g.dir.x), lim = CONFIG.pathLimit - 120;
+            L.R = Math.max(L.rMin, Math.min(L.R, lim * 0.9));
+            const m = lim - L.R, cand = [1, -1].map(sg => {   // de quel côté tourner : celui où la boucle tient dans le pays sans être écrasée contre ses limites
+                const cx = g.cx + Math.cos(a + sg * Math.PI / 2) * L.R, cz = g.cz + Math.sin(a + sg * Math.PI / 2) * L.R;
+                const qx = Math.max(-m, Math.min(m, cx)), qz = Math.max(-m, Math.min(m, cz));
+                return { sg, cx: qx, cz: qz, cost: Math.hypot(qx - cx, qz - cz) + (sg === L.sens ? 0 : L.R * 0.15) };
+            }).sort((p, q) => p.cost - q.cost)[0];
+            L.sens = cand.sg; L.cx = cand.cx; L.cz = cand.cz; L.a0 = Math.atan2(g.cz - L.cz, g.cx - L.cx); L.re = false;
+            if (state.profile) state.profile.loopR = L.R;   // l'aide « couper au court » suit la boucle en cours
+        }
+        function hareLoop(g) {   // la voie qu'on trace devant lui suit la boucle en cours ; c'est sa course réelle qui la fait avancer (hareLoopTick), pas ce tracé, que les ruses refont souvent
+            let L = state.loop;
+            if (!L) { L = state.loop = { n: 0, R: hareLoopR0(), rMin: hareMount === 'PIED' ? 45 : 60, sens: Math.random() < 0.5 ? 1 : -1, acc: 0 }; hareLoopPlace(L, g); }
+            let dx = g.cx - L.cx, dz = g.cz - L.cz, d = Math.hypot(dx, dz) || 1, th = Math.atan2(dz, dx);
+            if (L.re) {   // la voie a été refaite (crochet, double, rompre la vue, relancer...) : s'il est encore près de sa boucle, il la reprend dans le même sens, quitte à faire demi-tour
+                L.re = false; L.free = 3;   // (un double l'a ramené sur ses pas : il repart ensuite dans son premier sens, il ne revient pas au-devant des chiens) ; loin de sa boucle, il en commence une autre d'ici
+                if (Math.abs(d - L.R) > L.R * 0.4) { bstat('boucle-reprise:loin'); L.R = Math.max(L.rMin, L.R * 0.92); L.acc = 0; hareLoopPlace(L, g); dx = g.cx - L.cx; dz = g.cz - L.cz; d = Math.hypot(dx, dz) || 1; th = Math.atan2(dz, dx); }
+            }
+            if (L.free > 0) { L.free--; return { want: null, homing: L.acc > Math.PI }; }   // les premiers pas de la voie refaite restent à la ruse (crochet, gagner le couvert...)
+            const e = Math.max(-0.7, Math.min(0.9, 1.3 * (d - L.R) / L.R));   // sur la tangente, ramené vers le cercle s'il s'en écarte
+            return { want: th + L.sens * (Math.PI / 2 + e), homing: L.acc > Math.PI };
+        }
+        // (v9.85) le bouquin étranger rentre chez lui : de son lancer (et au bout du pays), il prend la plus longue ligne droite que le pays lui laisse, sans revenir vers les chiens
+        function longRun(x, z, a0, span) {
+            const L = CONFIG.pathLimit; let best = a0, bd = -1;
+            for (let k = -6; k <= 6; k++) { const an = a0 + span * k / 6, c = Math.cos(an), sn = Math.sin(an);
+                const t = Math.min(Math.abs(c) > 1e-6 ? ((c > 0 ? L : -L) - x) / c : 1e9, Math.abs(sn) > 1e-6 ? ((sn > 0 ? L : -L) - z) / sn : 1e9) * (1 - 0.15 * Math.abs(k) / 6);
+                if (t > bd) { bd = t; best = an; } }
+            return { x: Math.cos(best), z: Math.sin(best) };
+        }
+        function hareLoopTick() {   // l'angle qu'il a vraiment parcouru autour du centre de sa boucle ; la boucle bouclée, la suivante est plus courte, d'autant qu'il a perdu de son fond
+            const L = state.loop; if (!L || selectedAnimal !== 'LIEVRE') return; const a = animalGroup.position, th = Math.atan2(a.z - L.cz, a.x - L.cx);
+            if (L.a0 == null) L.a0 = th;
+            L.acc += wrapAngle(th - L.a0) * L.sens; L.a0 = th; if (pathGen) pathGen.homing = L.acc > Math.PI;
+            if (L.acc < Math.PI * 2 * 0.85) return;
+            const fond = Math.max(0, Math.min(1, state.enduAnim / (state.enduAnimMax || 100))), V = state.paceV, vl = V ? Math.hypot(V.x, V.z) : 0;
+            L.n++; bstat('boucle-bouclée'); L.R *= (0.62 + Math.random() * 0.12) * (0.6 + 0.4 * fond); L.acc = 0;
+            if (Math.random() < 0.3) L.sens = -L.sens;   // parfois il repart de l'autre côté : un huit
+            const dir = vl > 0.1 ? new THREE.Vector3(V.x / vl, 0, V.z / vl) : new THREE.Vector3(-Math.sin(th) * L.sens, 0, Math.cos(th) * L.sens);
+            hareLoopPlace(L, { cx: a.x, cz: a.z, dir }); L.a0 = null;
+            if (!state.changeTarget && !state.hardeTarget && !state.pairTarget && !state.waterTarget && !state.refugeGo && !state.seekCover) rebuildPathFrom(a.x, a.z, dir);
+        }
         function extendMainPath(n) {
             const pf = state.profile, n0 = mainCurve.points.length;
             for (let i = 0; i < n; i++) {
@@ -14129,11 +14178,13 @@ void main() { vP = pcoord;
                     mainCurve.points.push(nextPathPoint(g, 0.9, state.ronde.r < 70 ? 6 : 8, state.ronde.r < 70 ? 6 : 10));
                     continue;
                 }
-                if (edgeSteer(g)) { mainCurve.points.push(nextPathPoint(g, 0.15, 10, 12)); continue; }
+                if (edgeSteer(g)) { if (pf && pf.etranger && state.heading) state.heading = longRun(g.cx, g.cz, Math.atan2(g.dir.z, g.dir.x), Math.PI / 2); mainCurve.points.push(nextPathPoint(g, 0.15, 10, 12)); continue; }   // le bouquin étranger, au bout du pays, repart droit d'un autre côté
+                let hLoop = false;
                 if (pf && state.home) {
                     const hx = state.home.x - g.cx, hz = state.home.z - g.cz, hd = Math.hypot(hx, hz);
                     let want = null;
-                    if (pf.habit === 'BOUCLE' && selectedAnimal !== 'CERF') {      // il s'éloigne puis revient vers son lancer, en tournant (pas le cerf : il perce d'un massif à l'autre)
+                    if (pf.habit === 'BOUCLE' && selectedAnimal === 'LIEVRE') { const H = hareLoop(g); want = H.want; g.homing = H.homing; hLoop = true; }
+                    else if (pf.habit === 'BOUCLE' && selectedAnimal !== 'CERF') {      // il s'éloigne puis revient vers son lancer, en tournant (pas le cerf : il perce d'un massif à l'autre)
                         if (hd > pf.loopR) g.homing = true; else if (hd < 50) g.homing = false;
                         if (g.homing) want = Math.atan2(hz, hx);
                     } else if (state.heading) want = Math.atan2(state.heading.z, state.heading.x);   // il tire droit
@@ -14142,8 +14193,8 @@ void main() { vP = pcoord;
                         g.dir.applyAxisAngle(UP, -df * (pf.habit === 'BOUCLE' ? 1 : 0.25));
                     }
                 }
-                const iqOn = iqSteer(g, g.homing ? 0.5 : 0.9);   // (v9.82) il choisit sa route : moins de hasard dans son pas
-                mainCurve.points.push(nextPathPoint(g, (pf && (pf.habit === 'DROIT' || selectedAnimal === 'CERF') ? 0.35 : 0.8) * (iqOn ? 0.6 : 1), 10, 15));
+                const iqOn = iqSteer(g, hLoop ? 0.4 : g.homing ? 0.5 : 0.9);   // (v9.82) il choisit sa route : moins de hasard dans son pas
+                mainCurve.points.push(nextPathPoint(g, (pf && (pf.habit === 'DROIT' || selectedAnimal === 'CERF') ? 0.35 : hLoop ? 0.45 : 0.8) * (iqOn ? 0.6 : 1), 10, 15));
             }
             if (buildings.length) { bldDetourPts(mainCurve.points, n0 - 1); const q = mainCurve.points[mainCurve.points.length - 1]; pathGen.cx = q.x; pathGen.cz = q.z; }   // la voie fait le tour des bâtiments
             mainCurve.arcLengthDivisions = mainCurve.points.length * 10;
@@ -14152,7 +14203,7 @@ void main() { vP = pcoord;
         function rebuildPathFrom(x, z, fleeDir) {
             const dir = fleeDir.lengthSq() > 1e-6 ? fleeDir.clone().setY(0).normalize() : new THREE.Vector3(1, 0, 0);
             dir.applyAxisAngle(UP, (Math.random() - 0.5) * 0.8);
-            pathGen = { cx: x, cz: z, dir }; state.iqMarks = [];
+            pathGen = { cx: x, cz: z, dir }; state.iqMarks = []; if (state.loop) state.loop.re = true;
             mainCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(x, 0, z)]);
             extendMainPath(40);
             state.curveOffset = state.hareDist;
@@ -14164,7 +14215,7 @@ void main() { vP = pcoord;
             for (let k = 1; k < W.length; k++) { const n = Math.max(1, Math.ceil(W[k - 1].distanceTo(W[k]) / 15)); for (let i = 1; i <= n; i++) pts.push(new THREE.Vector3().lerpVectors(W[k - 1], W[k], i / n)); }
             if (rt) b.copy(pts[pts.length - 1]);
             pathGen = { cx: b.x, cz: b.z, dir: b.clone().sub(pts[Math.max(0, pts.length - 2)]).setY(0).normalize() };
-            bldDetourPts(pts, 0); state.iqMarks = [];
+            bldDetourPts(pts, 0); state.iqMarks = []; if (state.loop) state.loop.re = true;
             mainCurve = new THREE.CatmullRomCurve3(pts);
             extendMainPath(30);
             state.curveOffset = state.hareDist;
@@ -21080,8 +21131,11 @@ void main() { vP = pcoord;
             const age = r() < 0.25 ? 'JEUNE' : r() < 0.65 ? 'ADULTE' : 'VIEUX';
             const male = key === 'CERF' ? true : key === 'LOUP' ? r() < 0.6 : r() < 0.5;
             const piedL = key === 'LIEVRE' && hareMount === 'PIED';   // le lièvre devant une petite meute à pied (bassets, beagles) : il n'est pas bousculé, il tourne court dans son canton
-            const droitBase = { LAPIN: 0.05, LIEVRE: piedL ? 0.07 : 0.15, RENARD: 0.35, CHEVREUIL: 0.15, SANGLIER: 0.75, CERF: 0.45, LOUP: 0.8 }[key];
-            let droit = r() < droitBase + (male && age === 'VIEUX' ? 0.35 : 0);   // les vieux mâles tirent souvent droit
+            const droitBase = { LAPIN: 0.05, LIEVRE: 0, RENARD: 0.35, CHEVREUIL: 0.15, SANGLIER: 0.75, CERF: 0.45, LOUP: 0.8 }[key];
+            let droit = r() < droitBase + (male && age === 'VIEUX' && key !== 'LIEVRE' ? 0.35 : 0);   // les vieux mâles tirent souvent droit
+            // (v9.85) le lièvre qui tire droit, c'est le bouquin étranger : venu d'ailleurs bouquiner les hases du canton, il rentre chez lui d'une traite ; les autres bouclent
+            const etranger = key === 'LIEVRE' && (r() < (male ? (age === 'JEUNE' ? 0.15 : 0.35) : 0.03) || !!window.FORCE_ETRANGER);   // (FORCE_ETRANGER : pour les essais)
+            if (etranger) droit = true;
             const bigA = key === 'CERF' || key === 'SANGLIER' || key === 'CHEVREUIL' || key === 'LOUP';
             let robust = (age === 'JEUNE' ? 0.85 : age === 'VIEUX' ? (bigA ? 1.04 : 1.12) : 1.0) * (0.9 + r() * (bigA ? 0.2 : 0.25));   // un vieux grand animal a plus de ruse que de fond
             let ruse = (age === 'JEUNE' ? 0.7 : age === 'VIEUX' ? 1.4 : 1.0) * (0.85 + r() * 0.3);
@@ -21109,10 +21163,10 @@ void main() { vP = pcoord;
             const big = CONFIG.mapSize >= 6000 ? 1 : 0.6;   // les grands animaux bouclent bien plus large que les petits
             const loopR = { LAPIN: 45 + r() * 55, LIEVRE: piedL ? 115 + r() * 95 : 160 + r() * 140, RENARD: 250 + r() * 150, CHEVREUIL: 250 + r() * 170, SANGLIER: (450 + r() * 300) * big, CERF: (600 + r() * 350) * big, LOUP: (700 + r() * 400) * big }[key];
             const traits = [robust > 1.4 ? "exceptionnellement robuste" : robust < 0.5 ? "chétif" : robust > 1.08 ? "robuste" : robust < 0.92 ? "peu de fond" : null, ruse > 1.25 ? "très rusé" : ruse < 0.8 ? "naïf" : null].filter(Boolean).join(', ');
-            const label = `${name[0].toUpperCase() + name.slice(1)}${traits ? ' — ' + traits : ''} — ${droit ? "il tire droit, loin de son lancer" : "il boucle et revient vers son lancer"}`;
             const CL = CARACTERES[key], car = main && CL ? CL[Math.floor(r() * CL.length)] : null;
-            const habit = car && car.droit ? 'DROIT' : car && car.boucle ? 'BOUCLE' : droit ? 'DROIT' : 'BOUCLE';
-            return teteOn({ age, male, habit, robust, ruse, loopR, name, label, cls: cls ? cls.key : null, look: cls ? cls.look : null, car, exc: ex > 0.95 });   // (v9.61) le cerf a sa tête à lui
+            const habit = etranger ? 'DROIT' : car && car.droit ? 'DROIT' : car && car.boucle ? 'BOUCLE' : droit ? 'DROIT' : 'BOUCLE';
+            const label = `${name[0].toUpperCase() + name.slice(1)}${etranger ? (male ? ' étranger' : ' étrangère') : ''}${traits ? ' — ' + traits : ''} — ${etranger ? (male ? "venu bouquiner d'ailleurs : il tire droit vers son pays" : "venue d'ailleurs : elle tire droit vers son pays") : habit === 'DROIT' ? "il tire droit, loin de son lancer" : key === 'LIEVRE' ? "il boucle : une grande boucle d'abord, puis de plus en plus courtes" : "il boucle et revient vers son lancer"}`;
+            return teteOn({ age, male, habit, robust, ruse, loopR, etranger, name, label, cls: cls ? cls.key : null, look: cls ? cls.look : null, car, exc: ex > 0.95 });   // (v9.61) le cerf a sa tête à lui
         }
         // un congénère qui porte la même tête que l'animal de meute (les niveaux élevés en ont)
         function sameClassProfile(key, ref) {
@@ -21188,9 +21242,10 @@ void main() { vP = pcoord;
             }
             if (animalGroup.position.distanceTo(camera.position) < 200) playFanfare(relance ? 'RELANCER' : 'LANCER');
             if (!relance) {   // son point de lancer, et la direction qu'il prend
-                state.home = { x: animalGroup.position.x, z: animalGroup.position.z }; state.launchIdx = mainLog.length;
+                state.home = { x: animalGroup.position.x, z: animalGroup.position.z }; state.launchIdx = mainLog.length; state.loop = null;
                 const th0 = threatInfo(), hx = animalGroup.position.x - th0.src.x, hz = animalGroup.position.z - th0.src.z, hl = Math.hypot(hx, hz) || 1;
                 state.heading = { x: hx / hl, z: hz / hl };
+                if (state.profile && state.profile.etranger) state.heading = longRun(animalGroup.position.x, animalGroup.position.z, Math.atan2(hz, hx), 1.1);
             }
             { const a0 = animalGroup.position; chron('lance', derobe ? "Parti de sa remise avant la meute" : byPack ? (relance ? 'Relancé par la meute' : 'Lancé par la meute') : (relance ? 'Relancé par vous' : 'Lancé par vous, devant les chiens'), a0.x, a0.z); }
             if (!relance && state.boisReport) boisReveal();
@@ -21275,7 +21330,12 @@ void main() { vP = pcoord;
         };
         function profileLine(full) { const pf = state.profile; if (!pf) return ''; const c = pf.car, show = c && (selectedLevel === 'DEBUTANT' || pf.carKnown);
             return (full ? pf.label : '') + (show ? (full ? ' — ' : 'Il ') + c.n : ''); }
-        function carK(kind) { const c = state.profile && state.profile.car; return c && c.m && c.m[kind] != null ? c.m[kind] : 1; }
+        function carK(kind) { const c = state.profile && state.profile.car; return (c && c.m && c.m[kind] != null ? c.m[kind] : 1) * hareSexK(kind); }
+        // (v9.85) la hase ruse vite et souvent (doubles, retours, hourvaris, rabats) ; le bouquin compte sur ses jambes, l'étranger plus encore
+        function hareSexK(kind) {
+            const pf = state.profile; if (selectedAnimal !== 'LIEVRE' || !pf || (kind !== 'double' && kind !== 'rabat')) return 1;
+            return pf.etranger ? 0.3 : !pf.male ? (kind === 'double' ? 2 : 1.4) : (kind === 'double' ? 0.75 : 0.9);
+        }
         // une ruse a joué : on la note au journal de la chasse ; ses ruses signatures finissent par trahir son caractère
         const RUSE_TXT = { troupeau: 'il traverse un troupeau : dans la pâture, sa voie se perd sous celle du bétail', rail: 'il emprunte la voie ferrée désaffectée : sur le ballast et les traverses, la voie ne tient pas', double: 'il revient sur ses pas (hourvari)', rabat: 'il se rabat près de sa voie et laisse passer la meute', remise: 'il se remet dans un fourré', tapi: 'il se tapit, et ne part qu’au nez des chiens',
             water: "il va à l'eau pour couper sa voie", eauFin: "il cherche l'eau : sur ses fins, le sanglier, qui ne transpire pas, va se rafraîchir à l'eau ou à la souille", road: 'il prend la route : la voie ne tient pas', harde: 'il se mêle à une harde', change: 'il va chercher le change', pair: 'il se fait chasser avec un congénère',
@@ -22069,7 +22129,7 @@ void main() { vP = pcoord;
             if (!land) return;
             state.dbl = { pts, i: 0, land, jumpT: -1, from: null };
             state.animalState = 'DOUBLE'; bstat('double ' + Math.round(acc) + 'm'); ruseEvent('double');
-            state.doubleCooldown = 30 + Math.random() * 50;
+            state.doubleCooldown = (30 + Math.random() * 50) * (selectedAnimal === 'LIEVRE' && state.profile && !state.profile.male ? 0.5 : 1);   // (v9.85) la hase y revient vite
         }
         // un pas de l'animal vers un but (direction ux, uz ; à la distance d) : au bois, il contourne les troncs
         function animLandK(x, z) { const t = getTerrainData(x, z); return t.water ? 1 : t.anim; }   // (v9.45 : dans l'eau, c'est animWade qui freine)
@@ -22924,7 +22984,7 @@ void main() { vP = pcoord;
             if (speed > 0 && (state.animalState === 'FLUSH' || state.animalState === 'TIRED')) {
                 if (LT[getLandId(a.x, a.z)].water) speed = animWade(speed);   // v9.45 : dans l'eau, selon la profondeur et sa taille
                 { const V = state.paceV; if (V && !window.NO_IQ) { const l = Math.hypot(V.x, V.z) || 1, ux = V.x / l, uz = V.z / l; speed *= animSlopeK((groundHeight(a.x + ux * 2, a.z + uz * 2) - groundHeight(a.x - ux * 2, a.z - uz * 2)) / 4); } }   // (v9.82) la côte
-                iqTick();
+                iqTick(); hareLoopTick();
                 const local = Math.min(state.hareDist - state.curveOffset + speed * dt, len);
                 state.hareDist = state.curveOffset + local;
                 const tgt = mainCurve.getPointAt(local / len), look = mainCurve.getPointAt(Math.min(1, (local + 2) / len));
