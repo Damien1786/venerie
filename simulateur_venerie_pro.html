@@ -71,7 +71,7 @@
         .cal-day.piq { background: #1f2c22; border-color: #3f6a48; color: #a8d8a8; }
         .cal-day.rel { color: #778; }
         .cal-day.past { cursor: default; opacity: 0.75; }
-        .cal-day.win { background: #1d3320; color: #7f7; } .cal-day.lose { background: #331d1d; color: #f99; } .cal-day.gel { background: #1d2a33; color: #9cf; }
+        .cal-day.win { background: #1d3320; color: #7f7; } .cal-day.lose { background: #331d1d; color: #f99; } .cal-day.gel { background: #1d2a33; color: #9cf; } .cal-day.nuit { background: #2a2a1d; color: #fc6; }
         .cal-day.cur { outline: 2px solid #ffaa00; cursor: default; }
         .car-letter { border-top: 1px solid #3a4652; padding: 8px 0 4px; }
         .car-letter:first-of-type { border-top: none; }
@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.81)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.82)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -14026,6 +14026,84 @@ void main() { vP = pcoord;
             g.dir.applyAxisAngle(UP, g.edgeSide * (0.1 + 0.4 * k) * (0.6 + 0.6 * Math.max(0, out)));
             return true;
         }
+        // (v9.82) L'INTELLIGENCE DE CHASSE : chaque animal se joue des chiens avec le pays. À chaque pas de sa voie, il regarde cinq directions
+        // et prend celle qui le sert le mieux, selon son espèce : le couvert, là où les chiens peinent plus que lui (fourré, ronces), là où le cheval ne passe pas,
+        // le sol qui tient mal la voie (labour, chemin, pâture), la côte (le lièvre monte mieux que les chiens ; le cerf malmené descend aux fonds),
+        // la crête derrière laquelle il bascule hors de vue, la haie qu'il longe à couvert, la clôture qu'il passe. Plus il est rusé (âge, caractère), plus il s'en sert.
+        // cov couvert · hnd chiens gênés · hor cheval gêné · sc sol qui tient mal · up monter (+) ou descendre (−) · upT idem sur ses fins · crt crête · haie · clo clôture · opn plaine rase
+        const IQ_W = {
+            LIEVRE:    { cov: -0.4, covT: 0.7, hnd: 0.3, hor: 0.1, sc: 1.2, up: 1.6, upT: 1.0, crt: 0.6, haie: 0.5, clo: 0.15, opn: 0.5, opnT: 0 },
+            LAPIN:     { cov: 1.5, hnd: 0.9, hor: 0.3, sc: 0.3, up: 0.2, crt: 0.3, haie: 0.9, clo: 0.2, opn: -1.0 },
+            RENARD:    { cov: 0.7, hnd: 0.6, hor: 0.5, sc: 0.9, up: 0.3, crt: 0.7, haie: 1.2, clo: 0.4, opn: -0.4 },
+            CHEVREUIL: { cov: 1.0, hnd: 0.8, hor: 0.7, sc: 0.4, up: 0.2, upT: -0.3, crt: 0.9, haie: 0.6, clo: 0.6, opn: -0.5 },
+            SANGLIER:  { cov: 1.3, hnd: 1.2, hor: 1.0, sc: 0.2, up: -0.2, upT: -0.9, crt: 0.4, haie: 0.4, clo: 0.4, opn: -0.8 },
+            CERF:      { cov: 0.6, hnd: 0.4, hor: 0.6, sc: 0.2, up: 0.1, upT: -1.6, crt: 0.7, haie: 0.2, clo: 0.7, opn: -0.2 },
+            LOUP:      { cov: 0.5, hnd: 0.4, hor: 0.5, sc: 0.4, up: 0.3, crt: 1.0, haie: 0.3, clo: 0.3, opn: 0 }
+        };
+        const IQ_RUN = { LAPIN: 1.05, RENARD: 0.95, SANGLIER: 1.0 };   // au fourré : le lapin file sous les ronces, le sanglier les fend (comme COVER_RUN)
+        function iqLevel() { const pf = state.profile; if (!pf || window.NO_IQ) return 0;
+            return Math.max(0.35, Math.min(1.8, pf.ruse || 1)) * ({ DEBUTANT: 0.8, INTERMEDIAIRE: 1, EXPERT: 1.15 }[selectedLevel] || 1); }
+        // la note d'une direction : chaque terme dans [−1, 1] (ou [0, 1]), pondéré par l'espèce
+        function iqTerms(sp, x0, z0, dx, dz, tired) {
+            const W = IQ_W[sp], L = CONFIG.pathLimit, x1 = x0 + dx * 22, z1 = z0 + dz * 22, x2 = x0 + dx * 45, z2 = z0 + dz * 45;
+            if (Math.abs(x2) > L || Math.abs(z2) > L) return null;
+            const t1 = getTerrainData(x1, z1), t2 = getTerrainData(x2, z2), T = {};
+            if (t2.water === 2 || t1.water === 2) return null;   // l'eau profonde : ce sont les ruses d'eau qui l'y mènent, pas celle-ci
+            const cov = Math.max(woodDensity(x2, z2), t2.cover || 0) * 0.6 + Math.max(woodDensity(x1, z1), t1.cover || 0) * 0.4;
+            T.cov = cov * (tired && W.covT != null ? W.covT : W.cov);
+            const aK = t => t.water ? 0.6 : (t.cover >= 0.5 && IQ_RUN[sp] ? Math.max(t.anim, IQ_RUN[sp]) : t.anim);
+            T.hnd = Math.max(-1, Math.min(1, ((aK(t1) / t1.hound + aK(t2) / t2.hound) / 2 - 1) * 2.5)) * W.hnd;
+            T.hor = (1 - (t1.horse + t2.horse) / 2) * W.hor;
+            T.sc = (1 - Math.min(1, (t1.factor + t2.factor) / 2)) * W.sc;
+            const h0 = groundHeight(x0, z0), gr = (groundHeight(x2, z2) - h0) / 45;
+            T.up = Math.max(-1, Math.min(1, gr / 0.07)) * (tired && W.upT != null ? W.upT : W.up);
+            // la crête : vu de 35 m en arrière (où sont les chiens), le point d'arrivée est caché par le relief
+            const bx = x0 - dx * 35, bz = z0 - dz * 35; T.crt = !lineOfSight({ x: bx, z: bz }, { x: x2, z: z2 }) ? W.crt : 0;
+            // la haie : il la longe (elle est à côté de sa route) ou s'y glisse
+            let hz = 0; for (const [f, o] of [[22, 5], [22, -5], [45, 5], [45, -5], [22, 0], [45, 0]]) { const px = x0 + dx * f - dz * o, pz = z0 + dz * f + dx * o; if (getTerrainData(px, pz).key === 'HAIE') hz++; }
+            T.haie = Math.min(1, hz / 2) * W.haie;
+            T.clo = fenceBetween(x0, z0, x1, z1) ? W.clo : 0;
+            T.opn = t2.open && cov < 0.2 ? (tired && W.opnT != null ? W.opnT : W.opn) : 0;
+            return T;
+        }
+        const IQ_KIND = { cov: 'couvert', hnd: 'couvert', hor: 'couvert', sc: 'sol', up: 'relief', crt: 'crete', haie: 'haie', clo: 'cloture', opn: 'plaine' };
+        function iqSteer(g, w) {
+            const iq = iqLevel(); if (!iq || !IQ_W[selectedAnimal] || !state.hasLaunched) return false;
+            const sp = selectedAnimal, tired = state.enduAnim < 35, a0 = Math.atan2(g.dir.z, g.dir.x);
+            let best = null;
+            for (const da of [-0.8, -0.4, 0, 0.4, 0.8]) { const an = a0 + da, dx = Math.cos(an), dz = Math.sin(an), T = iqTerms(sp, g.cx, g.cz, dx, dz, tired); if (!T) continue;
+                let sc = -0.45 * Math.abs(da) + Math.random() * 0.25; for (const k in T) sc += T[k] * iq; if (!best || sc > best.sc) best = { sc, da, T, dx, dz }; }
+            if (!best) return false;
+            g.dir.applyAxisAngle(UP, -best.da * Math.min(1, w * iq));   // (g.dir tourne autour de UP dans l'autre sens que l'angle atan2(z, x))
+            // la ruse de terrain qui a décidé : on la marque sur sa voie ; on la dira quand il y passera
+            let k0 = null, v0 = 0.32; for (const k in best.T) { const v = best.T[k] * iq; if (v > v0) { v0 = v; k0 = k; } }
+            if (!k0) return true; const kind = k0 === 'up' && best.T.up < 0 ? 'descend' : k0 === 'up' ? 'monte' : IQ_KIND[k0];
+            const M = state.iqMarks || (state.iqMarks = []), px = g.cx + best.dx * 22, pz = g.cz + best.dz * 22;
+            const sp0 = kind === 'crete' || kind === 'couvert' ? 320 : 200;   // une même ruse n'est notée qu'une fois par canton
+            if (M.some(m => m.k === kind && Math.hypot(m.x - px, m.z - pz) < sp0) || (state.iqDone || []).some(m => m.k === kind && Math.hypot(m.x - px, m.z - pz) < sp0)) return true;
+            if (M.length < 30) M.push({ k: kind, x: px, z: pz, t: getTerrainData(px, pz).name });
+            return true;
+        }
+        // il passe sur la ruse de terrain qu'il a choisie : on la note au journal, et selon le niveau on la dit
+        const IQ_TXT = { couvert: { LIEVRE: "il se jette dans les ronces basses : les chiens y peinent", def: "il se jette au plus épais : les chiens y peinent, et le cheval n'y passe pas" },
+            sol: "il prend {t} : la voie y tiendra mal", monte: { LIEVRE: "il monte la côte : le lièvre monte mieux que les chiens", def: "il prend la côte : les chiens s'essoufflent à la montée" },
+            descend: { CERF: "il descend aux fonds : malmené, le cerf dévale vers l'eau", def: "il descend au fond du vallon" }, crete: "il bascule derrière la crête : les chiens le perdent de vue",
+            haie: { RENARD: "il file le long de la haie, à couvert, comme le renard le fait toujours", def: "il longe la haie, à couvert" }, cloture: "il passe la clôture : les chiens passent dessous, le cheval doit la sauter",
+            plaine: { LIEVRE: "il gagne la plaine rase : en terrain découvert, il va plus vite que les chiens", def: "il traverse la plaine" } };
+        function iqTick() {
+            const M = state.iqMarks; if (!M || !M.length) return; const a = animalGroup.position;
+            for (let i = 0; i < M.length; i++) { const m = M[i]; if (Math.hypot(m.x - a.x, m.z - a.z) > 14) continue;
+                M.splice(i, 1); (state.iqDone || (state.iqDone = [])).push(m); if (state.iqDone.length > 60) state.iqDone.shift();
+                const T = IQ_TXT[m.k], txt = (typeof T === 'string' ? T : T[selectedAnimal] || T.def).replace('{t}', (m.t || 'le sol dur').toLowerCase());
+                bstat('iq-' + m.k); chron('iq', txt[0].toUpperCase() + txt.slice(1), a.x, a.z);
+                const near = Math.hypot(camera.position.x - a.x, camera.position.z - a.z) < 260;
+                if (LVL().hudModes && near && state.elapsed > (state.iqSayT || 0)) { state.iqSayT = state.elapsed + 75; showBanner(`🌿 Ruse de terrain : ${txt}.`, 4); }
+                return; }
+        }
+        // la pente : à la montée, chaque espèce perd plus ou moins ; le lièvre monte bien et descend mal ; le cerf et le sanglier dévalent
+        const SLOPE_K = { LIEVRE: [0.35, 0.9], LAPIN: [0.6, 0.4], RENARD: [0.7, 0.2], CHEVREUIL: [0.8, 0.15], SANGLIER: [1.1, -0.1], CERF: [0.9, -0.25], LOUP: [0.7, 0.1] };
+        function animSlopeK(gr) { const K = SLOPE_K[selectedAnimal] || [0.8, 0.15]; return gr > 0 ? Math.max(0.7, 1 - K[0] * gr) : Math.max(0.8, Math.min(1.06, 1 - K[1] * -gr)); }
+        function houndSlopeK(gr) { return gr > 0 ? Math.max(0.68, 1 - 1.0 * gr) : Math.max(0.9, 1 - 0.15 * -gr); }   // le chien courant ralentit à la montée ; à la descente, il se retient un peu
         function extendMainPath(n) {
             const pf = state.profile, n0 = mainCurve.points.length;
             for (let i = 0; i < n; i++) {
@@ -14034,7 +14112,7 @@ void main() { vP = pcoord;
                     const P = state.parti;
                     if (edgeSteer(g)) { P.dir = { x: g.dir.x, z: g.dir.z }; mainCurve.points.push(nextPathPoint(g, 0.1, 12, 10)); continue; }
                     const df = Math.max(-0.4, Math.min(0.4, wrapAngle(Math.atan2(P.dir.z, P.dir.x) - Math.atan2(g.dir.z, g.dir.x))));
-                    g.dir.applyAxisAngle(UP, -df * 0.8);
+                    g.dir.applyAxisAngle(UP, -df * 0.8); iqSteer(g, 0.25);
                     mainCurve.points.push(nextPathPoint(g, 0.3, 12, 14));
                     continue;
                 }
@@ -14060,7 +14138,8 @@ void main() { vP = pcoord;
                         g.dir.applyAxisAngle(UP, -df * (pf.habit === 'BOUCLE' ? 1 : 0.25));
                     }
                 }
-                mainCurve.points.push(nextPathPoint(g, pf && (pf.habit === 'DROIT' || selectedAnimal === 'CERF') ? 0.35 : 0.8, 10, 15));
+                const iqOn = iqSteer(g, g.homing ? 0.5 : 0.9);   // (v9.82) il choisit sa route : moins de hasard dans son pas
+                mainCurve.points.push(nextPathPoint(g, (pf && (pf.habit === 'DROIT' || selectedAnimal === 'CERF') ? 0.35 : 0.8) * (iqOn ? 0.6 : 1), 10, 15));
             }
             if (buildings.length) { bldDetourPts(mainCurve.points, n0 - 1); const q = mainCurve.points[mainCurve.points.length - 1]; pathGen.cx = q.x; pathGen.cz = q.z; }   // la voie fait le tour des bâtiments
             mainCurve.arcLengthDivisions = mainCurve.points.length * 10;
@@ -14069,7 +14148,7 @@ void main() { vP = pcoord;
         function rebuildPathFrom(x, z, fleeDir) {
             const dir = fleeDir.lengthSq() > 1e-6 ? fleeDir.clone().setY(0).normalize() : new THREE.Vector3(1, 0, 0);
             dir.applyAxisAngle(UP, (Math.random() - 0.5) * 0.8);
-            pathGen = { cx: x, cz: z, dir };
+            pathGen = { cx: x, cz: z, dir }; state.iqMarks = [];
             mainCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(x, 0, z)]);
             extendMainPath(40);
             state.curveOffset = state.hareDist;
@@ -14081,7 +14160,7 @@ void main() { vP = pcoord;
             for (let k = 1; k < W.length; k++) { const n = Math.max(1, Math.ceil(W[k - 1].distanceTo(W[k]) / 15)); for (let i = 1; i <= n; i++) pts.push(new THREE.Vector3().lerpVectors(W[k - 1], W[k], i / n)); }
             if (rt) b.copy(pts[pts.length - 1]);
             pathGen = { cx: b.x, cz: b.z, dir: b.clone().sub(pts[Math.max(0, pts.length - 2)]).setY(0).normalize() };
-            bldDetourPts(pts, 0);
+            bldDetourPts(pts, 0); state.iqMarks = [];
             mainCurve = new THREE.CatmullRomCurve3(pts);
             extendMainPath(30);
             state.curveOffset = state.hareDist;
@@ -16147,11 +16226,19 @@ void main() { vP = pcoord;
         }
         function sbUpdate(C, d, out) { const r = C.sb && C.sb[d.id]; if (!r) return sbAdd(C, d); r.h = d.hunts; r.p = d.prises; r.t = taresOf(d); if (out) r.out = out; }
         // le coefficient de consanguinité d'un chiot de sire × dam (ancêtres communs sur 6 générations)
+        // (v9.82) par la parenté (le coefficient de parenté du père et de la mère, calculé de proche en proche : on remonte toujours le plus jeune des deux).
+        // Avant : la somme de Wright sur toutes les paires de chemins, sans écarter les chemins qui passent déjà par un ancêtre commun plus proche :
+        // les parents d'un ancêtre commun étaient comptés une seconde fois, et des demi-frères et sœurs dépassaient le 12,5 % attendu.
         function carCOI(C, sid, did) {
-            const SB = C.sb || {}, walk = (id, d, out) => { if (!id || d > 6) return; (out[id] = out[id] || []).push(d); const r = SB[id]; if (r) { walk(r.si, d + 1, out); walk(r.da, d + 1, out); } };
-            const A = {}, B = {}; walk(sid, 0, A); walk(did, 0, B);
-            let F = 0; for (const id in A) if (B[id]) for (const n1 of A[id]) for (const n2 of B[id]) F += Math.pow(0.5, n1 + n2 + 1) * (1 + ((SB[id] && SB[id].coi) || 0));
-            return Math.min(0.6, F);
+            const SB = C.sb || {}, memo = new Map(), yr = id => (SB[id] && SB[id].b) || 0;
+            const kin = (a, b, n) => {
+                if (!a || !b || n > 12) return 0;
+                if (a === b) return 0.5 * (1 + ((SB[a] && SB[a].coi) || 0));
+                const k = a < b ? a + '|' + b : b + '|' + a; if (memo.has(k)) return memo.get(k);
+                let y = b, o = a; if (yr(a) > yr(b) || (yr(a) === yr(b) && a > b)) { y = a; o = b; }   // on remonte le plus jeune (il ne peut pas être l'ancêtre de l'autre)
+                const r = SB[y], v = r ? 0.5 * (kin(o, r.si, n + 1) + kin(o, r.da, n + 1)) : 0;
+                memo.set(k, v); return v; };
+            return Math.min(0.6, kin(sid, did, 0));
         }
         // la créance : par animal, de 0 (jamais chassé) à 1 (créancé, ne connaît que cette voie)
         function creOf(d, an) { const C = CAREER.data; return d.cre && d.cre[an] != null ? d.cre[an] : (C && (!C.mode || C.mode === 'LIBRE') ? 0.45 : 0); }
@@ -17042,7 +17129,7 @@ void main() { vP = pcoord;
         function carTrophee(C, R, out, mins, msg) {
             if (R.animal === 'CERF' && state.profile && state.profile.cls === 'BICHE') return;   // on ne chasse pas la biche
             const pf = state.profile || {}, T = C.trophees || (C.trophees = []), sp = R.animal;
-            const t = { sp, cls: pf.cls || null, legende: pf.legende ? pf.name : null, label: pf.legende ? cap1(pf.name) : (() => { const c = pf.cls && CLASSES[sp] ? CLASSES[sp].find(x => x.key === pf.cls) : null; return c ? className(c) : pf.name || GAME_TYPES[sp].article; })(), age: pf.age || 'ADULTE', male: pf.male, ex: (pf.robust || 1) > 1.4,
+            const t = { sp, cls: pf.cls || null, legende: pf.legende ? pf.name : null, label: pf.legende ? cap1(pf.name) : (() => { const c = pf.cls && CLASSES[sp] ? CLASSES[sp].find(x => x.key === pf.cls) : null; return c ? className(c) : pf.name || GAME_TYPES[sp].article; })(), age: pf.age || 'ADULTE', male: pf.male, ex: !!pf.exc || (pf.robust || 1) > 1.4,
                 sth: R.special === 'STHUBERT', invite: R.invite || null, def: (state.defauts || []).length, km: +(state.hareDist * DIST_K / 1000).toFixed(1), min: Math.round(mins),
                 season: C.season, date: carDateObj(C).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }), lieu: (typeof MAP !== 'undefined' && MAP.name) || '', chien: ((msg || '').match(/^(\S+) et la meute/) || [])[1] || null };
             if (sp === 'LOUP') t.jour = state.wolfDay || 1;
@@ -17578,7 +17665,7 @@ void main() { vP = pcoord;
                     const lt = carLetters(C).filter(l => l.slot === k && !['non', 'dedit'].includes(l.st)), IC = { SUIVRE: '👥', DECOUPLER: '🎺' };
                     const inv = lt.map(l => l.st === 'attente' ? `📬 lettre de ${esc(l.by)} (à répondre)` : l.st === 'oui' || l.st === 'valet' ? `✉️ ${l.type === 'SUIVRE' ? '👥 invité' : l.st === 'valet' ? '🐕 le valet' : '🎺 découpler'} chez ${esc(l.by)}` : l.st === 'fait' ? `✉️ chez ${esc(l.by)}` : '').filter(Boolean).join('<br>');
                     let tag = '', cls = '';
-                    if (past) { if (h && h.gel) { tag = '❄️ gel'; cls = 'gel'; } else if (h && h.guest) { tag = '👥 invité'; cls = 'piq'; } else if (h && h.relache) { tag = 'relâche'; cls = 'rel'; } else if (h) { tag = (h.deleg ? '🐕 ' : '🎺 ') + (h.win ? 'pris' : 'manqué'); cls = h.win ? 'win' : 'lose'; } else { tag = s.plan === 'REL' ? 'relâche' : '—'; cls = 'rel'; } }
+                    if (past) { if (h && h.gel) { tag = '❄️ gel'; cls = 'gel'; } else if (h && h.guest) { tag = '👥 invité'; cls = 'piq'; } else if (h && h.relache) { tag = 'relâche'; cls = 'rel'; } else if (h && h.night && !h.win) { tag = `🌙 brisé à la nuit (jour ${h.night})`; cls = 'nuit'; } else if (h) { tag = (h.deleg ? '🐕 ' : '🎺 ') + (h.win ? 'pris' : 'manqué'); cls = h.win ? 'win' : 'lose'; } else { tag = s.plan === 'REL' ? 'relâche' : '—'; cls = 'rel'; } }
                     else { tag = s.plan === 'MOI' ? '🎺 vous menez' : s.plan === 'PIQ' ? '🐕 le valet mène' : 'relâche'; cls = s.plan.toLowerCase(); }
                     return `<div class="cal-day ${cls} ${past ? 'past' : ''} ${cur ? 'cur' : ''}" ${past || cur ? '' : `onclick="carCalCycle(${k})"`} title="${past || cur ? '' : 'Cliquer pour changer'}">
                         <span class="cal-d">${d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</span><span class="cal-t">${tag}</span>${RX(s)}${sth ? '<span class="cal-x">⛪ Saint-Hubert</span>' : ''}${k === 0 ? '<span class="cal-x">🎺 Ouverture</span>' : ''}${inv ? `<span class="cal-x">${inv}</span>` : ''}${cur ? '<span class="cal-x">◀ prochaine journée</span>' : ''}</div>`; }).join('') + `</div>`; }).join('') + `</div>`;
@@ -21021,7 +21108,7 @@ void main() { vP = pcoord;
             const label = `${name[0].toUpperCase() + name.slice(1)}${traits ? ' — ' + traits : ''} — ${droit ? "il tire droit, loin de son lancer" : "il boucle et revient vers son lancer"}`;
             const CL = CARACTERES[key], car = main && CL ? CL[Math.floor(r() * CL.length)] : null;
             const habit = car && car.droit ? 'DROIT' : car && car.boucle ? 'BOUCLE' : droit ? 'DROIT' : 'BOUCLE';
-            return teteOn({ age, male, habit, robust, ruse, loopR, name, label, cls: cls ? cls.key : null, look: cls ? cls.look : null, car });   // (v9.61) le cerf a sa tête à lui
+            return teteOn({ age, male, habit, robust, ruse, loopR, name, label, cls: cls ? cls.key : null, look: cls ? cls.look : null, car, exc: ex > 0.95 });   // (v9.61) le cerf a sa tête à lui
         }
         // un congénère qui porte la même tête que l'animal de meute (les niveaux élevés en ont)
         function sameClassProfile(key, ref) {
@@ -22832,6 +22919,8 @@ void main() { vP = pcoord;
             }
             if (speed > 0 && (state.animalState === 'FLUSH' || state.animalState === 'TIRED')) {
                 if (LT[getLandId(a.x, a.z)].water) speed = animWade(speed);   // v9.45 : dans l'eau, selon la profondeur et sa taille
+                { const V = state.paceV; if (V && !window.NO_IQ) { const l = Math.hypot(V.x, V.z) || 1, ux = V.x / l, uz = V.z / l; speed *= animSlopeK((groundHeight(a.x + ux * 2, a.z + uz * 2) - groundHeight(a.x - ux * 2, a.z - uz * 2)) / 4); } }   // (v9.82) la côte
+                iqTick();
                 const local = Math.min(state.hareDist - state.curveOffset + speed * dt, len);
                 state.hareDist = state.curveOffset + local;
                 const tgt = mainCurve.getPointAt(local / len), look = mainCurve.getPointAt(Math.min(1, (local + 2) / len));
@@ -24109,7 +24198,7 @@ void main() { vP = pcoord;
                 else { h.speedNow = 0; h.mesh.rotateY(Math.sin(state.elapsed * 17) * 0.06); return d; } }
             let v0 = speed * (h.fatigueMul || 1) * (h.stunT > 0 ? 0.35 : 1) * (h.lame ? 0.8 : 1); const tl0 = LT[getLandId(p.x, p.z)];
             if (h.fourbu) v0 = Math.min(v0, h.fourbu.v);   // fourbu : il ne peut plus que marcher
-            if (!tl0.water) v0 *= tl0.hound;
+            if (!tl0.water) { v0 *= tl0.hound; if (!window.NO_IQ && dg > 0.3) { const ux = dx / dg, uz = dz / dg; v0 *= houndSlopeK((groundHeight(p.x + ux * 2, p.z + uz * 2) - groundHeight(p.x - ux * 2, p.z - uz * 2)) / 4); } }   // (v9.82) la côte
             else if (!(h.hj && h.hj.t >= 0)) { const sz = (BREEDS[h.mesh.userData.breed] || {}).size || 1;   // v9.45 : dans l'eau, selon la profondeur et sa taille (pas en l'air au-dessus du ruisseau)
                 v0 = wadeV(p.x, p.z, (h.mesh.userData.baseY || 0.5) * 1.16, v0, SWIM_V.CHIEN * (0.6 + 0.4 * sz), houndSV(), h.wade || (h.wade = {})); }
             let step = Math.min(dg, v0 * dt);
@@ -26740,6 +26829,10 @@ void main() { vP = pcoord;
             } else if (P.stage !== 'MEUTE' && P.stage !== 'TENIR' && P.stage !== 'LEVE') {
                 // à terre : l'animal sur le flanc ; les chiens tout autour, la tête dessus, qui le tiennent et le secouent
                 if (P.limp) animateGait(animObj, 0, dt, 'DEAD');
+                if (P.fallK != null && P.fallK < 1) {   // (v9.82) il plie, les chiens pendus aux flancs, et bascule : la chute s'accélère
+                    P.fallK = Math.min(1, P.fallK + dt / 0.65); const th = P.fallK * P.fallK * Math.PI / 2;
+                    animalGroup.rotation.set(0, 0, 0); lookFlat(animalGroup, a.x + Math.sin(P.ang), a.z + Math.cos(P.ang)); animalGroup.rotateZ(th);
+                    P.roll = th; P.rollDy = P.hgt * 0.55 * Math.cos(th) + P.wid * 0.5 * Math.sin(th); }
                 a.y = groundHeight(a.x, a.z) + P.rollDy;
             }
             // les chiens autour de l'animal (ou du piqueux qui le tient)
@@ -26890,10 +26983,10 @@ void main() { vP = pcoord;
             P.limp = !!(Gm && Gm.acts.death && Gm.acts.hang && ['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal));
             animalGroup.rotation.set(0, 0, 0); lookFlat(animalGroup, a.x + D.x, a.z + D.z);
             if (P.limp) { a.y = groundHeight(a.x, a.z); P.rollDy = 0; }   // il s'effondre de lui-même (le clip joue une fois et le laisse sur le flanc)
-            else { animalGroup.rotateZ(Math.PI / 2);
+            else { P.fallK = 0;   // (v9.82) mis bas par les chiens : il bascule sur le flanc en 0,65 s (dans priseStep), au lieu d'y être posé d'un coup
             // couché sur le flanc : le corps (son milieu, à 55 % de la hauteur du dos) bascule de côté ; on le recale pour que son flanc touche le sol et que son milieu soit au point de la prise
             const q = animObj.mesh; if (q) { P.q0 = q.position.clone(); q.position.y -= P.hgt * 0.55; }   // le pivot au milieu du corps : il bascule sur lui-même
-            a.y = groundHeight(a.x, a.z) + P.wid * 0.5; P.rollDy = P.wid * 0.5; }
+            a.y = groundHeight(a.x, a.z) + P.hgt * 0.55; P.rollDy = P.hgt * 0.55; P.roll = 0; }
             const L = P.lead, sd = P.sd || 1; L.pr.an = Math.atan2(D.z * sd, -D.x * sd); L.pr.role = 'RING';   // le chien de tête ne lâche pas : il le tient du côté par où il l'a longé
             // la mêlée, pas une ronde : chacun se jette dessus par où il arrive (le plus proche d'abord), en se faisant sa place entre les autres ;
             // quatre ou cinq le tiennent et tirent, les autres jouent des épaules derrière eux et prennent la place quand elle se libère
@@ -27161,7 +27254,7 @@ void main() { vP = pcoord;
         //     Le récit de la chasse, au rapport, permet de le revoir.
         // =====================================================================
         const FILM = { on: false, done: false, noAuto: false, rec: null, last: null };
-        const FILM_NH = 32, FILM_HD = 15, FILM_ST = Object.keys(STATE_LABELS);
+        const FILM_NH = 32, FILM_HD = 17, FILM_ST = Object.keys(STATE_LABELS);
         const FILM_SZ = { LAPIN: 0.4, LIEVRE: 0.6, RENARD: 0.9, CHEVREUIL: 1.2, SANGLIER: 1.4, LOUP: 1.4, CERF: 2.2 };   // la longueur de l'animal : chaque plan est cadré à sa taille
         // l'enregistrement : [t, animal x z dy cap vitesse vu état, piqueux x z monté vitesse cap, crépuscule, pose de l'animal] puis, par chien, [x z dy cap drapeaux]
         function filmRec() {
@@ -27178,6 +27271,7 @@ void main() { vP = pcoord;
              s[7] = FILM_ST.indexOf(state.animalState); s[8] = c.x; s[9] = c.z; s[10] = m; s[11] = v;
             s[12] = m === 1 ? (state.hd ?? camera.rotation.y) : !state.inAbois && state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : camera.rotation.y;
             s[13] = 1 - state.timeRemaining / (state.dayTotal || 1); s[14] = state.prise ? (['COIFFE', 'TENU'].includes(state.prise.stage) ? 0 : 3) : state.animPose === 'LIE' ? 1 : state.animPose === 'SIT' ? 2 : 0;
+            { const P = state.prise, on = P && P.q0 && P.fallK != null && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage); s[15] = on ? P.roll || 0 : 0; s[16] = on ? P.hgt * 0.55 : 0; }   // (v9.82) mis bas : la bascule sur le flanc
             for (let i = 0; i < H.length; i++) { const h = H[i], o = FILM_HD + i * 5, p = h.mesh && h.mesh.position;
                 if (!p || h.mode === 'CAMION' || (!h.mesh.visible && Math.hypot(p.x - c.x, p.z - c.z) < 200)) { s[o] = NaN; continue; }   // loin du piqueux, le chien est caché mais il court
                 const hd = headingOf(h.mesh); s[o] = p.x; s[o + 1] = p.z; s[o + 2] = h.mesh.visible ? p.y - groundHeight(p.x, p.z) : 0; s[o + 3] = Math.atan2(hd.x, hd.z);
@@ -27320,6 +27414,26 @@ void main() { vP = pcoord;
             else s.near = Math.max(1, Math.min(4, sz * 4));   // (le suivi)
             camera.fov = s.fov; camera.near = s.near || 0.1; camera.updateProjectionMatrix();   // on coupe le tout premier plan : pas d'herbe ni de fougère collée à l'objectif
         }
+        // (v9.82) ce qui cache le sujet à la caméra : le relief (un talus, une butte), un tronc, la couronne d'un arbre, un mur.
+        // Un arbre (obstacle de rayon 0,6 × son échelle) : le tronc jusqu'à 6 × l'échelle, la couronne, un ovoïde de 2,8 × l'échelle centré à 6,6 × l'échelle de haut.
+        function filmHit(x, y, z) {
+            const g = groundHeight(x, z); if (y < g + 0.25) return true;
+            let hit = false;
+            obsEach(x, z, o => { if (hit) return; const d = Math.hypot(x - o.x, z - o.z);
+                if (o.b || o.r >= 1.4) { if (d < o.r + 0.2 && y < g + (o.b ? 6 : 3)) hit = true; return; }   // un mur, un gros obstacle
+                const sc = Math.max(0.42, o.r / 0.6);
+                if (d < 0.45 * sc + 0.15 && y < g + 6 * sc) hit = true;   // le tronc
+                else { const u = d / (2.8 * sc), v = (y - g - 6.6 * sc) / (2.8 * sc); if (u * u + v * v < 1) hit = true; } });   // la couronne
+            return hit;
+        }
+        // de P (le sujet) vers W (la caméra voulue) : la part du chemin dégagée (1 : rien ne cache) ; on ne compte pas le premier mètre autour du sujet,
+        // ni ce qui est plus près de l'objectif que le plan de coupe (near : la caméra ne le dessine pas)
+        function filmClear(P, W, near) {
+            const dx = W.x - P.x, dy = W.y - P.y, dz = W.z - P.z, L = Math.hypot(dx, dy, dz); if (L < 1.2) return 1;
+            const n = Math.min(40, Math.ceil(L / 0.6)), nr = near == null ? camera.near : near;
+            for (let i = 1; i <= n; i++) { const k = i / n; if (k * L < 1.0 || (1 - k) * L < nr) continue; if (filmHit(P.x + dx * k, P.y + dy * k, P.z + dz * k)) return Math.max(0, (k * L - 0.7) / L); }
+            return 1;
+        }
         function filmCam(s, t, tau, dt, snap) {
             const F = FILM, P = filmSubj(t, F.v1), d = filmDir(t), n = { x: -d.z, z: d.x }, want = new THREE.Vector3(), sz = s.sz || 1;
             const look = P.clone().add(filmSubj(t - 0.3, F.v2)).add(filmSubj(t + 0.3, F.v3)).multiplyScalar(1 / 3);   // un peu lissé : le panoramique ne saute pas d'un point à l'autre
@@ -27330,9 +27444,23 @@ void main() { vP = pcoord;
             else if (s.rig === 'PACK') { want.set(P.x - d.x * 5 + n.x * 3.5, 0, P.z - d.z * 5 + n.z * 3.5); want.y = groundHeight(want.x, want.z) + 1.0 + (getTerrainData(want.x, want.z).cover || 0) * 1.4; look.x += d.x * 5; look.z += d.z * 5; }
             else { const b = Math.max(6, Math.min(12, sz * 10)); want.set(P.x - d.x * b + n.x * b / 3, 0, P.z - d.z * b + n.z * b / 3); want.y = groundHeight(want.x, want.z) + Math.max(1.6, Math.min(3, sz * 3.5)) + (woodDensity(P.x, P.z) > 0.4 ? 1.5 : 0) + (getTerrainData(P.x, P.z).cover || 0) * 1.5; }
             want.y = Math.max(want.y, groundHeight(want.x, want.z) + 0.5);
+            // (v9.82) un talus, un arbre, un mur entre la caméra et le sujet : on s'approche jusqu'en deçà (pas à moins de 2,5 m) ;
+            // si même là il est caché (au plus serré du bois), on relève la caméra au-dessus du sujet, sous les couronnes
+            if (s.fix && filmClear(P, want) < 1) {   // (v9.82) le point fixe (au ras de l'herbe, au téléobjectif) : le sujet passe derrière un tronc — on se décale d'un pas ou deux, de côté ou plus haut
+                const ux = want.x - P.x, uz = want.z - P.z, ul = Math.hypot(ux, uz) || 1, px = -uz / ul, pz = ux / ul, T = F.tryW || (F.tryW = new THREE.Vector3()); let ok = null;
+                for (const [o, h] of [[1.5, 0], [-1.5, 0], [0, 1.5], [3, 0], [-3, 0], [1.5, 1.5], [-1.5, 1.5], [4.5, 0], [-4.5, 0]]) {
+                    T.set(s.fix.x + px * o, 0, s.fix.z + pz * o); T.y = Math.max(s.fix.y + h, groundHeight(T.x, T.z) + 0.6); if (obsFree(T.x, T.z, 0.6) && filmClear(P, T) >= 1) { ok = T; break; } }
+                if (ok) want.copy(ok); else s.fixMiss = true; }
+            if (!s.fix || s.fixMiss) { s.fixMiss = false; const L = Math.hypot(want.x - P.x, want.y - P.y, want.z - P.z), k = filmClear(P, want);
+                if (k < 1) { const kk = Math.max(Math.min(1, 2.5 / (L || 1)), k); want.set(P.x + (want.x - P.x) * kk, P.y + (want.y - P.y) * kk, P.z + (want.z - P.z) * kk);
+                    want.y = Math.max(want.y, groundHeight(want.x, want.z) + 0.6);
+                    if (filmClear(P, want) < 1) { const hz = Math.hypot(want.x - P.x, want.z - P.z) || 1, r2 = Math.min(hz, 3.2); want.set(P.x + (want.x - P.x) / hz * r2, 0, P.z + (want.z - P.z) / hz * r2); want.y = Math.max(P.y + 1.6, groundHeight(want.x, want.z) + 2.2); } } }
             if (snap) { F.cp.copy(want); F.lp.copy(look); }
-            else { F.cp.lerp(want, Math.min(1, dt * (s.fix ? 10 : 2.2))); F.lp.lerp(look, Math.min(1, dt * (s.rig === 'TELE' ? 9 : 6))); }
+            else { const hid = filmClear(P, F.cp) < 1;   // la caméra, là où elle est, ne voit plus le sujet : elle rejoint vite sa place dégagée
+                F.cp.lerp(want, Math.min(1, dt * (s.fix ? (hid ? 6 : 10) : hid ? 7 : 2.2))); F.lp.lerp(look, Math.min(1, dt * (s.rig === 'TELE' ? 9 : 6))); }
             F.cp.y = Math.max(F.cp.y, groundHeight(F.cp.x, F.cp.z) + 0.45);
+            obsEach(F.cp.x, F.cp.z, o => { const sc = o.b || o.r >= 1.4 ? 0 : Math.max(0.42, o.r / 0.6), rr = sc ? 0.45 * sc + 0.35 : o.r + 0.3, dx = F.cp.x - o.x, dz = F.cp.z - o.z, d = Math.hypot(dx, dz);   // jamais dans un tronc ni dans un mur
+                if (d < rr && (!sc || F.cp.y < groundHeight(o.x, o.z) + 6 * sc)) { const e = (rr - d) / (d || 1); F.cp.x += dx * e; F.cp.z += dz * e; } });
             camera.position.copy(F.cp); camera.lookAt(F.lp);
         }
         // --- LE FILM, AUX ABOIS (v9.80) : le piqueux à pied fait face à l'animal, l'épieu (ou la dague) en main ; servi à l'arme blanche, on le voit porter le coup.
@@ -27435,7 +27563,9 @@ void main() { vP = pcoord;
         function filmPose(t, dt) {
             const F = filmAt(t), A = F.k < 0.5 ? F.A : F.B, R = FILM.rec, ep = FILM.plan && FILM.plan.serve && t > FILM.plan.t1 ? t - FILM.plan.t1 : 0;   // (ep : après le dernier instant enregistré, le coup)
             animalGroup.visible = !!A[6];
-            if (A[6]) { const x = fL(F, 1), z = fL(F, 2); animalGroup.position.set(x, groundHeight(x, z) + fL(F, 3), z); animalGroup.rotation.set(0, fAng(F, 4), 0);
+            if (A[6]) { const x = fL(F, 1), z = fL(F, 2), same = (F.A[16] > 0) === (F.B[16] > 0), dy = same ? fL(F, 3) : A[3], th = same ? fL(F, 15) : A[15];
+                animalGroup.position.set(x, groundHeight(x, z) + dy, z); animalGroup.rotation.set(0, fAng(F, 4), 0);
+                if (animObj.mesh && FILM.q0y != null) animObj.mesh.position.y = FILM.q0y - (A[16] || 0); if (th) animalGroup.rotateZ(th);   // (v9.82) mis bas par les chiens : sur le flanc
                 if (animObj.mesh) { const G = animObj.mesh.userData.gltf, pc = A[14]; if (G) { G.lookAt = null; G.tapi = pc === 1 && FILM_ST[A[7]] === 'HIDE'; }
                     animateGait(animObj, ep > 0 ? FARM.va || 0 : fL(F, 5), dt, pc === 1 ? 'LIE' : pc === 2 ? 'SIT' : pc === 3 || (ep > 0 && FARM.dead) ? 'DEAD' : null); } }
             for (let i = 0; i < R.H.length; i++) { const h = R.H[i], o = FILM_HD + i * 5; if (!h.mesh) continue;
@@ -27476,17 +27606,19 @@ void main() { vP = pcoord;
             if (state.loupe) { state.loupe = null; document.getElementById('loupe').style.display = 'none'; }
             if (state.packMapOpen) closePackMap();
             const sav = { phase: state.phase, cam: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, near: camera.near, dusk: DUSK.e,
-                ap: animalGroup.position.clone(), aq: animalGroup.quaternion.clone(), av: animalGroup.visible,
+                ap: animalGroup.position.clone(), aq: animalGroup.quaternion.clone(), av: animalGroup.visible, my: animObj.mesh ? animObj.mesh.position.y : null,
                 hounds: pack.map(h => h.mesh ? [h, h.mesh.position.clone(), h.mesh.quaternion.clone(), h.mesh.visible] : null).filter(Boolean),
                 fol: followers.map(f => f.mesh ? [f.mesh, f.mesh.visible] : null).filter(Boolean), hv: horseView.visible,
                 ui: ['pause-screen', 'lost-warning', 'context-prompt', 'dig-ui', 'ui-layer', 'crosshair', 'start-screen', 'fanfare-banner', 'event-alert'].map(id => { const e = document.getElementById(id); return e ? [e, e.style.display] : null; }).filter(Boolean) };
             state.phase = 'FILM'; state.isPaused = false;
+            { const P = state.prise, m = animObj.mesh; FILM.q0y = m ? (P && P.q0 && m.position.y < P.q0.y - 1e-3 ? P.q0.y : m.position.y) : null; }   // (v9.82) le modèle à sa place, debout ; la bascule le recale
             if (document.pointerLockElement) document.exitPointerLock();
             for (const [e] of sav.ui) e.style.display = 'none';
             { const ea = document.getElementById('event-alert'); if (ea) ea.style.opacity = 0; }
             if (typeof dagger !== 'undefined') dagger.visible = false; if (typeof epieu !== 'undefined') epieu.visible = false;
             if (typeof priseArmHide === 'function') priseArmHide();
             horseView.visible = false; for (const [m] of sav.fol) m.visible = false;
+            if (typeof guideBeacon !== 'undefined') guideBeacon.visible = false;   // (v9.82) la colonne jaune du guide n'a rien à faire dans le film
             const inRec = new Set(R.H); for (const h of pack) { if (h.mesh && !inRec.has(h)) h.mesh.visible = false; bankReset(h, h.mesh && h.mesh.children[0]); setJaw(h, 0); }
             bankReset(animObj, animObj.mesh && animObj.mesh.children[0]);
             packLoopStop(); hornStop();
@@ -27514,7 +27646,7 @@ void main() { vP = pcoord;
             if (F.i < 0 || F.tau >= F.seq[F.i].dur) { if (!filmNext()) { filmEnd(false); return; } }
             const g = F.seq[F.i], noir = document.getElementById('film-noir'); F.tau += dt; F.played += dt;
             F.ui.querySelector('#film-prog i').style.width = (100 * Math.min(1, F.played / F.total)).toFixed(1) + '%';
-            horseView.visible = false; DUSK.woodK = 0;
+            horseView.visible = false; DUSK.woodK = 0; if (typeof guideBeacon !== 'undefined') guideBeacon.visible = false;
             if (g.card) { noir.style.opacity = 1;
                 if (!F.fanDone && g.fan && F.tau > 0.4) { F.fanDone = true; hornStop(); playFanfare(g.fan, F.cp.clone().add(new THREE.Vector3(6, 0, 6)), null, true); document.getElementById('fanfare-banner').style.opacity = 0; }
                 return; }
@@ -27542,7 +27674,7 @@ void main() { vP = pcoord;
             for (const [e, d] of S.ui) e.style.display = d;
             F.ui.style.display = 'none'; document.getElementById('film-noir').style.opacity = 1;
             camera.position.copy(S.cam); camera.quaternion.copy(S.q); camera.fov = S.fov; camera.near = S.near; camera.updateProjectionMatrix();
-            animalGroup.position.copy(S.ap); animalGroup.quaternion.copy(S.aq); animalGroup.visible = S.av;
+            animalGroup.position.copy(S.ap); animalGroup.quaternion.copy(S.aq); animalGroup.visible = S.av; if (animObj.mesh && S.my != null) animObj.mesh.position.y = S.my;
             for (const [h, p, q, v] of S.hounds) { h.mesh.position.copy(p); h.mesh.quaternion.copy(q); h.mesh.visible = v; setJaw(h, 0); }
             for (const [m, v] of S.fol) m.visible = v;
             horseView.visible = S.hv; if (VIEW.g) VIEW.g.visible = false; farmOff();
