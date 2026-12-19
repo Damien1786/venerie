@@ -3,7 +3,7 @@
 Ce carnet sert à reprendre le développement d'une session à l'autre sans tout redécouvrir.
 À donner (avec le fichier du jeu) au début de chaque nouvelle session de travail.
 
-Version décrite : **v9.02** (1er décembre 2026).
+Version décrite : **v9.03** (19 décembre 2026).
 
 ---
 
@@ -165,6 +165,7 @@ Sans carte graphique, le rendu est très lent : on fait avancer le jeu « à la 
 | `tests/meneebois.js` | la menée au cœur d'une futaie : temps dans un tronc, meute sur la voie, plan vu de dessus (`captures/mb_plan.png`) |
 | `tests/tuto.js`, `tests/tutoch.js` | les chasses guidées à pied et à cheval, étape par étape |
 | `tests/piedtest2.js` | la lecture du pied (F) au change, en Expert |
+| `tests/piedphoto.js` | la photo du vrai pied dans la loupe : un solitaire la montre, une laie non (capture `pied_photo_solitaire.png`) |
 | `tests/slots.js` | les emplacements de carrière |
 | `tests/perfcount.js` | ce qui est dessiné à chaque image (triangles, appels de dessin) |
 | `tests/sim14.js` | une chasse entière jouée par un robot (statistiques, ruses, durée) ; avec `MESBOIS=1`, le temps passé dans un tronc |
@@ -199,6 +200,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
 - **v8.79** : lire le pied (F ou L) là où passent les chiens, du haut du cheval aussi ; pied du chevreuil selon la classe.
 - **v8.80 → v8.81** : écran d'aide (touches, légende des cartes, écran, niveaux), légende de la carte K.
 - **v8.82** : la prise au bois — les chiens contournent les troncs (tangente au bord, côté gardé), leurs places autour de l'animal ou du piqueux ne tombent plus dans un tronc, l'animal coiffé évite les arbres ; à l'hallali, valet, sonneurs et chiens se placent hors des troncs. Mesure (`prisebois.js`) : de 37 à 4 572 « chien×pas » dans un tronc selon la forêt, à 0-1.
+- **v9.03** : le vrai pied dans la loupe — trois photos du propriétaire (un sanglier de 8 à 10 cm, dans un semis de blé, décembre 2026), dans le bloc `pied-photos` ; `piedPhoto(specs)` en montre une, au hasard, sous le dessin, chaque fois que la loupe (au bois, F ; en chasse, L) tombe sur un pied de sanglier de 7,7 cm ou plus (quartanier, vieux solitaire) ; la légende ne donne pas la taille en Expert. Test : `tests/piedphoto.js`.
 - **v9.02** : la météo marquée pour tous les animaux ; au lapin, des ronceraies champ par champ et un lapin qui tient un ou deux champs ; en carrière, un second animal le même jour après une chasse courte (sauf loup, cerf, sanglier).
 - **v9.01** : la veste huilée type Beaufort pour les gens à pied (petite vénerie) ; le peuplement des territoires (`FAUNE_MAP`, `drawFaune` : pays vif — le change —, ou pauvre — rapprocher et lancer —, variable selon le jour) ; les hardes dans le pays de l'animal (250-900 m de sa remise) ; la météo plus marquée au lièvre (`WX_SENS`, `wxScent`, brouillard, bise) ; le second souffle du cheval loin de la chasse (`rejoinBoost`) ; envoyer des suiveurs arrêter les chiens au change (Maj+U : `sendStopper`, `stopperTick`, chiens `ARRETE`) ; l'animal frais qui gicle du terrier (`freshBolt`) ; le renard de roncier en roncier (deux ou trois tours, `foxLaps`, `foxNextFourre`) ; le lapin sur une carte de 1 km (`SMALL_COUNTRY`), ses ronciers épars (`paintRonciers`), de roncier en roncier (`R.hopAt`).
 - **v9.00** : la casquette de campagne d'après la photo House of Bruar (elle épouse le crâne : arrière court et arrondi, ligne droite vers l'avant, visière presque cachée) ; les cheveux courts peints sur la peau (tempes, pattes, nuque), pour tous les personnages.
