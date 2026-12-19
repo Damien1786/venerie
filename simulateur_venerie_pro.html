@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.86)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.87)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -7391,8 +7391,18 @@ void main() { vP = pcoord;
             const cat = f < 0.72 ? 'PAUVRE' : f > 1.25 ? 'RICHE' : 'MOYEN';
             return { f, cat, change: Math.pow(f, 1.4), riot: f, loin: cat === 'PAUVRE' ? 1.15 + (0.72 - f) * 1.4 : f > 1.25 ? 0.85 : 1, nuit: cat === 'PAUVRE' ? 0.75 : 1 };
         }
+        // AU LIÈVRE, combien de lièvres sur le territoire (le chassé compris) : pays pauvre 1 à 3, moyennement peuplé 3 à 6, pays vif 6 à 10 ; le niveau penche un peu vers le bas ou le haut de la fourchette
+        function hareCount(F) {
+            if (F && F.nLiev) return F.nLiev;
+            const f = F && F.f || 1, cat = F && F.cat || 'MOYEN', R = { PAUVRE: [1, 3, 0.35, 0.72], MOYEN: [3, 6, 0.72, 1.25], RICHE: [6, 10, 1.25, 1.9] }[cat] || [3, 6, 0.72, 1.25];
+            const t = Math.max(0, Math.min(1, (f - R[2]) / (R[3] - R[2]))), lv = { DEBUTANT: -0.1, INTERMEDIAIRE: 0, EXPERT: 0.1 }[selectedLevel] || 0;
+            const n = Math.max(R[0], Math.min(R[1], R[0] + Math.floor((R[1] - R[0] + 1) * Math.max(0, Math.min(0.999, 0.2 * t + 0.85 * Math.random() + lv)))));
+            if (F) F.nLiev = n;
+            return n;
+        }
         function fauneTxt() { const F = state.faune; if (!F) return ''; const an = GAME_TYPES[selectedAnimal], pl = { LAPIN: 'lapins', LIEVRE: 'lièvres', RENARD: 'renards', CHEVREUIL: 'chevreuils', SANGLIER: 'sangliers', CERF: 'animaux', LOUP: 'loups' }[selectedAnimal] || 'animaux';
-            return F.cat === 'RICHE' ? `pays vif en ${pl} : gare au change` : F.cat === 'PAUVRE' ? `pays pauvre en ${pl} : il faudra rapprocher` : `pays moyennement peuplé`; }
+            const nl = selectedAnimal === 'LIEVRE' ? hareCount(F) : 0, nt = nl ? ` (${nl < 2 ? 'le vôtre seul' : 'quelque ' + ['', '', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'][nl] + ' lièvres'} sur le territoire)` : '';   // (v9.87)
+            return (F.cat === 'RICHE' ? `pays vif en ${pl} : gare au change` : F.cat === 'PAUVRE' ? `pays pauvre en ${pl} : il faudra rapprocher` : `pays moyennement peuplé`) + nt; }
         const SEED = BOOT && BOOT.seed ? BOOT.seed : (Math.random() * 1e9) | 0;
         const hsh = (x, z, k) => { const n = Math.sin(x * 12.9898 + z * 78.233 + (k || 0) * 37.719) * 43758.5453; return n - Math.floor(n); };   // un hasard fixe, attaché à un lieu
         // --- RÉGLAGE GRAPHIQUE (menu) : ombres, densité de la végétation, finesse de l'image ---
@@ -14143,7 +14153,7 @@ void main() { vP = pcoord;
         // Il tourne d'un même côté autour d'un centre fixe : il revient vers son lancer par l'autre bord de la boucle, pas en revenant sur ses pas dans le nez des chiens.
         function hareLoopR0() {
             const pf = state.profile || {}, sc = Math.min(1, CONFIG.mapSize / 3000);
-            return (400 + Math.random() * 400) * sc * (hareMount === 'PIED' ? 0.75 : 1) * (pf.age === 'JEUNE' ? 0.8 : 1);
+            return (280 + Math.random() * 240) * sc * (hareMount === 'PIED' ? 0.75 : 1) * (pf.age === 'JEUNE' ? 0.8 : 1);   // (v9.87) un peu plus courte : il a le temps de revenir à son lancer et de recommencer
         }
         function hareLoopPlace(L, g) {
             const a = Math.atan2(g.dir.z, g.dir.x), lim = CONFIG.pathLimit - 120;
@@ -14160,13 +14170,71 @@ void main() { vP = pcoord;
             let L = state.loop;
             if (!L) { L = state.loop = { n: 0, R: hareLoopR0(), rMin: hareMount === 'PIED' ? 45 : 60, sens: Math.random() < 0.5 ? 1 : -1, acc: 0 }; hareLoopPlace(L, g); }
             let dx = g.cx - L.cx, dz = g.cz - L.cz, d = Math.hypot(dx, dz) || 1, th = Math.atan2(dz, dx);
+            const H = state.home, back = !!H && !!L.back;   // (v9.87) la seconde moitié de la boucle : il revient vers son lancer (une fois sur le retour, il y reste jusqu'à la boucle bouclée)
+            if (L.re && back) { L.re = false; L.free = 1; L.fol = null; }   // sur le retour, une ruse ne lui fait pas oublier où il va
             if (L.re) {   // la voie a été refaite (crochet, double, rompre la vue, relancer...) : s'il est encore près de sa boucle, il la reprend dans le même sens, quitte à faire demi-tour
-                L.re = false; L.free = 3;   // (un double l'a ramené sur ses pas : il repart ensuite dans son premier sens, il ne revient pas au-devant des chiens) ; loin de sa boucle, il en commence une autre d'ici
-                if (Math.abs(d - L.R) > L.R * 0.4) { bstat('boucle-reprise:loin'); L.R = Math.max(L.rMin, L.R * 0.92); L.acc = 0; hareLoopPlace(L, g); dx = g.cx - L.cx; dz = g.cz - L.cz; d = Math.hypot(dx, dz) || 1; th = Math.atan2(dz, dx); }
+                L.re = false; L.free = 3; L.fol = null;   // (un double l'a ramené sur ses pas : il repart ensuite dans son premier sens, il ne revient pas au-devant des chiens) ; loin de sa boucle, il en commence une autre d'ici
+                if (Math.abs(d - L.R) > Math.max(L.R * 0.5, 110)) { bstat('boucle-reprise:loin'); L.R = Math.max(L.rMin, L.R * 0.92); hareLoopPlace(L, g); dx = g.cx - L.cx; dz = g.cz - L.cz; d = Math.hypot(dx, dz) || 1; th = Math.atan2(dz, dx); }   // (v9.87) au moins 110 m d'écart : la boucle plus courte ne se perd pas à chaque crochet
             }
-            if (L.free > 0) { L.free--; return { want: null, homing: L.acc > Math.PI }; }   // les premiers pas de la voie refaite restent à la ruse (crochet, gagner le couvert...)
+            if (L.free > 0) { L.free--; return { want: null, homing: !!L.back }; }   // les premiers pas de la voie refaite restent à la ruse (crochet, gagner le couvert...)
+            const vv = hareOldVoie(L, g); if (vv !== null) return { want: vv, homing: !!L.back, vv: true };
+            if (back) {   // il rentre en arrondi vers son lancer : il y tourne peu à peu (au plus serré, un arc de 0,4 fois le rayon de sa boucle, 100 m au moins), dans son sens s'il lui tourne le dos
+                const hx = H.x - g.cx, hz = H.z - g.cz, hd = Math.hypot(hx, hz), h0 = Math.atan2(g.dir.z, g.dir.x);
+                if (hd < 25) return { want: null, homing: true };
+                const al = wrapAngle(Math.atan2(hz, hx) - h0), mx = Math.max(0.12, Math.min(0.35, 12.5 / Math.max(30, 0.4 * L.R)));
+                const turn = Math.abs(al) > 2.6 ? L.sens * mx : Math.max(-mx, Math.min(mx, 0.3 * al));
+                return { want: h0 + turn, homing: true };
+            }
             const e = Math.max(-0.7, Math.min(0.9, 1.3 * (d - L.R) / L.R));   // sur la tangente, ramené vers le cercle s'il s'en écarte
-            return { want: th + L.sens * (Math.PI / 2 + e), homing: L.acc > Math.PI };
+            return { want: th + L.sens * (Math.PI / 2 + e), homing: !!L.back };
+        }
+        // (v9.87) la ruse finie, le lièvre qui boucle repart du côté de sa boucle (sur le retour, vers son lancer) plutôt que droit devant les chiens : la ruse le détourne, elle ne lui fait pas
+        // oublier son canton. Jamais vers la meute : si la direction de sa boucle l'y mène, il garde celle de la ruse.
+        function loopWant(x, z) {   // la direction que sa boucle lui donne d'ici, ou null
+            const L = state.loop, H = state.home; if (!L || !H || selectedAnimal !== 'LIEVRE' || L.cx == null || state.parti || state.ronde) return null;
+            let wx, wz;
+            if (L.back) { wx = H.x - x; wz = H.z - z; if (Math.hypot(wx, wz) < 40) return null; }
+            else { const th = Math.atan2(z - L.cz, x - L.cx) + L.sens * Math.PI / 2; wx = Math.cos(th); wz = Math.sin(th); }
+            const wl = Math.hypot(wx, wz) || 1; return { x: wx / wl, z: wz / wl };
+        }
+        function loopBias(x, z, dir) {
+            const w = loopWant(x, z); if (!w) return; const wx = w.x, wz = w.z;
+            const nx = dir.x + 1.2 * wx, nz = dir.z + 1.2 * wz, nl = Math.hypot(nx, nz); if (nl < 0.2) return;
+            const pc = packCentroid(); if (pc) { const px = pc.x - x, pz = pc.z - z, pl = Math.hypot(px, pz) || 1; if ((nx * px + nz * pz) / (nl * pl) > 0.35) return; }
+            dir.set(nx / nl, 0, nz / nl); bstat('boucle-ruse-ramenée');
+        }
+        // (v9.87) LA VIEILLE VOIE : revenu près de son lancer (fin de sa première boucle, puis à chaque boucle), le lièvre reprend un bout de sa voie déjà chassée,
+        // celle que la meute a foulée il y a quelques minutes ; les chiens qui l'y suivent trouvent leur propre sentiment et la vieille voie mêlés à la bonne, et s'y embrouillent
+        function oldVoieNear(x, z, r, minAge) {   // le point le plus proche d'une voie de ce lièvre déjà menée par la meute, assez vieille ; ou -1
+            if (!state.hasLaunched || state.launchIdx == null) return -1;
+            const lim = Math.min(state.packLeadMax || 0, mainLog.length - 1), tMax = state.elapsed - minAge, r2 = r * r;
+            const i0 = (x - r + GOFF) / 12 | 0, i1 = (x + r + GOFF) / 12 | 0, j0 = (z - r + GOFF) / 12 | 0, j1 = (z + r + GOFF) / 12 | 0;
+            let best = -1, bd = r2;
+            for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+                const c = mainLog.grid.get(i * 4096 + j); if (!c) continue;
+                for (let k = 0; k < c.length; k++) { const idx = c[k]; if (idx < state.launchIdx || idx > lim) continue;
+                    const pt = mainLog[idx]; if (pt.night || pt.t > tMax) continue; const dx = pt.x - x, dz = pt.z - z, d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; best = idx; } }
+            }
+            return best;
+        }
+        function hareOldVoie(L, g) {
+            if (L.fol) {   // il la suit : la voie tracée devant lui reprend la vieille, point par point
+                const f = L.fol; let i = f.i, n = 0;
+                while (mainLog[i + f.s] && Math.hypot(mainLog[i].x - g.cx, mainLog[i].z - g.cz) < 16 && n++ < 600) i += f.s;
+                const p = mainLog[i]; f.i = i; f.left--;
+                if (!p || f.left <= 0 || p.night || i < state.launchIdx || Math.hypot(p.x - g.cx, p.z - g.cz) > 45) { L.fol = null; L.free = 1; return null; }   // il la quitte d'un bond de côté et reprend sa boucle
+                return Math.atan2(p.z - g.cz, p.x - g.cx);
+            }
+            if (L.folN === L.n || !(L.n >= 1 || L.back)) return null;
+            const o = oldVoieNear(g.cx, g.cz, 35, 100); if (o < 0) return null;
+            const a = mainLog[o], b = mainLog[Math.min(mainLog.length - 1, o + 10)], c0 = mainLog[Math.max(state.launchIdx, o - 10)];
+            let fx = b.x - c0.x, fz = b.z - c0.z; const fl = Math.hypot(fx, fz); if (fl < 3) return null; fx /= fl; fz /= fl;
+            const dot = fx * g.dir.x + fz * g.dir.z; if (Math.abs(dot) < 0.4) return null;   // il la croise de travers : il passe (la meute s'y embrouillera quand même), il ne la prend pas
+            L.folN = L.n;
+            const pf = state.profile || {}, p = (pf.male ? 0.5 : 0.75) * (pf.age === 'JEUNE' ? 0.7 : pf.age === 'VIEUX' ? 1.2 : 1);   // la hase et le vieux lièvre la prennent plus volontiers
+            if (Math.random() > p) return null;
+            L.fol = { i: o, s: dot >= 0 ? 1 : -1, left: 9 + Math.floor(Math.random() * 12) }; bstat('lièvre-reprend-sa-vieille-voie');
+            return Math.atan2(a.z - g.cz, a.x - g.cx);
         }
         // (v9.85) le bouquin étranger rentre chez lui : de son lancer (et au bout du pays), il prend la plus longue ligne droite que le pays lui laisse, sans revenir vers les chiens
         function longRun(x, z, a0, span) {
@@ -14179,8 +14247,13 @@ void main() { vP = pcoord;
         function hareLoopTick() {   // l'angle qu'il a vraiment parcouru autour du centre de sa boucle ; la boucle bouclée, la suivante est plus courte, d'autant qu'il a perdu de son fond
             const L = state.loop; if (!L || selectedAnimal !== 'LIEVRE') return; const a = animalGroup.position, th = Math.atan2(a.z - L.cz, a.x - L.cx);
             if (L.a0 == null) L.a0 = th;
-            L.acc += wrapAngle(th - L.a0) * L.sens; L.a0 = th; if (pathGen) pathGen.homing = L.acc > Math.PI;
-            if (L.acc < Math.PI * 2 * 0.85) return;
+            L.acc += wrapAngle(th - L.a0) * L.sens; L.a0 = th; if (L.acc > Math.PI) L.back = true; if (pathGen) pathGen.homing = !!L.back;
+            const H = state.home, dh = H ? Math.hypot(a.x - H.x, a.z - H.z) : 1e9; L.far = Math.max(L.far || 0, dh);
+            // (v9.87) la boucle est bouclée quand il repasse près de son lancer après s'en être bien éloigné (ou, s'il n'y arrive pas, après un tour et plus)
+            if (L.back) L.minB = Math.min(L.minB ?? 1e9, dh);   // au plus près du lancer sur le retour : passé ce point, s'il s'en éloigne, la boucle est bouclée
+            const passe = L.minB < Math.max(150, 0.4 * L.R) && dh > L.minB + 40;
+            if (!(L.back && L.far > 0.6 * L.R && (dh < Math.max(80, 0.25 * L.R) || passe)) && L.acc < Math.PI * 2 * 1.15) return;
+            L.far = 0; L.minB = null; L.back = false;
             const fond = Math.max(0, Math.min(1, state.enduAnim / (state.enduAnimMax || 100))), V = state.paceV, vl = V ? Math.hypot(V.x, V.z) : 0;
             L.n++; bstat('boucle-bouclée'); L.R *= (0.62 + Math.random() * 0.12) * (0.6 + 0.4 * fond); L.acc = 0;
             if (Math.random() < 0.3) L.sens = -L.sens;   // parfois il repart de l'autre côté : un huit
@@ -14214,7 +14287,7 @@ void main() { vP = pcoord;
                 if (pf && state.home) {
                     const hx = state.home.x - g.cx, hz = state.home.z - g.cz, hd = Math.hypot(hx, hz);
                     let want = null;
-                    if (pf.habit === 'BOUCLE' && selectedAnimal === 'LIEVRE') { const H = hareLoop(g); want = H.want; g.homing = H.homing; hLoop = true; }
+                    if (pf.habit === 'BOUCLE' && selectedAnimal === 'LIEVRE') { const H = hareLoop(g); want = H.want; g.homing = H.homing; hLoop = true; g.vvF = !!H.vv; }
                     else if (pf.habit === 'BOUCLE' && selectedAnimal !== 'CERF') {      // il s'éloigne puis revient vers son lancer, en tournant (pas le cerf : il perce d'un massif à l'autre)
                         if (hd > pf.loopR) g.homing = true; else if (hd < 50) g.homing = false;
                         if (g.homing) want = Math.atan2(hz, hx);
@@ -14224,8 +14297,9 @@ void main() { vP = pcoord;
                         g.dir.applyAxisAngle(UP, -df * (pf.habit === 'BOUCLE' ? 1 : 0.25));
                     }
                 }
-                const iqOn = iqSteer(g, hLoop ? 0.4 : g.homing ? 0.5 : 0.9);   // (v9.82) il choisit sa route : moins de hasard dans son pas
-                mainCurve.points.push(nextPathPoint(g, (pf && (pf.habit === 'DROIT' || selectedAnimal === 'CERF') ? 0.35 : hLoop ? 0.45 : 0.8) * (iqOn ? 0.6 : 1), 10, 15));
+                const vvF = hLoop && g.vvF;   // (v9.87) sur sa vieille voie, il la suit au plus près
+                const iqOn = iqSteer(g, vvF ? 0.1 : hLoop ? 0.4 : g.homing ? 0.5 : 0.9);   // (v9.82) il choisit sa route : moins de hasard dans son pas
+                mainCurve.points.push(nextPathPoint(g, (pf && (pf.habit === 'DROIT' || selectedAnimal === 'CERF') ? 0.35 : vvF ? 0.12 : hLoop ? 0.45 : 0.8) * (iqOn ? 0.6 : 1), 10, 15));
             }
             if (buildings.length) { bldDetourPts(mainCurve.points, n0 - 1); const q = mainCurve.points[mainCurve.points.length - 1]; pathGen.cx = q.x; pathGen.cz = q.z; }   // la voie fait le tour des bâtiments
             mainCurve.arcLengthDivisions = mainCurve.points.length * 10;
@@ -14234,6 +14308,7 @@ void main() { vP = pcoord;
         function rebuildPathFrom(x, z, fleeDir) {
             const dir = fleeDir.lengthSq() > 1e-6 ? fleeDir.clone().setY(0).normalize() : new THREE.Vector3(1, 0, 0);
             dir.applyAxisAngle(UP, (Math.random() - 0.5) * 0.8);
+            loopBias(x, z, dir);
             pathGen = { cx: x, cz: z, dir }; state.iqMarks = []; if (state.loop) state.loop.re = true;
             mainCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(x, 0, z)]);
             extendMainPath(40);
@@ -18852,7 +18927,7 @@ void main() { vP = pcoord;
             Object.assign(state, makeState());
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
-            for (const k of ['tempDay', 'tempShown', 'taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
+            for (const k of ['packLeadMax', 'vvRun', 'vvS', 'tempDay', 'tempShown', 'taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
                 'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'ecouteT', 'rodeT', 'rodeLim', 'leadK', 'leadKT', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
             resetKeys();
             for (const p of scentBuffer) p.active = false;
@@ -21102,7 +21177,9 @@ void main() { vP = pcoord;
             if (state.retain) tiredScent *= state.retain.k;
             if (state.troupeau) { const T = state.troupeau, ap = animalGroup.position; if (state.elapsed > T.until) state.troupeau = null; else if (Math.hypot(ap.x - T.x, ap.z - T.z) < T.r) tiredScent *= 0.12; }   // au milieu du bétail, sa voie se perd   // il retient son odeur
             const f = emitScentPair(animalGroup.position, state.hareDist, selectedAnimal, tiredScent);
-            if (f > 0) { logTrail(mainLog, animalGroup.position.x, animalGroup.position.z, state.hareDist, f); const lt = mainLog[mainLog.length - 1]; if (dbl) lt.dbl = true; lt.e = state.enduAnim / (state.enduAnimMax || 100); }   // (v9.54) e : son fond à ce pas-là (le pied du chassé se lit)
+            if (f > 0) { logTrail(mainLog, animalGroup.position.x, animalGroup.position.z, state.hareDist, f); const lt = mainLog[mainLog.length - 1]; if (dbl) lt.dbl = true; lt.e = state.enduAnim / (state.enduAnimMax || 100);
+                if (lie && state.hasLaunched) { const o = oldVoieNear(lt.x, lt.z, 5, 100);   // (v9.87) sur sa voie déjà chassée : la bonne voie y est mêlée à la vieille et au sentiment de la meute qui l'a foulée
+                    if (o >= 0) { lt.vv = o; lt.factor *= 0.8; if (!state.vvRun) { state.vvRun = true; state.vvS = (state.vvS || 0) + 1; bstat('lièvre-sur-vieille-voie'); } lt.vvS = state.vvS; } else state.vvRun = false; } }   // (v9.54) e : son fond à ce pas-là (le pied du chassé se lit)
             state.lastEmitPos.copy(animalGroup.position);
         }
         // Menace la plus proche : un chien actif ou le piqueux
@@ -21165,7 +21242,7 @@ void main() { vP = pcoord;
             const droitBase = { LAPIN: 0.05, LIEVRE: 0, RENARD: 0.35, CHEVREUIL: 0.15, SANGLIER: 0.75, CERF: 0.45, LOUP: 0.8 }[key];
             let droit = r() < droitBase + (male && age === 'VIEUX' && key !== 'LIEVRE' ? 0.35 : 0);   // les vieux mâles tirent souvent droit
             // (v9.85) le lièvre qui tire droit, c'est le bouquin étranger : venu d'ailleurs bouquiner les hases du canton, il rentre chez lui d'une traite ; les autres bouclent
-            const etranger = key === 'LIEVRE' && (r() < (male ? (age === 'JEUNE' ? 0.15 : 0.35) : 0.03) || !!window.FORCE_ETRANGER);   // (FORCE_ETRANGER : pour les essais)
+            const etranger = key === 'LIEVRE' && (r() < (male ? (age === 'JEUNE' ? 0.15 : 0.35) : 0.03) || !!window.FORCE_ETRANGER) && window.FORCE_ETRANGER !== false;   // (FORCE_ETRANGER : pour les essais ; false : jamais étranger)
             if (etranger) droit = true;
             const bigA = key === 'CERF' || key === 'SANGLIER' || key === 'CHEVREUIL' || key === 'LOUP';
             let robust = (age === 'JEUNE' ? 0.85 : age === 'VIEUX' ? (bigA ? 1.04 : 1.12) : 1.0) * (0.9 + r() * (bigA ? 0.2 : 0.25));   // un vieux grand animal a plus de ruse que de fond
@@ -22026,13 +22103,13 @@ void main() { vP = pcoord;
             const a = animalGroup.position; let cx = 0, cz = 0; for (const h of watchers) { cx += h.mesh.position.x; cz += h.mesh.position.z; } cx /= watchers.length; cz /= watchers.length;
             const here = getTerrainData(a.x, a.z); if (Math.max(here.cover, woodDensity(a.x, a.z)) > 0.6) return;   // déjà au couvert
             const away = Math.atan2(a.z - cz, a.x - cx), roadOk = ['LIEVRE', 'RENARD', 'CHEVREUIL'].includes(selectedAnimal);
-            let best = null, bs = 0.3;
+            let best = null, bs = 0.3; const lw = loopWant(a.x, a.z);   // (v9.87) le lièvre qui boucle choisit le couvert du côté de sa boucle
             for (let k = 0; k < 40; k++) {
                 const an = away + (Math.random() - 0.5) * 2.4, d = 25 + Math.random() * 150, x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d;
                 if (Math.abs(x) > CONFIG.pathLimit || Math.abs(z) > CONFIG.pathLimit) continue;
                 const t = getTerrainData(x, z); if (t.water) continue;
                 const hide = Math.max(t.cover, woodDensity(x, z)), road = roadOk && (t === T_.CHEMIN || t === T_.GOUDRON) ? 0.55 : 0;
-                const sc = Math.max(hide, road) - d / 450;
+                const sc = Math.max(hide, road) - d / 450 + (lw ? 0.25 * (Math.cos(an) * lw.x + Math.sin(an) * lw.z) : 0);
                 if (sc > bs) { bs = sc; best = { x, z, road: road > hide }; }
             }
             if (!best) return;
@@ -23948,7 +24025,8 @@ void main() { vP = pcoord;
             // le change est la ruse maîtresse du chevreuil, du sanglier et du cerf : plus il y a de congénères, plus c'est dur
             const changeSp = ['CHEVREUIL', 'SANGLIER', 'CERF'].includes(selectedAnimal);
             const F = state.faune || { change: 1, riot: 1 };
-            const nCong = Math.round({ DEBUTANT: changeSp ? 2 : 1, INTERMEDIAIRE: changeSp ? 4 : 2, EXPERT: changeSp ? 7 : 3 }[selectedLevel] * F.change * (selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN' ? 1.6 : 1));   // (le lièvre, le lapin : des congénères au gîte un peu partout)
+            let nCong = Math.round({ DEBUTANT: changeSp ? 2 : 1, INTERMEDIAIRE: changeSp ? 4 : 2, EXPERT: changeSp ? 7 : 3 }[selectedLevel] * F.change * (selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN' ? 1.6 : 1));
+            if (selectedAnimal === 'LIEVRE') nCong = hareCount(F) - 1;   // au lièvre : le nombre de lièvres du territoire suit le peuplement (le chassé compris)   // (le lièvre, le lapin : des congénères au gîte un peu partout)
             const nRiot = Math.round({ DEBUTANT: 3, INTERMEDIAIRE: 5, EXPERT: 7 }[selectedLevel] * F.riot);
             for (let i = 0; i < Math.max(0, nCong - (state.boisOthers ? state.boisOthers.length : 0)); i++) list.push({ key: selectedAnimal, same: true });
             for (let i = 0; i < nRiot; i++) list.push({ key: others[Math.floor(Math.random() * others.length)], same: false });
@@ -25606,6 +25684,19 @@ void main() { vP = pcoord;
                 if (h.contreTimer <= 0 || h.idx === 0) { h.contreCd = state.elapsed + 90; toDefaut(h); return; }   // la voie s'éteint : il se rabat, requête — et la reprendra dans le bon sens
             }
             const pt = log[h.idx];
+            // (v9.87) LA VIEILLE VOIE : le lièvre a repris sa voie déjà chassée. Là où il la quitte, le chien qui n'a pas compris file sur la vieille voie (dans le sens où il allait),
+            // tête basse, sans grand sentiment, jusqu'à tomber en défaut ; le chien d'expérience sent que la bonne voie s'en va de côté et la garde
+            if (h.dir > 0 && !h.prey && pt && log === mainLog) {
+                if (pt.vv != null) h.vvLast = { S: pt.vvS, o: pt.vv };
+                else if (h.vvLast) { const V = h.vvLast; h.vvLast = null;
+                    if (Math.random() < 0.55 * (1 - 0.75 * houndRuse(h)) && log[V.o]) {
+                        const q0 = log[Math.max(0, h.idx - 8)], hx = pt.x - q0.x, hz = pt.z - q0.z, a = log[Math.max(0, V.o - 6)], b = log[Math.min(log.length - 1, V.o + 6)];
+                        h.idx = V.o; h.graceT = 4 + Math.random() * 5; bstat('chien-sur-la-vieille-voie');
+                        if ((b.x - a.x) * hx + (b.z - a.z) * hz < 0) { h.dir = -1; h.contreTimer = h.graceT + 2; }
+                        return;
+                    }
+                    bstat('chien-garde-la-bonne-voie'); }
+            }
             h.q = trailQuality(pt) * roadK(h, pt);
             // (v9.73) au bout de la voie de la nuit, le bon chien de lancer tient la voie faible des bonds qu'il relève ; le mauvais la lâche plus vite
             const minQh = CONFIG.houndMinQuality * (h.nezK || 1) * lanceVoieK(h, pt, log);
@@ -25632,7 +25723,8 @@ void main() { vP = pcoord;
             }
             speed *= h.encT > state.elapsed ? 1.07 : 1;   // au bien-aller, la meute redouble
             if (h.fine) speed *= 0.45;   // nez à terre
-            if (p0 && p0.dbl && h.dir > 0) speed *= 0.6;   // sur un double, l'aller et le retour se mêlent : ils démêlent la voie, nez à terre, en hésitant
+            if (p0 && p0.dbl && h.dir > 0) speed *= 0.6;
+            else if (p0 && p0.vv != null && h.dir > 0) speed *= 0.75;   // (v9.87) sur la voie foulée, ils hésitent   // sur un double, l'aller et le retour se mêlent : ils démêlent la voie, nez à terre, en hésitant
             if (!h.prey && h.dir > 0 && state.packLead > h.idx + 25 && !pt.night) speed *= 1.18;   // les chiens de queue appuient pour rejoindre la tête : la meute se resserre
             if (pt.night) speed = (1.0 + 3 * Math.min(1, h.q)) * h.vigor;   // au rapprocher, sur une voie vieille, on avance au pas ou au petit trot
             const nearHead = h.dir > 0 && h.idx >= log.length - 60;
@@ -25753,6 +25845,7 @@ void main() { vP = pcoord;
         function updatePack(dt) {
             const type = GAME_TYPES[selectedAnimal], L = LVL();
             state.packLead = 0; state.packLeadHound = null; for (const o of pack) if (o.mode === 'VOIE' && !o.prey && o.dir > 0 && o.idx > state.packLead) { state.packLead = o.idx; state.packLeadHound = o; }
+            state.packLeadMax = Math.max(state.packLeadMax || 0, state.packLead);   // (v9.87) jusqu'où la meute a mené : la voie en deçà est foulée
             const yaw = camera.rotation.y, fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
             const cam = camera.position;
             rebuildAirGrid();
