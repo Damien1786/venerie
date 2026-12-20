@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.93)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.94)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -20484,7 +20484,7 @@ void main() { vP = pcoord;
             r.sure = !r.cand.exited;
             showBanner(r.sure ? `🐕 Enceinte faite en ${mmss(dur)} (${Math.round(per * DIST_K)} m) : aucune voie n'en ressort. Il y est : vous l'avez fermé !`
                               : `🐕 Enceinte faite en ${mmss(dur)} : votre limier relève sa voie de sortie… il a vidé l'enceinte.`, 7);
-            showAlert(r.sure ? "ANIMAL FERMÉ : IL EST DANS L'ENCEINTE" : "IL A VIDÉ L'ENCEINTE");
+            showAlert(r.sure ? "ANIMAL FERMÉ : IL EST DANS L'ENCEINTE — F SUR LA BRISÉE POUR LA REVOIR" : "IL A VIDÉ L'ENCEINTE — F SUR LA BRISÉE POUR LA CORRIGER OU LA RELEVER");
         }
         function boisMarkOld() {
             const A = limier.alert;
@@ -20704,16 +20704,19 @@ void main() { vP = pcoord;
         function openLoupe() {
             const c = camera.position;
             let o = null, A = limier.alert;
-            if (A && Math.hypot(A.x - c.x, A.z - c.z) < 16) o = { c: A.c, i: A.i, x: A.x, z: A.z };
+            const own = BOIS.reports.filter(r => r.who === 'vous' && Math.hypot(r.at.x - c.x, r.at.z - c.z) < 8).sort((u, v) => Math.hypot(u.at.x - c.x, u.at.z - c.z) - Math.hypot(v.at.x - c.x, v.at.z - c.z))[0];
+            if (own) o = { c: own.cand, i: own.at.i, x: own.at.x, z: own.at.z };   // (v9.94) debout sur sa brisée : c'est elle qu'on relit
+            if (!o && A && Math.hypot(A.x - c.x, A.z - c.z) < 16) o = { c: A.c, i: A.i, x: A.x, z: A.z };
             if (!o) { const t = trailNearest(c.x, c.z, 6) || trailNearest(limier.mesh.position.x, limier.mesh.position.z, 4); if (t) { const p = t.c.pts[t.i]; o = { c: t.c, i: t.i, x: p.x, z: p.z }; } }
             if (!o) { showAlert("AUCUN PIED ICI : APPROCHEZ-VOUS DES TRACES, OU DU LIMIER RABATTU"); return; }
-            if (BOIS.reports.some(r => r.who === 'vous' && r.cand === o.c)) { showAlert("VOUS AVEZ DÉJÀ BRISÉ CETTE VOIE"); return; }
+            const rev = BOIS.reports.find(r => r.who === 'vous' && r.cand === o.c) || null;   // (v9.94) on revient sur sa brisée : on relit le pied, on la corrige ou on la relève
+            if (rev) o = { c: rev.cand, i: rev.at.i, x: rev.at.x, z: rev.at.z };
             const vis = printVis(o.x, o.z);
             if (vis < 0.12) { showAlert("LE PIED NE MARQUE PAS ICI (SOL DUR) : CHERCHEZ UN PEU PLUS LOIN SUR LA VOIE"); return; }
             const soil0 = getTerrainData(o.x, o.z), marais = o.c.spec.sp === 'CERF' && soil0 && soil0.key === 'MARAIS';
             const P = marais ? Object.assign({}, o.c.spec, { W: o.c.spec.W * 0.9, round: (o.c.spec.round || 0) * 0.4, talon: Math.min(1, (o.c.spec.talon || 0) + 0.1), osVis: vis > 0.45 })   // le marais : pied long et creux, pinces aiguës, talons hauts
                                  : Object.assign({}, o.c.spec, { osVis: vis > 0.45 }), M = measurePied(P, vis), Lv = LVL();
-            state.loupe = { o, vis, M }; state.isPaused = true; resetKeys();
+            state.loupe = { o, vis, M, rev }; state.isPaused = true; resetKeys();
             if (document.pointerLockElement) document.exitPointerLock();
             document.getElementById('pause-screen').style.display = 'none';
             const cv = document.getElementById('loupe-canvas'), ctx = cv.getContext('2d'), S = cv.width;
@@ -20749,6 +20752,7 @@ void main() { vP = pcoord;
                 desc.push(`<span style="color:#ffcc66">${LG.ic} Votre carnet : le pied ${deL(LG.nom)} — ≈ ${fr1(LG.pied.L)} cm sur ${fr1(LG.pied.W)}, ${LG.pied.markTxt}.</span>`);
                 if (selectedLevel === 'DEBUTANT' && o.c.leg && vis > 0.25) desc.push(`<b style="color:#ffcc66">C'est son pied ! ${cap1(LG.nom)} s'est remis ce matin dans votre canton.</b>`);
             } else if (LG && o.c.leg && selectedLevel !== 'EXPERT' && vis > 0.3) desc.push(`<span style="color:#ffcc66">Un pied singulier : ${LG.pied.markTxt}. Un pied qu'on n'oublie pas…</span>`);
+            if (rev) desc.unshift(`<span style="color:#9fe39f">🌿 Votre brisée, ${BOIS.limit - BOIS.t > 0 ? 'que vous retrouvez' : 'retrouvée'} : vous aviez jugé <b>${rev.name}</b>${rev.compSeen ? (selectedAnimal === 'CERF' ? ' en harde' : ' en compagnie') : ''}, sûr à ${rev.conf} %. ${rev.sure === true ? 'Enceinte faite : aucune voie n\'en ressort, <b>il y est</b>.' : rev.sure === false ? 'Enceinte faite : votre limier a relevé sa voie de sortie, <b>il a vidé l\'enceinte</b>.' : 'Enceinte pas encore faite (E, depuis ici).'} Relisez le pied : vous pouvez corriger votre jugement ou relever la brisée.</span>`);
             document.getElementById('loupe-desc').innerHTML = desc.join('<br>');
             document.getElementById('loupe-guide').innerHTML = PIED_GUIDE[selectedAnimal] || '';
             const L = CLASSES[selectedAnimal];
@@ -20757,7 +20761,10 @@ void main() { vP = pcoord;
                 ${selectedAnimal !== 'LOUP' ? `<label style="margin-left:10px"><input type="checkbox" id="loupe-comp"> ${selectedAnimal === 'CERF' ? 'en harde' : 'en compagnie'}</label>` : ''}
                 <label style="margin-left:10px">sûr à <select id="loupe-conf" class="car-input" style="width:auto"><option>60</option><option selected>75</option><option>90</option></select> %</label>
                 ${LG && LG.markKnown ? `<label style="margin-left:10px;color:#ffcc66"><input type="checkbox" id="loupe-leg"> ${LG.ic} c'est lui : ${esc(LG.nom)}</label>` : ''}`;
-            document.getElementById('loupe-btns').innerHTML = `<button class="btn" onclick="loupeBrisee(false)">🌿 FAIRE LA BRISÉE ICI</button><button class="btn btn-small" onclick="loupeBrisee(true)">Laisser (pas de brisée)</button>`; document.getElementById('loupe').style.display = 'block';   // au bois : on brise la voie
+            document.getElementById('loupe-btns').innerHTML = rev ? `<button class="btn" onclick="loupeBrisee(false)">✏️ CORRIGER MA BRISÉE</button><button class="btn btn-small" onclick="loupeBrisee(false, true)">Relever la brisée (l'effacer)</button><button class="btn btn-small" onclick="loupeBrisee(true)">La laisser telle quelle</button>`
+                : `<button class="btn" onclick="loupeBrisee(false)">🌿 FAIRE LA BRISÉE ICI</button><button class="btn btn-small" onclick="loupeBrisee(true)">Laisser (pas de brisée)</button>`; document.getElementById('loupe').style.display = 'block';   // au bois : on brise la voie
+            if (rev) { const sel = document.getElementById('loupe-cls'), Lc = CLASSES[selectedAnimal], k0 = rev.key || (rev.riotSaid ? 'AUTRE' : Lc ? (Lc.find(q => className(q) === rev.name) || {}).key : ({ 'un loup': 'LOUP_M', 'une louve': 'LOUP_F', 'un louvard': 'LOUP_J' })[rev.name]); if (sel && k0) sel.value = k0;
+                const cf = document.getElementById('loupe-conf'); if (cf) cf.value = String(rev.conf); const cp = document.getElementById('loupe-comp'); if (cp) cp.checked = !!rev.compSeen; const lg = document.getElementById('loupe-leg'); if (lg) lg.checked = !!rev.legSaid; }   // (le formulaire reprend votre premier jugement)
         }
         // --- « TAÏAUT ! » : on vient de voir l'animal (à la vue, au relancer). Les chiens à portée de voix reprennent la voie chaude,
         //     les suiveurs proches se rapprochent pour serrer la chasse. Crié à tort, les chiens viennent pour rien.
@@ -21042,14 +21049,15 @@ void main() { vP = pcoord;
             const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.4, 4), wood); tw.position.set(0.3, 0.12, 0.08); tw.rotation.z = 1.0; g.add(tw);
             const lv = new THREE.Mesh(new THREE.SphereGeometry(0.14, 5, 4), leaf); lv.position.set(0.55, 0.08, 0); lv.scale.set(1.3, 0.5, 1); g.add(lv);
             const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 1.3, 5), wood); pole.position.set(-0.6, 0.6, 0); g.add(pole);   // une gaule plantée, pour la retrouver
-            g.position.set(x, groundHeight(x, z), z); g.rotation.y = Math.atan2(-dz, dx); boisMarks.add(g);
+            g.position.set(x, groundHeight(x, z), z); g.rotation.y = Math.atan2(-dz, dx); boisMarks.add(g); return g;
         }
-        function loupeBrisee(skip) {
+        function loupeBrisee(skip, relever) {
             const Lp = state.loupe; if (!Lp) return;
             if (Lp.hunt) { if (!skip) huntBrisee(Lp); closeLoupe(); return; }
             if (skip) { closeLoupe(); return; }
+            if (Lp.rev && relever) { const r = Lp.rev; BOIS.reports.splice(BOIS.reports.indexOf(r), 1); if (r.mark && boisMarks) boisMarks.remove(r.mark); if (BOIS.seen) delete BOIS.seen[r.cand.id]; closeLoupe(); showAlert('🌿 BRISÉE RELEVÉE : ELLE NE COMPTE PLUS'); return; }
             const o = Lp.o, c = o.c, key = document.getElementById('loupe-cls').value, comp = !!(document.getElementById('loupe-comp') || {}).checked, conf = +document.getElementById('loupe-conf').value;
-            if (key === 'AUTRE') { closeLoupe(); showAlert("PAS DE BRISÉE : CE N'EST PAS L'ANIMAL QUE L'ON CHASSE"); return; }
+            if (key === 'AUTRE') { if (Lp.rev) { const r = Lp.rev; BOIS.reports.splice(BOIS.reports.indexOf(r), 1); if (r.mark && boisMarks) boisMarks.remove(r.mark); } closeLoupe(); showAlert(Lp.rev ? "BRISÉE RELEVÉE : CE N'ÉTAIT PAS L'ANIMAL QUE L'ON CHASSE" : "PAS DE BRISÉE : CE N'EST PAS L'ANIMAL QUE L'ON CHASSE"); return; }
             const L = CLASSES[selectedAnimal];
             let name, right;
             if (L) { const q = L.find(z => z.key === key); name = className(q); right = !c.riot && c.prof.cls === key; }
@@ -21058,8 +21066,10 @@ void main() { vP = pcoord;
             const legSaid = !!(document.getElementById('loupe-leg') || {}).checked, LG = CAREER.on && CAREER.data && CAREER.data.leg;
             if (legSaid && LG) { name = LG.nom; right = !!c.leg; }
             else if (c.leg && LG && !LG.markKnown && selectedLevel !== 'EXPERT' && Lp.vis > 0.3) { LG.markKnown = true; legHist(CAREER.data, `vous avez relevé son pied au bois : ${LG.pied.markTxt}`); }
-            BOIS.reports.push({ who: 'vous', cand: c, at: { x: o.x, z: o.z, i: o.i }, name, conf, right, compSeen: comp, sure: null, sector: sectorOf(o.x, o.z), riot: c.riot || null, leg: legSaid && !!c.leg, legSaid });
-            placeBrisee(o.x, o.z, q2.x - o.x, q2.z - o.z);
+            if (Lp.rev) {   // (v9.94) la brisée corrigée : même place, même enceinte, nouveau jugement
+                Object.assign(Lp.rev, { name, conf, right, compSeen: comp, leg: legSaid && !!c.leg, legSaid, key, corrigee: (Lp.rev.corrigee || 0) + 1 });
+                closeLoupe(); showAlert(`✏️ BRISÉE CORRIGÉE : ${name.toUpperCase()}${comp ? (selectedAnimal === 'CERF' ? ' EN HARDE' : ' EN COMPAGNIE') : ''} — SÛR À ${conf} %${Lp.rev.sure === true ? ' — IL Y EST' : Lp.rev.sure === false ? " — IL A VIDÉ L'ENCEINTE" : ''}`); return; }
+            BOIS.reports.push({ who: 'vous', cand: c, at: { x: o.x, z: o.z, i: o.i }, name, conf, right, compSeen: comp, sure: null, sector: sectorOf(o.x, o.z), riot: c.riot || null, leg: legSaid && !!c.leg, legSaid, key, mark: placeBrisee(o.x, o.z, q2.x - o.x, q2.z - o.z) });
             if (limier.alert && limier.alert.c === c) limier.alert = null;
             closeLoupe();
             showAlert(`🌿 BRISÉE FAITE : ${name.toUpperCase()}${comp ? (selectedAnimal === 'CERF' ? ' EN HARDE' : ' EN COMPAGNIE') : ''} — SÛR À ${conf} %`);
@@ -21113,7 +21123,7 @@ void main() { vP = pcoord;
             document.getElementById('ui-layer').style.display = 'flex';
             ['top-hud', 'timer-box', 'minimap-label'].forEach(id => document.getElementById(id).style.display = 'none');
             document.getElementById('bois-hud').style.display = 'block';
-            document.getElementById('controls-help').innerText = `FAIRE LE BOIS — ZQSD : marcher | MOLETTE : allure | F : examiner le pied (loupe) et faire la brisée | E : faire l'enceinte | T : rentrer au rapport | ÉCHAP : pause`;
+            document.getElementById('controls-help').innerText = `FAIRE LE BOIS — ZQSD : marcher | MOLETTE : allure | F : examiner le pied (loupe) et faire la brisée — sur votre brisée : la relire, la corriger ou la relever | E : faire l'enceinte | T : rentrer au rapport | ÉCHAP : pause`;
             showBanner(`Le temps : ${state.weather.name} — ${state.weather.note}. Faites ${S.name} : suivez les chemins, le limier vous dira où un animal est passé.`, 7);
             requestLock();
         }
