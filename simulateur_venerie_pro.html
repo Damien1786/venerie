@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.87)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.88)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -7768,8 +7768,9 @@ void main() { vP = pcoord;
               const key = Math.min(A.id, B.id) * 65536 + Math.max(A.id, B.id); let kd = kinds.get(key);
               if (kd === undefined) {
                   const both = A.forest && B.forest, any = A.forest || B.forest, rnd = Math.random(), M_ = MAP;
-                  kd = both ? (rnd < M_.allee ? 'CHEMIN' : null) : any ? (rnd < M_.chemin ? 'CHEMIN' : rnd < M_.chemin + M_.fosse * 0.7 ? 'FOSSE' : null)
-                     : (rnd < M_.chemin ? 'CHEMIN' : rnd < M_.chemin + M_.haie ? 'HAIE' : rnd < M_.chemin + M_.haie + M_.fosse ? 'FOSSE' : null);
+                  const hK = 0.55, fK = 0.4;   // (v9.88) moins d'obstacles : la plupart des limites de champ ne sont qu'une raie, un changement de culture ; une haie, un fossé restent, mais il faut alors les sauter pour de bon
+                  kd = both ? (rnd < M_.allee ? 'CHEMIN' : null) : any ? (rnd < M_.chemin ? 'CHEMIN' : rnd < M_.chemin + M_.fosse * 0.7 * fK ? 'FOSSE' : null)
+                     : (rnd < M_.chemin ? 'CHEMIN' : rnd < M_.chemin + M_.haie * hK ? 'HAIE' : rnd < M_.chemin + M_.haie * hK + M_.fosse * fK ? 'FOSSE' : null);
                   kinds.set(key, kd);
               }
               return [kd, key];
@@ -8055,6 +8056,7 @@ void main() { vP = pcoord;
                   const [ax, az] = P(i - 2), [bx, bz] = P(i + 2), tl = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / tl, nz = (bx - ax) / tl;
                   // fossés de part et d'autre de la route (pas sur l'eau ni sur les chemins)
                   for (const sg of [-1, 1]) { const fx = x + nx * sg * (RAD + 1.8), fz = z + nz * sg * (RAD + 1.8), k0 = cellIdx(fx, fz), cur = LT[landMap[k0]];
+                      if (hsh(r + 0.5, Math.floor(i / 90) * 2 + (sg > 0 ? 1 : 0), 77) > 0.35) continue;   // (v9.88) le fossé de la route par tronçons (un sur trois environ), pas tout du long des deux côtés
                       if (!cur.water && cur !== T_.CHEMIN && cur !== T_.MARAIS && cur !== T_.HAIE) { paintDisk(fx, fz, 0.8, T_.FOSSE.id, id => !LT[id].water && id !== T_.CHEMIN.id && id !== T_.GOUDRON.id); if (i % 2 === 0) ditchPts.push({ x: fx, z: fz, a: Math.atan2(bx - ax, bz - az) }); } }
                   const br = mine.find(b => i >= b.t1 - 7 && i <= b.t2 + 6);
                   if (br) {   // le tablier du pont, sur toute la largeur de la route
@@ -12436,37 +12438,37 @@ void main() { vP = pcoord;
             // apparence — H : hauteur au garrot (m) · leg : membres · body : dos · neck : encolure · head : tête · tailUp : attache de queue (croupe plate +, avalée −)
             // en chasse — vit : vitesse aux allures · sprint : pointe · fond : endurance · anaer : réserve de sprint · fougue · metier : franchise à la haie, au fossé, à l'eau · calme : avec la meute, la trompe, le fouet · bois : adresse sous bois
             SF: { name: 'Selle français', short: 'selle français', H: 1.66, leg: 1.0, body: 1.0, neck: 1.0, head: 1.06, tailUp: 0,
-                  vit: 1.0, sprint: 1.0, fond: 1.0, anaer: 1.0, fougue: 0.5, metier: { haie: 0.85, fosse: 0.8, eau: 0.65 }, calme: 0.6, bois: 0.94, pied: 0.95, lourd: 1.0, solide: 1.05,
+                  mani: 1.0, vit: 1.0, sprint: 1.0, fond: 1.0, anaer: 1.0, fougue: 0.5, metier: { haie: 0.85, fosse: 0.8, eau: 0.65 }, calme: 0.6, bois: 0.94, pied: 0.95, lourd: 1.0, solide: 1.05,
                   robes: [[0x6b3e1f, 30], [0x2a1a10, 15], [0x3a2414, 5], [0x8a4a22, 35], [0x9c9a94, 12], [0x1a1614, 3]],
                   taille: '1,62 – 1,72 m', origine: "Normandie et Ouest de la France : juments normandes croisées de pur-sang. Le cheval de sport français, le plus répandu dans les équipages.",
                   type: "Grand, étoffé, de l'os ; arrière-main puissante ; tête plus simple que celle d'un anglo ou d'un pur-sang.",
                   plus: "Saute tout, haies et fossés ; solide ; porte bien un cavalier lourd.", moins: "Un peu encombrant sous bois ; dépense plus qu'un trotteur sur une très longue journée." },
             TF: { name: 'Trotteur français', short: 'trotteur', H: 1.63, leg: 0.97, body: 1.1, neck: 0.95, head: 1.12, tailUp: -0.14,
-                  vit: 0.97, sprint: 0.93, fond: 1.22, anaer: 0.95, fougue: 0.3, metier: { haie: 0.45, fosse: 0.6, eau: 0.7 }, calme: 0.8, bois: 1.0, pied: 1.16, lourd: 1.05, solide: 1.18,
+                  mani: 0.88, vit: 0.97, sprint: 0.93, fond: 1.22, anaer: 0.95, fougue: 0.3, metier: { haie: 0.45, fosse: 0.6, eau: 0.7 }, calme: 0.8, bois: 1.0, pied: 1.16, lourd: 1.05, solide: 1.18,
                   robes: [[0x6b3e1f, 35], [0x2a1a10, 25], [0x3a2414, 15], [0x8a4a22, 15], [0x1a1614, 8], [0x9c9a94, 2]],
                   taille: '1,60 – 1,70 m', origine: "Le trotteur de course, réformé et remis au galop : très courant en vénerie, où on l'apprécie pour son fond et son calme.",
                   type: "Rectangulaire, plus long que haut ; tête plus forte ; croupe longue et inclinée, queue attachée bas.",
                   plus: "Un fond remarquable ; sobre et robuste ; calme avec la meute ; le pied sûr.", moins: "Galop moins naturel, moins vite en pointe ; saute les haies moins volontiers." },
             AA: { name: 'Anglo-arabe', short: 'anglo-arabe', H: 1.60, leg: 0.98, body: 0.92, neck: 1.05, head: 0.86, tailUp: 0.22,
-                  vit: 1.02, sprint: 1.03, fond: 1.12, anaer: 1.05, fougue: 0.62, metier: { haie: 0.7, fosse: 0.75, eau: 0.6 }, calme: 0.5, bois: 1.1, pied: 1.08, lourd: 0.95, solide: 1.0,
+                  mani: 1.1, vit: 1.02, sprint: 1.03, fond: 1.12, anaer: 1.05, fougue: 0.62, metier: { haie: 0.7, fosse: 0.75, eau: 0.6 }, calme: 0.5, bois: 1.1, pied: 1.08, lourd: 0.95, solide: 1.0,
                   robes: [[0x8a4a22, 45], [0x6b3e1f, 30], [0x9c9a94, 20], [0x2a1a10, 5]],
                   taille: '1,55 – 1,65 m', origine: "Sud-Ouest de la France ; au moins 12,5 % de sang arabe. Un cheval de chasse léger, rustique et endurant.",
                   type: "Fin et compact, dos court ; petite tête expressive ; croupe plus horizontale, queue portée haut.",
                   plus: "Le plus adroit sous bois ; rustique, endurant et vite.", moins: "Sensible et un peu chaud : la trompe et le fouet l'énervent." },
             PS: { name: 'Pur-sang anglais', short: 'pur-sang', H: 1.64, leg: 1.08, body: 0.97, neck: 1.08, head: 0.94, tailUp: 0.05,
-                  vit: 1.07, sprint: 1.12, fond: 0.88, anaer: 1.12, fougue: 0.85, metier: { haie: 0.6, fosse: 0.6, eau: 0.45 }, calme: 0.35, bois: 0.92, pied: 0.86, lourd: 0.85, solide: 0.6,
+                  mani: 0.94, vit: 1.07, sprint: 1.12, fond: 0.88, anaer: 1.12, fougue: 0.85, metier: { haie: 0.6, fosse: 0.6, eau: 0.45 }, calme: 0.35, bois: 0.92, pied: 0.86, lourd: 0.85, solide: 0.6,
                   robes: [[0x6b3e1f, 40], [0x2a1a10, 20], [0x8a4a22, 27], [0x1a1614, 6], [0x9c9a94, 5], [0x3a2414, 2]],
                   taille: '1,57 – 1,73 m', origine: "Le cheval de course, réformé des hippodromes. Monté par les veneurs qui veulent aller vite.",
                   type: "Le plus haut sur jambes ; encolure longue et sèche ; garrot sorti ; ventre levretté ; tête fine.",
                   plus: "Le plus rapide, le meilleur sprint : il rattrape la chasse.", moins: "Nerveux avec les chiens et au fouet ; moins de fond sur une grande journée ; n'aime pas l'eau ; jambes fines et pieds fragiles : il se blesse plus souvent, peine dans les labours et les pentes." },
             IH: { name: 'Irish Hunter', short: 'hunter irlandais', H: 1.67, leg: 0.98, body: 1.03, neck: 0.98, head: 1.08, tailUp: 0.04,
-                  vit: 0.99, sprint: 0.98, fond: 1.12, anaer: 1.0, fougue: 0.4, metier: { haie: 0.92, fosse: 0.88, eau: 0.8 }, calme: 0.8, bois: 1.0, pied: 1.05, lourd: 1.08, solide: 1.1,
+                  mani: 1.0, vit: 0.99, sprint: 0.98, fond: 1.12, anaer: 1.0, fougue: 0.4, metier: { haie: 0.92, fosse: 0.88, eau: 0.8 }, calme: 0.8, bois: 1.0, pied: 1.05, lourd: 1.08, solide: 1.1,
                   robes: [[0x6b3e1f, 35], [0x9c9a94, 25], [0x8a4a22, 20], [0x2a1a10, 15], [0x1a1614, 5]],
                   taille: '1,62 – 1,72 m', origine: "Le cheval de chasse irlandais (pur-sang croisé d'Irish Draught), élevé pour suivre les chiens à travers la campagne.",
                   type: "Grand, profond, de l'os ; tête franche, parfois un peu busquée.",
                   plus: "Le plus franc à l'obstacle ; calme et endurant : le vrai cheval de chasse.", moins: "Moins vite qu'un pur-sang ou un anglo." },
             IC: { name: 'Cob irlandais', short: 'cob', H: 1.50, leg: 0.86, body: 1.0, neck: 0.9, head: 1.12, tailUp: 0, feathers: 1,
-                  vit: 0.88, sprint: 0.85, fond: 1.08, anaer: 0.9, fougue: 0.12, metier: { haie: 0.5, fosse: 0.72, eau: 0.9 }, calme: 0.95, bois: 1.08, pied: 1.12, lourd: 1.22, solide: 1.22,
+                  mani: 1.03, vit: 0.88, sprint: 0.85, fond: 1.08, anaer: 0.9, fougue: 0.12, metier: { haie: 0.5, fosse: 0.72, eau: 0.9 }, calme: 0.95, bois: 1.08, pied: 1.12, lourd: 1.22, solide: 1.22,
                   robes: [[0xf0ece4, 45], [0xefe6d6, 25], [0x1a1614, 15], [0x6b3e1f, 15]],
                   taille: '1,45 – 1,55 m', origine: "Le cob irlandais (Irish Cob) : petit cheval de trait léger, monté dans quelques équipages pour son calme et sa solidité.",
                   type: "Petit, épais, court de jambes ; fanons abondants aux pieds ; souvent pie.",
@@ -14277,6 +14279,13 @@ void main() { vP = pcoord;
                     const C0 = state.ronde.c, hx = C0.x - g.cx, hz = C0.z - g.cz, hd = Math.hypot(hx, hz);
                     const dehors = woodDensity(g.cx, g.cz) < 0.35 && getTerrainData(g.cx, g.cz).cover < 0.4;
                     if (dehors && selectedAnimal === 'RENARD') { g.outT = (g.outT || 0) + 1; if (g.outT > 4) { state.ronde = null; g.outT = 0; g.homing = false; mainCurve.points.push(nextPathPoint(g, 0.2, 12, 14)); continue; } } else g.outT = 0;
+                    if (state.ronde.cerf) {   // (v9.88) le cerf battu : de grands tours de l'enceinte (rayon 110-320 m), en tenant le bois ; à chaque tour bouclé il peut changer de main et recouper ses voies
+                        const R = state.ronde, rl = hd || 1, rx = -hx / rl, rz = -hz / rl, er = Math.max(-1, Math.min(1, (hd - R.r) / R.r)), an = Math.atan2(rz, rx);
+                        if (R.an0 == null) { R.an0 = an; R.acc = 0; } else { R.acc += wrapAngle(an - R.an0); R.an0 = an; }
+                        if (Math.abs(R.acc) > 2 * Math.PI) { R.acc = 0; if (Math.random() < 0.35) { R.sens = -R.sens; bstat('cerf-ronde-change-main'); } bstat('cerf-ronde-tour'); }
+                        let tx = -rz * R.sens - rx * er * 1.6, tz = rx * R.sens - rz * er * 1.6; if (dehors) { tx = hx / rl; tz = hz / rl; }
+                        const st = Math.max(10, R.r / 14), mxT = Math.min(0.5, st * 1.6 / R.r + 0.08), df = Math.max(-mxT, Math.min(mxT, wrapAngle(Math.atan2(tz, tx) - Math.atan2(g.dir.z, g.dir.x))));
+                        g.dir.applyAxisAngle(UP, -df); mainCurve.points.push(nextPathPoint(g, 0.28, st, R.r / 12)); continue; }
                     if (hd > state.ronde.r * (selectedAnimal === 'LAPIN' && state.hc ? 3 : 0.8) || dehors) g.homing = true; else if (hd < state.ronde.r * 0.3) g.homing = false;   // (v9.71) le lapin à vue, les chiens aux trousses, ne revient pas au milieu de son roncier : il file vers le suivant
                     if (g.homing) { const mx = dehors ? 0.75 : 0.55, df = Math.max(-mx, Math.min(mx, wrapAngle(Math.atan2(hz, hx) - Math.atan2(g.dir.z, g.dir.x)))); g.dir.applyAxisAngle(UP, -df); }
                     mainCurve.points.push(nextPathPoint(g, 0.9, state.ronde.r < 70 ? 6 : 8, state.ronde.r < 70 ? 6 : 10));
@@ -15372,7 +15381,7 @@ void main() { vP = pcoord;
             if (!show) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
             el.style.display = 'block';
             const T = 1.6, pos = t => Math.max(0, Math.min(100, (1 - t / T) * 100));   // le curseur avance vers la droite à mesure que l'obstacle approche
-            document.getElementById('jump-label').textContent = `${JUMP_LBL[ob.kind]} — ${ob.d.toFixed(0)} m — il saute seul · ! pour bien l'emmener`;
+            document.getElementById('jump-label').textContent = `${JUMP_LBL[ob.kind]} — ${ob.d.toFixed(0)} m — ! dans le vert pour l'emmener, sinon il refuse`;
             const w = document.getElementById('jump-win'); w.style.left = pos(W[1]) + '%'; w.style.width = (pos(W[0]) - pos(W[1])) + '%';
             document.getElementById('jump-dot').style.left = `calc(${pos(tti)}% - 3px)`;
         }
@@ -15386,21 +15395,26 @@ void main() { vP = pcoord;
             const tti = ob.d / v;
             const W = JUMP_WIN[selectedLevel] || JUMP_WIN.INTERMEDIAIRE;
             if (tti > W[1] + 0.25 + 0.3 * riderTech()) { showAlert("TROP TÔT : ATTENDEZ LA ZONE VERTE"); return; }
-            state.jumpAsk = state.elapsed; showBanner(`🐎 Vous l'emmenez sur ${JUMP_LBL[ob.kind].toLowerCase()} : jambes, mains basses…`, 1.5);
+            state.jumpAsk = (state.elapsed || 0) + 1e-3; state.jumpAskTti = tti; showBanner(`🐎 Vous l'emmenez sur ${JUMP_LBL[ob.kind].toLowerCase()} : jambes, mains basses…`, 1.5);
         }
         // le saut, pris de lui-même par le cheval quand il arrive à une foulée de l'obstacle
         function autoJump(ob, v, move) {
             let w = 0; const c = camera.position;   // la largeur de l'obstacle, pour retomber franchement de l'autre côté
             for (let e = ob.d; e <= ob.d + 7; e += 0.3) { const k = jumpKindAt(c.x + move.x * e, c.z + move.z * e); if (!k) { w = e - ob.d; break; } w = e - ob.d; }
-            const asked = state.jumpAsk && state.elapsed - state.jumpAsk < (JUMP_WIN[selectedLevel] || JUMP_WIN.INTERMEDIAIRE)[1] + 0.4; state.jumpAsk = 0;
-            startJump(ob.kind, v, asked ? 'BIEN' : 'OK');
+            const W = JUMP_WIN[selectedLevel] || JUMP_WIN.INTERMEDIAIRE, asked = state.jumpAsk > 0 && (state.elapsed || 0) - state.jumpAsk < W[1] + 0.4, t0 = state.jumpAskTti; state.jumpAsk = 0;
+            // (v9.88) le saut se demande : bien emmené (! dans la zone verte), il saute franc ; demandé trop tôt ou trop tard, il saute mal ; pas demandé du tout, il refuse souvent, et au galop on tombe
+            const timing = !asked ? (state.autoRide ? 'APPROX' : 'SEUL') : t0 != null && t0 >= W[0] - 0.08 && t0 <= W[1] + 0.08 ? 'BIEN' : 'APPROX';
+            if (timing === 'SEUL') { const R = state.horseRide, m = R ? R.metier[JUMP_MET[ob.kind] || ob.kind] ?? 0.5 : 0.5, hb = state.body.horse;
+                const pR = ({ DEBUTANT: 0.3, INTERMEDIAIRE: 0.5, EXPERT: 0.65, TRADITION: 0.65 }[selectedLevel] ?? 0.5) * (1.3 - 0.7 * m) * (1.3 - 0.5 * riderTech()) * (hb && hb.fond < 25 ? 1.3 : 1) * (state.horseApt ? 1 / Math.max(0.7, state.horseApt.pied) : 1);
+                if (Math.random() < pR) { if (R) R.stats.refus++; jumpRefuse(ob.kind, v, move); return; } }
+            startJump(ob.kind, v, timing);
             state.jumpDir = { x: move.x, z: move.z }; state.jumpSpd = Math.max(state.spd, v);
             state.jumpVmin = Math.min(16, (ob.d + w + 1.2) / state.jumpDur);
         }
         // on n'a pas demandé le saut : il pile devant ; au galop, on passe souvent par-dessus son encolure
         function jumpRefuse(kind, v, move) {
             state.jumpCd = 1.2;
-            if (v > 9 && Math.random() < 0.55) { showAlert(`PAS D'APPEL : IL PILE DEVANT ${JUMP_LBL[kind]} — CHUTE !`); startFall(kind); return; }
+            if (v > 9 && Math.random() < ({ DEBUTANT: 0.3, INTERMEDIAIRE: 0.5 }[selectedLevel] ?? 0.65) * (1.3 - 0.5 * riderTech())) { if (state.horseRide) state.horseRide.stats.chutes++; showAlert(`PAS D'APPEL : IL PILE DEVANT ${JUMP_LBL[kind]} — CHUTE !`); startFall(kind); return; }
             state.spd = 0; const c = camera.position, bx = c.x - move.x * 1.5, bz = c.z - move.z * 1.5; if (!isBlocked(bx, bz, 1.5, true)) { c.x = bx; c.z = bz; }
             state.landDip = 0.2; playThud(0.8);
             showAlert(`IL REFUSE ${JUMP_LBL[kind]} : DEMANDEZ LE SAUT (!) AU BON MOMENT`);
@@ -15414,14 +15428,14 @@ void main() { vP = pcoord;
             state.jumpT = state.jumpDur; state.jumpCd = state.jumpDur + 0.5;
             // le risque : le niveau, la vitesse (trop vite ou trop lent), la fatigue du cheval, son métier, sa fougue
             // un cheval de chasse saute un fossé sans y penser : la chute reste rare, plus fréquente cheval fourbu, vert, trop vite ou trop lent
-            const base = { DEBUTANT: 0.003, INTERMEDIAIRE: 0.008, EXPERT: 0.016 }[L] || 0.008;
+            const base = { DEBUTANT: 0.005, INTERMEDIAIRE: 0.014, EXPERT: 0.022 }[L] || 0.014;   // (v9.88) majoré : un obstacle se saute pour de bon
             const spK = v > 16 ? 1.6 : v < 5 && kind !== 'fosse' && kind !== 'ruisseau' ? 1.6 : 1;
             const fK = hb.fond < 25 ? 2.5 : hb.fond < 50 ? 1.3 : 1;
             const mK = R ? 0.6 + 1.0 * (1 - (R.metier[JUMP_MET[kind] || kind] || 0.5)) : 1, fgK = R ? 1 + 0.5 * (R.fougue || 0) : 1;
-            const aK = (timing === 'BIEN' ? 0.5 : L === 'EXPERT' ? 1.6 : 1) * (1.5 - riderTech());   // bien emmené (!), il saute mieux ; un cavalier qui a de la technique l'aide à chaque obstacle
+            const aK = (timing === 'BIEN' ? 0.5 : timing === 'APPROX' ? 1.3 : 2.4) * (timing === 'SEUL' && L === 'EXPERT' ? 1.4 : 1) * (1.5 - riderTech());   // bien emmené (!), il saute mieux ; un cavalier qui a de la technique l'aide à chaque obstacle
             const pK = state.horseApt ? 1 / (state.horseApt.pied * state.horseApt.pied) : 1;   // un cheval au pied sûr se reçoit mieux
             const risk = base * spK * fK * mK * fgK * aK * pK * ({ haie: 1.2, barriere: 1, fosse: 0.6, ruisseau: 0.5 }[kind]), r = Math.random();
-            state.jumpFate = r < risk ? 'CHUTE' : r < risk * 4 ? 'FAUTE' : 'OK';
+            state.jumpFate = r < risk ? 'CHUTE' : r < risk * (timing === 'BIEN' ? 4 : timing === 'APPROX' ? 5 : 7) ? 'FAUTE' : 'OK';
             if (SNOW) {   // sur la neige durcie, l'appel peut patiner, et surtout la réception : les antérieurs se posent sur la croûte et partent
                 const c = camera.position, d = state.jumpDir || { x: -Math.sin(state.hd || 0), z: -Math.cos(state.hd || 0) }, lx = c.x + d.x * v * state.jumpDur, lz = c.z + d.z * v * state.jumpDur;
                 const H = Math.max(snowHardAt(c.x, c.z), snowHardAt(lx, lz)), bt = state.botte || 0;
@@ -15812,7 +15826,9 @@ void main() { vP = pcoord;
             else if (keys.w) { want = yaw; if ((state.gait || 0) === 0) state.gait = 1; }   // Z seul : il va vers où l'on regarde (la souris)
             const v = state.playerSpeed || 0;
             if (want != null) {   // il tourne progressivement : serré au pas, large au galop ; à l'arrêt, il pivote sur les hanches
-                const rate = v < 1.2 ? 2.2 : v < 4 ? 1.6 : v < 8 ? 1.1 : v < 12.5 ? 0.8 : 0.6, dd = wrapAngle(want - state.hd);
+                // (v9.88) au galop, le virage tient à ce que le pied accroche (≈ 1 g pour un cheval franc, moins pour un jeune, un trotteur raide, un cheval fourbu) : ω = a / v ; la race, l'âge, le cavalier
+                const Ap = state.horseApt, R = state.horseRide, ag = (Ap && Ap.mani || 1) * (R && R.age != null ? (R.age <= 5 ? 0.88 : R.age >= 16 ? 0.94 : R.age >= 7 ? 1.05 : 1) : 1) * (0.9 + 0.2 * riderTech()) * (state.body.horse && state.body.horse.fond < 25 ? 0.88 : 1);
+                const rate = v < 1.2 ? 2.2 : Math.min(v < 4 ? 1.6 : 1.45, Math.max(0.42, 9.81 * ag / v)), dd = wrapAngle(want - state.hd);
                 state.hd += Math.max(-rate * dt, Math.min(rate * dt, dd));
                 if (!state.autoRide && (keys.a || keys.d)) camera.rotation.y += wrapAngle(state.hd - camera.rotation.y) * Math.min(1, dt * (VIEW.tp ? 2 : 3));   // le regard (et la caméra) suit l'encolure
             }
@@ -16035,7 +16051,7 @@ void main() { vP = pcoord;
                 if (ob) {
                     const tti = ob.d / v;
                     jumpGauge(ob, tti, W);
-                    // le cheval de chasse saute de lui-même, à une foulée de l'obstacle ; au pas, il descend dans le fossé et remonte
+                    // à une foulée de l'obstacle, il saute — ou refuse, si on ne l'a pas emmené (v9.88) ; au pas, il descend dans le fossé et remonte
                     if (ob.d <= 0.9 + v * 0.09 && v > 3.2 && state.jumpCd <= 0) autoJump(ob, v, move);
                 } else jumpGauge(null);
             }
@@ -17460,7 +17476,7 @@ void main() { vP = pcoord;
             HB.C = Object.assign({}, HC, { speeds: HC.speeds.map(([p, v]) => [p, v * P.v * B.vit]), sprint: HC.sprint * P.s * B.sprint, fondT100: HC.fondT100 * P.f * B.fond, anaerDur: HC.anaerDur * P.a * B.anaer, fougue: B.fougue });
             const name = HORSE_NAMES[Math.floor(Math.random() * HORSE_NAMES.length)];
             state.horseRide = { id: null, free: true, name, breed: bk, fougue: B.fougue, metier: Object.assign({}, B.metier), dressage: { chiens: B.calme, trompe: B.calme, fouet: B.calme }, stats: { passed: { eau: 0, fosse: 0, haie: 0 }, refus: 0, chutes: 0 } };
-            state.horseBois = B.bois; state.horseApt = { pied: B.pied || 1, lourd: B.lourd || 1, solide: B.solide || 1 };
+            state.horseBois = B.bois; state.horseApt = { pied: B.pied || 1, lourd: B.lourd || 1, solide: B.solide || 1, mani: B.mani || 1 };
             setTimeout(() => { if (state.gameStarted) showBanner(`🐎 Votre monture : ${name}, ${B.short} ${(HORSE_COATS[color] || { name: '' }).name}.`, 5); }, 9000);
         }
         function careerApplyToRun() {
@@ -17477,7 +17493,7 @@ void main() { vP = pcoord;
                 HB.fond = Math.max(5, 100 - H.fat);
                 state.horseRide = { id: H.id, name: H.name, age: H.age, fougue: H.fougue, metier: Object.assign({}, H.metier), dressage: Object.assign({}, horseDressage(H)), stats: { passed: { eau: 0, fosse: 0, haie: 0 }, refus: 0, chutes: 0 } };
                 R.metier0 = Object.assign({}, H.metier);
-                setPlayerHorseCoat(H.color, horseBreedOf(H)); state.horseBois = HORSE_BREEDS[horseBreedOf(H)].bois; { const HBr = HORSE_BREEDS[horseBreedOf(H)]; state.horseApt = { pied: HBr.pied || 1, lourd: HBr.lourd || 1, solide: HBr.solide || 1 }; }
+                setPlayerHorseCoat(H.color, horseBreedOf(H)); state.horseBois = HORSE_BREEDS[horseBreedOf(H)].bois; { const HBr = HORSE_BREEDS[horseBreedOf(H)]; state.horseApt = { pied: HBr.pied || 1, lourd: HBr.lourd || 1, solide: HBr.solide || 1, mani: HBr.mani || 1 }; }
             }
             R.fond0 = { foot: fb.fond, horse: H ? state.body.horse.fond : 0 };
             if (P.tech == null) P.tech = 0.35;
@@ -21578,7 +21594,7 @@ void main() { vP = pcoord;
                 // un cheval frais : ses allures à lui (s'il y avait une boiterie, c'était l'autre cheval)
                 const P = FREE_HORSE[selectedAnimal] || { v: 1, s: 1, f: 1, a: 1 }, HC = CONFIG.phys.horse;
                 state.body.horse.C = Object.assign({}, HC, { speeds: HC.speeds.map(([p, v]) => [p, v * (P.v || 1) * B.vit]), sprint: HC.sprint * (P.s || 1) * B.sprint, fondT100: HC.fondT100 * (P.f || 1) * B.fond, anaerDur: HC.anaerDur * (P.a || 1) * B.anaer, fougue: B.fougue });
-                state.horseBois = B.bois; state.horseApt = { pied: B.pied || 1, lourd: B.lourd || 1, solide: B.solide || 1 }; }
+                state.horseBois = B.bois; state.horseApt = { pied: B.pied || 1, lourd: B.lourd || 1, solide: B.solide || 1, mani: B.mani || 1 }; }
             const hb = state.body.horse; state.mainHorseFond = hb.fond; hb.fond = 100; hb.anaer = 100; hb.hr = 45; hb.bout = false; state.thirst = 0; state.horseSwapped = true;
             setPlayerHorseCoat(color, breed);
             showAlert(`🐎 CHEVAL DE RELAIS : VOUS PRENEZ ${name.toUpperCase()}, ${HORSE_BREEDS[breed].short.toUpperCase()}, TOUT FRAIS`);
@@ -21658,7 +21674,7 @@ void main() { vP = pcoord;
             relais: ['Le relais', "Le camion du relais est à portée : K donne des chiens frais, qui rallient la meute. Gardez-le pour le moment où la meute faiblit, ou quand l'animal prend une grande avance."],
             abois: ['Aux abois', "L'animal fait tête aux chiens. Approchez à pied, guettez le moment où il présente le flanc, et servez-le à la dague (ESPACE ou clic). Esquivez ses charges avec gauche / droite."],
             valet: ['Les valets', "Maj+K ouvre la carte des valets : postez-en un sur un passage (allée, gué, coulée) où l'animal risque de passer. Il sonnera la vue s'il le voit, et arrêtera les chiens qui chassent le change."],
-            obstacle: ['L’obstacle', "Un fossé, une haie : votre cheval de chasse saute de lui-même. Arrivez droit et au galop de chasse ; appuyez sur ! (ou A) dans la zone verte pour bien l'emmener : il sautera plus sûrement. Cheval fourbu ou trop vite, il peut accrocher."]
+            obstacle: ['L’obstacle', "Un fossé, une haie : il faut emmener votre cheval. Arrivez droit et au galop de chasse ; appuyez sur ! (ou A) dans la zone verte : il saute franc. Trop tôt ou trop tard, il saute mal ; sans rien demander, il refuse souvent, et au galop il pile et vous tombez. Cheval fourbu, vert ou trop vite, il peut accrocher."]
         };
         let TUTOR_ON = (() => { try { const v = localStorage.getItem('venerie-conseils'); return v == null ? true : v === '1'; } catch (e) { return true; } })();
         let TUTOR_SEEN = (() => { try { return new Set(JSON.parse(localStorage.getItem('venerie-conseils-vus') || '[]')); } catch (e) { return new Set(); } })();
@@ -21727,7 +21743,7 @@ void main() { vP = pcoord;
               d: () => `Les chiens vont trouver ${tuLe()} à la remise et le <b>lancer</b> : la menée éclate, « Lancé par la meute ! » s'affiche à droite. ${tuLeC()} part vite : suivez au galop. ${KB('X')} accélère le temps tant qu'il ne se passe rien ; ${KB('²')} relit les messages.`,
               goal: 'Attendez que les chiens lancent.', ok: () => state.hasLaunched },
             { k: 'sauts', t: 'Les obstacles', hl: ['#jump-gauge'],
-              d: () => `Fossés, haies, barrières : votre cheval <b>saute seul</b>, à une foulée de l'obstacle. Quand il en approche, une jauge s'affiche : appuyez sur ${KB('!')} (ou ${KB('A')}) dans la <b>zone verte</b> pour bien l'emmener — il saute mieux et risque moins la chute.`,
+              d: () => `Fossés, haies, barrières : votre cheval <b>se fait emmener</b>. Quand il en approche, une jauge s'affiche : appuyez sur ${KB('!')} (ou ${KB('A')}) dans la <b>zone verte</b> — il saute franc. Sans appel, il <b>refuse</b> souvent (au galop, il pile et c'est la chute) ; mal placé, il accroche.`,
               goal: 'Franchissez un obstacle (ou continuez la chasse).', ok: () => TUTO.ev.jump, auto: 150, prog: () => Math.min(1, TUTO.stepT / 150) },
             { k: 'sonner', t: 'Sonnez !', hl: [],
               d: () => `${KB('G')} ouvre la liste des fanfares (le jeu attend) : choisissez-en une avec son chiffre. Quand vous voyez ${tuLe()}, sonnez <b>la vue</b> (${KB('G')} puis ${KB('1')}) : la meute et les suiveurs vous rejoignent.`,
@@ -21930,9 +21946,14 @@ void main() { vP = pcoord;
         }
         function cerfBattu() {
             const a = animalGroup.position, pf = state.profile || { ruse: 1 }; let c = { x: a.x, z: a.z }, best = woodDensity(a.x, a.z);
-            for (let k = 0; k < 24; k++) { const an = k / 12 * Math.PI * 2, d = k < 12 ? 30 : 65, x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d, w = woodDensity(x, z); if (w > best + 0.05) { best = w; c = { x, z }; } }
+            for (let k = 0; k < 36; k++) { const an = k / 12 * Math.PI * 2, d = k < 12 ? 40 : k < 24 ? 90 : 150, x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d, w = woodDensity(x, z); if (w > best + 0.05) { best = w; c = { x, z }; } }
+            // (v9.88) une ronde à la taille d'un cerf et de son enceinte : on mesure le bois autour du centre (16 rayons), on recentre sur la masse du bois, et le rayon suit l'enceinte (110-320 m) — plus de petits ronds de lapin
+            const Lm = CONFIG.pathLimit - 30, ext = (cx, cz) => { const e = []; for (let k = 0; k < 16; k++) { const an = k / 16 * Math.PI * 2; let d = 20; while (d < 520) { const x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d; if (Math.abs(x) > Lm || Math.abs(z) > Lm || woodDensity(x, z) < 0.35) break; d += 20; } e.push(d); } return e; };
+            let E = ext(c.x, c.z), mx = 0, mz = 0; E.forEach((d, k) => { mx += Math.cos(k / 16 * Math.PI * 2) * d / 32; mz += Math.sin(k / 16 * Math.PI * 2) * d / 32; });
+            if (woodDensity(c.x + mx, c.z + mz) >= 0.35) { c = { x: c.x + mx, z: c.z + mz }; E = ext(c.x, c.z); }
+            const Es = E.slice().sort((p, q) => p - q), rR = Math.max(110, Math.min(320, Es[4] * rnd(0.75, 0.95))), vR = (GAME_TYPES.CERF.cruiseMps || 9) * 0.75;
             const L = state.paceLast, arr = L && Math.hypot(a.x - L.x, a.z - L.z) > 0.01 ? { x: a.x - L.x, z: a.z - L.z } : cerfAway(), al = Math.hypot(arr.x, arr.z) || 1;
-            state.ronde = { until: state.elapsed + rnd(60, 170) * Math.min(1.5, pf.ruse) * Math.min(1.6, carK('ronde')), r: rnd(45, 90), c, cerf: true };
+            state.ronde = { until: state.elapsed + Math.max(90, Math.min(600, rnd(1.1, 2.0) * 2 * Math.PI * rR / vR * Math.min(1.5, pf.ruse) * Math.min(1.6, carK('ronde')))), r: rR, c, cerf: true, sens: Math.random() < 0.5 ? 1 : -1 };
             state.cerfCyc = { mode: 'BATTU', arr: { x: arr.x / al, z: arr.z / al }, dbl: 0, dblAt: state.elapsed + rnd(15, 30), nDbl: Math.random() < 0.5 ? 3 : 2 };
             rebuildPathFrom(a.x, a.z, new THREE.Vector3(c.x - a.x + arr.x * 5, 0, c.z - a.z + arr.z * 5)); bstat('cerf-battu'); ruseEvent('ronde');
             if (LVL().hudModes) showAlert("LE CERF SE FAIT BATTRE DANS L'ENCEINTE : IL DOUBLE, REVIENT SUR SES VOIES");
