@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.89)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.90)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -6356,6 +6356,9 @@ void main() { vP = pcoord;
             clearTimeout(fanfareTimeout);
             fanfareTimeout = setTimeout(() => { banner.style.opacity = 0; }, secs * 1000 + 600);
         }
+        // (v9.90) le piqueux qui sonne passe d'abord sa trompe par-dessus la tête et porte l'embouchure aux lèvres : la fanfare part TROMPE_UP s plus tard
+        // (aussitôt si la trompe est encore aux lèvres, la fanfare d'avant à peine finie)
+        const TROMPE_UP = 1.2, TROMPE_DOWN = 1.3; let hornMineEnd = -1e9;
         // src : position d'un suiveur qui sonne au loin (null = le piqueux lui-même)
         function playFanfare(key, src, who, mine) {
             const f = FANFARES[key]; if (!f) return;
@@ -6367,17 +6370,18 @@ void main() { vP = pcoord;
                 hornStop();
             }
             if (!src && typeof horseSpook === 'function' && state.gameStarted) setTimeout(() => horseSpook('trompe'), 300);   // le piqueux sonne : son cheval doit y être fait   // (v9.81) après le refus « la trompe sonne déjà » : une fanfare refusée n'effraie ni ne dresse plus le cheval
+            const lead = !src && state.gameStarted && now > hornMineEnd + 0.8 ? TROMPE_UP : 0;   // (v9.90) le temps de porter la trompe aux lèvres
             if (!src && typeof VIEW !== 'undefined') VIEW.sonneT = 1;   // le piqueux sonne : on le verra la trompe à la bouche (vue à la troisième personne)
             let dur;
             if (customSounds[key]) {   // votre enregistrement : joué tel quel, sans l'écho de la synthèse, à un niveau normalisé
                 const buf = customSounds[key], ch = spatialChain(src, 1200, hornLevel);
                 const s = audioCtx.createBufferSource(); s.buffer = buf;
                 const lv = audioCtx.createGain(); lv.gain.value = soundGain(buf, key);
-                s.connect(lv); lv.connect(ch.input); s.start(); hornNodes.push(s);
-                dur = buf.duration;
+                s.connect(lv); lv.connect(ch.input); s.start(now + lead); hornNodes.push(s);
+                dur = buf.duration + lead;
             } else {
                 const ch = spatialChain(src, 1200, getHornBus());
-                let t = now + 0.05;
+                let t = now + 0.05 + lead;
                 for (const [n, beats] of f.notes) {
                     const d = beats * f.beat;
                     if (n !== '-') hornVoice(HORN_NOTES[n], t, d, ch.input);
@@ -6385,7 +6389,7 @@ void main() { vP = pcoord;
                 }
                 dur = t - now;
             }
-            hornBusyUntil = now + dur; hornPriority = prio;
+            hornBusyUntil = now + dur; hornPriority = prio; if (!src) hornMineEnd = now + dur;
             fanfareHeard(key, f, src, who, mine, dur);
             // la vue, le lancer, le relancer : on enchaîne aussitôt le ton de l'animal, pour dire à tous ce que l'on chasse
             if (key === 'VUE' && isStHubert() && state.gameStarted && FANFARES[selectedAnimal] && !(state.tonUntil > state.elapsed)) {   // à la Saint-Hubert, chaque vue est suivie du ton de l'animal
@@ -13400,7 +13404,7 @@ void main() { vP = pcoord;
         // les deux rênes passent dans l'autre main, qui reste devant le garrot
         function riderSonne(A, SN, w) {
             const s = SN.sd, P = SN.P, ns = ['upperarm_' + s, 'lowerarm_' + s, 'hand_' + s], qr = ns.map(n => A.b[n] ? A.b[n].b.quaternion.clone() : null);
-            hset(A, ns[0], P[0], P[1], P[2]); hset(A, ns[1], P[3], 0, 0); hset(A, ns[2], 0, s === 'r' ? -0.9 : 0.9, 0);
+            hset(A, ns[0], P[0], P[1], P[2]); hset(A, ns[1], P[3], 0, 0); hset(A, ns[2], 0, (s === 'r' ? -0.9 : 0.9) * (SN.wr ?? 1), 0);
             ns.forEach((n, k) => { const o = A.b[n]; if (o && qr[k]) o.b.quaternion.copy(qr[k].slerp(o.b.quaternion, w)); });
         }
         function riderReins(g, A, SN, w) {
@@ -13443,7 +13447,7 @@ void main() { vP = pcoord;
             const key = mounted ? 'SEAT' : 'STAND'; if (LIFE_CAL[key] !== undefined) return LIFE_CAL[key];
             LIFE_CAL[key] = null;
             try {
-                const g = buildPerson('TENUE', mounted, { trompe: false, body: 'piqueux' }), A = g.userData.anim; if (!A || !A.b.head) return null;
+                const g = buildPerson('TENUE', mounted, { trompe: true, whip: false, body: 'piqueux' }), A = g.userData.anim; if (!A || !A.b.head) return null;
                 const V = THREE.Vector3, Q = THREE.Quaternion; g.updateMatrixWorld(true);
                 const hb = A.b.head.b, faceH = new V(0, 0, 1).applyQuaternion(hb.getWorldQuaternion(new Q()).invert());   // le personnage regarde vers +z
                 const face = () => { g.updateMatrixWorld(true); return faceH.clone().applyQuaternion(hb.getWorldQuaternion(new Q())); };
@@ -13475,16 +13479,19 @@ void main() { vP = pcoord;
                     son[sd] = armReach(A, sd, tW, tE, 0.7); hset(A, 'clavicle_' + sd, 0, 0, 0); g.updateMatrixWorld(true);
                 }
                 g.updateMatrixWorld(true);
-                return LIFE_CAL[key] = { kY: Math.abs(kY) > 0.2 ? kY : 1, kP: Math.abs(kP) > 0.2 ? kP : 1, arm, son, hip, clav };
+                const path = {}; for (const sd of ['r', 'l']) { try { path[sd] = trompePathCal(g, A, sd, mounted, son[sd], hip[sd === 'r' ? 'l' : 'r']); } catch (e) { console.warn('trompe : chemin', e); path[sd] = null; } }   // (v9.90) passer la trompe par-dessus la tête
+                return LIFE_CAL[key] = { kY: Math.abs(kY) > 0.2 ? kY : 1, kP: Math.abs(kP) > 0.2 ? kP : 1, arm, son, hip, clav, path, trunk: (g.updateMatrixWorld(true), trunkOf(g, A)) };
             } catch (e) { console.warn('étalonnage des gestes', e); return null; }
         }
         // la trompe tenue pour sonner (d'après les sonneurs) : l'embouchure aux lèvres, la couronne presque à plat à hauteur de bouche, devant et à droite du visage,
         // tenue à bout de bras par sa partie avant ; le pavillon à droite de la tête, ouvert vers l'arrière et en dehors (à gauche pour un gaucher) ; renvoie la matrice
         // monde de la trompe et le point de la couronne que serre la main
+        function trunkOf(g, A) { if (!A.b.spine_01 || !A.b.head) return null; const a = A.b.spine_01.b.getWorldPosition(new THREE.Vector3()), b = A.b.head.b.getWorldPosition(new THREE.Vector3()); return g.worldToLocal(b).sub(g.worldToLocal(a)).normalize(); }   // le buste, dans le repère du corps
         function trompeTenue(g, A, gaucher, out) {
             const V = THREE.Vector3, T = trompeGeos(), gq = g.getWorldQuaternion(new THREE.Quaternion());
             const fwd = new V(0, 0, 1).applyQuaternion(gq), right = new V(-1, 0, 0).applyQuaternion(gq), up = new V(0, 1, 0); fwd.y = 0; fwd.normalize(); right.y = 0; right.normalize(); if (gaucher) right.negate();
             const hd = A.b.head.b.getWorldPosition(new V());
+            { const Ct = LIFE_CAL[A.mounted ? 'SEAT' : 'STAND'], tk = trunkOf(g, A); if (Ct && Ct.trunk && tk) { const wq = gq.clone().multiply(new THREE.Quaternion().setFromUnitVectors(Ct.trunk, tk)).multiply(gq.clone().invert()); fwd.applyQuaternion(wq); right.applyQuaternion(wq); up.applyQuaternion(wq); } }   // (v9.90) le buste penché (en selle) : la trompe se tient comme sur le témoin, le repère penché avec lui
             const M = hd.clone().addScaledVector(fwd, 0.11).addScaledVector(up, -0.05);   // les lèvres
             // (réglé sur la longueur du bras presque tendu, ~150° au coude : la main tient la couronne loin devant la bouche)
             const D = right.clone().multiplyScalar(0.696).addScaledVector(up, -0.184).addScaledVector(fwd, -0.694).normalize();   // l'axe du pavillon : en arrière et en dehors, un peu vers le bas
@@ -13498,21 +13505,73 @@ void main() { vP = pcoord;
             for (let i = 0; i < 48; i++) { const th = i / 48 * Math.PI * 2, p = new V(T.R * Math.cos(th), 0, T.R * Math.sin(th)).applyMatrix4(W), d = p.distanceTo(want); if (d < gd) { gd = d; grip = p; } }
             return { W, M, grip, fwd, right, up };
         }
-        // la trompe portée à la bouche (voir trompeTenue), ou rendue à la bandoulière (w = 0)
-        function trompeSonne(g, A, L, w) {
+        // (v9.90) sonner, c'est d'abord passer la trompe par-dessus la tête (d'après les sonneurs) : la main qui sonne prend la couronne sur la poitrine, la trompe
+        // monte, la tête passe dedans (à pied, le bras gauche aussi : la couronne glisse le long du bras levé), elle passe au-dessus de la tête, vient devant le visage,
+        // s'y retourne, et l'embouchure va aux lèvres ; la fanfare finie, tout le chemin à l'envers, et la trompe retrouve la bandoulière.
+        // k : de 0 (en bandoulière) à 1 (aux lèvres). Les étapes, dans le monde : le centre de la couronne et l'orientation de la trompe
+        const TROMPE_KS = [0, 0.14, 0.34, 0.52, 0.74, 1];
+        function trompeKeys(g, A, gaucher) {
+            const V = THREE.Vector3, Q = THREE.Quaternion, tr = g.userData.trompeObj; if (!tr || !tr.parent || !A.b.head) return null;
+            const R0 = tr.userData.rest || (tr.userData.rest = { p: tr.position.clone(), q: tr.quaternion.clone(), s: tr.scale.clone() });   // en bandoulière
+            g.updateMatrixWorld(true);
+            const p0 = new V(), q0 = new Q(), s0 = new V(); new THREE.Matrix4().compose(R0.p, R0.q, R0.s).premultiply(tr.parent.matrixWorld).decompose(p0, q0, s0);
+            const tt = trompeTenue(g, A, gaucher), p5 = new V(), q5 = new Q(), s5 = new V(); tt.W.decompose(p5, q5, s5);
+            const F = tt.fwd, R = tt.right, U = tt.up, hb = A.b.head.b.getWorldPosition(new V());
+            const qh = new Q().setFromUnitVectors(new V(0, 1, 0).applyQuaternion(q0), U).multiply(q0);   // la couronne à plat au-dessus de la tête
+            const q4 = new Q().setFromAxisAngle(new V().crossVectors(U, F).normalize(), Math.PI / 2).multiply(qh);   // devant le visage, la couronne debout : elle s'y retourne
+            const K = [[p0, q0], [p0.clone().addScaledVector(U, 0.03), q0], [hb.clone().addScaledVector(U, 0.01).addScaledVector(F, -0.02), q0.clone().slerp(qh, 0.6)],
+                [hb.clone().addScaledVector(U, 0.25).addScaledVector(F, 0.02), qh], [hb.clone().addScaledVector(U, 0.1).addScaledVector(F, 0.42).addScaledVector(R, 0.1), q4], [p5, q5]];
+            return { K, s0, s5, tt, hb };
+        }
+        function trompeSeg(k) { const KS = TROMPE_KS; let i = 0; while (i < KS.length - 2 && k > KS[i + 1]) i++; return [i, Math.max(0, Math.min(1, (k - KS[i]) / (KS[i + 1] - KS[i])))]; }
+        function crV(a, b, c, d, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3); }   // Catmull-Rom
+        function trompeLerp(arr, k) { const [i, t] = trompeSeg(k), n = arr.length - 1, a = arr[Math.max(0, i - 1)], b = arr[i], c = arr[i + 1], d = arr[Math.min(n, i + 2)]; return b.map((_, j) => crV(a[j], b[j], c[j], d[j], t)); }
+        // les bras, étalonnés à chaque étape : la main qui sonne sur la couronne ; à pied, l'autre bras qui se lève pour passer dans la couronne, puis le poing sur la hanche
+        function trompePathCal(g, A, sd, mounted, Pson, Phip) {
+            const V = THREE.Vector3, KT = trompeKeys(g, A, sd === 'l'); if (!KT || !Pson) return null;
+            const { K, tt, hb } = KT, R = tt.right, F = tt.fwd, U = tt.up, T = trompeGeos(), o2 = sd === 'r' ? 'l' : 'r';
+            const S = A.b['upperarm_' + sd].b.getWorldPosition(new V()), S2 = A.b['upperarm_' + o2].b.getWorldPosition(new V());
+            const grip = (k, want) => { let b = null, bd = 1e9; for (let i = 0; i < 48; i++) { const th = i / 48 * Math.PI * 2, p = new V(T.R * Math.cos(th), 0, T.R * Math.sin(th)).applyQuaternion(K[k][1]).add(K[k][0]), d = p.distanceTo(want); if (d < bd) { bd = d; b = p; } } return b; };
+            const reach = (s, Sx, side, tW, seed) => { const w = tW.clone().addScaledVector(tW.clone().sub(Sx).normalize(), -0.075), e = Sx.clone().add(w).multiplyScalar(0.5).addScaledVector(side, 0.13).addScaledVector(U, -0.08); return armReach(A, s, w, e, 0.35, true, seed).slice(0, 4); };
+            const wants = [null, S.clone().addScaledVector(U, -0.3).addScaledVector(F, 0.18), hb.clone().addScaledVector(R, 0.3).addScaledVector(F, 0.04), hb.clone().addScaledVector(R, 0.26).addScaledVector(U, 0.22), hb.clone().addScaledVector(F, 0.42).addScaledVector(R, 0.3).addScaledVector(U, 0.1)];
+            const P = [[0, 0, 0, 0]]; for (let k = 1; k <= 4; k++) P.push(reach(sd, S, R, grip(k, wants[k]), P[k - 1])); P.push(Pson.slice(0, 4));
+            let H = null;
+            if (!mounted) { const L2 = R.clone().negate(); H = [[0, 0, 0, 0], [0, 0, 0, 0]];
+                const hw = [null, null, hb.clone().addScaledVector(L2, 0.3).addScaledVector(U, 0.05).addScaledVector(F, 0.08), hb.clone().addScaledVector(L2, 0.18).addScaledVector(U, 0.4).addScaledVector(F, 0.05), S2.clone().addScaledVector(L2, 0.2).addScaledVector(U, -0.32).addScaledVector(F, 0.14)];
+                for (let k = 2; k <= 4; k++) H.push(reach(o2, S2, L2, hw[k], H[k - 1])); H.push(Phip ? Phip.slice(0, 4) : [0, 0, 0, 0]); }
+            return { P, H };
+        }
+        // (v9.90) la main qui tient la couronne : on part de la pose étalonnée et l'on ajuste l'épaule et le coude (quelques pas de descente) pour que le poignet
+        // vienne au point de la couronne le plus proche, le tube dans la paume — le corps vivant n'est jamais tout à fait le témoin (le cou, le buste du cavalier)
+        const _afv = new THREE.Vector3(), _afs = new THREE.Vector3();
+        function armFollow(A, sd, P, tr) {
+            const ua = A.b['upperarm_' + sd].b, hn = A.b['hand_' + sd].b, T = TROMPE; if (!tr || !T.R) return P;
+            ua.updateMatrixWorld(true); hn.getWorldPosition(_afv); ua.getWorldPosition(_afs); tr.updateMatrixWorld(true);
+            let gp = null, gd = 1e9; for (let i = 0; i < 32; i++) { const th = i / 32 * Math.PI * 2, q = new THREE.Vector3(T.R * Math.cos(th), 0, T.R * Math.sin(th)).applyMatrix4(tr.matrixWorld), d = q.distanceTo(_afv); if (d < gd) { gd = d; gp = q; } }
+            const tW = gp.clone().addScaledVector(gp.clone().sub(_afs).normalize(), -0.075);
+            const cost = x => { hset(A, 'upperarm_' + sd, x[0], x[1], x[2]); hset(A, 'lowerarm_' + sd, x[3], 0, 0); ua.updateMatrixWorld(true); return hn.getWorldPosition(_afv).distanceTo(tW); };
+            let best = P.slice(0, 4), bd = cost(best);
+            for (const st of [0.08, 0.04, 0.02]) for (let it = 0; it < 2; it++) { let mv = false; for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const x = best.slice(); x[k] += s * st; const c = cost(x); if (c < bd - 1e-4) { bd = c; best = x; mv = true; } } if (!mv) break; }
+            cost(best); return best;
+        }
+        // la trompe sur son chemin (k), ou rendue à la bandoulière (k = 0)
+        function trompeSonne(g, A, L, k) {
             const tr = g.userData.trompeObj; if (!tr || !tr.parent || !TROMPE.mouthL) return;
             const R0 = tr.userData.rest || (tr.userData.rest = { p: tr.position.clone(), q: tr.quaternion.clone(), s: tr.scale.clone() });   // en bandoulière
-            if (w <= 0.001) { tr.position.copy(R0.p); tr.quaternion.copy(R0.q); tr.scale.copy(R0.s); return; }
-            g.updateMatrixWorld(true); const W = trompeTenue(g, A, L.gaucher).W;
-            const Lm = new THREE.Matrix4().copy(tr.parent.matrixWorld).invert().multiply(W), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); Lm.decompose(p, q, sc);
-            tr.position.copy(R0.p).lerp(p, w); tr.quaternion.copy(R0.q).slerp(q, w); tr.scale.copy(w > 0.5 ? sc : R0.s);
+            if (k <= 0.001) { tr.position.copy(R0.p); tr.quaternion.copy(R0.q); tr.scale.copy(R0.s); return; }
+            const KT = trompeKeys(g, A, L.gaucher); if (!KT) return;
+            const K = KT.K, [i, t] = trompeSeg(k), n = K.length - 1, a = K[Math.max(0, i - 1)][0], b = K[i][0], c = K[i + 1][0], d = K[Math.min(n, i + 2)][0];
+            const p = new THREE.Vector3(crV(a.x, b.x, c.x, d.x, t), crV(a.y, b.y, c.y, d.y, t), crV(a.z, b.z, c.z, d.z, t)), q = K[i][1].clone().slerp(K[i + 1][1], t);
+            const W = new THREE.Matrix4().compose(p, q, L.gaucher && k > 0.87 ? KT.s5 : KT.s0);
+            new THREE.Matrix4().copy(tr.parent.matrixWorld).invert().multiply(W).decompose(tr.position, tr.quaternion, tr.scale);
         }
         // un bras placé par recherche : la main (le poignet) et le coude au plus près de leurs cibles ; renvoie [rz, ry, rx, coude]
-        function armReach(A, sd, tW, tE, kE) {
+        function armReach(A, sd, tW, tE, kE, fast, seed) {
             const V = THREE.Vector3, ua = A.b['upperarm_' + sd].b, la = A.b['lowerarm_' + sd].b, hn = A.b['hand_' + sd].b, pe = new V(), ph = new V();
             const cost = (rz, ry, rx, lo) => { hset(A, 'upperarm_' + sd, rz, ry, rx); hset(A, 'lowerarm_' + sd, lo, 0, 0); ua.updateMatrixWorld(true); la.getWorldPosition(pe); hn.getWorldPosition(ph); return ph.distanceTo(tW) + kE * pe.distanceTo(tE); };
-            let best = [0, 0, 0, 0], bd = 1e9;
-            for (let rz = -0.6; rz <= 2.5; rz += 0.45) for (let ry = -1.8; ry <= 1.85; ry += 0.45) for (let rx = -1.5; rx <= 1.55; rx += 0.5) for (let lo = 0; lo <= 2.5; lo += 0.4) { const c = cost(rz, ry, rx, lo); if (c < bd) { bd = c; best = [rz, ry, rx, lo]; } }
+            let best = [0, 0, 0, 0], bd = 1e9; if (seed) { best = seed.slice(0, 4); bd = cost(...best); }
+            const gs = fast ? [0.75, 0.9, 0.75, 0.65] : [0.45, 0.45, 0.5, 0.4];   // (v9.90) fast : une grille lâche, la descente fait le reste
+            for (let rz = -0.6; rz <= 2.5; rz += gs[0]) for (let ry = -1.8; ry <= 1.85; ry += gs[1]) for (let rx = -1.5; rx <= 1.55; rx += gs[2]) for (let lo = 0; lo <= 2.5; lo += gs[3]) { const c = cost(rz, ry, rx, lo); if (c < bd) { bd = c; best = [rz, ry, rx, lo]; } }
             for (let st = 0.2; st > 0.01; st /= 2) { let mv = true; while (mv) { mv = false; for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const t = best.slice(); t[k] += s * st; const c = cost(...t); if (c < bd - 1e-5) { bd = c; best = t; mv = true; } } } }
             hset(A, 'upperarm_' + sd, 0, 0, 0); hset(A, 'lowerarm_' + sd, 0, 0, 0); ua.updateMatrixWorld(true);
             best.push(bd); return best;
@@ -13527,7 +13586,7 @@ void main() { vP = pcoord;
         function armFor(C, x, y, z) { let b = null, bd = -9; for (const e of C.arm) { const d = e.d.x * x + e.d.y * y + e.d.z * z; if (d > bd) { bd = d; b = e; } } return b; }
         function personsOf(o) { const L = []; o.traverse(x => { if (x.userData && x.userData.human && x.userData.anim) L.push(x); }); return L; }
         // un geste, pour un temps : 'POINT' (montrer, vers p), 'SALUE' (lever la main)
-        function lifeGesture(g, k, p, dur) { if (!g || !g.userData.anim) return; if (k === 'SONNE' && !g.userData.trompeObj) k = 'POINT'; const L = g.userData.life || (g.userData.life = {}); L.gest = { k, p, t: 0, dur: dur || (k === 'SALUE' ? 1.6 : 3.5) }; }
+        function lifeGesture(g, k, p, dur) { if (!g || !g.userData.anim) return; if (k === 'SONNE' && !g.userData.trompeObj) k = 'POINT'; const L = g.userData.life || (g.userData.life = {}); L.gest = { k, p, t: 0, dur: (dur || (k === 'SALUE' ? 1.6 : 3.5)) + (k === 'SONNE' ? 1.6 : 0) }; }   // (v9.90) sonner : le temps de passer la trompe et de la rendre
         // o : { look (un point, ou rien : coups d'œil), root (l'objet à tourner quand c'est trop de côté), breathe, cont ('CAUSE', 'RECOIT' : un geste qui dure), arms (le bras est à nous) }
         function lifeTick(g, dt, o) {
             const A = g && g.userData && g.userData.anim; if (!A || !A.b.head) return;
@@ -13546,7 +13605,10 @@ void main() { vP = pcoord;
             // les gestes
             let nod = 0, armSet = false; const G = L.gest;
             L.cw += ((o.cont ? 1 : 0) - L.cw) * Math.min(1, dt * 3);
-            const kind = G ? G.k : L.cw > 0.02 ? (o.cont || L.lastCont) : null; if (o.cont) L.lastCont = o.cont;
+            let kind = G ? G.k : L.cw > 0.02 ? (o.cont || L.lastCont) : null; if (o.cont) L.lastCont = o.cont;
+            { const on = G ? G.k === 'SONNE' && G.t < G.dur - TROMPE_DOWN : o.cont === 'SONNE';   // (v9.90) la trompe monte (TROMPE_UP s) ou redescend (TROMPE_DOWN s) : L.sonE le temps, L.sonK le chemin
+              if (on || L.sonE > 0) { L.sonE = Math.max(0, Math.min(1, (L.sonE || 0) + (on ? dt / TROMPE_UP : -dt / TROMPE_DOWN))); L.sonK = L.sonE < 0.001 ? 0 : 0.5 - 0.5 * Math.cos(Math.PI * L.sonE); }
+              if (L.sonK > 0.001 && g.userData.trompeObj) kind = 'SONNE'; }   // tant que la trompe n'a pas retrouvé la bandoulière
             if (kind) {
                 const w = G ? Math.max(0, Math.min(1, G.t / 0.35, (G.dur - G.t) / 0.45)) : L.cw;
                 if (kind === 'POINT' && G && G.p) {   // le bras tendu vers ce qu'il montre
@@ -13558,12 +13620,18 @@ void main() { vP = pcoord;
                     if (!A.mounted) hset(A, 'lowerarm_l', (0.25 + 0.3 * Math.max(0, s3)) * w, 0, 0); nod = 0.05 * Math.sin(L.t * 3.3) * w; }
                 else if (kind === 'SONNE') {   // il sonne (d'après les sonneurs) : droit, la poitrine ouverte, le menton un peu levé ; la trompe à la bouche, tenue à bout de bras, le bras presque tendu ;
                     // à pied l'autre poing sur la hanche ; en selle, assis droit dans sa selle, l'autre main aux rênes (le fouet passé dans la main des rênes)
-                    const sd = L.gaucher ? 'l' : 'r', P = C.son && C.son[sd]; L.sonP = P ? { sd, P } : null; if (P) { if (C.clav) { hset(A, 'clavicle_' + sd, 0, C.clav[sd] * w, 0); L.clav = true; } hset(A, 'hand_' + sd, 0, (sd === 'r' ? -0.9 : 0.9) * w, 0);   // le poignet cassé : le poing vient par-dessus la couronne
-                        hset(A, 'upperarm_' + sd, P[0] * w, P[1] * w, P[2] * w); hset(A, 'lowerarm_' + sd, P[3] * w, 0, 0); }
-                    if (!A.mounted) { const o2 = sd === 'r' ? 'l' : 'r', H = C.hip && C.hip[o2]; if (H) { hset(A, 'upperarm_' + o2, H[0] * w, H[1] * w, H[2] * w); hset(A, 'lowerarm_' + o2, H[3] * w, 0, 0); }
-                        handCurl(A, sd, 1.5 * w); handCurl(A, o2, 1.25 * w); L.curl = true; }   // la main serrée sur la couronne, l'autre en poing (en selle, les mains sont déjà fermées)
-                    nod = 0.1 * w;   // la tête droite, le menton un peu levé
-                    L.sonW = w;
+                    // (v9.90) avant et après : la trompe passée par-dessus la tête (trompeKeys), les bras étalonnés à chaque étape (C.path)
+                    const sd = L.gaucher ? 'l' : 'r', o2 = sd === 'r' ? 'l' : 'r', k = L.sonK || 0, PT = C.path && C.path[sd], sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+                    const wM = sm((k - 0.74) / 0.26), wG = sm(k / 0.12);   // wM : aux lèvres ; wG : la main a pris la couronne
+                    const P = PT ? trompeLerp(PT.P, k) : C.son && C.son[sd] ? C.son[sd].slice(0, 4).map(v => v * k) : null; L.sonP = P ? { sd, P, wr: wM } : null;
+                    if (P) { if (C.clav) { hset(A, 'clavicle_' + sd, 0, C.clav[sd] * wM, 0); L.clav = true; } hset(A, 'hand_' + sd, 0, (sd === 'r' ? -0.9 : 0.9) * wM, 0);   // le poignet cassé : le poing vient par-dessus la couronne
+                        hset(A, 'upperarm_' + sd, P[0], P[1], P[2]); hset(A, 'lowerarm_' + sd, P[3], 0, 0);
+                        if (k > 0.001 && g.userData.trompeObj) { trompeSonne(g, A, L, k); L.trDone = true;   // la trompe d'abord, puis la main sur la couronne
+                            if (wG > 0.01) { const F = armFollow(A, sd, P, g.userData.trompeObj); for (let j = 0; j < 4; j++) P[j] += (F[j] - P[j]) * wG; hset(A, 'upperarm_' + sd, P[0], P[1], P[2]); hset(A, 'lowerarm_' + sd, P[3], 0, 0); } } }
+                    if (!A.mounted) { const H = PT && PT.H ? trompeLerp(PT.H, k) : C.hip && C.hip[o2] ? C.hip[o2].slice(0, 4).map(v => v * k) : null; if (H) { hset(A, 'upperarm_' + o2, H[0], H[1], H[2]); hset(A, 'lowerarm_' + o2, H[3], 0, 0); }
+                        handCurl(A, sd, 1.5 * wG); handCurl(A, o2, 1.25 * sm((k - 0.84) / 0.16)); L.curl = true; }   // la main serrée sur la couronne, l'autre en poing sur la hanche (en selle, les mains sont déjà fermées)
+                    nod = 0.1 * wM - 0.24 * Math.sin(Math.PI * Math.max(0, Math.min(1, (k - 0.14) / 0.46)));   // la tête se baisse quand la couronne passe, puis droite, le menton un peu levé
+                    L.sonW = wG;
                 }
                 else if (kind === 'TIENT') { hset(A, 'upperarm_r', 0.25 * w, 0.55 * w, 0); hset(A, 'lowerarm_r', 1.1 * w, 0, 0); hset(A, 'upperarm_l', 0, 0, 0); hset(A, 'lowerarm_l', 0, 0, 0); }   // le pied tenu d'une main, devant la poitrine
                 else if (kind === 'RECOIT') for (const s3 of ['l', 'r']) { const sx = s3 === 'l' ? 1 : -1; hset(A, 'upperarm_' + s3, POSE_PRESENTE[0] * w, POSE_PRESENTE[1] * sx * w, 0); hset(A, 'lowerarm_' + s3, POSE_PRESENTE[2] * w, 0, 0); }
@@ -13571,12 +13639,12 @@ void main() { vP = pcoord;
                 if (G) { G.t += dt; if (G.t >= G.dur) L.gest = null; }
             }
             if (!armSet && L.armDirty && !o.arms) { L.armDirty = false; for (const n of ['upperarm_r', 'lowerarm_r', 'upperarm_l', 'lowerarm_l']) hset(A, n, 0, 0, 0); }   // le geste fini : les bras retombent
-            if (L.curl && !(kind === 'SONNE' && L.sonW > 0.01)) { L.curl = false; handCurl(A, 'l', 0); handCurl(A, 'r', 0); }   // les mains se rouvrent
-            if (L.clav && !(kind === 'SONNE' && L.sonW > 0.01)) { L.clav = false; hset(A, 'clavicle_l', 0, 0, 0); hset(A, 'clavicle_r', 0, 0, 0); hset(A, 'hand_l', 0, 0, 0); hset(A, 'hand_r', 0, 0, 0); }   // les épaules et les poignets reviennent
+            if (L.curl && !(kind === 'SONNE' && L.sonK > 0.001)) { L.curl = false; handCurl(A, 'l', 0); handCurl(A, 'r', 0); }   // les mains se rouvrent
+            if (L.clav && !(kind === 'SONNE' && L.sonK > 0.001)) { L.clav = false; hset(A, 'clavicle_l', 0, 0, 0); hset(A, 'clavicle_r', 0, 0, 0); hset(A, 'hand_l', 0, 0, 0); hset(A, 'hand_r', 0, 0, 0); }   // les épaules et les poignets reviennent
             { const ls = g.userData.lash; if (ls && ls.tip) { const vis = !(kind === 'SONNE' && L.sonW > 0.3); if (ls.tip.parent.visible !== vis) ls.tip.parent.visible = vis; } }   // pour sonner, le fouet passe dans la main des rênes (on ne le voit plus)
             hset(A, 'head', (L.hp + nod) / C.kP, (kind === 'SONNE' ? L.hy * 0.3 : L.hy) / C.kY, 0);
             if (o.breathe && kind !== 'SONNE') hset(A, 'spine_03', 0.014 * Math.sin(L.t * 1.6), 0, 0);   // il respire
-            if (kind === 'SONNE' && L.sonW > 0.01) { trompeSonne(g, A, L, L.sonW); L.trDirty = true; }
+            if (kind === 'SONNE' && L.sonK > 0.001) { if (!L.trDone) trompeSonne(g, A, L, L.sonK); L.trDone = false; L.trDirty = true; }
             else if (L.trDirty) { trompeSonne(g, A, L, 0); L.trDirty = false; }
             L.sonA = L.sonW; L.sonW = 0;   // (v9.51) le poids de la sonnerie, pour riderAnim : en selle, la main qui sonne quitte les rênes
         }
@@ -15950,7 +16018,7 @@ void main() { vP = pcoord;
             if (!mounted) VIEW.footHd = hd;
             VIEW.g.position.set(c.x, gb + lift * 0.9 + (mounted || (VIEW.footG && VIEW.footG.userData.anim) ? 0 : Math.abs(Math.sin(now * 9)) * 0.04 * Math.min(1, v / 2)), c.z);   // (le bond est déjà dans la hauteur de l'œil)
             if (!mounted && VIEW.footG) humanAnim(VIEW.footG, v, dt);
-            { if (VIEW.sonneT === 1) VIEW.sonneT = Math.max(1, (hornBusyUntil || 0) - audioCtx.currentTime);   // tant que dure la fanfare
+            { if (VIEW.sonneT === 1) VIEW.sonneT = Math.max(1, (hornBusyUntil || 0) - audioCtx.currentTime + 0.6);   // tant que dure la fanfare
               const who = mounted ? (() => { let r = null; if (VIEW.horseG) VIEW.horseG.traverse(o => { if (!r && o.userData && o.userData.human && o.userData.anim) r = o; }); return r; })() : VIEW.footG;
               const WL = who && who.userData.life; if (who && (VIEW.sonneT > 0 || (WL && (WL.trDirty || WL.cw > 0.02)))) lifeTick(who, dt, { look: null, cont: VIEW.sonneT > 0 ? 'SONNE' : null, arms: true });
               if (VIEW.sonneT > 0) VIEW.sonneT -= dt; }
