@@ -96,7 +96,7 @@ fs.mkdirSync(CAPT, { recursive: true });
   ok(r.at60 && r.at60.chevalGalop > 4 && r.at60.lapin < 1 && r.at60.chevalGalop > 5 * r.at60.lapin, `60 cm d'eau (m/s) : ${JSON.stringify(r.at60)} — le cheval y passe vite, le lapin nage`);
   ok(r.at60 && r.at60.chevalTrot >= 3 && r.at60.chien < r.at60.cerf && r.at60.lievre <= 1, 'au trot, le cheval garde presque son allure ; le chien (au ventre) est plus freiné que le cerf ; le lièvre nage');
   ok(r.at10 && r.at10.chien > 5 && r.at10.lapin < r.at10.chien, `10 cm d'eau : chien ${r.at10 && r.at10.chien} m/s, lapin ${r.at10 && r.at10.lapin} m/s`);
-  ok(r.dog && r.dog.sec > 10 && r.dog.ruisseau < r.dog.sec / 2 && r.dog.riviere <= 1.2, 'un chien lancé à 13 m/s : ' + JSON.stringify(r.dog) + ' (pré, ruisseau, rivière)');
+  ok(r.dog && r.dog.sec > 10 && r.dog.ruisseau < r.dog.sec * 0.6 && r.dog.riviere <= 1.5, 'un chien lancé à 13 m/s (v9.95 : il nage au train du sanglier, 1,35 m/s, et passe le gué un peu plus vite, < 60 % du sec) : ' + JSON.stringify(r.dog) + ' (pré, ruisseau, rivière)');
   ok(r.playerRiver && r.playerRiver.spd < 2.5 && r.playerStream && r.playerStream.spd > r.playerRiver.spd * 2, 'le piqueux au galop : dans la rivière ' + JSON.stringify(r.playerRiver) + ', dans le ruisseau ' + JSON.stringify(r.playerStream));
   const N = r.nage || {};
   ok(N.chien && N.chien.sw > 0.9 && N.chien.clip === 'idle' && N.chien.cabre < -0.2 && N.chien.patteAvAr > 0.4 && N.chien.patteHaut > 0.15, 'le chien nage (cabré, l\'antérieur qui va chercher l\'eau devant et revient replié) : ' + JSON.stringify(N.chien));

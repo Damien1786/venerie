@@ -4455,7 +4455,7 @@
         <div id="jump-gauge" style="display:none; position:absolute; bottom:110px; left:50%; transform:translateX(-50%); width:320px; text-align:center; pointer-events:none; z-index:6">
             <div id="jump-label" style="color:#fff; font-weight:bold; text-shadow:0 0 6px #000; margin-bottom:4px"></div>
             <div style="position:relative; height:14px; background:rgba(0,0,0,0.55); border:1px solid #aaa; border-radius:7px; overflow:hidden">
-                <div id="jump-win" style="position:absolute; top:0; bottom:0; background:rgba(80,220,90,0.75)"></div>
+                <div id="jump-win" style="position:absolute; top:0; bottom:0; background:linear-gradient(90deg, rgba(80,220,90,0.45), rgba(120,255,120,0.95) 50%, rgba(80,220,90,0.45))"><div style="position:absolute; left:50%; top:-2px; bottom:-2px; width:2px; margin-left:-1px; background:#fff"></div></div>
                 <div id="jump-dot" style="position:absolute; top:-2px; width:6px; height:18px; background:#ffcc33; box-shadow:0 0 6px #ffcc33"></div>
             </div>
         </div>
@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.94)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.95)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -7494,7 +7494,7 @@ void main() { vP = pcoord;
             FUTAIE:   defLand('FUTAIE',   { name: "Futaie",             color: [44, 58, 32],   factor: 1.1,  speed: 0.9,  horse: 1.0,  anim: 1.0,  hound: 1.0,  cover: 0.35, fog: 0.012, wood: true }),
             SOUSBOIS: defLand('SOUSBOIS', { name: "Taillis, sous-bois", color: [38, 52, 26],   factor: 1.0,  speed: 0.7,  horse: 0.75, anim: 0.95, hound: 0.9, cover: 0.6, fog: 0.025, wood: true }),
             REGEN:    defLand('REGEN',    { name: "Régénération",       color: [52, 72, 30],   factor: 1.0,  speed: 0.5,  horse: 0.55, anim: 0.9,  hound: 0.75, cover: 0.85, fog: 0.045, wood: true }),
-            FOURRE:   defLand('FOURRE',   { name: "Fourré, roncier",    color: [46, 46, 28],   factor: 1.0,  speed: 0.35, horse: 0.25,    anim: 0.85, hound: 0.6, cover: 1.0, fog: 0.09, wood: true }),
+            FOURRE:   defLand('FOURRE',   { name: "Fourré, roncier",    color: [46, 46, 28],   factor: 1.0,  speed: 0.35, horse: 0,       anim: 0.85, hound: 0.6, cover: 1.0, fog: 0.16, wood: true }),   // (v9.95) impénétrable à cheval ; à pied, on n'y voit pas à cinq mètres
             HAIE:     defLand('HAIE',     { name: "Haie",               color: [40, 58, 26],   factor: 1.0,  speed: 0.5,  horse: 0.45, anim: 0.95, hound: 0.8,  cover: 0.75, fog: 0.02 }),
             CHEMIN:   defLand('CHEMIN',   { name: "Chemin",             color: [146, 122, 88], factor: 0.35, speed: 1.15, horse: 1.15, anim: 1.18, hound: 1.0 }),
             GOUDRON:  defLand('GOUDRON',  { name: "Route goudronnée",   color: [58, 58, 62],   factor: 0.03, speed: 1.2,  horse: 1.1,  anim: 1.22, hound: 1.0 }),
@@ -8396,7 +8396,7 @@ void main() { vP = pcoord;
         // v9.45 : la vitesse dans l'eau suit le rapport r = profondeur / hauteur du corps. r = 0 : à sec, la vitesse libre ; à mesure que r monte, l'eau freine
         // (la vitesse la plus haute possible tombe comme (1 − r)² vers la vitesse de nage, et toute allure perd 30 % × r) ; r ≥ 1 : il nage, à la vitesse de nage de son espèce.
         // Un cheval dans 60 cm d'eau (r ≈ 0,5) passe encore à plus de 5 m/s ; un lapin (r ≈ 3) la traverse à la nage, à 0,6 m/s.
-        const SWIM_V = { CERF: 2.2, CHEVREUIL: 1.7, SANGLIER: 1.5, LOUP: 1.3, RENARD: 1.0, LIEVRE: 0.9, LAPIN: 0.6, CHIEN: 1.1, CHEVAL: 1.5, HOMME: 0.7 };
+        const SWIM_V = { CERF: 2.2, CHEVREUIL: 1.7, SANGLIER: 1.35, LOUP: 1.3, RENARD: 1.0, LIEVRE: 0.9, LAPIN: 0.6, CHIEN: 1.35, CHEVAL: 1.5, HOMME: 0.7 };   // (v9.95) à la nage, le sanglier et un grand chien courant vont du même train
         let SIM_DT = 1 / 30;
         function wadeV(x, z, bodyH, v, vSwim, vFree, out) {
             const d = waterDepth(x, z), r = d / Math.max(0.1, bodyH); if (out) { out.r = r; out.d = d; }
@@ -9013,7 +9013,13 @@ void main() { vP = pcoord;
             if (t === T_.FUTAIE) { if (r < 0.13) { const s = 1.5 + Math.random() * 0.7; (Math.random() < leafyAt(jx, jz, 0.7) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.2) V.bush.push([jx, jz, 0.7 + Math.random() * 0.5]); }
             else if (t === T_.SOUSBOIS) { if (r < 0.1) { const s = 1.0 + Math.random() * 0.45; (Math.random() < leafyAt(jx, jz, 0.6) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.45) V.bush.push([jx, jz, 0.8 + Math.random() * 0.6]); }
             else if (t === T_.REGEN) { if (r < 0.55) V.young.push([jx, jz, 0.35 + Math.random() * 0.3]); else if (r < 0.75) V.bush.push([jx, jz, 0.7 + Math.random() * 0.4]); }
-            else if (t === T_.FOURRE) { if (r < 0.8) V.bramble.push([jx, jz, 1.0 + Math.random() * 0.6]); if (r < 0.06) { V.leafy.push([jx, jz, 0.9]); V.trunk.push([jx, jz, 0.9]); } }
+            else if (t === T_.FOURRE) {   // (v9.95) un fourré fermé : les ronces se touchent, épines noires, ronce et épine noire de 2 m à la lisière, plus hautes que le cavalier (près de 3 m) au cœur du massif — on n'y voit rien
+                const bk = blocks[parcelMap[smoothCell(jx, jz)]], champ = bk && (bk.type === T_.PRAIRIE || bk.type === T_.JACHERE || bk.type === T_.PATURE || bk.type === T_.LANDE);   // le roncier d'un champ (au lapin) reste à hauteur d'homme
+                let nb = 0; if (!champ) for (let a = 0; a < 8; a++) if (landMap[smoothCell(jx + Math.cos(a * 0.785) * 4, jz + Math.sin(a * 0.785) * 4)] === T_.FOURRE.id) nb++;
+                if (champ) { if (r < 0.8) V.bramble.push([jx, jz, 1.0 + Math.random() * 0.6]); }
+                else if (r < (nb <= 5 ? 0.97 : 0.8)) V.bramble.push([jx, jz, (nb <= 5 ? 1.45 : 1.75) + 0.05 * nb + Math.random() * 0.4, 1.7 + 0.15 * nb + Math.random() * 0.4]);   // à la lisière, serré ; au cœur, que le brouillard du fourré ferme déjà, des touffes plus larges et un peu moins nombreuses (léger à afficher)
+                if (!champ && r < (nb <= 5 ? 0.18 : 0.03)) V.young.push([jx + (Math.random() - 0.5) * 2, jz + (Math.random() - 0.5) * 2, 0.4 + Math.random() * 0.25]);   // épine noire, cornouiller, jeunes charmes : le fourré se ferme en hauteur
+                if (r < 0.06) { V.leafy.push([jx, jz, 0.9]); V.trunk.push([jx, jz, 0.9]); } }
             else if ((t === T_.PRAIRIE || t === T_.PATURE) && r < 0.004) { const s = 1.4 + Math.random() * 0.6; V.leafy.push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); }
             else if (t === T_.MARAIS && r <= 0.94) {   // le marais : la roselière par grandes taches, des touffes de joncs ailleurs, l'eau qui affleure, quelques saules
                 const rs = gvn(jx * 0.045 + 3, jz * 0.045 + 9), u = hsh(jx, jz, 35);
@@ -15124,7 +15130,7 @@ void main() { vP = pcoord;
             if (fenceMap[k] && !mtd && !FENCE_PASS) return true;                   // à cheval, on saute les barrières ; (v9.68) à pied, debout sur la clôture, on finit de l'enjamber
             const t = LT[landMap[k]];
             if (t.water === 2 && (!mtd || pondAt(x, z, 1.0))) return true;        // le cheval passe la rivière à la nage (pas le milieu d'un étang)
-            if ((mounted === undefined ? isMounted() : mounted) && t.horse === 0 && t.water !== 2) return true;   // fourrés ; l'eau profonde, elle, se passe à la nage
+            if ((mounted === undefined ? isMounted() : mounted) && t.horse === 0 && t.water !== 2 && !(FOURRE_PASS && t === T_.FOURRE)) return true;   // fourrés ; l'eau profonde, elle, se passe à la nage
             if (noObs) return false;
             if (buildings.length && bldInside(x, z, mtd ? 0.95 : Math.sqrt(r2) * 0.5)) return true;   // les murs, coins compris (v9.53 : à cheval, la tête du cheval est à 1,2 m devant le cavalier : on garde un mètre)
             const gi = (x + GOFF) / 8 | 0, gj = (z + GOFF) / 8 | 0, rp = Math.sqrt(r2);
@@ -15137,9 +15143,10 @@ void main() { vP = pcoord;
         // Le déplacement du joueur : il glisse le long des troncs et des obstacles au lieu de s'y arrêter net
         // (v9.68) à pied, si l'on se retrouve sur une clôture (un saut qui retombe dessus, deux clôtures qui se touchent), on n'y reste pas prisonnier :
         // on finit de l'enjamber, dans la direction qu'on veut — la clôture ne bloque que celui qui arrive dessus
-        var FENCE_PASS = false;
+        var FENCE_PASS = false, FOURRE_PASS = false;
         function slideMove(cx, cz, nx, nz, r2) {
             if (!FENCE_PASS && fenceMap[cellIdx(cx, cz)] && !isMounted()) { FENCE_PASS = true; try { return slideMove(cx, cz, nx, nz, r2); } finally { FENCE_PASS = false; } }
+            if (!FOURRE_PASS && isMounted() && landMap[cellIdx(cx, cz)] === T_.FOURRE.id) { FOURRE_PASS = true; try { return slideMove(cx, cz, nx, nz, r2); } finally { FOURRE_PASS = false; } }   // (v9.95) à cheval au milieu du fourré (retombé d'un saut) : on peut en sortir, au pas
             const rp = Math.sqrt(r2);
             let x = nx, z = nz;
             for (let it = 0; it < 3; it++) {   // on se dégage des cercles (troncs, rochers, tas) en suivant leur bord
@@ -15678,17 +15685,23 @@ void main() { vP = pcoord;
             if (timing === 'SEUL') { const R = state.horseRide, m = R ? R.metier[JUMP_MET[ob.kind] || ob.kind] ?? 0.5 : 0.5, hb = state.body.horse;
                 const pR = ({ DEBUTANT: 0.3, INTERMEDIAIRE: 0.5, EXPERT: 0.65, TRADITION: 0.65 }[selectedLevel] ?? 0.5) * (1.3 - 0.7 * m) * (1.3 - 0.5 * riderTech()) * (hb && hb.fond < 25 ? 1.3 : 1) * (state.horseApt ? 1 / Math.max(0.7, state.horseApt.pied) : 1);
                 if (Math.random() < pR) { if (R) R.stats.refus++; jumpRefuse(ob.kind, v, move); return; } }
+            // (v9.95) LA PRÉCISION DE L'APPEL : au cœur de la zone verte, il saute dans sa foulée et repart d'un bond (l'élan dure d'autant plus que l'appel était juste) ;
+            //  à côté, il saute en désordre et perd son train ; très à côté, il refuse — et au galop, on peut passer par-dessus l'encolure
+            const hw = (W[1] - W[0]) / 2, tc = (W[0] + W[1]) / 2;
+            state.jumpPrec = timing === 'BIEN' && t0 != null ? { p: Math.max(0, Math.min(1, 1 - Math.abs(t0 - tc) / hw)) } : timing === 'APPROX' && asked ? { off: t0 == null ? 0.2 : t0 < W[0] ? W[0] - t0 : Math.max(0, t0 - W[1]) } : null;
+            if (state.jumpPrec && state.jumpPrec.off != null) { const R = state.horseRide, pRef = Math.max(0, Math.min(0.55, (state.jumpPrec.off - 0.12) * 2.2)) * (1.3 - 0.5 * riderTech());
+                if (Math.random() < pRef) { if (R) R.stats.refus++; state.jumpPrec = null; jumpRefuse(ob.kind, v, move, true); return; } }
             startJump(ob.kind, v, timing);
             state.jumpDir = { x: move.x, z: move.z }; state.jumpSpd = Math.max(state.spd, v);
             state.jumpVmin = Math.min(16, (ob.d + w + 1.2) / state.jumpDur);
         }
         // on n'a pas demandé le saut : il pile devant ; au galop, on passe souvent par-dessus son encolure
-        function jumpRefuse(kind, v, move) {
-            state.jumpCd = 1.2;
+        function jumpRefuse(kind, v, move, late) {
+            state.jumpCd = 1.2; state.jumpBoost = null;
             if (v > 9 && Math.random() < ({ DEBUTANT: 0.3, INTERMEDIAIRE: 0.5 }[selectedLevel] ?? 0.65) * (1.3 - 0.5 * riderTech())) { if (state.horseRide) state.horseRide.stats.chutes++; showAlert(`PAS D'APPEL : IL PILE DEVANT ${JUMP_LBL[kind]} — CHUTE !`); startFall(kind); return; }
             state.spd = 0; const c = camera.position, bx = c.x - move.x * 1.5, bz = c.z - move.z * 1.5; if (!isBlocked(bx, bz, 1.5, true)) { c.x = bx; c.z = bz; }
             state.landDip = 0.2; playThud(0.8);
-            showAlert(`IL REFUSE ${JUMP_LBL[kind]} : DEMANDEZ LE SAUT (!) AU BON MOMENT`);
+            showAlert(late ? `MAL EMMENÉ : IL REFUSE ${JUMP_LBL[kind]} — L'APPEL ÉTAIT TROP LOIN DE LA ZONE VERTE` : `IL REFUSE ${JUMP_LBL[kind]} : DEMANDEZ LE SAUT (!) AU BON MOMENT`);
         }
         const riderTech = () => state.riderTech ?? 0.6;
         function startJump(kind, v, timing) {
@@ -15728,7 +15741,14 @@ void main() { vP = pcoord;
                 showBanner(`🐎 À la réception, il glisse sur la neige durcie… et se rattrape !`, 3); }
             else if (fate === 'FAUTE') { state.spd *= 0.85; showBanner(`🐎 Il accroche ${JUMP_LBL[kind].toLowerCase()}… et se rattrape !`, 2.5); }
             else if (fate === 'CHUTE') startFall(kind);
-            else if (state.jumpTiming === 'BIEN' && Math.random() < 0.4) showBanner(`🐎 ${JUMP_LBL[kind].charAt(0) + JUMP_LBL[kind].slice(1).toLowerCase()} : bien sauté !`, 2);
+            const JP = state.jumpPrec; state.jumpPrec = null;
+            if (fate === 'OK' && JP && JP.p != null) {   // (v9.95) bien emmené : il repart d'un bond, quelques secondes, d'autant plus longtemps et plus fort que l'appel était juste
+                const dur = 1 + 4 * JP.p * JP.p, k = 0.05 + 0.1 * JP.p; state.jumpBoost = { until: state.elapsed + dur, k, dur }; state.spd *= 1 + k; state.landK = 1 + k;
+                if (R) { R.stats.boosts = (R.stats.boosts || 0) + 1; }
+                showBanner(`🐎 ${JUMP_LBL[kind].charAt(0) + JUMP_LBL[kind].slice(1).toLowerCase()} : ${JP.p > 0.8 ? 'appel parfait' : JP.p > 0.45 ? 'bien emmené' : 'sauté'} — il repart d'un bond (${dur.toFixed(1)} s d'élan)`, Math.min(3, dur)); }
+            else if (fate !== 'CHUTE' && JP && JP.off != null) {   // (v9.95) mal emmené : il saute en désordre et perd son train
+                const kS = 1 - Math.min(0.35, 0.12 + JP.off * 0.8); state.spd *= kS; state.landK = kS; state.jumpBoost = null;   // (à la réception, il ne reprend pas son train d'avant le saut)
+                showBanner(`🐎 Appel ${JP.off > 0 ? 'hors de la zone verte' : 'approximatif'} : il saute en désordre et perd son train (−${Math.round((1 - kS) * 100)} %)`, 2.5); }
         }
         // --- LA NEIGE DURCIE : le cheval glisse dans les tournants, quand on l'arrête d'un coup, en descente ; la neige mouillée botte sous les fers ---
         // l'adhérence : ce que le pied tient avant de partir (en m/s²) ; ce qu'on lui demande : virer (ω·v), freiner, descendre vite
@@ -16241,6 +16261,7 @@ void main() { vP = pcoord;
                     want *= sprinting ? 1.12 : 1.18; body.anaer = Math.min(body.anaerMax, body.anaer + dt * (100 / PC.anaerDur) * 0.5);
                     if (!state.rejoinSaid) { state.rejoinSaid = true; showBanner('🐎 Votre cheval entend la menée au loin : il allonge et donne tout pour rejoindre la chasse.', 5); } }   // les talons en rythme : il allonge, et s'use moins
                 if (state.isSniffing) want *= 0.5;
+                if (mounted && state.jumpBoost) { if (state.elapsed < state.jumpBoost.until) want *= 1 + state.jumpBoost.k * Math.min(1, (state.jumpBoost.until - state.elapsed) / 0.6); else state.jumpBoost = null; }   // (v9.95) l'élan d'un saut bien emmené
                 // pente : à effort égal, on monte moins vite et on descend un peu plus vite
                 const ah = groundHeight(camera.position.x + move.x * 2, camera.position.z + move.z * 2) - groundHeight(camera.position.x, camera.position.z);
                 want *= mounted ? slopeK(ah / 2) : Math.max(0.6, Math.min(1.1, 1 - ah / 2 * 2));   // le cheval de chasse monte les côtes en se ramassant : il ralentit à peine
@@ -16293,7 +16314,7 @@ void main() { vP = pcoord;
             // à cheval devant un fourré : il faut mettre pied à terre
             if (mounted && move.lengthSq() > 0) {
                 const ahead = getTerrainData(cx + move.x * 3, cz + move.z * 3);
-                if (ahead.horse > 0 && ahead.horse < 0.3 && ahead.water === 0) state.hint = "Fourré : le cheval n'y passe qu'au pas, en forçant les ronces — P : pied à terre";
+                if (ahead === T_.FOURRE) state.hint = "Fourré : impénétrable à cheval — contournez-le, ou P : pied à terre (on n'y voit presque rien, on y entend)";
             }
             const L = CONFIG.mapLimit;
             camera.position.x = Math.max(-L, Math.min(L, cx));
@@ -21958,7 +21979,7 @@ void main() { vP = pcoord;
             relais: ['Le relais', "Le camion du relais est à portée : K donne des chiens frais, qui rallient la meute. Gardez-le pour le moment où la meute faiblit, ou quand l'animal prend une grande avance."],
             abois: ['Aux abois', "L'animal fait tête aux chiens. Approchez à pied, guettez le moment où il présente le flanc, et servez-le à la dague (ESPACE ou clic). Esquivez ses charges avec gauche / droite."],
             valet: ['Les valets', "Maj+K ouvre la carte des valets : postez-en un sur un passage (allée, gué, coulée) où l'animal risque de passer. Il sonnera la vue s'il le voit, et arrêtera les chiens qui chassent le change."],
-            obstacle: ['L’obstacle', "Un fossé, une haie : il faut emmener votre cheval. Arrivez droit et au galop de chasse ; appuyez sur ! (ou A) dans la zone verte : il saute franc. Trop tôt ou trop tard, il saute mal ; sans rien demander, il refuse souvent, et au galop il pile et vous tombez. Cheval fourbu, vert ou trop vite, il peut accrocher."]
+            obstacle: ['L’obstacle', "Un fossé, une haie : il faut emmener votre cheval. Arrivez droit et au galop de chasse ; appuyez sur ! (ou A) dans la zone verte : il saute franc et repart d'un bond — plus l'appel tombe près du trait blanc, plus l'élan dure (jusqu'à 5 s). Hors du vert, il saute en désordre et perd son train ; très à côté, il refuse ; sans rien demander, il refuse souvent, et au galop il pile et vous tombez. Cheval fourbu, vert ou trop vite, il peut accrocher."]
         };
         let TUTOR_ON = (() => { try { const v = localStorage.getItem('venerie-conseils'); return v == null ? true : v === '1'; } catch (e) { return true; } })();
         let TUTOR_SEEN = (() => { try { return new Set(JSON.parse(localStorage.getItem('venerie-conseils-vus') || '[]')); } catch (e) { return new Set(); } })();
@@ -22027,7 +22048,7 @@ void main() { vP = pcoord;
               d: () => `Les chiens vont trouver ${tuLe()} à la remise et le <b>lancer</b> : la menée éclate, « Lancé par la meute ! » s'affiche à droite. ${tuLeC()} part vite : suivez au galop. ${KB('X')} accélère le temps tant qu'il ne se passe rien ; ${KB('²')} relit les messages.`,
               goal: 'Attendez que les chiens lancent.', ok: () => state.hasLaunched },
             { k: 'sauts', t: 'Les obstacles', hl: ['#jump-gauge'],
-              d: () => `Fossés, haies, barrières : votre cheval <b>se fait emmener</b>. Quand il en approche, une jauge s'affiche : appuyez sur ${KB('!')} (ou ${KB('A')}) dans la <b>zone verte</b> — il saute franc. Sans appel, il <b>refuse</b> souvent (au galop, il pile et c'est la chute) ; mal placé, il accroche.`,
+              d: () => `Fossés, haies, barrières : votre cheval <b>se fait emmener</b>. Quand il en approche, une jauge s'affiche : appuyez sur ${KB('!')} (ou ${KB('A')}) dans la <b>zone verte</b> — il saute franc et <b>repart d'un bond</b> : plus l'appel tombe près du trait blanc, plus l'élan dure. Hors du vert, il <b>perd son train</b> ; très à côté ou sans appel, il <b>refuse</b> (au galop, il pile et c'est la chute).`,
               goal: 'Franchissez un obstacle (ou continuez la chasse).', ok: () => TUTO.ev.jump, auto: 150, prog: () => Math.min(1, TUTO.stepT / 150) },
             { k: 'sonner', t: 'Sonnez !', hl: [],
               d: () => `${KB('G')} ouvre la liste des fanfares (le jeu attend) : choisissez-en une avec son chiffre. Quand vous voyez ${tuLe()}, sonnez <b>la vue</b> (${KB('G')} puis ${KB('1')}) : la meute et les suiveurs vous rejoignent.`,
@@ -22545,7 +22566,19 @@ void main() { vP = pcoord;
             state.doubleCooldown = (30 + Math.random() * 50) * (selectedAnimal === 'LIEVRE' && state.profile && !state.profile.male ? 0.5 : 1);   // (v9.85) la hase y revient vite
         }
         // un pas de l'animal vers un but (direction ux, uz ; à la distance d) : au bois, il contourne les troncs
-        function animLandK(x, z) { const t = getTerrainData(x, z); return t.water ? 1 : t.anim; }   // (v9.45 : dans l'eau, c'est animWade qui freine)
+        function animLandK(x, z) { return animTerrK(getTerrainData(x, z)); }   // (v9.45 : dans l'eau, c'est animWade qui freine)
+        // (v9.95) LE TERRAIN SELON L'ESPÈCE. Au fourré, le lapin file sous les ronces et le sanglier les fend à son train, quand les chiens doivent s'y mettre
+        //  à la queue leu leu ; aux champs, le sanglier « plante » : lourd sur ses pinces, il y couvre moins vite qu'un chien — et moins encore sur une terre détrempée.
+        function soilSoaked() { return !!state.lourds || (state.weather && state.weather.key === 'BRUINE') || (() => { try { return rainI > 0.3; } catch (e) { return false; } })(); }
+        function animTerrK(t) {
+            if (t.water) return 1;
+            let k = t.cover >= 0.5 && COVER_RUN[selectedAnimal] ? Math.max(t.anim, COVER_RUN[selectedAnimal]) : t.anim;
+            if (selectedAnimal === 'SANGLIER') {
+                if (t.wood && t.cover >= 0.8) k = Math.max(k, 1.05);   // fourré, régénération : il y est chez lui
+                else if (t.open && !t.wood) { k *= t.bare || t === T_.LABOUR ? 0.86 : 0.92; if (soilSoaked()) k *= 0.88; }   // labour, semis, terre nue : il enfonce
+            }
+            return k;
+        }
         function animWade(v) {   // v9.45 : le frein de l'eau pour l'animal de chasse, selon la profondeur et sa taille (pas en l'air, au-dessus d'un ruisseau qu'il saute)
             if (state.aj && state.aj.j) return v; const a = animalGroup.position, T = GAME_TYPES[selectedAnimal];
             return wadeV(a.x, a.z, (animObj.mesh && animObj.mesh.userData.baseY) || 0.8, v, SWIM_V[selectedAnimal] || 1, T.sprintMps, state.wadeA || (state.wadeA = {}));
@@ -22855,7 +22888,8 @@ void main() { vP = pcoord;
             if (kind === 'ROULANT') { state.enduAnim = Math.max(0, state.enduAnim - 4); state.sprintAnim = Math.max(0, state.sprintAnim - 25); }   // chaque ferme roulant l'use
             state.sprintAnim = kind === 'ROULANT' ? state.sprintAnim : Math.max(state.sprintAnim, 70);
             state.bayCooldown = kind === 'ROULANT' ? 12 + Math.random() * 18 : 45 + Math.random() * 30;
-            for (const h of pack) if (h.mode === 'ABOIS') startVoie(h, mainLog.length - 1, null, false, true);
+            const aw = LT[getLandId(a.x, a.z)].water > 0;   // (v9.95) aux abois dans l'eau : les chiens l'ont sous le nez, ils le voient partir (la voie, elle, s'arrête à la berge d'entrée)
+            for (const h of pack) if (h.mode === 'ABOIS') { startVoie(h, mainLog.length - 1, null, false, true); if (aw) h.seen = { x: a.x, z: a.z, t: state.elapsed, w: true }; }
             rebuildPathFrom(a.x, a.z, new THREE.Vector3(a.x - c.x, 0, a.z - c.z));
             showAlert(msg || (kind === 'ROULANT' ? "FERME ROULANT : IL RECULE EN TENANT TÊTE AUX CHIENS" : "IL ROMPT LES ABOIS ET REPART !"));
             if (kind === 'RELANCE') state.hotUntil = state.elapsed + 35;
@@ -23140,7 +23174,7 @@ void main() { vP = pcoord;
                 if (pd < Math.max(45, (BEHAV[selectedAnimal].stopMin || 0) * 0.7)) { P.stop = 0; P.burst = rnd(2, 4); }   // (v9.53) il repart quand la meute approche (84 m pour un chevreuil), plus à 45 m : chaque arrêt lui mangeait son avance
                 else if (P.stop <= 0) endStop();
             } else if (st0 === 'FLUSH') {
-                const terrain = getTerrainData(a.x, a.z), tf = terrain.water ? 1 : terrain.cover >= 0.5 && COVER_RUN[selectedAnimal] ? Math.max(terrain.anim, COVER_RUN[selectedAnimal]) : terrain.anim;   // au fourré : le lapin file sous les ronces, le sanglier les fend, les chiens s'y empêtrent
+                const terrain = getTerrainData(a.x, a.z), tf = animTerrK(terrain);   // au fourré : le lapin file sous les ronces, le sanglier les fend, les chiens s'y empêtrent
                 const sprinting = pd < (selectedAnimal === 'LAPIN' ? 20 : 50) && state.sprintAnim > 3;   // le lapin ne jaillit que sous le nez des chiens
                 const B = BEHAV[selectedAnimal], P = state.pace;
                 if (P) { behavScare(dt, pd); behavHoundsAhead(dt); }
@@ -24679,7 +24713,7 @@ void main() { vP = pcoord;
             if (h.fourbu) v0 = Math.min(v0, h.fourbu.v);   // fourbu : il ne peut plus que marcher
             if (!tl0.water) { v0 *= tl0.hound; if (!window.NO_IQ && dg > 0.3) { const ux = dx / dg, uz = dz / dg; v0 *= houndSlopeK((groundHeight(p.x + ux * 2, p.z + uz * 2) - groundHeight(p.x - ux * 2, p.z - uz * 2)) / 4); } }   // (v9.82) la côte
             else if (!(h.hj && h.hj.t >= 0)) { const sz = (BREEDS[h.mesh.userData.breed] || {}).size || 1;   // v9.45 : dans l'eau, selon la profondeur et sa taille (pas en l'air au-dessus du ruisseau)
-                v0 = wadeV(p.x, p.z, (h.mesh.userData.baseY || 0.5) * 1.16, v0, SWIM_V.CHIEN * (0.6 + 0.4 * sz), houndSV(), h.wade || (h.wade = {})); }
+                v0 = wadeV(p.x, p.z, (h.mesh.userData.baseY || 0.5) * 1.16, v0, SWIM_V.CHIEN * (0.6 + 0.4 * Math.min(1, sz)), houndSV(), h.wade || (h.wade = {})); }
             let step = Math.min(dg, v0 * dt);
             const VS0 = VINES.size ? vineSysAt(p.x, p.z) : null, x0 = p.x, z0 = p.z;
             if (VS0) step *= 1 - 0.3 * VINE_LEAF * Math.abs(-dx * VS0.sa + dz * VS0.ca) / dg;   // en travers des rangs, il passe dessous, un peu ralenti ; le long, il file
@@ -25981,12 +26015,23 @@ void main() { vP = pcoord;
                     h.idx++;
                 }
                 // au bout de la voie, et l'animal n'est pas là : il ne reste pas planté sur le dernier point — c'est un défaut (avec sa surallée)
-                if (h.idx >= log.length - 1 && reached(h.idx) && !h.prey && state.animalState !== 'TERRE' && state.animalState !== 'REFUGE' && state.animalState !== 'BAYED' && (animalGroup.position.distanceTo(hp) > 25 || state.animalState === 'HIDE' || (state.animStillT || 0) > 2)) { h.endT = (h.endT || 0) + dt; if (h.endT > 0.15) { h.endT = 0; toDefaut(h); return; } }   // (v9.77) l'animal remis, tapi ou arrêté tout près : la voie s'arrête là, ils ne restent pas plantés en tas sur le dernier point — ils surallent, requêtent, et le bourrent
+                if (h.idx >= log.length - 1 && reached(h.idx) && !h.prey && state.animalState !== 'TERRE' && state.animalState !== 'REFUGE' && state.animalState !== 'BAYED' && !(h.seen && h.seen.w && state.elapsed - h.seen.t < 1.5) && (animalGroup.position.distanceTo(hp) > 25 || state.animalState === 'HIDE' || (state.animStillT || 0) > 2)) { h.endT = (h.endT || 0) + dt; if (h.endT > 0.15) { h.endT = 0; toDefaut(h); return; } }   // (v9.77) l'animal remis, tapi ou arrêté tout près : la voie s'arrête là, ils ne restent pas plantés en tas sur le dernier point — ils surallent, requêtent, et le bourrent
                 else h.endT = 0;
             } else {
                 while (h.idx > 0 && reached(h.idx)) h.idx--;
                 h.contreTimer -= dt;
                 if (h.contreTimer <= 0 || h.idx === 0) { h.contreCd = state.elapsed + 90; toDefaut(h); return; }   // la voie s'éteint : il se rabat, requête — et la reprendra dans le bon sens
+            }
+            // (v9.95) IL L'A VU SORTIR DE L'EAU : le chien qui nage ne revient pas chercher la voie à la berge d'où il est parti (elle s'arrête au bord de l'eau, derrière lui) ;
+            //  il nage droit là où il l'a vu prendre pied, et reprend la voie à la sortie — en donnant de la voix. Pas vu depuis dix secondes : c'est un vrai défaut.
+            h.toSeen = false;
+            if (h.dir > 0 && !h.prey && log === mainLog && h.seen && h.seen.w && state.elapsed - h.seen.t < 10) {
+                const p1 = log[h.idx], S0 = h.seen, ds = Math.hypot(S0.x - hp.x, S0.z - hp.z);
+                if (p1 && Math.hypot(p1.x - S0.x, p1.z - S0.z) > ds + 3) {
+                    const j = findTrailNear(log, S0.x, S0.z, 15, h.idx + 1, 0.02);
+                    if (j > h.idx) { h.idx = j; bstat('chien-reprend-la-voie-a-la-sortie-de-l-eau'); }
+                    else if (ds > 2) { h.toSeen = true; h.graceT = Math.max(h.graceT || 0, 0.5); }
+                }
             }
             const pt = log[h.idx];
             // (v9.87) LA VIEILLE VOIE : le lièvre a repris sa voie déjà chassée. Là où il la quitte, le chien qui n'a pas compris file sur la vieille voie (dans le sens où il allait),
@@ -26047,6 +26092,8 @@ void main() { vP = pcoord;
                     if (state.hc || state.hcBurst > 0) speed = Math.min(speed, houndV() * 1.08 * h.vigor);   // à l'hallali courant, les chiens sont à bout eux aussi : ils gagnent peu à peu
                     // en chassant à vue, il coupe au plus court : sa place sur la voie avance avec lui (il ne reviendra pas en arrière)
                     const j = findTrailNear(log, hp.x, hp.z, 10, h.idx + 1, 0.02); if (j > h.idx) h.idx = j;
+                    const hw = LT[getLandId(hp.x, hp.z)].water > 0, aw = LT[getLandId(a.x, a.z)].water > 0; h.seen = { x: a.x, z: a.z, t: state.elapsed, w: hw || aw || (h.seen && h.seen.w && state.elapsed - h.seen.t < 3) };   // (v9.95) où il l'a vu pour la dernière fois
+                    if (h.seen.w) { const ja = findTrailNear(log, a.x, a.z, 8, h.idx + 1, 0.02); if (ja > h.idx) h.idx = ja; }   // (v9.95) l'eau ne garde pas la voie : à vue, il la reprend là où l'animal sort, pas derrière lui sur la berge d'entrée
                 }
             } else if (nearHead) {
                 const w = h.prey, wp = w.mesh.position;
@@ -26054,6 +26101,7 @@ void main() { vP = pcoord;
                 if (hp.distanceTo(wp) < CONFIG.houndSightRange) { tx = wp.x; tz = wp.z; if (w.mode !== 'REST') speed = CONFIG.houndSightSpeed * h.vigor; }
             }
             if (!h.atVue) h.vueT = Math.max(0, (h.vueT || 0) - dt * 0.7);
+            if (h.toSeen && !h.atVue) { tx = h.seen.x; tz = h.seen.z; speed = Math.max(speed, houndV() * h.vigor); }   // (v9.95) droit là où il l'a vu sortir
             if (!off && !h.atVue && !pt.night && speed > 4) {   // (v9.53) menée vite, la meute court « en tête », de front sur un ou deux mètres, pas l'un dans l'autre sur la ligne de la voie : chacun a son couloir (les chiens de côté ont déjà le leur)
                 if (h.lane == null) h.lane = (Math.random() * 2 - 1) * 0.9; const dx = tx - hp.x, dz = tz - hp.z, dl = Math.hypot(dx, dz);
                 if (dl > 0.5) { const k = h.lane * Math.min(1, (speed - 4) / 3); tx += -dz / dl * k; tz += dx / dl * k; } }
