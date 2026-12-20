@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.88)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.89)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -14840,6 +14840,69 @@ void main() { vP = pcoord;
             showAlert("PIED À TERRE");
         }
         function remount() { if (!isHorseHunt() || !state.onFoot) return; state.onFoot = false; parkedHorse.visible = false; state.horseLoose = null; state.horseCallStop = 0; }
+        // (v9.89) MONTER, DESCENDRE, EN CONTINUITÉ : au montoir (à gauche du cheval). Pour descendre, on arrête son cheval ; on se dresse sur l'étrier gauche,
+        // la jambe droite passe par-dessus la croupe, on glisse le long du flanc, face au cheval, et l'on se reçoit, genoux fléchis. Pour monter, on va à l'épaule
+        // gauche du cheval, on se tourne vers la selle, pied à l'étrier, on se hisse, la jambe droite passe, on s'assoit. Le regard et l'avatar suivent le même chemin.
+        // kd : l'avancement de la descente (0 en selle, 1 à terre) ; la montée le parcourt à l'envers.
+        function mountPoseAt(kd) {
+            const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+            // 0-0,3 : on se dresse sur l'étrier gauche, face à l'encolure ; 0,2-0,58 : couché sur le garrot, la jambe droite passe en arrière par-dessus la croupe
+            // et revient à côté de la gauche ; 0,45-0,6 : on se tourne vers le flanc ; 0,55-0,85 : on quitte l'étrier et l'on glisse à terre ; 0,78-1 : on se reçoit
+            const lat = 0.3 * sm(0.12, 0.3, kd) + 0.55 * sm(0.55, 0.85, kd);   // de la selle au-dessus de l'étrier, puis à terre à côté du cheval
+            const up = sm(0.12, 0.3, kd) * (1 - sm(0.55, 0.85, kd));   // dressé sur l'étrier
+            const seat = 1 - sm(0.1, 0.3, kd), stirrup = sm(0.55, 0.68, kd) * (1 - sm(0.72, 0.85, kd)), swing = sm(0.25, 0.42, kd) * (1 - sm(0.45, 0.58, kd));
+            const land = sm(0.78, 0.86, kd) * (1 - sm(0.88, 1, kd)), lean = 0.6 * sm(0.2, 0.35, kd) * (1 - sm(0.5, 0.65, kd)) + 0.25 * land;
+            const side = sm(0.45, 0.6, kd), back = sm(0.86, 1, kd);   // face au flanc pendant qu'on glisse ; à terre, on se retourne à demi
+            return { lat, up, seat, stirrup, swing, land, lean, side, back };
+        }
+        function mountPoseApply(g, P) {
+            const A = g && g.userData && g.userData.anim; if (!A) return;
+            hset(A, 'thigh_l', 0.9 * P.seat + 1.15 * P.stirrup + 0.5 * P.land, 0, -0.28 * P.seat); hset(A, 'calf_l', -1.1 * P.seat - 1.35 * P.stirrup - 0.9 * P.land);
+            hset(A, 'thigh_r', 0.9 * P.seat * (1 - P.swing) - 0.85 * P.swing + 0.5 * P.land, 0, 0.28 * P.seat + 0.5 * P.swing); hset(A, 'calf_r', -1.1 * P.seat * (1 - P.swing) - 0.25 * P.swing - 0.9 * P.land);
+            hset(A, 'spine_01', -P.lean); hset(A, 'spine_02', -P.lean * 0.5);
+        }
+        function startMountAnim(up) {
+            const c = camera.position; let hx, hz, fx, fz;
+            if (up) { const p = parkedHorse.position, d = new THREE.Vector3(); parkedHorse.getWorldDirection(d); const l = Math.hypot(d.x, d.z) || 1; hx = p.x; hz = p.z; fx = d.x / l; fz = d.z / l; }
+            else { const hd = state.hd ?? camera.rotation.y; hx = c.x; hz = c.z; fx = -Math.sin(hd); fz = -Math.cos(hd); }
+            let sd = 1;   // le montoir : à gauche ; s'il y a là un arbre, une clôture, on prend l'autre côté
+            for (const s2 of [1, -1]) { const lx = fz * s2, lz = -fx * s2; if (!isBlocked(hx + lx * 0.85 + fx * 0.15, hz + lz * 0.85 + fz * 0.15, 0.4, false)) { sd = s2; break; } if (s2 === -1) return false; }
+            const lx = fz * sd, lz = -fx * sd, hYaw = Math.atan2(-fx, -fz), sYaw = Math.atan2(lx, lz), tx = hx + lx * 0.85 + fx * 0.15, tz = hz + lz * 0.85 + fz * 0.15;
+            const H = (HORSE_BREEDS[playerBreed] || { H: 1.62 }).H, walkD = up ? Math.hypot(tx - c.x, tz - c.z) : 0;
+            state.mountAnim = { up, t: 0, dur: up ? 1.9 : 1.6, walkT: up ? Math.min(3.5, walkD / 2.2) : 0, hx, hz, fx, fz, lx, lz, tx, tz, hYaw, sYaw, x0: c.x, z0: c.z, yaw0: camera.rotation.y, pit0: camera.rotation.x, H, sd };
+            state.spd = 0; state.gait = 0; state.autoRide = false; state.goTo = null; state.wantDown = false; state.horseCall = false; state.horseMove = null;
+            if (!up) { const gy = groundHeight(hx, hz); parkedHorse.position.set(hx, gy, hz); lookFlat(parkedHorse, hx + fx, hz + fz); parkedHorse.visible = true; horseView.visible = false; }
+            return true;
+        }
+        // à chaque pas de jeu pendant qu'on monte ou descend : la position, la hauteur de l'œil, le regard ; vrai tant que ça dure
+        function mountAnimTick(dt) {
+            const M = state.mountAnim; if (!M) return false;
+            if (state.fallAnim || state.inBoat || state.inAbois || !state.gameStarted) { state.mountAnim = null; return false; }
+            M.t += dt; const c = camera.position, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+            horseView.visible = false; state.playerSpeed = 0;
+            if (!M.up && parkedHorse.userData.legs) { horseAnim.mesh = parkedHorse; animateGait(horseAnim, 0, dt, null); }   // le cheval arrêté, à l'aise, pendant qu'on descend
+            if (M.up && M.t < M.walkT) {   // on va au cheval, à l'épaule gauche, en se tournant vers la selle
+                const k = M.t / M.walkT, e = sm(0, 1, k); c.x = M.x0 + (M.tx - M.x0) * e; c.z = M.z0 + (M.tz - M.z0) * e;
+                c.y = groundHeight(c.x, c.z) + CONFIG.foot.eye + Math.abs(Math.sin(M.t * 9)) * 0.03;
+                const yw = Math.atan2(-(M.tx - M.x0), -(M.tz - M.z0)), wy = k < 0.6 ? yw : yw + wrapAngle(M.sYaw - yw) * sm(0.6, 1, k);
+                camera.rotation.y = M.yaw0 + wrapAngle(wy - M.yaw0) * sm(0, 0.3, k); state.playerSpeed = 2.2 * (1 - sm(0.8, 1, k));
+                M.pose = { P: null, x: c.x, z: c.z, y: groundHeight(c.x, c.z), yaw: camera.rotation.y, camK: 0 }; return true; }
+            const k = Math.min(1, (M.t - M.walkT) / M.dur), kd = M.up ? 1 - k : k, P = mountPoseAt(kd);
+            const gH = groundHeight(M.hx, M.hz), seatO = gH + 0.83 * M.H - 0.95;   // l'origine de l'avatar (ses pieds, debout) quand il est assis : le bassin sur la selle
+            const x = M.hx + M.lx * P.lat + M.fx * 0.15 * sm(0.4, 0.85, kd), z = M.hz + M.lz * P.lat + M.fz * 0.15 * sm(0.4, 0.85, kd), gS = groundHeight(x, z);
+            const dd = sm(0.55, 0.85, kd), oy = seatO * P.seat + (1 - P.seat) * ((gH + 0.6) * (1 - dd) + gS * dd) - 0.22 * P.land + 0.06 * P.up;   // dressé sur l'étrier : le pied gauche à 60 cm du sol
+            c.x = x; c.z = z; c.y = oy + CONFIG.foot.eye - 0.2 * P.lean + (CONFIG.horse.eye - (seatO - gH) - CONFIG.foot.eye) * P.seat;   // en selle, l'œil du jeu est celui du cavalier
+            const yw = M.hYaw + wrapAngle(M.sYaw - M.hYaw) * P.side, yaw = yw + wrapAngle(M.hYaw - M.sYaw) * 0.45 * P.back * (M.up ? 0 : 1);
+            camera.rotation.y = M.up && k < 0.15 ? camera.rotation.y + wrapAngle(yaw - camera.rotation.y) * Math.min(1, dt * 8) : yaw;
+            camera.rotation.x = M.pit0 * (1 - Math.sin(Math.PI * k)) - 0.22 * Math.sin(Math.PI * k);   // on regarde l'étrier, la selle
+            M.pose = { P, x, z, y: oy, yaw: camera.rotation.y, camK: P.seat * 0.5 + (1 - sm(0.3, 0.9, kd)) * 0.5 };
+            if (k >= 1) {
+                state.mountAnim = null; camera.rotation.x = M.pit0;
+                if (M.up) { c.x = M.hx; c.z = M.hz; c.y = gH + CONFIG.horse.eye; remount(); state.hd = M.hYaw; camera.rotation.y = M.hYaw; state.hdPrev = null; state.spd = 0; state.gait = 0; showAlert('EN SELLE'); }
+                else { state.onFoot = true; state.jumpT = 0; state.jumpDir = null; state.jumpVmin = 0; state.jumpAsk = 0; VIEW.footHd = camera.rotation.y; showAlert('PIED À TERRE'); }
+            }
+            return true;
+        }
 
         // Peut-on passer là ? Arbres, clôtures des pâtures, eau profonde ; à cheval, ni fourrés ni ronciers.
         const PLAYER_R2 = 0.45;   // le rayon (au carré) du piqueux à pied, comme en marche (CONFIG.foot.radius2)
@@ -15099,8 +15162,11 @@ void main() { vP = pcoord;
         function toggleMount() {
             if (!isHorseHunt()) { showAlert("VOUS CHASSEZ À PIED AUJOURD'HUI"); return; }
             if (state.inAbois) { aboisRemount(); return; }   // (v9.55) aux abois, P : on revient à son cheval, on remonte (l'animal hors d'atteinte, une clôture), on remet pied à terre plus loin pour servir
-            if (isMounted()) { dismount(); return; }
-            if (parkedHorse.position.distanceTo(camera.position) < 7) { remount(); showAlert("EN SELLE"); }
+            if (state.mountAnim) return;
+            if (isMounted()) {   // (v9.89) on arrête d'abord son cheval, puis on met pied à terre au montoir
+                if (state.spd > 1.2) { state.wantDown = true; state.gait = 0; state.autoRide = false; showAlert("VOUS ARRÊTEZ VOTRE CHEVAL POUR METTRE PIED À TERRE"); return; }
+                if (!startMountAnim(false)) dismount(); return; }
+            if (parkedHorse.position.distanceTo(camera.position) < 7) { if (!startMountAnim(true)) { remount(); showAlert("EN SELLE"); } }
             else showAlert("RETOURNEZ À VOTRE CHEVAL POUR REMONTER");
         }
         // Brouillard : on voit beaucoup moins loin dans un fourré, une régénération ou un maïs
@@ -15876,7 +15942,7 @@ void main() { vP = pcoord;
                 if (lean) camera.rotation.z = z0 + lean; postRender(); if (lean) camera.rotation.z = z0; return; }
             if (!VIEW.wasTp) { VIEW.wasTp = true; if (ch) ch.style.visibility = 'hidden'; }
             const now = performance.now() / 1000, dt = Math.min(0.1, now - (VIEW.last || now)); VIEW.last = now;
-            const mounted = isMounted(), c = camera.position, gy = groundHeight(c.x, c.z), v = state.playerSpeed || 0;
+            const MA = state.mountAnim && state.mountAnim.pose, mounted = isMounted() && !MA, c = camera.position, gy = groundHeight(c.x, c.z), v = state.playerSpeed || 0;
             viewAvatar(mounted); VIEW.g.visible = true;
             // l'avatar : à sa place, dans son cap, avec ses allures (et l'élan du saut)
             const gb = state.footBase != null && Math.abs(state.footBase - gy) < 2.5 ? Math.min(gy, state.footBase) : gy, eye = (mounted ? CONFIG.horse.eye : CONFIG.foot.eye), lift = Math.max(0, c.y - (gb + eye));   // (v9.44) gb : dans l'eau, le lit ou la nage
@@ -15889,6 +15955,7 @@ void main() { vP = pcoord;
               const WL = who && who.userData.life; if (who && (VIEW.sonneT > 0 || (WL && (WL.trDirty || WL.cw > 0.02)))) lifeTick(who, dt, { look: null, cont: VIEW.sonneT > 0 ? 'SONNE' : null, arms: true });
               if (VIEW.sonneT > 0) VIEW.sonneT -= dt; }
             VIEW.g.rotation.set(0, hd + Math.PI, 0);
+            if (MA) { VIEW.g.position.set(MA.x, MA.y, MA.z); VIEW.g.rotation.set(0, MA.yaw + Math.PI, 0); VIEW.footHd = MA.yaw; if (MA.P) mountPoseApply(VIEW.footG, MA.P); }   // (v9.89) l'avatar qui monte, qui descend : le cheval est celui de la scène
             const jk = mounted && state.jumpT > 0 ? 1 - state.jumpT / state.jumpDur : null;
             if (VIEW.horseG) { const H = VIEW.horseG; VIEW.pitch = VIEW.pitch || 0;
                 const want = jk != null ? 0.4 * Math.min(1.2, state.jumpH / 1.0) * Math.sin(Math.PI * (jk - 0.5)) : 0;   // nez en l'air à l'abord, nez en bas à la réception
@@ -15897,7 +15964,7 @@ void main() { vP = pcoord;
             if (mounted && VIEW.gl) { VIEW.gl.jumpK = jk; try { gltfGait(VIEW.gl, v, dt); } catch (e) {} }
             // la caméra : derrière et un peu au-dessus, selon le regard (souris) ; elle se rapproche si un arbre la gêne
             const yaw = camera.rotation.y, pitch = Math.max(-0.55, Math.min(0.4, camera.rotation.x)), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-            let dist = mounted ? 6.4 : 3.8; const th = mounted ? 2.3 : 1.55;
+            const cK = MA ? MA.camK : mounted ? 1 : 0; let dist = 3.8 + 2.6 * cK; const th = 1.55 + 0.75 * cK;
             for (const k of [1, 0.7, 0.45]) { const x = c.x - fx * dist * k, z = c.z - fz * dist * k; if (!isBlocked(x, z, 0.6, false)) { dist *= k; break; } if (k === 0.45) dist *= k; }
             const want = new THREE.Vector3(c.x - fx * dist, gy + th + 0.9 - pitch * dist * 0.85, c.z - fz * dist);
             want.y = Math.max(want.y, groundHeight(want.x, want.z) + 0.6);
@@ -15931,6 +15998,8 @@ void main() { vP = pcoord;
                 if (k >= 1) { state.fallAnim = null; camera.rotation.z = 0; }
                 return;
             }
+            if (mountAnimTick(dt)) return;   // (v9.89) on monte, on descend
+            if (state.wantDown) { if (!isMounted() || keys.w || keys.a || keys.d) state.wantDown = false; else if (state.spd < 0.8) { state.wantDown = false; if (!startMountAnim(false)) dismount(); } else state.gait = 0; }
             const P = playerCfg(), mounted = isMounted();
             if (!mounted && !state.coupeSaid && (state.coupeChk = (state.coupeChk || 0) - dt) <= 0) { state.coupeChk = 2; const cc = coupeCourt();   // le conseil du vieux suiveur, une fois par chasse
                 if (cc && cc.d > 180) { state.coupeSaid = true; showBanner(`🐾 Inutile de courir derrière la meute : ${selectedAnimal === 'LAPIN' ? 'le lapin' : 'le lièvre'} tourne autour de son lancer (le cercle blanc de la carte) et y revient. Coupez au court, en dedans de sa boucle, et attendez la menée — I : suivre en coupant au court.`, 9); } }
