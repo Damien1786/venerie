@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.90)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.91)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -12941,11 +12941,12 @@ void main() { vP = pcoord;
                   upperarm_twist_01_l: ['upperarm_l', 'lowerarm_l', SEG_K.bras], upperarm_twist_01_r: ['upperarm_r', 'lowerarm_r', SEG_K.bras], lowerarm_l: ['lowerarm_l', 'hand_l', SEG_K.membre], lowerarm_r: ['lowerarm_r', 'hand_r', SEG_K.membre],
                   lowerarm_twist_01_l: ['lowerarm_l', 'hand_l', SEG_K.membre], lowerarm_twist_01_r: ['lowerarm_r', 'hand_r', SEG_K.membre], thigh_l: ['thigh_l', 'calf_l', SEG_K.membre], thigh_r: ['thigh_r', 'calf_r', SEG_K.membre],
                   thigh_twist_01_l: ['thigh_l', 'calf_l', SEG_K.membre], thigh_twist_01_r: ['thigh_r', 'calf_r', SEG_K.membre], calf_l: ['calf_l', 'foot_l', SEG_K.cou], calf_r: ['calf_r', 'foot_r', SEG_K.cou], calf_twist_01_l: ['calf_l', 'foot_l', SEG_K.cou], calf_twist_01_r: ['calf_r', 'foot_r', SEG_K.cou] };
-              const S = bones.map(b => { const d = seg[b.name]; return d && by[d[0]] && by[d[1]] ? [wp(by[d[0]]), wp(by[d[1]]), d[2]] : null; });
+              const S = bones.map(b => { const d = seg[b.name]; return d && by[d[0]] && by[d[1]] ? [wp(by[d[0]]), wp(by[d[1]]), d[2], /^lowerarm/.test(b.name)] : null; });
+              const WR = window.HUMAN_POIGNET != null ? window.HUMAN_POIGNET : 0.25;   // le poignet aminci : l'avant-bras se resserre sur ses derniers centimètres (le bout du modèle était aussi gros que la main, d'où un poignet boursouflé au-dessus du gant)
               const v = new THREE.Vector3(), acc = new THREE.Vector3(), cp = new THREE.Vector3(), ab = new THREE.Vector3(), q = new THREE.Vector3();
               for (let i = 0; i < n; i++) { v.set(P.getX(i) / pk, P.getY(i) / pk, P.getZ(i) / pk); acc.set(0, 0, 0); let ws = 0;
                   for (let k = 0; k < 4; k++) { const w = [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)][k]; if (w <= 0) continue; const b = [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)][k], sg = S[b];
-                      if (!sg) acc.addScaledVector(v, w); else { ab.subVectors(sg[1], sg[0]); const t = Math.max(0, Math.min(1, q.subVectors(v, sg[0]).dot(ab) / ab.lengthSq())); cp.copy(sg[0]).addScaledVector(ab, t); acc.addScaledVector(q.subVectors(v, cp).multiplyScalar(sg[2]).add(cp), w); }
+                      if (!sg) acc.addScaledVector(v, w); else { ab.subVectors(sg[1], sg[0]); const t = Math.max(0, Math.min(1, q.subVectors(v, sg[0]).dot(ab) / ab.lengthSq())), tw = sg[3] ? Math.max(0, Math.min(1, (t - 0.6) / 0.4)) : 0; cp.copy(sg[0]).addScaledVector(ab, t); acc.addScaledVector(q.subVectors(v, cp).multiplyScalar(sg[2] * (1 - WR * tw * tw * (3 - 2 * tw))).add(cp), w); }
                       ws += w; }
                   acc.multiplyScalar(1 / ws); P.setXYZ(i, acc.x * pk, acc.y * pk, acc.z * pk); }
               P.needsUpdate = true; }
@@ -12989,8 +12990,14 @@ void main() { vP = pcoord;
         }
         function humanPoseBones(by, pose) {   // les rotations sont données autour des axes du modèle (x vers l'avant, y en haut, z vers la droite)
             const qp = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
-            if (pose !== 'BIND') for (const s of ['l', 'r']) { const h = by['hand_' + s]; if (h) { h.scale.set(0.84, 0.84, 0.84); h.updateMatrixWorld(true); }   // des mains de cavalier, fines dans des gants de peau
-                for (const f of ['index', 'middle', 'ring', 'pinky']) { const b = by[f + '_01_' + s]; if (b) { b.scale.set(1, 0.86, 0.86); b.updateMatrixWorld(true); } } }
+            if (pose !== 'BIND') for (const s of ['l', 'r']) { const h = by['hand_' + s]; if (h) { h.scale.set(0.9, 0.9, 0.9); h.updateMatrixWorld(true); }   // des mains de cavalier dans des gants de peau
+                // (v9.91) les proportions d'une main : le modèle a la paume longue et les premières phalanges courtes (2,9 à 3,9 cm pour 11,4 cm de paume) ;
+                // on les allonge (index 4,0, majeur 4,5, annulaire 4,2, auriculaire 3,3 cm pour une paume de 10,3 cm), sans plus amincir les doigts à part de la main
+                // (avant : la main à 0,84 et les doigts encore à 0,86 — des doigts courts et trapus au bout d'un poignet plus gros que la main)
+                for (const [f, k1, k2] of [['index', 1.3, 1.05], ['middle', 1.18, 1.04], ['ring', 1.25, 1.05], ['pinky', 1.3, 1.1]]) {
+                    const b2 = by[f + '_02_' + s], b3 = by[f + '_03_' + s];
+                    if (b2) { b2.userData.p0 = b2.userData.p0 || b2.position.clone(); b2.position.copy(b2.userData.p0).multiplyScalar(k1); }
+                    if (b3) { b3.userData.p0 = b3.userData.p0 || b3.position.clone(); b3.position.copy(b3.userData.p0).multiplyScalar(k2); } } }
             const rot = (n, ax, a) => { const b = by[n]; if (!b) return; b.parent.updateMatrixWorld(true); b.parent.getWorldQuaternion(qp); const la = ax.clone().applyQuaternion(qp.clone().invert()); b.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(la, a)); b.updateMatrixWorld(true); };
             if (pose === 'SEAT') {   // en selle : le buste droit, les cuisses vers l'avant et écartées sur le cheval, les jambes le long des flancs, les mains aux rênes
                 rot('spine_01', Z, -0.05);
@@ -13579,8 +13586,8 @@ void main() { vP = pcoord;
         // les doigts repliés (autour de l'axe propre de chaque phalange), le pouce par-dessus ; a = 0 : la main au repos
         const _hcq = new THREE.Quaternion(), _hcx = new THREE.Vector3(1, 0, 0);
         function handCurl(A, sd, a) {
-            const K = 'fq_' + sd; if (!A[K]) { A[K] = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (let i = 1; i <= 3; i++) { const b = A.by && A.by[f + '_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 2 ? 1.25 : 1]); }
-                for (let i = 1; i <= 3; i++) { const b = A.by && A.by['thumb_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 1 ? 0.35 : 0.55]); } }   // le pouce vient se poser sur les doigts
+            const K = 'fq_' + sd; if (!A[K]) { A[K] = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (let i = 1; i <= 3; i++) { const b = A.by && A.by[f + '_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 1 ? 0.95 : i === 2 ? 1.2 : 0.65]); }   // (v9.91) un vrai poing (a = 1,5) : 83° à la jointure, 100° au milieu, 57° au bout — le bout du doigt vient sur la paume, sans y entrer
+                for (let i = 1; i <= 3; i++) { const b = A.by && A.by['thumb_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 1 ? 0.12 : i === 2 ? 0.15 : 0.22]); } }   // le pouce vient se poser à plat en travers des doigts (v9.91 : plus replié, il rentrait dans la paume et ressortait en boule sur le dessus du poing)
             for (const [b, q, k] of A[K]) { b.quaternion.copy(q); if (a) b.quaternion.multiply(_hcq.setFromAxisAngle(_hcx, a * k)); }
         }
         function armFor(C, x, y, z) { let b = null, bd = -9; for (const e of C.arm) { const d = e.d.x * x + e.d.y * y + e.d.z * z; if (d > bd) { bd = d; b = e; } } return b; }
@@ -14845,6 +14852,36 @@ void main() { vP = pcoord;
         function isMounted() { return isHorseHunt() && !state.onFoot; }
         function playerCfg() { return isMounted() ? CONFIG.horse : CONFIG.foot; }
 
+        // (v9.91) le poing ganté de la vue subjective, d'après une main : la paume (10 cm du poignet aux jointures, 8,5 de large, 2,8 d'épaisseur), les éminences
+        // du pouce et de l'auriculaire, quatre doigts de trois phalanges (index 4,0 / 2,4 / 2,0 cm ; majeur 4,3 / 2,7 / 2,1 ; annulaire 4,1 / 2,5 / 2,0 ; auriculaire 3,3 / 1,9 / 1,8),
+        // pliés comme dans un vrai poing (la première à 90° de la paume, la deuxième revient vers le poignet, la dernière se pose sur la paume, sans y entrer),
+        // les jointures en relief, le pouce couché par-dessus les deuxièmes phalanges de l'index et du majeur. Repère : x du poignet vers les jointures,
+        // y vers l'index, z vers la paume ; l'origine au creux du poing (là où passe la rêne, ou les pattes tenues). C'est une main gauche ; la droite en miroir.
+        let _fistGeo = null;
+        function gloveFistGeo() {
+            if (_fistGeo) return _fistGeo;
+            const V = THREE.Vector3, L = [], sx = 0.0115, sz = -0.002;   // (sx, sz : le creux du poing ramené à l'origine)
+            const sph = (r, x, y, z, a, b, c) => { const g = new THREE.SphereGeometry(r, 12, 9); g.scale(a || 1, b || 1, c || 1); g.translate(x + sx, y, z + sz); L.push(g); };
+            // la paume : un pavé aux arêtes arrondies (superellipsoïde), un peu plus étroit au poignet
+            { const g = new THREE.SphereGeometry(1, 20, 14), P = g.attributes.position, se = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+              for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), X = -0.0455 + 0.05 * se(x, 0.55), taper = 1 - 0.2 * Math.max(0, -x);
+                P.setXYZ(i, X + sx, 0.042 * se(y, 0.6) * taper, -0.022 + 0.014 * se(z, 0.7) + sz); }
+              g.computeVertexNormals(); L.push(g); }
+            sph(1, -0.062, 0.027, -0.013, 0.03, 0.017, 0.016);   // l'éminence du pouce
+            sph(1, -0.055, -0.03, -0.012, 0.035, 0.013, 0.012);   // celle de l'auriculaire
+            for (const [y, r, p1, p2, p3, xo] of [[0.027, 0.0092, 0.040, 0.024, 0.020, 0.002], [0.008, 0.0095, 0.043, 0.027, 0.021, 0.004], [-0.011, 0.009, 0.041, 0.025, 0.020, 0.001], [-0.028, 0.008, 0.033, 0.019, 0.018, -0.006]]) {
+                const M = new V(xo, y, -0.022), P = new V(xo + 0.003, y, -0.022 + p1), D = new V(P.x - p2, y, P.z + 0.002), T = new V(D.x - 0.006, y, D.z - p3 * 0.95);
+                const pts = [M, M.clone().lerp(P, 0.7), P, P.clone().lerp(D, 0.3), P.clone().lerp(D, 0.7), D, D.clone().lerp(T, 0.6), T].map(v => v.clone().add(new V(sx, 0, sz)));
+                L.push(tubeGeo(pts, u => r * (1 - 0.14 * u), 0, 9, 28));
+                sph(r * 1.02, M.x, y, M.z); sph(r * 0.87, T.x, y, T.z); sph(r * 0.97, P.x, y, P.z); }   // la jointure en relief, le bout du doigt, l'articulation du milieu
+            // le pouce : de sa base dans l'éminence, par-dessus les deuxièmes phalanges de l'index et du majeur
+            { const pts = [[-0.078, 0.028, -0.026], [-0.06, 0.04, -0.012], [-0.045, 0.046, 0.004], [-0.03, 0.042, 0.024], [-0.018, 0.033, 0.036], [-0.012, 0.02, 0.04], [-0.009, 0.008, 0.04]].map(a => new V(a[0] + sx, a[1], a[2] + sz));
+              L.push(tubeGeo(pts, u => 0.0125 - 0.0035 * u, 0, 9, 30)); sph(0.0093, -0.009, 0.008, 0.04); }
+            { const g = new THREE.CylinderGeometry(0.026, 0.026, 0.03, 14); g.rotateZ(Math.PI / 2); g.scale(1, 1, 0.8); g.translate(-0.1 + sx, 0, -0.022 + sz); L.push(g); }   // le poignet du gant
+            return _fistGeo = mergeGeos(L);
+        }
+        // le poing posé dans le repère de son support : rotY tourne x (poignet → jointures) vers l'avant voulu ; droite : en miroir (la main droite)
+        function gloveFist(parent, mat, rotY, droite) { const o = new THREE.Group(), m = new THREE.Mesh(gloveFistGeo(), mat); m.rotation.y = rotY; o.add(m); if (droite) o.scale.x = -1; parent.add(o); return o; }
         // Le cheval vu de la selle : garrot, encolure galbée, crinière, tête et oreilles mobiles, bride, rênes et mains gantées
         const horseView = new THREE.Group();
         const HV = {};
@@ -14877,9 +14914,7 @@ void main() { vP = pcoord;
             HV.fore = [];
             for (const sx of [1, -1]) {
                 const fist = new THREE.Group(); fist.position.set(0.13 * sx, -0.68, -0.48); fist.rotation.set(0.25, 0, -0.35 * sx); arms.add(fist);
-                ell(fist, glove, 0, 0, 0.006, 0.03, 0.038, 0.036);                                  // le poing : paume étroite et doigts repliés
-                for (let i = 0; i < 4; i++) ell(fist, glove, 0.009 * sx, 0.024 - i * 0.0155, -0.03, 0.022, 0.0078, 0.011);   // les quatre doigts serrés sur la rêne
-                ell(fist, glove, -0.004 * sx, 0.04, -0.017, 0.0095, 0.0085, 0.022);                // le pouce, à plat sur la rêne
+                gloveFist(fist, glove, Math.PI / 2, sx > 0);   // (v9.91) le poing : les jointures vers l'avant, le pouce dessus, la rêne dans le creux ; à droite, la main droite
                 tube(arms, sleeve, [[0.24 * sx, -0.42, 0.02], [0.2 * sx, -0.55, -0.2], [0.14 * sx, -0.66, -0.4]], 0.05, 0.038, 8, 5);
                 ell(arms, cuff, 0.14 * sx, -0.66, -0.415, 0.04, 0.04, 0.03);
             }
@@ -27252,9 +27287,7 @@ void main() { vP = pcoord;
         const priseArm = (() => { const g = new THREE.Group(), fist = new THREE.Group();
             const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.046, 1, 10), HV.sleeve), cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.05, 10), HV.cuff);
             // le poing (y : le long des pattes tenues ; z : vers les doigts) : la paume derrière les pattes, les quatre doigts refermés devant, le pouce par-dessus
-            ell(fist, HV.glove, 0, -0.005, -0.03, 0.042, 0.05, 0.026);
-            for (let i = 0; i < 4; i++) ell(fist, HV.glove, 0.008, 0.03 - i * 0.02, 0.024, 0.03, 0.0105, 0.019);
-            ell(fist, HV.glove, -0.032, 0.022, 0.004, 0.012, 0.026, 0.015);
+            gloveFist(fist, HV.glove, -Math.PI / 2, true);   // (v9.91) la main droite : les jointures vers l'avant, les pattes dans le creux, le pouce dessus
             g.add(sleeve, cuff, fist); g.visible = false; scene.add(g); return { g, sleeve, cuff, fist }; })();
         const _pv = new THREE.Vector3(), _pv2 = new THREE.Vector3(), _pg = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pDown = new THREE.Vector3(0, -1, 0), _pE = new THREE.Euler();
         function camPt(o, out) { const c = camera.position, y = camera.rotation.y, fx = -Math.sin(y), fz = -Math.cos(y);
