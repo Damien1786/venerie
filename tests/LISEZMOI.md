@@ -55,6 +55,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `fourres.js` | (v9.95) fourré impénétrable à cheval (on s'arrête au bord), on y entre à pied, brume du fourré (vue ≈ 10 m), un cavalier au milieu peut en sortir ; captures `captures/fourre_*.png` | 4 min |
 | `vitesses_sanglier.js` | (v9.95) sanglier / chien terrain par terrain : nage égale, aux champs le chien plus vite (encore plus sur terre détrempée), au fourré et en régénération le sanglier plus vite | 2 min |
 | `saut_boost.js` | (v9.95) l'élan du saut selon l'appel (parfait, bord du vert, tôt, très tôt ; 12 sauts chacun) : durée de l'élan, vitesse après la réception rapportée au galop, refus et chutes | 15 min |
+| `menee_sons.js` | (v9.96) la menée enregistrée « mené au fourré » intégrée et ses 9 récris isolés ; en chasse, aucune voix de chien de synthèse (oscillateurs comptés), la boucle sonne pendant la menée ; balance, hurlement au perdu et récri forcés | 6 min |
 | `seasons.js` | des saisons de carrière simulées | variable |
 | `reel.js` | un territoire réel téléchargé à l'IGN (réseau nécessaire ; `LIEU=nieulle`, `chize`, `braconne`) : statistiques du monde, carte, vues au rendez-vous, au bois et au bourg | 2 min |
 | `reel_carriere.js` | la carrière « mon équipage » (calendrier réel de la Vallée de la Seudre) : création, deux journées sur la vraie carte, invitation et relation avec l'équipage ami | 5 min |
