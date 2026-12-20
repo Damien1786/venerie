@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.92)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.93)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -12897,7 +12897,7 @@ void main() { vP = pcoord;
         // plusieurs corps (MakeHuman) : le piqueux (le corps principal, celui du joueur), un homme âgé, un jeune homme, une cavalière ;
         // HUMAN est le corps « en cours » : humanUse(clé) y recopie celui qu'on veut avant de bâtir un personnage
         const HUMANS = {}, HUMAN_HOMMES = [['piqueux', 0.45], ['ancien', 0.3], ['jeune', 0.25]];
-        const HUMAN_CHAMPS = ['ready', 'S', 'poses', 'mats', 'cls', 'wid', 'nw', 'nb', 'wcls', 'wtorso', 'headV', 'csc', 'legV', 'thighR', 'sm', 'img', 'skinGeo', 'root', 'femme', 'key'];
+        const HUMAN_CHAMPS = ['ready', 'S', 'poses', 'mats', 'cls', 'wid', 'nw', 'nb', 'wcls', 'wtorso', 'headV', 'csc', 'legV', 'spineV', 'thighR', 'thighRef', 'sm', 'img', 'skinGeo', 'root', 'femme', 'key'];
         function humanUse(k) { const B = HUMANS[k] || HUMANS.piqueux; if (B) for (const f of HUMAN_CHAMPS) HUMAN[f] = B[f]; return HUMAN.key; }
         // le corps d'un personnage : demandé (opts.body), une femme (opts.femme, ou d'après son nom), sinon un homme au hasard (et parfois une cavalière)
         function humanPick(opts) {
@@ -12979,11 +12979,16 @@ void main() { vP = pcoord;
             for (const pose of ['SEAT', 'STAND']) HUMAN.poses[pose] = humanBake(sm, pose);
             { const B = humanBake(sm, 'BIND'); B.geo.setAttribute('skinIndex', sm.geometry.attributes.skinIndex); B.geo.setAttribute('skinWeight', sm.geometry.attributes.skinWeight); HUMAN.skinGeo = B.geo; HUMAN.root = scene;
               // (v9.92) le galbe de la cuisse habillée, du haut au genou (8 tranches) : la jupe de la redingote s'en écarte à chaque image au lieu de se laisser traverser
-              HUMAN.legV = legV; scene.updateMatrixWorld(true); const by = {}, BP = B.geo.attributes.position; bones.forEach(b => by[b.name] = b); HUMAN.thighR = {};
-              for (const [sd, code] of [['l', 2], ['r', 3]]) { const a = by['thigh_' + sd], c = by['calf_' + sd]; if (!a || !c) continue; const A0 = a.getWorldPosition(new THREE.Vector3()), AB = c.getWorldPosition(new THREE.Vector3()).sub(A0), L2 = AB.lengthSq(), R = new Float32Array(8), q = new THREE.Vector3(), D = Array.from({ length: 8 }, () => []);
-                  for (let i = 0; i < n; i++) { if (legV[i] !== code) continue; q.set(BP.getX(i), BP.getY(i), BP.getZ(i)).sub(A0); const t = q.dot(AB) / L2; if (t < 0.04 || t > 1) continue; D[Math.min(7, Math.floor(t * 8))].push(q.addScaledVector(AB, -t).length()); }
-                  for (let k = 0; k < 8; k++) { const L = D[k].sort((x, y) => x - y); R[k] = L.length ? L[Math.floor(L.length * 0.8)] : 0; }   // (le 8e décile : la fesse et l'entrejambe, qui débordent du fût de la cuisse, ne comptent pas)
-                  HUMAN.thighR[sd] = R; } }
+              HUMAN.legV = legV; HUMAN.spineV = spineV; scene.updateMatrixWorld(true); const by = {}, BP = B.geo.attributes.position; bones.forEach(b => by[b.name] = b); HUMAN.thighR = {};
+              // (v9.93) et par secteur autour de l'os (12 secteurs) : la cuisse n'est pas ronde — la fesse et l'ischio débordent derrière, le côté est plat ; un fût rond du rayon de la fesse repoussait le drap sur les hanches (la cloche vue de dos)
+              HUMAN.thighRef = {}; const NSc = 12;
+              for (const [sd, code] of [['l', 2], ['r', 3]]) { const a = by['thigh_' + sd], c = by['calf_' + sd]; if (!a || !c) continue; const A0 = a.getWorldPosition(new THREE.Vector3()), AB = c.getWorldPosition(new THREE.Vector3()).sub(A0), L2 = AB.lengthSq(), R = new Float32Array(8 * NSc), q = new THREE.Vector3(), DT = Array.from({ length: 8 }, () => []);
+                  const qw = a.getWorldQuaternion(new THREE.Quaternion()), ax = AB.clone().normalize(), axL = ax.clone().applyQuaternion(qw.clone().invert()), refL = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)].sort((u, v) => Math.abs(u.dot(axL)) - Math.abs(v.dot(axL)))[0];
+                  const e1 = refL.clone().applyQuaternion(qw); e1.addScaledVector(ax, -e1.dot(ax)).normalize(); const e2 = new THREE.Vector3().crossVectors(ax, e1);   // (un repère attaché à l'os : il tourne avec la cuisse)
+                  for (let i = 0; i < n; i++) { if (legV[i] !== code) continue; q.set(BP.getX(i), BP.getY(i), BP.getZ(i)).sub(A0); const t = q.dot(AB) / L2; if (t < 0.04 || t > 1) continue; q.addScaledVector(AB, -t); DT[Math.min(7, Math.floor(t * 8))].push(q.dot(e1), q.dot(e2)); }
+                  for (let k = 0; k < 8; k++) { const L = DT[k]; for (let sc = 0; sc < NSc; sc++) { const ph = (sc + 0.5) / NSc * 2 * Math.PI - Math.PI, cx = Math.cos(ph), sy = Math.sin(ph); let h = 0; for (let i = 0; i < L.length; i += 2) h = Math.max(h, L[i] * cx + L[i + 1] * sy); R[k * NSc + sc] = h; } }   // (l'étendue de la tranche dans chaque direction : peu de sommets par tranche suffisent)
+                  for (let k = 0; k < 8; k++) if (!DT[k].length) for (let sc = 0; sc < NSc; sc++) R[k * NSc + sc] = R[(k ? k - 1 : 1) * NSc + sc];
+                  HUMAN.thighR[sd] = R; HUMAN.thighRef[sd] = [refL.x, refL.y, refL.z]; } }
             HUMAN.ready = true;
             HUMANS[key] = {}; for (const f of HUMAN_CHAMPS) HUMANS[key][f] = HUMAN[f];
             if (key !== 'piqueux' && HUMANS.piqueux) humanUse('piqueux');   // le corps principal reste le corps par défaut
@@ -13289,6 +13294,8 @@ void main() { vP = pcoord;
         // (v9.92) la jupe d'une pièce de la redingote : le rang du haut ne bouge pas (cousu à la taille), les rangs suivent leur cuisse d'autant plus qu'ils descendent,
         // la gauche sa cuisse gauche, la droite la droite, le dos les deux à la fois — le drap se plie avec la jambe au lieu de s'ouvrir en deux pans
         const _skq = new THREE.Quaternion(), _skq2 = new THREE.Quaternion(), _skqi = new THREE.Quaternion(), _skv = new THREE.Vector3(), _skw = new THREE.Vector3();
+        function humanThighRad(R, t, ex, ey) { const NSc = R.length / 8, k = Math.max(0, Math.min(7, Math.floor(t * 8))), u = (Math.atan2(ey, ex) + Math.PI) / (2 * Math.PI) * NSc - 0.5, s0 = Math.floor(u), f = u - s0, a = ((s0 % NSc) + NSc) % NSc, b = (a + 1) % NSc;
+            return R[k * NSc + a] * (1 - f) + R[k * NSc + b] * f; }   // (v9.93) le rayon de la cuisse habillée dans une direction donnée autour de l'os (ex, ey : la direction dans le repère de l'os), interpolé entre secteurs
         function humanSkirtBend(S, A) {
             const geo = S.m.geometry, D = geo.userData.sk; if (!D) return;
             const R1 = D.RS + 1, PA = geo.attributes.position, P = PA.array;
@@ -13298,6 +13305,7 @@ void main() { vP = pcoord;
             for (const [si, sd] of [[0, 'l'], [1, 'r']]) { const th = A.b['thigh_' + sd], Ms = D.M[si], pz = sd === 'l' ? -D.pz : D.pz;
                 if (!th) { for (const M of Ms) M.identity(); continue; }
                 _haq2.copy(th.q0).invert(); _haq.copy(th.b.quaternion).multiply(_haq2); _skq.copy(_skqi).multiply(_haq).multiply(S.q0);   // la cuisse, vue du repère de la jupe
+                _skq.x = 0; _skq.y = 0; if (_skq.z * _skq.z + _skq.w * _skq.w < 1e-8) _skq.identity(); else _skq.normalize();   // (v9.93) seulement la flexion d'avant en arrière (autour de l'axe des hanches) : la cuisse qui rentre sous le corps ou tourne sur elle-même ne tire plus l'ourlet vers l'intérieur, ce qui arrondissait la jupe en cloche vue de dos ; l'écart vers l'extérieur reste repoussé par les cuisses (collision)
                 if (1 - Math.abs(_skq.w) > 1e-7) moved = true;
                 for (let r = 0; r <= D.HS; r++) { _skq2.identity().slerp(_skq, S.k * Math.pow(r / D.HS, 0.9)); const M = Ms[r].makeRotationFromQuaternion(_skq2);
                     _skv.set(0, 0, pz).applyMatrix4(M); M.setPosition(-_skv.x, -_skv.y, pz - _skv.z); } }   // (tourner autour de la hanche de son côté)
@@ -13305,13 +13313,16 @@ void main() { vP = pcoord;
             // les cuisses, dans le repère de la jupe (segment hanche → genou)
             const caps = []; if (D.thR) { const inv = (D.inv || (D.inv = new THREE.Matrix4())).copy(S.m.matrixWorld).invert();   // (les matrices de l'image précédente : un décalage d'une image, invisible)
                 for (const sd of ['l', 'r']) { const th = A.b['thigh_' + sd], ca = A.by && A.by['calf_' + sd], R = D.thR[sd]; if (!th || !ca || !R) continue;
-                    const a = new THREE.Vector3().setFromMatrixPosition(th.b.matrixWorld).applyMatrix4(inv), e = new THREE.Vector3().setFromMatrixPosition(ca.matrixWorld).applyMatrix4(inv); caps.push([a, e.sub(a), R]); } }
+                    const a = new THREE.Vector3().setFromMatrixPosition(th.b.matrixWorld).applyMatrix4(inv), e = new THREE.Vector3().setFromMatrixPosition(ca.matrixWorld).applyMatrix4(inv).sub(a), rf = D.thRef && D.thRef[sd]; if (!rf) continue;
+                    const ax = e.clone().normalize(), e1 = new THREE.Vector3(rf[0], rf[1], rf[2]).transformDirection(th.b.matrixWorld).transformDirection(inv); e1.addScaledVector(ax, -e1.dot(ax)).normalize(); caps.push([a, e, R, e1, new THREE.Vector3().crossVectors(ax, e1)]); } }
+            const CX = D.cx || (D.cx = new Float32Array(R1 * 3)); CX.fill(0);   // (v9.93) la poussée des cuisses, reportée de rang en rang vers le bas : le drap tombe d'aplomb du point où la cuisse l'écarte, l'ourlet ne rentre plus dessous (la cloche)
             for (let r = 0; r <= D.HS; r++) { const ML = D.M[0][r], MR = D.M[1][r];
                 for (let c = 0; c < R1; c++) { const i = (r * R1 + c) * 3, wl = D.wl[c]; _skv.set(D.p0[i], D.p0[i + 1], D.p0[i + 2]); _skw.copy(_skv).applyMatrix4(MR); _skv.applyMatrix4(ML);
-                    let px = _skv.x * wl + _skw.x * (1 - wl), py = _skv.y * wl + _skw.y * (1 - wl), pz = _skv.z * wl + _skw.z * (1 - wl);
-                    if (r) for (const [a, ab, R] of caps) { const qx = px - a.x, qy = py - a.y, qz = pz - a.z, L2 = ab.lengthSq(), t = Math.max(0, Math.min(1, (qx * ab.x + qy * ab.y + qz * ab.z) / L2));
-                        const dx = qx - ab.x * t, dy = qy - ab.y * t, dz = qz - ab.z * t, d = Math.hypot(dx, dy, dz), rr = R[Math.min(7, Math.floor(t * 8))] + 0.007;   // (le drap à 7 mm de la culotte)
+                    let px = _skv.x * wl + _skw.x * (1 - wl) + CX[c * 3], py = _skv.y * wl + _skw.y * (1 - wl) + CX[c * 3 + 1], pz = _skv.z * wl + _skw.z * (1 - wl) + CX[c * 3 + 2]; const bx0 = px - CX[c * 3], bz0 = pz - CX[c * 3 + 2];
+                    if (r) for (const [a, ab, R, e1, e2] of caps) { const qx = px - a.x, qy = py - a.y, qz = pz - a.z, L2 = ab.lengthSq(), t = Math.max(0, Math.min(1, (qx * ab.x + qy * ab.y + qz * ab.z) / L2));
+                        const dx = qx - ab.x * t, dy = qy - ab.y * t, dz = qz - ab.z * t, d = Math.hypot(dx, dy, dz), rr = humanThighRad(R, t, dx * e1.x + dy * e1.y + dz * e1.z, dx * e2.x + dy * e2.y + dz * e2.z) + 0.007;   // (le drap à 7 mm de la culotte, selon le galbe de la cuisse dans cette direction)
                         if (d < rr && d > 1e-5) { const f = rr / d; px = a.x + ab.x * t + dx * f; py = a.y + ab.y * t + dy * f; pz = a.z + ab.z * t + dz * f; } }
+                    if (r) { CX[c * 3] = px - bx0; CX[c * 3 + 2] = pz - bz0; }   // (à l'horizontale seulement : le rang du dessous ne remonte pas)
                     P[i] = px; P[i + 1] = py; P[i + 2] = pz; } }
             PA.needsUpdate = true; geo.computeVertexNormals();
         }
@@ -13833,21 +13844,27 @@ void main() { vP = pcoord;
                 // (dans le repère du modèle, x en avant et z à droite : un cylindre de Three.js va de l'avant, θ = π/2, vers la gauche, θ = π, puis l'arrière)
                 // la veste huilée de petite vénerie est fermée devant (zip et pressions) et courte : quatre pans — devant et derrière, à gauche et à droite —,
                 // ceux de devant suivent la cuisse, ceux de derrière à peine (le dos reste couvert à la course)
-                const G = PV ? 0.1 : 1.85, h = (pb.max.y - I.knee.y) * (PV ? 0.56 : 0.8), top = pb.max.y + 0.005, a0 = Math.PI / 2 + G / 2, half = (Math.PI * 2 - G) / 2;
+                const G = PV ? 0.1 : 1.85, h = (pb.max.y - I.knee.y) * (PV ? 0.56 : 0.9), top = pb.max.y + 0.005, a0 = Math.PI / 2 + G / 2, half = (Math.PI * 2 - G) / 2;
                 const rZ = Math.max(0.05, (pb.max.z - pb.min.z) / 2 * (PV ? 1.12 : 1.08)), kX = Math.min(1.1, Math.max(0.7, (pb.max.x - pb.min.x) / 2 * (PV ? 1.2 : 1.16) / rZ));
                 const PANS = PV ? [['l', a0, Math.PI / 2 - G / 2, 0.42], ['l', Math.PI - 0.4, Math.PI / 2 + 0.4, 0.12, 0.975], ['r', Math.PI * 1.5, Math.PI / 2 + 0.4, 0.12, 0.975], ['r', 0, Math.PI / 2 - G / 2, 0.42]]   // (les pans de derrière passent sous ceux de devant)
                                 : [];
                 if (!PV) {   // (v9.92) la redingote : une seule jupe, souple — la taille reste cousue au corps, chaque rang plus bas suit davantage sa cuisse (humanSkirtBend) ; les deux pans rigides s'écartaient dans le dos et à la taille
                     const RS = 28, HS = 6, geo = new THREE.CylinderGeometry(rZ, rZ * 1.1, h, RS, HS, true, a0 - 0.02, half * 2 + 0.04);
-                    geo.scale(kX, 1, 1); geo.translate(0, -h / 2, 0); geo.userData.sk = { RS, HS, pz: rZ * 0.35, thR: HUMAN.thighR };
+                    geo.scale(kX, 1, 1); geo.translate(0, -h / 2, 0); geo.userData.sk = { RS, HS, pz: rZ * 0.35, thR: HUMAN.thighR, thRef: HUMAN.thighRef };
                     // ajustée au corps debout : là où la culotte (hanches, fesses, cuisses) sort de l'ovale, la jupe s'élargit d'autant (plus 1 cm de jeu)
                     const SFK = bodyKey + ':' + RS + ':' + HS, SFC = SKIRT_FIT[SFK];
                     if (SFC) { geo.attributes.position.array.set(SFC); geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); }   // (le même corps, la même jupe : l'ajustement est gardé)
-                    else if (HUMAN.legV && PZ.geo) { const BP = PZ.geo.attributes.position, LV = HUMAN.legV, cx = pc.x - 0.005, cz = pc.z, GP = geo.attributes.position, R1 = RS + 1, need = new Float32Array(GP.count), dyR = h / HS;
-                        for (let i = 0; i < BP.count; i++) { if (!LV[i]) continue; const yb = BP.getY(i) - top; if (yb > 0.01 || yb < -h - dyR) continue; const ux = (BP.getX(i) - cx) / kX, uz = BP.getZ(i) - cz, rb = Math.hypot(ux, uz), tb = Math.atan2(ux, uz);
-                            for (let r = 0; r <= HS; r++) { if (Math.abs(-r * dyR - yb) > dyR) continue; for (let c = 0; c < R1; c++) { const j = r * R1 + c, tv = Math.atan2(GP.getX(j) / kX, GP.getZ(j)); let dt = Math.abs(tb - tv); if (dt > Math.PI) dt = 2 * Math.PI - dt; const mg = r ? 0.01 : 0.002; if (dt < 0.22 && rb + mg > need[j]) need[j] = rb + mg; } } }   // (à la taille, au ras du corps : pas de jour entre le drap et la ceinture)
-                        for (let j = 0; j < GP.count; j++) { const ux = GP.getX(j) / kX, uz = GP.getZ(j), rv = Math.hypot(ux, uz); if (need[j] > rv) { const f = need[j] / rv; GP.setXYZ(j, GP.getX(j) * f, GP.getY(j), uz * f); } }
-                        for (let r = 1; r <= HS; r++) for (let c = 0; c < R1; c++) { const j = r * R1 + c, u = (r - 1) * R1 + c, ru = Math.hypot(GP.getX(u) / kX, GP.getZ(u)), rv = Math.hypot(GP.getX(j) / kX, GP.getZ(j)); if (rv < ru) GP.setXYZ(j, GP.getX(j) * ru / rv, GP.getY(j), GP.getZ(j) * ru / rv); }   // (la jupe ne rentre pas en descendant)
+                    else if (HUMAN.legV && PZ.geo) { const BP = PZ.geo.attributes.position, LV = HUMAN.legV, SV = HUMAN.spineV, cx = pc.x - 0.005, cz = pc.z, GP = geo.attributes.position, R1 = RS + 1, dyR = h / HS, NA = 96, hs = new Float32Array(NA), sn = new Float32Array(NA), cs = new Float32Array(NA);
+                        // (v9.93) le drap posé sur l'enveloppe du corps à chaque rang (l'enveloppe convexe des hanches et des deux cuisses, comme un tissu tendu de l'une à l'autre), et non plus sur le plus gros rayon des environs : la jupe tombait en cloche, 3 cm plus large que les cuisses de chaque côté
+                        for (let k = 0; k < NA; k++) { sn[k] = Math.sin(k * 2 * Math.PI / NA); cs[k] = Math.cos(k * 2 * Math.PI / NA); }
+                        for (let r = 0; r <= HS; r++) { hs.fill(-1); let np = 0; const yr = -r * dyR, lo = yr - dyR * (r ? 1 : 0.8), hi = yr + (r ? dyR : 0.01);
+                            for (let i = 0; i < BP.count; i++) { if (!LV[i] && !(r === 0 && SV && SV[i])) continue; const yb = BP.getY(i) - top; if (yb < lo || yb > hi) continue; const ux = BP.getX(i) - cx, uz = BP.getZ(i) - cz; np++; for (let k = 0; k < NA; k++) { const d = ux * sn[k] + uz * cs[k]; if (d > hs[k]) hs[k] = d; } }
+                            if (np < 20) continue; const mg = r ? 0.012 : 0.004;   // (à la taille, au ras du corps : pas de jour entre le drap et la ceinture ; plus bas, 12 mm de jeu pour la foulée)
+                            for (let c = 0; c < R1; c++) { const j = r * R1 + c, X = GP.getX(j), Z = GP.getZ(j), rv = Math.hypot(X, Z), sx = X / rv, sz = Z / rv; let rho = 1e9;
+                                for (let k = 0; k < NA; k++) { const cd = sn[k] * sx + sz * cs[k]; if (cd > 0.35) rho = Math.min(rho, hs[k] / cd); }   // (le bord de l'enveloppe le long du rayon de la colonne)
+                                if (rho > 0.03 && rho < 0.4) { const f = (rho + mg + (r ? 0.008 : 0.006) * Math.max(0, (-sx - 0.5) / 0.5)) / rv;   // (un peu d'aisance au milieu du dos, sur la fesse : en profondeur seulement, la largeur vue de dos ne change pas)
+                                 GP.setXYZ(j, X * f, GP.getY(j), Z * f); } } }
+                        for (let r = 1; r <= HS; r++) for (let c = 0; c < R1; c++) { const j = r * R1 + c, u = (r - 1) * R1 + c, ru = Math.hypot(GP.getX(u), GP.getZ(u)), rv = Math.hypot(GP.getX(j), GP.getZ(j)); if (rv < ru) GP.setXYZ(j, GP.getX(j) * ru / rv, GP.getY(j), GP.getZ(j) * ru / rv); }   // (la jupe ne rentre pas en descendant : le drap tombe d'aplomb)
                         GP.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); SKIRT_FIT[SFK] = Float32Array.from(GP.array); }
                     const m = tagB(add(geo, coatM, new THREE.Vector3(pc.x - 0.005, top, pc.z)), 'pelvis'); m.userData.skirt = 'lr'; m.userData.skirtK = 0.46;
                 }
