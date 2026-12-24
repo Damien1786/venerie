@@ -1,6 +1,8 @@
 // (v9.89) Monter et descendre de cheval en continuité. On vérifie : P au galop arrête d'abord le cheval, puis on descend (à terre à ~0,85 m du flanc,
 // l'œil à 1,70 m, le cheval là où on l'a quitté) ; P près du cheval : on va au montoir, on remonte (l'œil à 2,60 m, le cap du cheval repris).
-// Planche d'images de profil (gauche du cheval) et de derrière à 8 instants de la descente : captures/montee_cheval.png
+// (v9.97) La montée comme on l'enseigne : le pied gauche chaussé dans l'étrier (cheville à < 6 cm de sa cible, cible à < 15 cm de l'étrier lu au même instant), la main droite au troussequin,
+// la jambe droite qui passe au-dessus de la croupe (au-dessus du dos, |x| < 22 cm, jamais sous la ligne de la selle), au moins 3,5 s de geste.
+// Planche d'images de profil (gauche du cheval) et de derrière à 8 instants de la montée : captures/montee_cheval.png
 // Usage : node tests/montee_cheval.js
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'), JEU = 'file://' + path.resolve(__dirname, '..') + '/simulateur_venerie_pro.html';
 const OUT = path.resolve(__dirname, '..', 'captures'); fs.mkdirSync(OUT, { recursive: true });
@@ -20,9 +22,21 @@ const OUT = path.resolve(__dirname, '..', 'captures'); fs.mkdirSync(OUT, { recur
   console.log(JSON.stringify(r));
   if (!r.arret) ko.push('P au galop ne demande pas l\'arrêt'); if (!r.aPied || r.animImages < 20) ko.push('descente sans animation');
   if (Math.abs(r.flanc - 0.86) > 0.2 || Math.abs(r.oeil - 1.7) > 0.1) ko.push('à terre mal placé'); if (!r.enSelle || r.remonteImages < 20 || Math.abs(r.oeilSelle - 2.6) > 0.1 || r.cap > 0.05) ko.push('remontée');
-  // la planche : descente figée, vue de côté et de derrière
-  await p.evaluate(() => { VIEW.tp = true; startMountAnim(false); }); const shots = [];
-  for (const side of ['G', 'AR']) for (const k of [0.15, 0.28, 0.35, 0.42, 0.5, 0.6, 0.72, 0.85]) {
+  // (v9.97) la montée, mesurée sur l'avatar : pied à l'étrier, main au troussequin, jambe au-dessus de la croupe
+  const m = await p.evaluate(() => { VIEW.tp = true; if (isMounted()) { toggleMount(); for (let i = 0; i < 200 && state.mountAnim; i++) simStep(0.05); }
+    const c = camera.position; c.x = parkedHorse.position.x + 2; c.z = parkedHorse.position.z + 1; startMountAnim(true); const M = state.mountAnim; M.walkT = 0;
+    const seat = parkedHorse.userData.seat, A = () => VIEW.footG.userData.anim, wp = n => A().by[n].getWorldPosition(new THREE.Vector3()), o = { dur: M.dur };
+    let st = null; const at = t => { M.t = t; mountAnimTick(0.001); M.t = t; parkedHorse.updateMatrixWorld(true); st = seat.localToWorld(new THREE.Vector3(0.38, -0.55, 0.13)); renderWorld(); return M.pose.P; };   // (l'étrier lu au même instant que la pose)
+    let P = at(1.6); o.piedCible = +wp('foot_l').distanceTo(P.N).toFixed(3); o.piedEtrier = +P.N.distanceTo(st).toFixed(3);
+    P = at(2.0); o.mainTrous = +wp('hand_r').distanceTo(P.hF).toFixed(3); o.mainCrins = +wp('hand_l').distanceTo(P.hN).toFixed(3);
+    let yMin = 9; for (let t = 2.8; t <= 3.35; t += 0.05) { at(t); const f = seat.worldToLocal(wp('foot_r')); if (f.z < -0.45 && Math.abs(f.x) < 0.22) yMin = Math.min(yMin, f.y); } o.jambeCroupe = +yMin.toFixed(3);
+    return o; });
+  console.log(JSON.stringify(m));
+  if (m.dur < 3.5) ko.push('montée trop vive'); if (m.piedCible > 0.06 || m.piedEtrier > 0.15) ko.push('le pied ne va pas à l\'étrier');
+  if (m.mainTrous > 0.1) ko.push('la main droite ne tient pas le troussequin'); if (m.jambeCroupe < 0.02) ko.push('la jambe passe dans la croupe');
+  // la planche : montée figée, vue de côté et de derrière
+  await p.evaluate(() => { VIEW.tp = true; remount = function () {}; startMountAnim(true); state.mountAnim.walkT = 0; }); const shots = [];
+  for (const side of ['G', 'AR']) for (const k of [0.05, 0.22, 0.35, 0.48, 0.6, 0.7, 0.77, 0.95]) {
     shots.push(await p.evaluate(([k, side]) => { const M = state.mountAnim; M.t = k * M.dur - 0.001; mountAnimTick(0.001); M.t = k * M.dur - 0.001; VIEW.cam = null;
       const c0 = camera.position.clone(), q0 = camera.quaternion.clone(), _pr = window.postRender; let out = null;
       window.postRender = postRender = () => { const hx = M.hx, hz = M.hz, gy = groundHeight(hx, hz); if (side === 'G') camera.position.set(hx + M.lx * 6 - M.fx * 0.5, gy + 1.6, hz + M.lz * 6 - M.fz * 0.5); else camera.position.set(hx - M.fx * 6 + M.lx * 1.5, gy + 2.0, hz - M.fz * 6 + M.lz * 1.5);

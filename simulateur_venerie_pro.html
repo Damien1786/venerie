@@ -4610,7 +4610,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.96)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v9.97)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -13404,6 +13404,10 @@ void main() { vP = pcoord;
                 if (f) f.b.quaternion.premultiply(_haq.setFromAxisAngle(f.x, k * ad)); }
         }
         // l'allure suit la vitesse : le pas (jusqu'à 2 m/s), la petite foulée (2,5 à 4,5 m/s), le sprint (au-delà) ; les jambes, les genoux, les pieds, les bras opposés, le buste, le rebond
+        function humanSkirtTick(A) {   // (v9.97) la jupe et les basques suivent les cuisses (aussi pendant qu'on monte à cheval)
+            if (A.skirt) for (const S of A.skirt) { if (S.side === 'lr') { humanSkirtBend(S, A); continue; } const th = A.b['thigh_' + S.side]; if (!th) continue;   // la basque suit la cuisse, à moitié
+                _haq2.copy(th.q0).invert(); _haq.copy(th.b.quaternion).multiply(_haq2); _haq2.identity().slerp(_haq, S.k); S.m.quaternion.copy(_haq2).multiply(S.q0); }
+        }
         function humanAnim(g, v, dt) {
             const A = g && g.userData && g.userData.anim; if (!A || dt <= 0) return;
             A.v += (v - A.v) * Math.min(1, dt * 6); const V = A.v, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -13441,8 +13445,7 @@ void main() { vP = pcoord;
                 if (A.body) { A.body.position.y = A.y0 + yb;
                     if (A.x0 == null) A.x0 = A.body.position.x; A.body.position.x = A.x0 + a * 0.02 * (1 - 0.6 * kj) * Math.sin(f); }   // le poids passe d'un pied sur l'autre
             }
-            if (A.skirt) for (const S of A.skirt) { if (S.side === 'lr') { humanSkirtBend(S, A); continue; } const th = A.b['thigh_' + S.side]; if (!th) continue;   // la basque suit la cuisse, à moitié
-                _haq2.copy(th.q0).invert(); _haq.copy(th.b.quaternion).multiply(_haq2); _haq2.identity().slerp(_haq, S.k); S.m.quaternion.copy(_haq2).multiply(S.q0); }
+            humanSkirtTick(A);
             A.jw = (A.jw || 0) + ((A.jumpK != null ? 1 : 0) - (A.jw || 0)) * Math.min(1, dt * 14); const jw = A.jw;
             if (jw > 0.02) { const k = A.jumpK != null ? A.jumpK : 1;
                 if (A.jumpKind === 'barriere') {   // la barrière : on lève haut la première jambe, on bascule par-dessus, puis la seconde suit
@@ -15066,39 +15069,127 @@ void main() { vP = pcoord;
             showAlert("PIED À TERRE");
         }
         function remount() { if (!isHorseHunt() || !state.onFoot) return; state.onFoot = false; parkedHorse.visible = false; state.horseLoose = null; state.horseCallStop = 0; }
-        // (v9.89) MONTER, DESCENDRE, EN CONTINUITÉ : au montoir (à gauche du cheval). Pour descendre, on arrête son cheval ; on se dresse sur l'étrier gauche,
-        // la jambe droite passe par-dessus la croupe, on glisse le long du flanc, face au cheval, et l'on se reçoit, genoux fléchis. Pour monter, on va à l'épaule
-        // gauche du cheval, on se tourne vers la selle, pied à l'étrier, on se hisse, la jambe droite passe, on s'assoit. Le regard et l'avatar suivent le même chemin.
-        // kd : l'avancement de la descente (0 en selle, 1 à terre) ; la montée le parcourt à l'envers.
-        function mountPoseAt(kd) {
-            const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-            // 0-0,3 : on se dresse sur l'étrier gauche, face à l'encolure ; 0,2-0,58 : couché sur le garrot, la jambe droite passe en arrière par-dessus la croupe
-            // et revient à côté de la gauche ; 0,45-0,6 : on se tourne vers le flanc ; 0,55-0,85 : on quitte l'étrier et l'on glisse à terre ; 0,78-1 : on se reçoit
-            const lat = 0.3 * sm(0.12, 0.3, kd) + 0.55 * sm(0.55, 0.85, kd);   // de la selle au-dessus de l'étrier, puis à terre à côté du cheval
-            const up = sm(0.12, 0.3, kd) * (1 - sm(0.55, 0.85, kd));   // dressé sur l'étrier
-            const seat = 1 - sm(0.1, 0.3, kd), stirrup = sm(0.55, 0.68, kd) * (1 - sm(0.72, 0.85, kd)), swing = sm(0.25, 0.42, kd) * (1 - sm(0.45, 0.58, kd));
-            const land = sm(0.78, 0.86, kd) * (1 - sm(0.88, 1, kd)), lean = 0.6 * sm(0.2, 0.35, kd) * (1 - sm(0.5, 0.65, kd)) + 0.25 * land;
-            const side = sm(0.45, 0.6, kd), back = sm(0.86, 1, kd);   // face au flanc pendant qu'on glisse ; à terre, on se retourne à demi
-            return { lat, up, seat, stirrup, swing, land, lean, side, back };
+        // (v9.97) MONTER À CHEVAL COMME ON L'ENSEIGNE (fiches d'équitation : Rutgers Equine Science Center, Equine Helper, Horse & Hound, règlement du montoir au TREC) :
+        // 1. au montoir (à gauche), à hauteur de l'épaule du cheval, tourné vers la croupe ; les rênes ajustées dans la main gauche, posée avec une poignée de crins sur le garrot ;
+        // 2. la main droite tourne l'étrier vers soi ; le pied gauche s'y chausse, la pointe vers la sangle (pas dans les côtes) ;
+        // 3. on sautille sur le pied droit pour se tourner face à la selle, la main droite sur le troussequin ; un ou deux rebonds sur le pied droit pour l'élan ;
+        // 4. on se dresse droit sur l'étrier gauche, la jambe droite à côté de la gauche ; la main droite passe au pommeau pour laisser passer la jambe ;
+        // 5. la jambe droite, tendue, passe par-dessus la croupe sans la toucher (une faute au montoir du TREC) ; on se tourne face à l'encolure ;
+        // 6. on s'assied en douceur, sans retomber dans la selle ; le pied droit cherche son étrier ; on prend les rênes dans les deux mains.
+        // Descendre (comme on l'enseigne en école) : arrêté, les rênes dans la main gauche sur l'encolure, la main droite au pommeau ; on déchausse les deux étriers,
+        // on se penche en avant, la jambe droite passe par-dessus la croupe, on glisse le long du flanc, face au cheval, et l'on se reçoit sur les deux pieds, genoux fléchis.
+        // (avant : 1,9 s, le corps qui flottait le long du cheval, les jambes pliées au hasard, les mains vides.)
+        // Les clés : le temps (s) ; le repère de la selle : x vers le côté du montoir, y en haut, z vers l'avant (m). Une position [x, y, g, z] : g = 1, y compté du sol ; g = 0, de la selle.
+        // P : le bassin ; N, F : les chevilles, côté montoir et hors montoir ; hN, hF : les mains (wN, wF : la main qui tient) ; face : le cap du corps (0 vers l'avant, −π/2 face au cheval) ;
+        // lean : le buste penché en avant ; look : la tête (< 0 : on baisse les yeux) ; seat : l'assiette (les genoux le long de la selle) ; swing : la jambe qui passe (le genou vers le ciel) ;
+        // tN, tF : la pointe du pied (> 0 vers le bas) ; stir : le pied montoir tourné vers la sangle. Les pieds et les mains sont placés par cinématique inverse (deux segments).
+        const MONTE_KF = { dur: 4.2,
+            P: [[0, [0.70, 0.99, 1, 0.42]], [0.4, [0.68, 0.95, 1, 0.40]], [0.75, [0.69, 0.96, 1, 0.38]], [1.1, [0.74, 0.99, 1, 0.24]], [1.45, [0.76, 0.99, 1, 0.12]], [1.65, [0.75, 0.93, 1, 0.12]], [1.85, [0.75, 0.99, 1, 0.12]],
+                [2.05, [0.73, 0.90, 1, 0.12]], [2.55, [0.22, 0.24, 0, 0.06]], [2.75, [0.17, 0.25, 0, 0.04]], [3.25, [0.06, 0.28, 0, 0]], [3.65, [0, 0.148, 0, -0.013]]],
+            face: [[0, -2.62], [1.0, -2.55], [1.45, -1.75], [2.05, -1.65], [2.55, -1.57], [2.8, -1.5], [3.25, -0.55], [3.6, 0]],
+            lean: [[0, 0.08], [0.4, 0.45], [0.75, 0.4], [1.1, 0.25], [1.45, 0.3], [2.05, 0.42], [2.55, 0.72], [2.75, 0.75], [3.05, 0.7], [3.4, 0.25], [3.75, 0.06], [4.2, 0.03]],
+            look: [[0, -0.15], [0.4, -0.55], [1.1, -0.45], [1.5, -0.25], [2.6, -0.2], [3.1, -0.1], [3.7, 0]],
+            N: [[0, [0.61, 0.094, 1, 0.47]], [0.7, [0.61, 0.094, 1, 0.47]], [0.88, [0.62, 0.45, 1, 0.36]], [1.1, [0.43, -0.56, 0, 0.12]], [3.4, [0.43, -0.56, 0, 0.12]], [3.8, [0.381, -0.623, 0, 0.174]]],
+            F: [[0, [0.79, 0.094, 1, 0.37]], [1.1, [0.83, 0.094, 1, 0.30]], [1.28, [0.86, 0.16, 1, 0.16]], [1.45, [0.86, 0.094, 1, 0.02]], [2.1, [0.85, 0.094, 1, 0.02]], [2.3, [0.74, 0.30, 1, 0]],
+                [2.55, [0.42, -0.58, 0, -0.06]], [2.75, [0.40, -0.50, 0, -0.16]], [2.95, [0.22, 0.12, 0, -0.75]], [3.1, [0, 0.22, 0, -0.85]], [3.25, [-0.28, 0.05, 0, -0.65]], [3.45, [-0.40, -0.35, 0, -0.2]],
+                [3.7, [-0.38, -0.60, 0, 0.1]], [3.95, [-0.381, -0.623, 0, 0.174]]],
+            hN: [[0, [0.10, 0.02, 0.42]], [3.4, [0.10, 0.02, 0.42]], [4.0, [0.149, 0.22, 0.235]]], wN: [[0, 0], [0.3, 1]],
+            hF: [[0, [0.40, -0.45, 0.14]], [0.35, [0.41, -0.50, 0.14]], [0.85, [0.41, -0.50, 0.14]], [1.1, [0.35, -0.1, 0]], [1.35, [0.16, 0.10, -0.17]], [2.7, [0.16, 0.10, -0.17]], [2.92, [0.02, 0.11, 0.22]],
+                [3.55, [0.02, 0.11, 0.22]], [4.0, [-0.149, 0.22, 0.235]]], wF: [[0, 0], [0.35, 1], [0.85, 1], [1.0, 0.6], [1.3, 1]],
+            seat: [[0, 0], [3.3, 0], [3.8, 1]], swing: [[0, 0], [2.6, 0], [2.85, 1], [3.3, 1], [3.6, 0]],
+            tN: [[0, 0], [0.7, 0], [0.9, 0.5], [1.1, 0.3], [3.4, 0.3], [3.85, -0.25]], tF: [[0, 0], [2.1, 0], [2.3, 0.6], [2.6, 0.4], [3.1, 0.5], [3.6, 0.2], [3.95, -0.25]], stir: [[0, 0], [0.85, 0], [1.1, 1]] };
+        const DESCENTE_KF = { dur: 2.9,
+            P: [[0, [0, 0.148, 0, -0.013]], [0.5, [0, 0.16, 0, 0]], [0.85, [0.04, 0.24, 0, 0.03]], [1.15, [0.12, 0.22, 0, 0.03]], [1.45, [0.26, 0.10, 0, 0.03]], [1.95, [0.56, 0.84, 1, 0.06]], [2.3, [0.64, 0.99, 1, 0.08]], [2.9, [0.84, 0.99, 1, 0.12]]],
+            face: [[0, 0], [0.85, 0], [1.1, -0.6], [1.45, -1.5], [2.3, -1.57], [2.9, -1.0]],
+            lean: [[0, 0.03], [0.5, 0.15], [0.85, 0.5], [1.2, 0.65], [1.45, 0.6], [1.95, 0.3], [2.3, 0.1], [2.9, 0.04]],
+            look: [[0, 0], [0.5, -0.2], [1.2, -0.35], [1.95, -0.3], [2.4, -0.1], [2.9, 0]],
+            N: [[0, [0.381, -0.623, 0, 0.174]], [0.25, [0.381, -0.623, 0, 0.174]], [0.6, [0.33, -0.72, 0, 0.06]], [1.45, [0.38, -0.80, 0, 0.08]], [1.95, [0.55, 0.094, 1, 0.16]], [2.9, [0.84, 0.094, 1, 0.21]]],
+            F: [[0, [-0.381, -0.623, 0, 0.174]], [0.25, [-0.381, -0.623, 0, 0.174]], [0.6, [-0.33, -0.72, 0, 0.06]], [0.85, [-0.36, -0.55, 0, -0.2]], [1.0, [-0.24, 0.05, 0, -0.7]], [1.15, [0, 0.24, 0, -0.85]],
+                [1.3, [0.26, 0.05, 0, -0.62]], [1.5, [0.40, -0.65, 0, -0.08]], [1.95, [0.56, 0.094, 1, -0.04]], [2.9, [0.86, 0.094, 1, 0.03]]],
+            hN: [[0, [0.149, 0.22, 0.235]], [0.45, [0.10, 0.04, 0.40]], [1.9, [0.10, 0.04, 0.40]]], wN: [[0, 1], [1.9, 1], [2.35, 0]],
+            hF: [[0, [-0.149, 0.22, 0.235]], [0.5, [0.02, 0.11, 0.22]], [1.6, [0.02, 0.11, 0.22]], [1.85, [0.12, 0.08, 0.15]]], wF: [[0, 1], [1.6, 1], [2.1, 0]],
+            seat: [[0, 1], [0.3, 1], [0.7, 0]], swing: [[0, 0], [0.7, 0], [0.9, 1], [1.3, 1], [1.5, 0]],
+            tN: [[0, -0.25], [0.6, 0.35], [1.6, 0.4], [1.95, 0], [2.9, 0]], tF: [[0, -0.25], [0.6, 0.35], [1.1, 0.5], [1.6, 0.4], [1.95, 0], [2.9, 0]], stir: [[0, 1], [0.6, 0]] };
+        // une piste de clés à l'instant t : cubique monotone (tangentes de Fritsch-Butland) — le geste passe par les clés sans s'arrêter à chacune ni les dépasser
+        function kfAt(K, t) {
+            const n = K.length; if (t <= K[0][0]) return K[0][1]; if (t >= K[n - 1][0]) return K[n - 1][1];
+            let i = 0; while (K[i + 1][0] < t) i++;
+            const h = K[i + 1][0] - K[i][0], u = (t - K[i][0]) / h, u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = 3 * u2 - 2 * u3, h11 = u3 - u2;
+            const comp = j => { const v = c => Array.isArray(K[c][1]) ? K[c][1][j] : K[c][1];
+                const tan = c => { if (c <= 0 || c >= n - 1) return 0; const s0 = (v(c) - v(c - 1)) / (K[c][0] - K[c - 1][0]), s1 = (v(c + 1) - v(c)) / (K[c + 1][0] - K[c][0]); return s0 * s1 <= 0 ? 0 : 2 * s0 * s1 / (s0 + s1); };
+                return h00 * v(i) + h10 * h * tan(i) + h01 * v(i + 1) + h11 * h * tan(i + 1); };
+            return Array.isArray(K[i][1]) ? K[i][1].map((_, j) => comp(j)) : comp(0);
         }
-        function mountPoseApply(g, P) {
-            const A = g && g.userData && g.userData.anim; if (!A) return;
-            hset(A, 'thigh_l', 0.9 * P.seat + 1.15 * P.stirrup + 0.5 * P.land, 0, -0.28 * P.seat); hset(A, 'calf_l', -1.1 * P.seat - 1.35 * P.stirrup - 0.9 * P.land);
-            hset(A, 'thigh_r', 0.9 * P.seat * (1 - P.swing) - 0.85 * P.swing + 0.5 * P.land, 0, 0.28 * P.seat + 0.5 * P.swing); hset(A, 'calf_r', -1.1 * P.seat * (1 - P.swing) - 0.25 * P.swing - 0.9 * P.land);
-            hset(A, 'spine_01', -P.lean); hset(A, 'spine_02', -P.lean * 0.5);
+        // la pose à l'instant t (s) : les positions dans le monde (le repère suit la selle du cheval arrêté, qui respire), le cap, les angles
+        function mountPoseAt(M, t) {
+            const K = M.up ? MONTE_KF : DESCENTE_KF, S = parkedHorse.userData && parkedHorse.userData.seat, O = new THREE.Vector3();
+            const lx = M.lx, lz = M.lz, fx = M.fx, fz = M.fz;   // les axes du cheval arrêté (la selle peut se balancer avec l'animation au repos : on ne suit que sa position)
+            if (S) { parkedHorse.updateMatrixWorld(true); S.getWorldPosition(O); }
+            else O.set(M.hx + M.fx * 0.13, groundHeight(M.hx, M.hz) + 1.005 * M.H, M.hz + M.fz * 0.13);
+            const W = v => { const g4 = v.length === 4, x = v[0], z = g4 ? v[3] : v[2], wx = O.x + lx * x + fx * z, wz = O.z + lz * x + fz * z;
+                return new THREE.Vector3(wx, g4 ? v[1] + (1 - v[2]) * O.y + v[2] * groundHeight(wx, wz) : O.y + v[1], wz); };
+            const k = n => kfAt(K[n], t), ph = k('face'), fdir = new THREE.Vector3(lx * Math.sin(ph) + fx * Math.cos(ph), 0, lz * Math.sin(ph) + fz * Math.cos(ph)).normalize();
+            const P = { pel: W(k('P')), N: W(k('N')), F: W(k('F')), hN: W(k('hN')), hF: W(k('hF')), wN: k('wN'), wF: k('wF'), lean: k('lean'), look: k('look'), seat: k('seat'), swing: k('swing'),
+                tN: k('tN'), tF: k('tF'), stir: k('stir'), fdir, yaw: Math.atan2(-fdir.x, -fdir.z), hYaw: M.hYaw, near: M.sd === 1 ? 'l' : 'r' };
+            P.eye = P.pel.clone().addScaledVector(fdir, 0.71 * Math.sin(P.lean) + 0.06); P.eye.y += 0.71 * Math.cos(P.lean);
+            return P;
+        }
+        // deux segments (cuisse-jambe, bras-avant-bras) : le bout va à la cible, le coude ou le genou du côté de « pole » ; on ne fait que tourner les os (le tissu suit)
+        const _mpQ = new THREE.Quaternion(), _mpQ2 = new THREE.Quaternion(), _mpQ3 = new THREE.Quaternion(), _mpUp = new THREE.Vector3(0, 1, 0), _mpX = new THREE.Vector3(1, 0, 0);
+        function ikAlign(b, from, to) { _mpQ.setFromUnitVectors(from.normalize(), to.normalize()); b.getWorldQuaternion(_mpQ2); b.parent.getWorldQuaternion(_mpQ3); b.quaternion.copy(_mpQ3.invert().multiply(_mpQ).multiply(_mpQ2)); b.updateMatrixWorld(true); }
+        function ik2(by, n1, n2, n3, T, pole) {
+            const b1 = by[n1], b2 = by[n2], b3 = by[n3]; if (!b1 || !b2 || !b3) return;
+            const a = b1.getWorldPosition(new THREE.Vector3()), b = b2.getWorldPosition(new THREE.Vector3()), c = b3.getWorldPosition(new THREE.Vector3());
+            const l1 = a.distanceTo(b), l2 = b.distanceTo(c), at = T.clone().sub(a), d = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min((l1 + l2) * 0.999, at.length()));
+            const dir = at.normalize(), ca = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+            const pp = pole.clone().addScaledVector(dir, -pole.dot(dir)); if (pp.lengthSq() < 1e-8) { pp.copy(b).sub(a); pp.addScaledVector(dir, -pp.dot(dir)); } pp.normalize();
+            ikAlign(b1, b.clone().sub(a), dir.clone().multiplyScalar(ca).addScaledVector(pp, sa));
+            b2.getWorldPosition(b); b3.getWorldPosition(c); ikAlign(b2, c.clone().sub(b), a.clone().addScaledVector(dir, d).sub(b));
+        }
+        // la main qui se ferme sur les crins, la selle, les rênes (w : 0 ouverte, 1 fermée)
+        function mountGrip(A, s, w) {
+            const by = A.by; A.grip = A.grip || {};
+            if (!A.grip[s]) { const L = []; for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) for (let i = 1; i <= 3; i++) { const b = by[f + '_0' + i + '_' + s]; if (b) L.push([b, b.quaternion.clone()]); }
+                humanFist(by, s, s === 'l' ? 1 : -1); for (const e of L) { e.push(e[0].quaternion.clone()); e[0].quaternion.copy(e[1]); } A.grip[s] = L; }
+            for (const [b, q0, q1] of A.grip[s]) b.quaternion.copy(q0).slerp(q1, w);
+        }
+        // l'avatar dans la pose : G le porte (son cap), g est le corps animé
+        function mountPoseApply(G, g, P) {
+            const A = g && g.userData && g.userData.anim; if (!A || !A.by || !A.by.pelvis) return; const by = A.by, L = g.userData.life;
+            if (L && (L.sonE > 0 || L.trDirty || L.curl)) { L.sonE = 0; L.sonK = 0; trompeSonne(g, A, L, 0); L.trDirty = false; if (L.curl) { L.curl = false; handCurl(A, 'l', 0); handCurl(A, 'r', 0); } }   // on ne monte pas la trompe à la main : elle retourne à la bandoulière
+            G.rotation.set(0, P.yaw + Math.PI, 0);
+            for (const n in A.b) hset(A, n, 0);
+            if (A.body) { if (A.y0 != null) A.body.position.y = A.y0; if (A.x0 != null) A.body.position.x = A.x0; }
+            hset(A, 'spine_01', -0.45 * P.lean); hset(A, 'spine_02', -0.3 * P.lean); hset(A, 'spine_03', -0.25 * P.lean);   // le buste penché, la tête qui garde l'horizon ou regarde l'étrier
+            hset(A, 'neck_01', 0.35 * P.lean + 0.6 * P.look); hset(A, 'head', 0.15 * P.lean + 0.4 * P.look);
+            G.updateMatrixWorld(true); G.position.add(P.pel.clone().sub(by.pelvis.getWorldPosition(new THREE.Vector3()))); G.updateMatrixWorld(true);   // le bassin à sa place
+            const Gi = G.getWorldQuaternion(new THREE.Quaternion()).invert(), fq = {}, lft = s => new THREE.Vector3(P.fdir.z, 0, -P.fdir.x).multiplyScalar(s === 'l' ? 1 : -1);
+            for (const s of ['l', 'r']) if (by['foot_' + s]) fq[s] = Gi.clone().multiply(by['foot_' + s].getWorldQuaternion(new THREE.Quaternion()));   // le pied à plat, dans le cap du corps
+            for (const s of ['l', 'r']) { const isN = s === P.near, sw = isN ? 0 : P.swing;   // les jambes : le genou devant ; en selle, le long du quartier ; la jambe qui passe, le genou au ciel
+                const pole = P.fdir.clone().addScaledVector(_mpUp, 0.15).lerp(P.fdir.clone().addScaledVector(lft(s), 0.6), P.seat).lerp(_mpUp, sw);
+                ik2(by, 'thigh_' + s, 'calf_' + s, 'foot_' + s, isN ? P.N : P.F, pole);
+                const ft = by['foot_' + s]; if (!ft || !fq[s]) continue;
+                const fy = isN ? P.yaw + wrapAngle(P.hYaw - P.yaw) * P.stir * (1 - P.seat) : P.yaw, fyaw = fy + wrapAngle(P.hYaw - fy) * P.seat;   // le pied montoir vers la sangle ; en selle, les deux vers l'avant
+                const q = new THREE.Quaternion().setFromAxisAngle(_mpUp, fyaw + Math.PI).multiply(_mpQ.setFromAxisAngle(_mpX, isN ? P.tN : P.tF)).multiply(fq[s]);
+                ft.parent.getWorldQuaternion(_mpQ3); ft.quaternion.copy(_mpQ3.invert().multiply(q)); ft.updateMatrixWorld(true); }
+            for (const s of ['l', 'r']) { const isN = s === P.near, w = isN ? P.wN : P.wF, h = by['hand_' + s]; if (!h) continue;   // les mains : aux crins, à l'étrier, au troussequin, au pommeau, aux rênes
+                if (w > 0.01) { const T = h.getWorldPosition(new THREE.Vector3()).lerp(isN ? P.hN : P.hF, w), pole = P.fdir.clone().multiplyScalar(-0.25).addScaledVector(_mpUp, -1).addScaledVector(lft(s), 0.4);
+                    ik2(by, 'upperarm_' + s, 'lowerarm_' + s, 'hand_' + s, T, pole); }
+                mountGrip(A, s, Math.max(0, Math.min(1, w))); }
+            humanSkirtTick(A);
         }
         function startMountAnim(up) {
             const c = camera.position; let hx, hz, fx, fz;
             if (up) { const p = parkedHorse.position, d = new THREE.Vector3(); parkedHorse.getWorldDirection(d); const l = Math.hypot(d.x, d.z) || 1; hx = p.x; hz = p.z; fx = d.x / l; fz = d.z / l; }
             else { const hd = state.hd ?? camera.rotation.y; hx = c.x; hz = c.z; fx = -Math.sin(hd); fz = -Math.cos(hd); }
             let sd = 1;   // le montoir : à gauche ; s'il y a là un arbre, une clôture, on prend l'autre côté
-            for (const s2 of [1, -1]) { const lx = fz * s2, lz = -fx * s2; if (!isBlocked(hx + lx * 0.85 + fx * 0.15, hz + lz * 0.85 + fz * 0.15, 0.4, false)) { sd = s2; break; } if (s2 === -1) return false; }
-            const lx = fz * sd, lz = -fx * sd, hYaw = Math.atan2(-fx, -fz), sYaw = Math.atan2(lx, lz), tx = hx + lx * 0.85 + fx * 0.15, tz = hz + lz * 0.85 + fz * 0.15;
-            const H = (HORSE_BREEDS[playerBreed] || { H: 1.62 }).H, walkD = up ? Math.hypot(tx - c.x, tz - c.z) : 0;
-            state.mountAnim = { up, t: 0, dur: up ? 1.9 : 1.6, walkT: up ? Math.min(3.5, walkD / 2.2) : 0, hx, hz, fx, fz, lx, lz, tx, tz, hYaw, sYaw, x0: c.x, z0: c.z, yaw0: camera.rotation.y, pit0: camera.rotation.x, H, sd };
+            for (const s2 of [1, -1]) { const lx = fz * s2, lz = -fx * s2; if (!isBlocked(hx + lx * 0.8 + fx * 0.4, hz + lz * 0.8 + fz * 0.4, 0.4, false)) { sd = s2; break; } if (s2 === -1) return false; }
+            const lx = fz * sd, lz = -fx * sd, hYaw = Math.atan2(-fx, -fz), sYaw = Math.atan2(lx, lz), H = (HORSE_BREEDS[playerBreed] || { H: 1.62 }).H;
+            const M = { up, t: 0, dur: (up ? MONTE_KF : DESCENTE_KF).dur, walkT: 0, hx, hz, fx, fz, lx, lz, hYaw, sYaw, x0: c.x, z0: c.z, yaw0: camera.rotation.y, pit0: camera.rotation.x, H, sd };
             state.spd = 0; state.gait = 0; state.autoRide = false; state.goTo = null; state.wantDown = false; state.horseCall = false; state.horseMove = null;
             if (!up) { const gy = groundHeight(hx, hz); parkedHorse.position.set(hx, gy, hz); lookFlat(parkedHorse, hx + fx, hz + fz); parkedHorse.visible = true; horseView.visible = false; }
-            return true;
+            else { const P0 = mountPoseAt(M, 0); M.tx = P0.pel.x; M.tz = P0.pel.z; M.yawS = P0.yaw; M.walkT = Math.min(3.5, Math.hypot(M.tx - c.x, M.tz - c.z) / 1.6); }   // on va au montoir, à l'épaule du cheval
+            state.mountAnim = M; return true;
         }
         // à chaque pas de jeu pendant qu'on monte ou descend : la position, la hauteur de l'œil, le regard ; vrai tant que ça dure
         function mountAnimTick(dt) {
@@ -15107,25 +15198,23 @@ void main() { vP = pcoord;
             M.t += dt; const c = camera.position, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
             horseView.visible = false; state.playerSpeed = 0;
             if (!M.up && parkedHorse.userData.legs) { horseAnim.mesh = parkedHorse; animateGait(horseAnim, 0, dt, null); }   // le cheval arrêté, à l'aise, pendant qu'on descend
-            if (M.up && M.t < M.walkT) {   // on va au cheval, à l'épaule gauche, en se tournant vers la selle
+            const tpYaw = M.hYaw + wrapAngle(M.sYaw - M.hYaw) * 0.5;   // vu de derrière, la caméra prend le cavalier de trois quarts, côté montoir
+            if (M.up && M.t < M.walkT) {   // on va au cheval, à l'épaule, en se tournant vers la croupe
                 const k = M.t / M.walkT, e = sm(0, 1, k); c.x = M.x0 + (M.tx - M.x0) * e; c.z = M.z0 + (M.tz - M.z0) * e;
                 c.y = groundHeight(c.x, c.z) + CONFIG.foot.eye + Math.abs(Math.sin(M.t * 9)) * 0.03;
-                const yw = Math.atan2(-(M.tx - M.x0), -(M.tz - M.z0)), wy = k < 0.6 ? yw : yw + wrapAngle(M.sYaw - yw) * sm(0.6, 1, k);
-                camera.rotation.y = M.yaw0 + wrapAngle(wy - M.yaw0) * sm(0, 0.3, k); state.playerSpeed = 2.2 * (1 - sm(0.8, 1, k));
-                M.pose = { P: null, x: c.x, z: c.z, y: groundHeight(c.x, c.z), yaw: camera.rotation.y, camK: 0 }; return true; }
-            const k = Math.min(1, (M.t - M.walkT) / M.dur), kd = M.up ? 1 - k : k, P = mountPoseAt(kd);
-            const gH = groundHeight(M.hx, M.hz), seatO = gH + 0.83 * M.H - 0.95;   // l'origine de l'avatar (ses pieds, debout) quand il est assis : le bassin sur la selle
-            const x = M.hx + M.lx * P.lat + M.fx * 0.15 * sm(0.4, 0.85, kd), z = M.hz + M.lz * P.lat + M.fz * 0.15 * sm(0.4, 0.85, kd), gS = groundHeight(x, z);
-            const dd = sm(0.55, 0.85, kd), oy = seatO * P.seat + (1 - P.seat) * ((gH + 0.6) * (1 - dd) + gS * dd) - 0.22 * P.land + 0.06 * P.up;   // dressé sur l'étrier : le pied gauche à 60 cm du sol
-            c.x = x; c.z = z; c.y = oy + CONFIG.foot.eye - 0.2 * P.lean + (CONFIG.horse.eye - (seatO - gH) - CONFIG.foot.eye) * P.seat;   // en selle, l'œil du jeu est celui du cavalier
-            const yw = M.hYaw + wrapAngle(M.sYaw - M.hYaw) * P.side, yaw = yw + wrapAngle(M.hYaw - M.sYaw) * 0.45 * P.back * (M.up ? 0 : 1);
-            camera.rotation.y = M.up && k < 0.15 ? camera.rotation.y + wrapAngle(yaw - camera.rotation.y) * Math.min(1, dt * 8) : yaw;
-            camera.rotation.x = M.pit0 * (1 - Math.sin(Math.PI * k)) - 0.22 * Math.sin(Math.PI * k);   // on regarde l'étrier, la selle
-            M.pose = { P, x, z, y: oy, yaw: camera.rotation.y, camK: P.seat * 0.5 + (1 - sm(0.3, 0.9, kd)) * 0.5 };
+                const yw = Math.atan2(-(M.tx - M.x0), -(M.tz - M.z0)), wy = k < 0.6 ? yw : yw + wrapAngle(M.yawS - yw) * sm(0.6, 1, k);
+                camera.rotation.y = M.yaw0 + wrapAngle((VIEW.tp ? yw + wrapAngle(tpYaw - yw) * sm(0.5, 1, k) : wy) - M.yaw0) * sm(0, 0.3, k); state.playerSpeed = 1.6 * (1 - sm(0.8, 1, k));
+                M.pose = { P: null, x: c.x, z: c.z, y: groundHeight(c.x, c.z), yaw: wy, camK: 0 }; return true; }
+            const K = M.up ? MONTE_KF : DESCENTE_KF, tt = Math.min(K.dur, M.t - M.walkT), k = tt / K.dur, P = mountPoseAt(M, tt), gH = groundHeight(M.hx, M.hz);
+            c.copy(P.eye); c.x += (M.hx - c.x) * P.seat; c.z += (M.hz - c.z) * P.seat; c.y += (gH + CONFIG.horse.eye - c.y) * P.seat;   // en selle, l'œil du jeu est celui du cavalier
+            const yaw = VIEW.tp ? tpYaw + wrapAngle(M.hYaw - tpYaw) * P.seat : P.yaw;   // à la première personne, on regarde où l'on se tourne
+            camera.rotation.y = M.up && tt < 0.3 ? camera.rotation.y + wrapAngle(yaw - camera.rotation.y) * Math.min(1, dt * 8) : yaw;
+            camera.rotation.x = M.pit0 * (1 - Math.sin(Math.PI * k)) + (0.6 * P.look - 0.1) * Math.sin(Math.PI * k);   // on regarde l'étrier, la selle
+            M.pose = { P, x: P.pel.x, z: P.pel.z, y: P.pel.y - 1, yaw: P.yaw, camK: Math.max(0, Math.min(1, (P.eye.y - gH - CONFIG.foot.eye) / (CONFIG.horse.eye - CONFIG.foot.eye))) };
             if (k >= 1) {
                 state.mountAnim = null; camera.rotation.x = M.pit0;
                 if (M.up) { c.x = M.hx; c.z = M.hz; c.y = gH + CONFIG.horse.eye; remount(); state.hd = M.hYaw; camera.rotation.y = M.hYaw; state.hdPrev = null; state.spd = 0; state.gait = 0; showAlert('EN SELLE'); }
-                else { state.onFoot = true; state.jumpT = 0; state.jumpDir = null; state.jumpVmin = 0; state.jumpAsk = 0; VIEW.footHd = camera.rotation.y; showAlert('PIED À TERRE'); }
+                else { state.onFoot = true; state.jumpT = 0; state.jumpDir = null; state.jumpVmin = 0; state.jumpAsk = 0; VIEW.footHd = P.yaw; showAlert('PIED À TERRE'); }
             }
             return true;
         }
@@ -16189,13 +16278,13 @@ void main() { vP = pcoord;
             const hd = mounted ? (state.hd ?? camera.rotation.y) : state.prise ? camera.rotation.y : (state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : (VIEW.footHd ?? camera.rotation.y));   // à la prise, il fait face à ce qu'il regarde
             if (!mounted) VIEW.footHd = hd;
             VIEW.g.position.set(c.x, gb + lift * 0.9 + (mounted || (VIEW.footG && VIEW.footG.userData.anim) ? 0 : Math.abs(Math.sin(now * 9)) * 0.04 * Math.min(1, v / 2)), c.z);   // (le bond est déjà dans la hauteur de l'œil)
-            if (!mounted && VIEW.footG) humanAnim(VIEW.footG, v, dt);
+            if (!mounted && VIEW.footG && !(MA && MA.P)) humanAnim(VIEW.footG, v, dt);   // (v9.97) pendant qu'on monte, la pose est celle du montoir
             { if (VIEW.sonneT === 1) VIEW.sonneT = Math.max(1, (hornBusyUntil || 0) - audioCtx.currentTime + 0.6);   // tant que dure la fanfare
               const who = mounted ? (() => { let r = null; if (VIEW.horseG) VIEW.horseG.traverse(o => { if (!r && o.userData && o.userData.human && o.userData.anim) r = o; }); return r; })() : VIEW.footG;
-              const WL = who && who.userData.life; if (who && (VIEW.sonneT > 0 || (WL && (WL.trDirty || WL.cw > 0.02)))) lifeTick(who, dt, { look: null, cont: VIEW.sonneT > 0 ? 'SONNE' : null, arms: true });
+              const WL = who && who.userData.life; if (who && !(MA && MA.P) && (VIEW.sonneT > 0 || (WL && (WL.trDirty || WL.cw > 0.02)))) lifeTick(who, dt, { look: null, cont: VIEW.sonneT > 0 ? 'SONNE' : null, arms: true });
               if (VIEW.sonneT > 0) VIEW.sonneT -= dt; }
             VIEW.g.rotation.set(0, hd + Math.PI, 0);
-            if (MA) { VIEW.g.position.set(MA.x, MA.y, MA.z); VIEW.g.rotation.set(0, MA.yaw + Math.PI, 0); VIEW.footHd = MA.yaw; if (MA.P) mountPoseApply(VIEW.footG, MA.P); }   // (v9.89) l'avatar qui monte, qui descend : le cheval est celui de la scène
+            if (MA) { VIEW.g.position.set(MA.x, MA.y, MA.z); VIEW.g.rotation.set(0, MA.yaw + Math.PI, 0); VIEW.footHd = MA.yaw; if (MA.P) mountPoseApply(VIEW.g, VIEW.footG, MA.P); }   // (v9.89) l'avatar qui monte, qui descend : le cheval est celui de la scène
             const jk = mounted && state.jumpT > 0 ? 1 - state.jumpT / state.jumpDur : null;
             if (VIEW.horseG) { const H = VIEW.horseG; VIEW.pitch = VIEW.pitch || 0;
                 const want = jk != null ? 0.4 * Math.min(1.2, state.jumpH / 1.0) * Math.sin(Math.PI * (jk - 0.5)) : 0;   // nez en l'air à l'abord, nez en bas à la réception
