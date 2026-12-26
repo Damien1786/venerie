@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.01</title>
+    <title>Simulateur Vénerie Pro — v10.02</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4552,7 +4552,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.01</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.02</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4615,7 +4615,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.01)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.02)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4711,7 +4711,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.01</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.02</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -12563,7 +12563,11 @@ void main() { vP = pcoord;
                 // la pente : le cheval suit le terrain, les antérieurs plus bas en descente, plus haut en montée (sans quoi l'arrière-main entre dans le sol en descendant)
                 { fw.set(0, 0, 1).transformDirection(wrap.matrixWorld); fw.y = 0; const fl = fw.length();
                   if (fl > 1e-3) { fw.multiplyScalar(0.8 * HB.H / 1.62 / fl); const sl = Math.atan2(groundHeight(wp.x - fw.x, wp.z - fw.z) - groundHeight(wp.x + fw.x, wp.z + fw.z), 1.6 * HB.H / 1.62);
-                    G.slope = G.slope == null ? sl : G.slope + (sl - G.slope) * Math.min(1, (G.dt || 0.016) * 8); wrap.rotation.x = Math.max(-0.45, Math.min(0.45, G.slope)); } }
+                    const nowT = performance.now(), snap = G.slope == null || !(nowT - (G.postT || 0) < 400); G.postT = nowT;   // (v10.02) le cheval qui réapparaît (on descend, on le retrouve) prend la pente d'ici tout de suite, pas celle de l'endroit où on l'avait laissé
+                    G.slope = snap ? sl : G.slope + (sl - G.slope) * Math.min(1, (G.dt || 0.016) * 8); wrap.rotation.x = Math.max(-0.45, Math.min(0.45, G.slope));
+                    // (v10.02) le dévers : en travers de la pente, le corps penche avec le terrain, sans quoi les sabots du côté d'en haut entrent dans le sol
+                    const sx = fw.z * 0.3 / (0.8 * HB.H / 1.62), sz = -fw.x * 0.3 / (0.8 * HB.H / 1.62), rl = Math.atan2(groundHeight(wp.x + sx, wp.z + sz) - groundHeight(wp.x - sx, wp.z - sz), 0.6);
+                    G.roll = snap || G.roll == null ? rl : G.roll + (rl - G.roll) * Math.min(1, (G.dt || 0.016) * 8); wrap.rotation.z = Math.max(-0.35, Math.min(0.35, G.roll)); } }
                 if (G.jumpK != null || (G.jw || 0) > 0.01) horseJumpPose(G, wrap, JB); else if (!far) horseIdlePose(G, wrap, JB);
                 // les membres d'aplomb : le corps suit la pente, mais les jambes tombent droit sous l'épaule et la hanche (comme un vrai cheval dans un dévers) ;
                 // le corps descend d'autant (une jambe verticale atteint moins bas qu'une jambe perpendiculaire à la pente)
@@ -14755,7 +14759,7 @@ void main() { vP = pcoord;
                 if (!best) return;
                 camera.position.set(best.x, groundHeight(best.x, best.z) + playerCfg().eye, best.z);
                 camera.rotation.y = Math.atan2(-(f.x - best.x), -(f.z - best.z));
-                if (!mounted && horse && parkedHorse.visible) parkedHorse.position.set(best.x + 3, groundHeight(best.x + 3, best.z + 2), best.z + 2);
+                if (!mounted && horse && parkedHorse.visible) { parkedHorse.position.set(best.x + 3, groundHeight(best.x + 3, best.z + 2), best.z + 2); horseSnap(); }
                 const B = activeBody(); B.fond = Math.max(5, B.fond - lose / 30);
                 state.rejoins++; streamWorld(true); chron('rejoint', atPrise ? 'Vous arrivez à la prise' : 'Vous rejoignez la chasse par les chemins', camera.position.x, camera.position.z);
                 showAlert(atPrise ? (mounted ? 'VOUS ARRIVEZ À LA PRISE — P : PIED À TERRE, PUIS ÉCARTEZ LES CHIENS (ESPACE)' : 'VOUS ARRIVEZ À LA PRISE — ÉCARTEZ LES CHIENS (ESPACE) ET RELEVEZ L\'ANIMAL') : `VOUS AVEZ REJOINT LA CHASSE`);
@@ -15139,9 +15143,10 @@ void main() { vP = pcoord;
             horseView.visible = false;   // (v9.55) aux abois, updatePlayer ne tourne plus : la tête du cheval restait devant les yeux
             const c = camera.position, yaw = camera.rotation.y;
             const hx = c.x + Math.cos(yaw) * 2, hz = c.z - Math.sin(yaw) * 2;
-            parkedHorse.position.set(hx, groundHeight(hx, hz), hz); parkedHorse.rotation.y = yaw + Math.PI / 2; parkedHorse.visible = true;
+            parkedHorse.position.set(hx, groundHeight(hx, hz), hz); parkedHorse.rotation.y = yaw + Math.PI / 2; parkedHorse.visible = true; horseSnap();
             showAlert("PIED À TERRE");
         }
+        function horseSnap() { const G = parkedHorse && parkedHorse.userData.gltf; if (G) G.slope = G.roll = null; }   // (v10.02) posé ailleurs : il prend la pente d'ici dès la première image
         function remount() { if (!isHorseHunt() || !state.onFoot) return; state.onFoot = false; parkedHorse.visible = false; state.horseLoose = null; state.horseCallStop = 0; }
         // (v9.97) MONTER À CHEVAL COMME ON L'ENSEIGNE (fiches d'équitation : Rutgers Equine Science Center, Equine Helper, Horse & Hound, règlement du montoir au TREC) :
         // 1. au montoir (à gauche), à hauteur de l'épaule du cheval, tourné vers la croupe ; les rênes ajustées dans la main gauche, posée avec une poignée de crins sur le garrot ;
@@ -15263,7 +15268,7 @@ void main() { vP = pcoord;
             const lx = fz * sd, lz = -fx * sd, hYaw = Math.atan2(-fx, -fz), sYaw = Math.atan2(lx, lz), H = (HORSE_BREEDS[playerBreed] || { H: 1.62 }).H;
             const M = { up, t: 0, dur: (up ? MONTE_KF : DESCENTE_KF).dur, spd: up ? MONTE_VITE : DESCENTE_VITE, walkT: 0, hx, hz, fx, fz, lx, lz, hYaw, sYaw, x0: c.x, z0: c.z, yaw0: camera.rotation.y, pit0: camera.rotation.x, H, sd };
             state.spd = 0; state.gait = 0; state.autoRide = false; state.goTo = null; state.wantDown = false; state.horseCall = false; state.horseMove = null;
-            if (!up) { const gy = groundHeight(hx, hz); parkedHorse.position.set(hx, gy, hz); lookFlat(parkedHorse, hx + fx, hz + fz); parkedHorse.visible = true; horseView.visible = false; }
+            if (!up) { const gy = groundHeight(hx, hz); parkedHorse.position.set(hx, gy, hz); lookFlat(parkedHorse, hx + fx, hz + fz); parkedHorse.visible = true; horseView.visible = false; horseSnap(); }
             else { const P0 = mountPoseAt(M, 0); M.tx = P0.pel.x; M.tz = P0.pel.z; M.yawS = P0.yaw; M.walkT = Math.min(2.5, Math.hypot(M.tx - c.x, M.tz - c.z) / 2.0); }   // on va au montoir, à l'épaule du cheval
             state.mountAnim = M; return true;
         }
@@ -27259,7 +27264,7 @@ void main() { vP = pcoord;
             // le cheval, laissé à quelques pas en arrière (loin de l'animal), pas sous le nez du piqueux
             if (isHorseHunt() && parkedHorse.visible) { dx = c.x - a.x; dz = c.z - a.z; d = Math.hypot(dx, dz) || 1;
                 for (const [k, sd] of [[6, 2.5], [6, -2.5], [8, 0], [5, 4], [5, -4]]) { const hx = c.x + dx / d * k - dz / d * sd, hz = c.z + dz / d * k + dx / d * sd;
-                    if (!isBlocked(hx, hz, 1.5, true)) { parkedHorse.position.set(hx, groundHeight(hx, hz), hz); lookFlat(parkedHorse, hx - dz / d, hz + dx / d); break; } } }
+                    if (!isBlocked(hx, hz, 1.5, true)) { parkedHorse.position.set(hx, groundHeight(hx, hz), hz); lookFlat(parkedHorse, hx - dz / d, hz + dx / d); horseSnap(); break; } } }
             c.y = playerEyeY(c.x, c.z);
             state.aboisYaw = Math.atan2(c.x - a.x, c.z - a.z);
             animalGroup.rotation.set(0, state.aboisYaw, 0);
@@ -28105,9 +28110,9 @@ void main() { vP = pcoord;
         //     Le récit de la chasse, au rapport, permet de le revoir.
         // =====================================================================
         const FILM = { on: false, done: false, noAuto: false, rec: null, last: null };
-        const FILM_NH = 32, FILM_HD = 17, FILM_ST = Object.keys(STATE_LABELS);
+        const FILM_NH = 32, FILM_HD = 20, FILM_ST = Object.keys(STATE_LABELS);
         const FILM_SZ = { LAPIN: 0.4, LIEVRE: 0.6, RENARD: 0.9, CHEVREUIL: 1.2, SANGLIER: 1.4, LOUP: 1.4, CERF: 2.2 };   // la longueur de l'animal : chaque plan est cadré à sa taille
-        // l'enregistrement : [t, animal x z dy cap vitesse vu état, piqueux x z monté vitesse cap, crépuscule, pose de l'animal] puis, par chien, [x z dy cap drapeaux]
+        // l'enregistrement : [t, animal x z dy cap vitesse vu état, piqueux x z monté vitesse cap, crépuscule, pose de l'animal, bascule, chute, cheval laissé x z cap] puis, par chien, [x z dy cap drapeaux]
         function filmRec() {
             let R = FILM.rec;
             if (!R || R.st !== state || state.elapsed < R.last - 1) R = FILM.rec = { st: state, S: [], dt: 0.25, last: -1e9, H: pack.slice(0, FILM_NH), tPrise: null };
@@ -28123,6 +28128,7 @@ void main() { vP = pcoord;
             s[12] = m === 1 ? (state.hd ?? camera.rotation.y) : !state.inAbois && state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : camera.rotation.y;
             s[13] = 1 - state.timeRemaining / (state.dayTotal || 1); s[14] = state.prise ? (['COIFFE', 'TENU'].includes(state.prise.stage) ? 0 : 3) : state.animPose === 'LIE' ? 1 : state.animPose === 'SIT' ? 2 : 0;
             { const P = state.prise, on = P && P.q0 && P.fallK != null && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage); s[15] = on ? P.roll || 0 : 0; s[16] = on ? P.hgt * 0.55 : 0; }   // (v9.82) mis bas : la bascule sur le flanc
+            if (parkedHorse.visible && !isMounted()) { const hh = headingOf(parkedHorse); s[17] = parkedHorse.position.x; s[18] = parkedHorse.position.z; s[19] = Math.atan2(hh.x, hh.z); } else s[17] = s[18] = s[19] = NaN;   // (v10.02) le cheval laissé à terre, où il était à cet instant
             for (let i = 0; i < H.length; i++) { const h = H[i], o = FILM_HD + i * 5, p = h.mesh && h.mesh.position;
                 if (!p || h.mode === 'CAMION' || (!h.mesh.visible && Math.hypot(p.x - c.x, p.z - c.z) < 200)) { s[o] = NaN; continue; }   // loin du piqueux, le chien est caché mais il court
                 const hd = headingOf(h.mesh); s[o] = p.x; s[o + 1] = p.z; s[o + 2] = h.mesh.visible ? p.y - groundHeight(p.x, p.z) : 0; s[o + 3] = Math.atan2(hd.x, hd.z);
@@ -28431,6 +28437,8 @@ void main() { vP = pcoord;
                 VIEW.g.position.set(x, groundHeight(x, z), z); VIEW.g.rotation.set(0, fAng(F, 12) + Math.PI, 0);
                 if (VIEW.horseG) { VIEW.horseG.rotation.set(0, 0, 0); VIEW.horseG.position.set(0, 0, 0); }
                 if (pm === 1 && VIEW.gl) { VIEW.gl.jumpK = null; try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) humanAnim(VIEW.footG, ep > 0 ? FARM.vp || 0 : v, dt); }
+            { const ok = !isNaN(F.A[17]) && !isNaN(F.B[17]); parkedHorse.visible = ok || !isNaN(A[17]);   // (v10.02) le cheval à terre, là où il était à cet instant (avant : là où on l'avait laissé à la fin, déjà à la prise quand les chiens coiffaient)
+              if (parkedHorse.visible) { const x = ok ? fL(F, 17) : A[17], z = ok ? fL(F, 18) : A[18]; parkedHorse.position.set(x, groundHeight(x, z), z); parkedHorse.rotation.set(0, ok ? fAng(F, 19) : A[19], 0); } }
             try { filmArme(F, A, ep, dt); } catch (e) { if (!FARM.err) { FARM.err = true; console.warn('film : arme', e); } }
             return F;
         }
@@ -28459,7 +28467,7 @@ void main() { vP = pcoord;
             const sav = { phase: state.phase, cam: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, near: camera.near, dusk: DUSK.e,
                 ap: animalGroup.position.clone(), aq: animalGroup.quaternion.clone(), av: animalGroup.visible, my: animObj.mesh ? animObj.mesh.position.y : null,
                 hounds: pack.map(h => h.mesh ? [h, h.mesh.position.clone(), h.mesh.quaternion.clone(), h.mesh.visible] : null).filter(Boolean),
-                fol: followers.map(f => f.mesh ? [f.mesh, f.mesh.visible] : null).filter(Boolean), hv: horseView.visible,
+                fol: followers.map(f => f.mesh ? [f.mesh, f.mesh.visible] : null).filter(Boolean), hv: horseView.visible, ph: [parkedHorse.visible, parkedHorse.position.clone(), parkedHorse.quaternion.clone()],
                 ui: ['pause-screen', 'lost-warning', 'context-prompt', 'dig-ui', 'ui-layer', 'crosshair', 'start-screen', 'fanfare-banner', 'event-alert'].map(id => { const e = document.getElementById(id); return e ? [e, e.style.display] : null; }).filter(Boolean) };
             state.phase = 'FILM'; state.isPaused = false;
             { const P = state.prise, m = animObj.mesh; FILM.q0y = m ? (P && P.q0 && m.position.y < P.q0.y - 1e-3 ? P.q0.y : m.position.y) : null; }   // (v9.82) le modèle à sa place, debout ; la bascule le recale
@@ -28529,6 +28537,7 @@ void main() { vP = pcoord;
             for (const [h, p, q, v] of S.hounds) { h.mesh.position.copy(p); h.mesh.quaternion.copy(q); h.mesh.visible = v; setJaw(h, 0); }
             for (const [m, v] of S.fol) m.visible = v;
             horseView.visible = S.hv; if (VIEW.g) VIEW.g.visible = false; farmOff();
+            parkedHorse.visible = S.ph[0]; parkedHorse.position.copy(S.ph[1]); parkedHorse.quaternion.copy(S.ph[2]); horseSnap();
             DUSK.e = S.dusk; state.phase = S.phase;
             if (F.replay) return;
             const hd = HAL.done; HAL.done = F.halDone; F.done = true;

@@ -21,7 +21,7 @@ const MODE = process.argv[2] || 'EPIEU', AN = process.argv[3] || 'SANGLIER', OUT
       if (ok) { B = { x, z }; break; } }
     if (!B) B = { x: c.x, z: c.z - 30 };
     state.elapsed = 300; state.hasLaunched = true; const H = pack.slice(0, 12), N = 200, S = [], iB = FILM_ST.indexOf('BAYED');
-    for (let i = 0; i < N; i++) { const t = 300 - (N - 1 - i) * 0.25, u = i * 0.25, s = new Float32Array(FILM_HD + H.length * 5);
+    for (let i = 0; i < N; i++) { const t = 300 - (N - 1 - i) * 0.25, u = i * 0.25, s = new Float32Array(FILM_HD + H.length * 5); s[17] = s[18] = s[19] = NaN;
       const run = u < 15, ax = run ? B.x - 90 + u * 6 : B.x, az = B.z;
       s[0] = t; s[1] = ax; s[2] = az; s[3] = 0; s[4] = run ? Math.PI / 2 : -Math.PI / 2; s[5] = run ? 6 : 0; s[6] = 1; s[7] = run ? 0 : iB;
       // le piqueux, à pied : il arrive, puis tourne autour pour prendre le flanc ; le cap enregistré est celui de sa marche (pas vers l'animal)
