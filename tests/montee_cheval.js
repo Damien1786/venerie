@@ -25,14 +25,14 @@ const OUT = path.resolve(__dirname, '..', 'captures'); fs.mkdirSync(OUT, { recur
   // (v9.97) la montée, mesurée sur l'avatar : pied à l'étrier, main au troussequin, jambe au-dessus de la croupe
   const m = await p.evaluate(() => { VIEW.tp = true; if (isMounted()) { toggleMount(); for (let i = 0; i < 200 && state.mountAnim; i++) simStep(0.05); }
     const c = camera.position; c.x = parkedHorse.position.x + 2; c.z = parkedHorse.position.z + 1; startMountAnim(true); const M = state.mountAnim; M.walkT = 0;
-    const seat = parkedHorse.userData.seat, A = () => VIEW.footG.userData.anim, wp = n => A().by[n].getWorldPosition(new THREE.Vector3()), o = { dur: M.dur };
+    const seat = parkedHorse.userData.seat, A = () => VIEW.footG.userData.anim, wp = n => A().by[n].getWorldPosition(new THREE.Vector3()), o = { dur: +(M.dur / M.spd).toFixed(2) };
     let st = null; const at = t => { M.t = t; mountAnimTick(0.001); M.t = t; parkedHorse.updateMatrixWorld(true); st = seat.localToWorld(new THREE.Vector3(0.38, -0.55, 0.13)); renderWorld(); return M.pose.P; };   // (l'étrier lu au même instant que la pose)
     let P = at(1.6); o.piedCible = +wp('foot_l').distanceTo(P.N).toFixed(3); o.piedEtrier = +P.N.distanceTo(st).toFixed(3);
     P = at(2.0); o.mainTrous = +wp('hand_r').distanceTo(P.hF).toFixed(3); o.mainCrins = +wp('hand_l').distanceTo(P.hN).toFixed(3);
     let yMin = 9; for (let t = 2.8; t <= 3.35; t += 0.05) { at(t); const f = seat.worldToLocal(wp('foot_r')); if (f.z < -0.45 && Math.abs(f.x) < 0.22) yMin = Math.min(yMin, f.y); } o.jambeCroupe = +yMin.toFixed(3);
     return o; });
   console.log(JSON.stringify(m));
-  if (m.dur < 3.5) ko.push('montée trop vive'); if (m.piedCible > 0.06 || m.piedEtrier > 0.15) ko.push('le pied ne va pas à l\'étrier');
+  if (m.dur < 2.4 || m.dur > 3.3) ko.push('(v10.00) montée hors de 2,4 à 3,3 s'); if (m.piedCible > 0.06 || m.piedEtrier > 0.15) ko.push('le pied ne va pas à l\'étrier');
   if (m.mainTrous > 0.1) ko.push('la main droite ne tient pas le troussequin'); if (m.jambeCroupe < 0.02) ko.push('la jambe passe dans la croupe');
   // la planche : montée figée, vue de côté et de derrière
   await p.evaluate(() => { VIEW.tp = true; remount = function () {}; startMountAnim(true); state.mountAnim.walkT = 0; }); const shots = [];

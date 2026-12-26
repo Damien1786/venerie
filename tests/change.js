@@ -64,8 +64,11 @@ const ANIMAL = process.env.ANIMAL || 'CHEVREUIL', NIV = process.env.NIVEAU || 'I
     out.rallies = (state.chgStats || {}).rallies || 0; out.encoreAuChange = pack.filter(h => h.mode === 'VOIE' && h.prey).length;
     { const d = document.createElement('div'); try { d.innerHTML = huntStoryHTML(); } catch (e) { out.recitErr = e.message; } out.recit = (d.innerText.match(/Au change :[^\n]*/) || [''])[0]; } out.stats = state.chgStats; out.chron = (state.chron || []).filter(e => ['refus', 'ralliechg', 'temoin', 'rompre', 'change'].includes(e.k)).map(e => e.k + ' : ' + e.txt);
     out.duree = Math.round(state.elapsed - t0);
+    out.v10 = { repit: Object.keys(state.bstats || {}).filter(k => /change-arrêté/.test(k)).map(k => k + ' ' + state.bstats[k]), respiteT: state.respiteT, chgTracks: (state.chgTracks || []).map(t => t.name + ':' + t.pts.length) };   // (v10.00) le répit du chassé, les traces des changes
     return out;
   }).catch(e => ({ err: e.message }));
   console.log(JSON.stringify(r, null, 1));
+  if (process.env.CARTE) { await p.evaluate(() => { let cv = document.getElementById('story-canvas'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'story-canvas'; cv.width = cv.height = 640; cv.style.cssText = 'position:fixed;left:0;top:0;z-index:99999'; document.body.appendChild(cv); } drawHuntStory(); });   // (v10.00) CARTE=fichier.png : la carte du récit, courses des changes en pointillé
+    await (await p.$("#story-canvas")).screenshot({ path: process.env.CARTE }); }
   console.log('erreurs :', errs.slice(0, 5)); await b.close();
 })();
