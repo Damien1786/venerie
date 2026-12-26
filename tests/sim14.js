@@ -6,10 +6,10 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
   for (let r = 0; r < runs; r++) {
     const page = await browser.newPage({ viewport: { width: 800, height: 500 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack||'').split('\n').slice(1,3).join(' ')));
-    await page.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html') + ''); await page.waitForTimeout(200); if (process.env.FT) await page.evaluate(() => window.FORCE_TERRIER = true);
+    await page.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html') + ''); await page.waitForTimeout(200); if (process.env.FT) await page.evaluate(() => window.FORCE_TERRIER = true); if (process.env.TERRE_OPT) await page.evaluate(o => window.TERRE_OPT = o, process.env.TERRE_OPT);
     await page.evaluate(([a, l, hm, M, S, SD, PK]) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: M || pickMapFor(a), season: S || undefined, seed: SD ? +SD : (Math.random() * 1e9) | 0, animal: a, level: l, hareMount: hm || 'PIED', autostart: true, pick: PK ? JSON.parse(PK) : undefined })), [animal, level, process.env.HM, process.env.MAP, process.env.SEASON, process.env.SEED, process.env.PICK]);   // (v10.00) PICK='{"peuple":"TRES_VIF","force":"EXCEPTION"}'   // SEED=n : le même territoire d'un essai à l'autre
     await page.reload({ timeout: 240000 }); await page.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 180000 });
-    if (process.env.FT) await page.evaluate(() => window.FORCE_TERRIER = true);
+    if (process.env.FT) await page.evaluate(() => window.FORCE_TERRIER = true); if (process.env.TERRE_OPT) await page.evaluate(o => window.TERRE_OPT = o, process.env.TERRE_OPT);
     if (process.env.WX) await page.evaluate(k => { window.FORCE_WX = k; }, process.env.WX);   // (v10.00) WX=COUVERT|SEC|BISE… : forcer le temps du jour
     if (process.env.VJ) await page.evaluate(v => { window.FORCE_VJ = +v; }, process.env.VJ);
     if (process.env.COIFFEK) await page.evaluate(k => Object.values(LEVELS).forEach(L => L.coiffeGite = k), +process.env.COIFFEK);   // (v9.78) forcer les coiffés (gîte, relancer) pour voir le déroulé
@@ -153,20 +153,51 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
           if (!window._truckCalled) { window._truckCalled = true; const L = truckComeToMe(); add('camion-appelé:' + Math.round(L) + 'm'); window._truckT = t; }
           const dT = Math.hypot(truck.x - c.x, truck.z - c.z); face(truck.x, truck.z); keys.w = dT > 8; activeBody().effort = 75;
           if (dT < 12 && !truck.path) { releaseTruck(); add('meute-découplée@' + Math.round(t) + 's'); }
-        } else if (isHorseHunt() && !isMounted() && parkedHorse.visible) {
+        } else if (isHorseHunt() && !isMounted() && parkedHorse.visible && state.animalState !== 'TERRE') {
           // le bot retourne à son cheval
           const ph = parkedHorse.position; face(ph.x, ph.z); keys.w = true; keys.shift = true;
           if (Math.hypot(ph.x - c.x, ph.z - c.z) < 6) { toggleMount(); add('remonte'); }
         } else if (state.animalState === 'TERRE' && state.terre) {
-          const Tt = state.terre, tt = state.terrierTarget, d = terrierDog;
-          const goal = (Tt.phase === 'DIG' || Tt.phase === 'SONDE') ? Tt.spot : { x: tt.hx, z: tt.hz };
-          const dist = Math.hypot(goal.x - c.x, goal.z - c.z); face(goal.x, goal.z); keys.w = dist > 1.2; keys.shift = dist > 30;
+          const Tt = state.terre, tt = state.terrierTarget, d = terrierDog, P = Tt.pit;
           window._tAct = (window._tAct || 0) - 1 / 30;
-          if (dist < 2.5 && window._tAct <= 0) { window._tAct = 0.6;
-            const wantDog = Tt.lap || (Tt.kind === 'TERRIER' && Tt.phase === 'ATTENTE') || ((Tt.kind === 'EPAVE' || Tt.kind === 'RUINE') && Tt.dog && !Tt.dogUsed);
-            if (Tt.phase === 'ROC' || (Tt.canAbandon && Tt.pokes > 25)) { add('rompu-' + Tt.kind + (Tt.phase === 'ROC' ? '-roc' : '')); sendTerrierDog(); }
-            else if (wantDog) { if (d && d.mode === 'HEEL') { add('chien-terre-' + Tt.kind); sendTerrierDog(); } }
-            else { if (!window._ta) { window._ta = 1; add('action-' + Tt.kind + '-' + Tt.phase); } terreAction(); } }
+          const R = window._TR && window._TR.Tt === Tt ? window._TR : (window._TR = { Tt, todo: null, best: null, ref: 0, wait: 0, opt: window.TERRE_OPT || 'SILENCE', far: 45 });
+          const go = (x, z, r) => { const dd = Math.hypot(x - c.x, z - c.z); face(x, z); keys.w = dd > r; keys.shift = dd > 30; return dd <= r; };
+          const once = k => { if (!R['_' + k]) { R['_' + k] = 1; add(k); } };
+          if (Tt.lap || Tt.kind !== 'TERRIER') {   // furet, abris : comme avant
+            const goal = { x: tt.hx, z: tt.hz }, dist = Math.hypot(goal.x - c.x, goal.z - c.z); face(goal.x, goal.z); keys.w = dist > 1.2; keys.shift = dist > 30;
+            if (dist < 2.5 && window._tAct <= 0) { window._tAct = 0.6;
+              const wantDog = Tt.lap || ((Tt.kind === 'EPAVE' || Tt.kind === 'RUINE' || (Tt.kind === 'PAILLER' && !Tt.small)) && Tt.dog && !Tt.dogUsed);
+              if (Tt.phase === 'IMPOSSIBLE' || (Tt.canAbandon && (Tt.pokes > 25 || (Tt.kind === 'PAILLER' && !Tt.small)))) { once('rompu-' + Tt.kind + ':' + (Tt.why || '').slice(0, 30)); sendTerrierDog(); }
+              else if (wantDog) { if (d && d.mode === 'HEEL') { once('chien-terre-' + Tt.kind); sendTerrierDog(); } }
+              else { once('action-' + Tt.kind); terreAction(); } }
+          } else if (Tt.phase === 'IMPOSSIBLE' || Tt.phase === 'ROC') { once('impossible:' + (Tt.why || 'roc').slice(0, 40)); if (window._tAct <= 0) { window._tAct = 1; sendTerrierDog(); } }
+          else if (Tt.phase === 'ATTENTE') { if (go(tt.hx, tt.hz, 2.5) && d && d.mode === 'HEEL' && window._tAct <= 0) { window._tAct = 0.6; once('chien-terre'); sendTerrierDog(); } }
+          else if (Tt.phase === 'SONDE') {
+            if (!R.todo) { R.todo = []; for (let r = 2; r <= 7.5; r += 1.8) { const n = Math.round(r * 1.6); for (let i = 0; i < n; i++) { const an = i / n * 6.283; R.todo.push({ x: tt.x + Math.cos(an) * r, z: tt.z + Math.sin(an) * r }); } } R.best = null; R.ref = 0; R.nEar = 0; }
+            if (Tt.ear) { R.lt = (R.lt || 0) + 1 / 30; if (Tt.earLvl != null && R.lt > 2.2) { const k = Tt.earLvl; if (!R.best || k > R.best.k) R.best = { x: c.x, z: c.z, k }; R.lt = 0; R.nEar++; terreEar(); } }
+            else if (state.earK > 0.01) {}
+            else if (R.todo.length) { const q = R.todo[0]; if (go(q.x, q.z, 0.35)) { R.todo.shift(); terreEar(); R.lt = 0; once('oreille-au-sol'); } }
+            else if (R.ref < 2 && R.best) { R.ref++; const b = R.best; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283; R.todo.push({ x: b.x + Math.cos(an) * 1.0 / R.ref, z: b.z + Math.sin(an) * 1.0 / R.ref }); } }
+            else if (R.best) { const b = R.best, dx = b.x - tt.x, dz = b.z - tt.z, dl = Math.hypot(dx, dz) || 1, sx = b.x - dx / dl * 1.15, sz = b.z - dz / dl * 1.15;
+              if (go(sx, sz, 0.25)) { face(b.x, b.z); keys.w = false; add('tranchee:' + R.nEar + 'ecoutes,niv=' + b.k.toFixed(2) + ',ecart=' + Math.hypot(b.x - Tt.spot.x, b.z - Tt.spot.z).toFixed(1) + 'm'); terreShiftF(); R.todo = null; } }
+          } else if (Tt.phase === 'DIG' && P) {
+            const bx = P.x - P.ax * (P.hl + 0.55), bz = P.z - P.az * (P.hl + 0.55);
+            if (go(bx, bz, 0.4)) { face(P.x, P.z); keys.w = false; if (!state.terreStroke && window._tAct <= 0) { window._tAct = 0.2; terreAction(); } }
+          } else if (Tt.phase === 'GALERIE' && P) {
+            once('galerie@' + Math.round(Tt.depth) + 'cm'); const ex = P.x + P.ax * (P.hl - 0.55), ez = P.z + P.az * (P.hl - 0.55);
+            if (go(ex, ez, 0.2)) { keys.w = false; face(P.x + P.ax * 5, P.z + P.az * 5); if (window._tAct <= 0) { window._tAct = 1; terreAction(); once('chien-retire'); } }
+          } else if (Tt.phase === 'DEGAGE' && P) {
+            if (!R.botte && window._tAct <= 0) { window._tAct = 1; botteKey(); R.botte = 1; add('botte:' + pack.filter(h => h.mode === 'BOTTE').length); }
+            R.wait += 1 / 30;
+            if (R.opt === 'SILENCE' && R.wait < 150) { const H = Tt.holdPt, ox = H ? P.x - H.x : 1, oz = H ? P.z - H.z : 0, ol = Math.hypot(ox, oz) || 1;
+              if (go(P.x + ox / ol * 18, P.z + oz / ol * 18, 1)) once('silence'); }
+            else { if (R.opt === 'SILENCE') { R.opt = 'PINCES'; add('pas-gicle-pinces'); }
+              const ex = P.x + P.ax * (P.hl - 0.55), ez = P.z + P.az * (P.hl - 0.55);
+              if (go(ex, ez, 0.2)) { keys.w = false; face(P.x + P.ax * 5, P.z + P.az * 5); if (window._tAct <= 0) { window._tAct = 1.5; if (pack.some(h => h.mode === 'ABOIS')) botteKey(); terreShiftF(); } } }
+          } else if (Tt.phase === 'PINCES') { once('pinces'); if (!Tt.pinGrab && Math.sin(Tt.pinPh) > 0.85 && window._tAct <= 0) { window._tAct = 0.4; terreAction(); } }
+          else if (Tt.phase === 'PORTE' && P) { once('porte');
+            const H = Tt.holdPt, ox = H ? P.x - H.x : 1, oz = H ? P.z - H.z : 0, ol = Math.hypot(ox, oz) || 1;
+            if (go(P.x + ox / ol * R.far, P.z + oz / ol * R.far, 1.5) && window._tAct <= 0) { window._tAct = 1; const ph = Tt.phase; terreAction(); if (state.terre && state.terre.phase === ph) R.far += 10; else add('relache@' + Math.round(R.far) + 'm'); } }
         } else if (state.animalState === 'TERRE' && terrierDog) {
           const tt = state.terrierTarget, d = terrierDog, goal = d.digSpot ? d.digSpot : { x: tt.hx, z: tt.hz };
           const dist = Math.hypot(goal.x - c.x, goal.z - c.z);
@@ -237,7 +268,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
       const BB = state.body; ev.modes = JSON.stringify(window._modes); ev.physio = `fondMin=${Math.round(window._minF)} piqueux=${Math.round(BB.foot.fond)}% cheval=${Math.round(BB.horse.fond)}% dist=${Math.round(window._dist)}m`;
       ev.hallali = window._hcT0 ? `début ${Math.round(window._hcT0)}s, fin ${Math.round(t)}s (${Math.round(t - window._hcT0)}s), crochets ${window._hcCro}/${window._hcMax}, avance [${(window._hcLd || []).slice(-30).join(',')}]` : 'aucun'; ev.prof = Object.entries(window._prof || {}).filter(([k, v]) => v.mx > 15).map(([k, v]) => `${k}: max ${Math.round(v.mx)} ms (${v.n})`).join(' | '); ev.pics = (window._spk || []).slice(0, 12).join(' ; '); ev.lent = `max ${Math.round(window._mx || 0)} ms, ${window._slow || 0} pas > 12 ms`; ev.teteHaute = Math.round(100 * (window._hH || 0) / Math.max(1, window._hN || 0)) + '%'; ev.retenue = Math.round(window._ret || 0) + 's'; ev.defauts = (state.defauts || []).join(',') + (state.quietT > 20 ? ' +' + Math.round(state.quietT) : ''); ev.taille = CONFIG.mapSize; ev.carte = MAP_KEY; ev.derobe = window._derobe || 0; ev.rapp = pack.filter(h => h.rapp).length; ev.auCamion = pack.filter(h => h.mode === 'CAMION').length; ev.durHallali = window._tiredT ? Math.round(t - window._tiredT) + 's' : '-'; ev.rapprocher = Math.round(state.nightLen) + 'm'; ev.change = wildlife.filter(w => w.same).length;
       return { rail: (typeof RAIL !== 'undefined' ? RAIL.pts.length + ' m de voie ferrée, ' : '') + ((state.chron || state.journal || []).filter ? '' : '') + 'ruses rail=' + (state.chron || []).filter(c => c.k === 'rail').length + ' (défauts ensuite : ' + (state.chron || []).filter((c, i, A) => c.k === 'defaut' && A.slice(0, i).some(d => d.k === 'rail' && c.t - d.t < 90)).length + ')', suiv: followers.length + ' suiveurs, adresse moy. ' + (followers.reduce((a, f) => a + f.skill, 0) / Math.max(1, followers.length)).toFixed(2) + ', rapports ' + (state.reports || []).length + ' (lui ' + (state.reports || []).filter(r => r.genuine).length + ')' + ', portés au piqueux ' + ((state.rapStats || {}).n || 0) + (state.rapStats && state.rapStats.n ? ' (en ' + Math.round(state.rapStats.dt / state.rapStats.n) + ' s en moy.)' : '') + ' ; ' + Object.keys(state.bstats || (typeof BSTAT !== 'undefined' ? BSTAT : {})).filter(k => /^suiveur:/.test(k)).map(k => k.slice(8) + '=' + (state.bstats || BSTAT)[k]).join(' ') + ' ; en route hors allée ' + (window.__al ? window.__al.hors + '/' + window.__al.n + ' (écart max ' + Math.round(window.__al.md) + ' m ; par mode [n, hors case, à plus de 9 m] ' + JSON.stringify(window.__al.m) + ' ' + (window.__al.log || []).join(' | ') + ')' : '?') + ' superposés ' + followers.filter(f => followers.some(o => o !== f && Math.hypot(o.x - f.x, o.z - f.z) < 2)).length, prof: state.profile ? state.profile.name + ' (fond x' + state.profile.robust.toFixed(2) + ', ' + state.profile.habit + ')' : '', t: Math.round(t), fin: state.gameStarted ? '(en cours)' : document.getElementById('start-screen').innerText.split('\n').filter(Boolean).slice(0,2).join(' — '),
-        terrier: terreT ? `terré à ${Math.round(terreT)}s, sauté à ${Math.round(boltT||0)}s, fin à ${Math.round(t)}s (${boltT ? Math.round(t - boltT) + ' s après le saut' : '-'})` : 'pas de terrier', hd: (state.chron||[]).filter(e=>/harde|change/.test(e.k)).map(e=>e.k+'@'+Math.round(e.t)).join(',') + ' | fin@' + Math.round(window._tiredT||0) + ' ' + JSON.stringify(Object.fromEntries(Object.entries(state.bstats||{}).filter(([k])=>/ultime|tapi|fins|file-devant|passe-dessus|comprend|glisser|bourre|coiff|encercl|dans-les-chiens/.test(k)))), ms: (ms/steps).toFixed(2), ev: JSON.stringify(ev), fan: fan.join(','), log };
+        terrier: (state.rattaque ? `rattaques=${state.rattaque} (${state.rattaqueWhy}) ` : '') + (terreT ? `terré à ${Math.round(terreT)}s, sauté à ${Math.round(boltT||0)}s, fin à ${Math.round(t)}s (${boltT ? Math.round(t - boltT) + ' s après le saut' : '-'})` : 'pas de terrier'), hd: (state.chron||[]).filter(e=>/harde|change/.test(e.k)).map(e=>e.k+'@'+Math.round(e.t)).join(',') + ' | fin@' + Math.round(window._tiredT||0) + ' ' + JSON.stringify(Object.fromEntries(Object.entries(state.bstats||{}).filter(([k])=>/ultime|tapi|fins|file-devant|passe-dessus|comprend|glisser|bourre|coiff|encercl|dans-les-chiens/.test(k)))), ms: (ms/steps).toFixed(2), ev: JSON.stringify(ev), fan: fan.join(','), log };
     }, {maxT, verbose, process_env_NAIVE: !!process.env.NAIVE, process_env_COUPE: !!process.env.COUPE});
     if (verbose) out.log.forEach(l => console.log('   ' + l));
     console.log('RELANCERS', await page.evaluate(() => { const R = window._rlS || { n: 0, why: [] }; return R.n + (state.hideMax != null ? ' (compte ' + state.hideMax + ')' : '') + ' : ' + R.why.join(' | '); }));

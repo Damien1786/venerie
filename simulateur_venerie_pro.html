@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.03</title>
+    <title>Simulateur Vénerie Pro — v10.04</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4552,7 +4552,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.03</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.04</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4615,7 +4615,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.03)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.04)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4711,7 +4711,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.03</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.04</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -8878,12 +8878,20 @@ void main() { vP = pcoord;
                 sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
                     normal = normalize(mix(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), ${k.toFixed(2)})); geometryNormal = normal;`); };
             const pk = m.customProgramCacheKey; m.customProgramCacheKey = () => (pk && pk !== THREE.Material.prototype.customProgramCacheKey ? pk.call(m) : '') + 'card' + k; return m; }
+        function pitCut(m) { const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;   // (v10.04) un matériau posé sur le sol (billons, mottes) : rien n'est dessiné dans une tranchée
+            m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); Object.assign(sh.uniforms, PITU);
+                sh.vertexShader = 'varying vec3 vPW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n { vec4 q = vec4(transformed, 1.0);\n #ifdef USE_INSTANCING\n q = instanceMatrix * q;\n #endif\n vPW = (modelMatrix * q).xyz; }');
+                sh.fragmentShader = 'uniform vec4 uPitA[3], uPitB[3];\nvarying vec3 vPW;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+                    for (int i = 0; i < 3; i++) { if (uPitB[i].z > 0.5) { vec2 dp = vPW.xz - uPitA[i].xy; if (abs(dot(dp, uPitA[i].zw)) < uPitB[i].x && abs(dot(dp, vec2(-uPitA[i].w, uPitA[i].z))) < uPitB[i].y) discard; } }`); };
+            m.customProgramCacheKey = () => (pk && pk !== THREE.Material.prototype.customProgramCacheKey ? pk.call(m) : '') + 'pit'; return m; }
+        const PITU = { uPitA: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uPitB: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } };   // (v10.04) les tranchées du terré : le sol n'est plus dessiné là où l'on a creusé
         function groundMat(tex) {
             const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 1.0 });
             m.onBeforeCompile = sh => {
-                sh.uniforms.tDetail = { value: DETAIL_TEX }; Object.assign(sh.uniforms, FROSTU);
+                sh.uniforms.tDetail = { value: DETAIL_TEX }; Object.assign(sh.uniforms, FROSTU); Object.assign(sh.uniforms, PITU);
                 sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-                sh.fragmentShader = 'uniform sampler2D tDetail, tWood;\nuniform float uFrost, uWoodS, uHalf;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
+                sh.fragmentShader = 'uniform sampler2D tDetail, tWood;\nuniform float uFrost, uWoodS, uHalf;\nuniform vec4 uPitA[3], uPitB[3];\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+                    for (int i = 0; i < 3; i++) { if (uPitB[i].z > 0.5) { vec2 dp = vWP.xz - uPitA[i].xy; if (abs(dot(dp, uPitA[i].zw)) < uPitB[i].x && abs(dot(dp, vec2(-uPitA[i].w, uPitA[i].z))) < uPitB[i].y) discard; } }`).replace('#include <lights_physical_fragment>', `
                     if (uFrost > -1.5) {   // la gelée blanche
                       float sh0 = 1.0;
                       #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -9949,7 +9957,7 @@ void main() { vP = pcoord;
             };
             return m;
         }
-        const GRASS_MAT = grassMat(grassBladeTex, 0.09), FERN_MAT = grassMat(fernTex, 0.05);
+        const GRASS_MAT = pitCut(grassMat(grassBladeTex, 0.09)), FERN_MAT = pitCut(grassMat(fernTex, 0.05));   // (v10.04) pas d'herbe dans une tranchée
         const FERN_PAL = SEASON_KEY === 'AUTOMNE_DEBUT' ? [[0.34, 0.5, 0.2], [0.4, 0.52, 0.22], [0.5, 0.5, 0.2]] : SEASON_KEY === 'AUTOMNE' ? [[0.62, 0.36, 0.14], [0.55, 0.42, 0.18], [0.45, 0.48, 0.2], [0.7, 0.42, 0.16]]
             : [[0.5, 0.32, 0.18], [0.44, 0.3, 0.18], [0.56, 0.38, 0.22]];   // l'hiver : la fougère aigle sèche, rousse
         function grassChunk(ci, cj) {
@@ -10007,7 +10015,7 @@ void main() { vP = pcoord;
                 const tri = s < 0 ? [[z0, 0], [z0, f(z0)], [z1, f(z1)], [z0, 0], [z1, f(z1)], [z1, 0]] : [[z0, 0], [z1, f(z1)], [z0, f(z0)], [z0, 0], [z1, 0], [z1, f(z1)]];
                 for (const [z, y] of tri) { P.push(0, y, z); N.push(s, 0.25, 0); U.push(y, z + 0.5); C.push(0.8, 0.8, 0.8); } }
             const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; })();
-        const RIDGE_MAT = frostify(new THREE.MeshStandardMaterial({ color: 0xffffff, map: soilTex, roughness: 1, vertexColors: true }), 0.0, 0.42);
+        const RIDGE_MAT = pitCut(frostify(new THREE.MeshStandardMaterial({ color: 0xffffff, map: soilTex, roughness: 1, vertexColors: true }), 0.0, 0.42));   // (v10.04) la tranchée perce aussi les billons
         // une motte de terre : une boule cabossée, aplatie (lisse : les sommets partagés gardent la même bosse)
         const clodGeo = (() => { const g = new THREE.SphereGeometry(0.5, 7, 4), p = g.attributes.position, C = [];
             for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.78 + 0.44 * hsh(Math.round(x * 50), Math.round(z * 50) + Math.round(y * 50) * 7, 5);
@@ -14854,7 +14862,8 @@ void main() { vP = pcoord;
             if(e.code==='KeyD'||e.code==='ArrowRight') { keys.d=true; if(state.inAbois && !e.repeat) handleDodge(1); }
             if(e.code==='ShiftLeft'||e.code==='ShiftRight') keys.shift=true;
             if(e.code==='Space') { keys.space=true; if (state.prise && state.gameStarted && !state.isPaused) { if (!e.repeat) prisePress(); } else if (state.inAbois) { if (!e.repeat) (state.fusilUp ? fireFusil() : tryServe()); } else state.isSniffing=true; }
-            if (e.code === 'KeyF' && !e.repeat && state.animalState === 'TERRE' && state.gameStarted && !state.isPaused) terreAction();
+            if (state.terre && !e.repeat && ['KeyV', 'KeyG', 'KeyO', 'KeyR', 'KeyY', 'KeyU'].includes(e.code)) state.terre.noiseAt = state.elapsed;   // au terré, le moindre bruit le retient au fond
+            if (e.code === 'KeyF' && state.animalState === 'TERRE' && state.gameStarted && !state.isPaused) { keys.dig = true; if (!e.repeat && !(e.shiftKey && terreShiftF())) terreAction(); }   // Maj+F : la tranchée, les pinces
             else if (e.code === 'KeyF' && !e.repeat && state.gameStarted && !state.isPaused && state.inAbois) toggleFusil();   // aux abois, F : le fusil de vénerie
             else if (e.code === 'KeyF' && !e.repeat && state.gameStarted && !state.isPaused && !state.phase && !state.inAbois && !state.prise) huntLoupe();   // F, comme L : lire le pied là où passent les chiens
             if (e.key === '+' || e.code === 'NumpadAdd' || e.code === 'PageUp') adjustEffort(5);
@@ -16568,7 +16577,7 @@ void main() { vP = pcoord;
             const footY = !mounted && state.fj ? footJumpStep(state.fj, VIEW.footG, dt) : 0;
             { const g0 = groundHeight(camera.position.x, camera.position.z), Wp = state.wetP || (state.wetP = {});
               state.footBase = jumpY > 0.01 || footY > 0.01 ? (Wp.m = 0, g0) : wetY(camera.position.x, camera.position.z, g0, mounted ? 1.3 : 1.25, Wp);   // (v9.44) dans l'eau : les pieds sur le lit, ou le cheval à la nage
-              camera.position.y = state.footBase + P.eye + (Wp.m === 2 ? Math.sin(state.elapsed * 2.2) * 0.04 : bob) + jumpY + footY - state.landDip * 0.8 - (state.bendY || 0); }   // (accroupi pour ramasser l'animal)
+              camera.position.y = state.footBase + P.eye + (Wp.m === 2 ? Math.sin(state.elapsed * 2.2) * 0.04 : bob) + jumpY + footY - state.landDip * 0.8 - (state.bendY || 0) - (state.terreY || 0) - (state.terreBob || 0); }   // (accroupi pour ramasser l'animal)
             if (!state.prise && priseArm.g.visible) priseArmHide();
 
             horseView.visible = mounted && !state.inAbois;
@@ -19681,7 +19690,7 @@ void main() { vP = pcoord;
             document.getElementById('hunted-box').style.display = L.hunted === 'NONE' ? 'none' : '';
             document.getElementById('controls-help').innerText = 'ZQSD: Bouger | MOLETTE ou +/-: Allure (% FC max) | MAJ: Sprint' +
                 ' | ESPACE: Revoir la voie' + (L.trailToggle ? ' | B: Voie au sol' : '') + ' | M: Carte de la meute (cliquez pour y aller) | ²: Tous les messages | F2: Plein écran |' + (huntMount() === 'CHEVAL' ? ' ! ou A: Bien emmener sur l\'obstacle (il saute seul) |' : '') + ' X: Accélérer les temps morts | F ou L: Lire le pied (là où passent les chiens, décimètre) | G: Trompe (liste des fanfares, jeu en pause) | T (maintenir, à l’arrêt) : tendre l’oreille | O: « Taïaut ! »' + (selectedLevel === 'INTERMEDIAIRE' ? ' | Y: Quelle fanfare ?' : '') + ' | J: Rejoindre la chasse | V: Remettre à la voix | C: Vue 1re/3e personne | Maj+C: Rompre (fouet) | I: Suivre la meute | À cheval — Z/↑: avancer (vers le regard), Q/D ou ←/→: tourner (les rênes), Maj: talonner, S/↓: ralentir | K: Camion à moi / donner le relais (Maj+K : carte, poster un valet) | H: Siffler le cheval | R: Ralliement | Maj+R: Chiens à la botte (les mener derrière vous ; V, R ou Maj+R pour les découpler) | E: Parler au suiveur | U: Appeler un suiveur | N: Barque' + (huntMount() === 'CHEVAL' ? ' | P: Pied à terre' : '') +
-                (type.ruse === 'TERRIER' ? ' | T: Terrier | F: Creuser' : '') + ' | ÉCHAP: Pause' + (Object.keys(REMAP).length ? ' | Touches personnalisées : ' + Object.entries(REMAP).map(([u, d]) => keyLabel(d) + '→' + keyLabel(u)).join(', ') : '');
+                (type.ruse === 'TERRIER' ? (selectedAnimal === 'LAPIN' ? ' | T: Furet' : ' | T: Chien de terre | F: Oreille au sol, bêche, mains | Maj+F: Tranchée, pinces') : '') + ' | ÉCHAP: Pause' + (Object.keys(REMAP).length ? ' | Touches personnalisées : ' + Object.entries(REMAP).map(([u, d]) => keyLabel(d) + '→' + keyLabel(u)).join(', ') : '');
             setHud('trail-toggle', 'text', L.trailToggle ? '' : 'Expert : pas de voie au sol, travaillez à l\'oreille');
             setHud('weather-display', 'text', `Temps : ${state.weather.name} — ${state.weather.note} · ${fauneTxt()}`);
             { const F = state.faune; if (F && F.cat !== 'MOYEN') setTimeout(() => { if (!state.gameStarted) return; showBanner(F.cat === 'RICHE' ? `Le pays est vif aujourd'hui : il y a du monde au gîte. Le change sera la grande affaire — tenez la meute sur son animal.` : `Le pays est pauvre aujourd'hui : peu d'animaux, et le vôtre s'est remisé loin. Il faudra rapprocher longtemps et le lancer.`, 8); const c = camera.position; chron('meteo', F.cat === 'RICHE' ? 'Pays vif en animaux' : 'Pays pauvre en animaux', c.x, c.z); }, 6000); }
@@ -23146,7 +23155,7 @@ void main() { vP = pcoord;
             if (state.foxWillGoToGround && !state.terrierUsed && state.enduAnim < (selectedAnimal === 'LAPIN' ? 45 : 55)) {
                 let best = null, bd = selectedAnimal === 'LAPIN' ? 80 : 220;
                 const refs = selectedAnimal === 'RENARD' ? terriers.concat(shelters.filter(o => o.hx != null)) : terriers;
-                for (const t of refs) { const d = Math.hypot(t.hx - a.x, t.hz - a.z) * (t.kind && t.kind !== 'TERRIER' ? 0.85 : 1); if (d < bd) { bd = d; best = t; } }
+                for (const t of refs) { const d = Math.hypot(t.hx - a.x, t.hz - a.z) * (t.kind === 'PAILLER' ? 0.7 : t.kind && t.kind !== 'TERRIER' ? 0.85 : 1); if (d < bd) { bd = d; best = t; } }   // (v10.04) il adore les paillers
                 if (best) { state.terrierUsed = true; state.terrierTarget = best; ruseEvent('terrier'); rebuildPathTowards(a.x, a.z, best.hx, best.hz); }
             }
         }
@@ -23169,17 +23178,21 @@ void main() { vP = pcoord;
                 if (Math.random() < (h.young ? 0.75 : 0.45) * (1.2 - (h.sagesse || h.wisdom || 0.5) * 0.4)) { startVoie(h, w.log.length - 1, w, false); n++; } }
             if (n) showAlert(`${n} CHIEN${n > 1 ? 'S' : ''} PART${n > 1 ? 'ENT' : ''} SUR L'ANIMAL FRAIS — ROMPEZ-LES (MAJ+C) OU FAITES-LES ARRÊTER (MAJ+U)`);
         }
-        const REFUGE_LBL = { TERRIER: 'au terrier', TAS: 'dans un tas de bois', SOUCHE: 'sous une souche', EPAVE: 'dans une vieille épave', RUINE: 'dans une grange éboulée' };
+        const REFUGE_LBL = { TERRIER: 'au terrier', TAS: 'dans un tas de bois', SOUCHE: 'sous une souche', EPAVE: 'dans une vieille épave', RUINE: 'dans une grange éboulée', PAILLER: 'dans un pailler' };
         function goToGround() {
             const t = state.terrierTarget, kind = t.kind || 'TERRIER', lap = selectedAnimal === 'LAPIN', r = Math.random;
             // l'issue est tirée d'avance : il peut gicler de lui-même quand la meute arrive ; au terrier, le chien le fait gicler ou l'accule ;
             // en creusant, on peut tomber sur une racine… ou sur le rocher
-            const ang = r() * 6.283, dd = 2 + r() * 2.5;
-            state.terre = { kind, t: 0, lap, spont: lap ? (r() < 0.45 ? 8 + r() * 17 : null) : (r() < ({ TERRIER: 0.3, TAS: 0.2, SOUCHE: 0.25, EPAVE: 0.25, RUINE: 0.15 }[kind]) ? 25 + r() * 70 : null),
-                dog: kind === 'TERRIER' ? (r() < 0.45 ? 'GICLE' : 'ACCULE') : (kind === 'EPAVE' || kind === 'RUINE') ? (r() < 0.5 ? 'GICLE' : 'TIENT') : null,
-                spot: { x: t.x + Math.cos(ang) * dd, z: t.z + Math.sin(ang) * dd }, phase: 'ATTENTE', depth: 0, target: 80 + r() * 60, root: r() < 0.4 ? 25 + r() * 40 : null, rootCut: 0,
-                rock: r() < 0.15 ? 45 + r() * 25 : null, logsNeed: kind === 'TAS' ? 4 + Math.floor(r() * 8) : 0, logsOut: 0, pokes: 0, poked: 0, canAbandon: false,
-                imprenable: r() < ({ SOUCHE: 0.08, EPAVE: 0.1, RUINE: 0.15 }[kind] || 0) };   // parfois, il est si bien remisé qu'on ne l'en sortira pas
+            const ang = r() * 6.283, dd = 2 + r() * 5, small = kind === 'PAILLER' && !!(t.g && t.g.userData.small);
+            // (v10.04) la galerie s'enfonce en s'éloignant de la gueule : là où le chien tient le renard, il faut creuser plus ou moins profond ;
+            // sur un coteau raviné, entre les blocs et les racines, on ne peut pas ouvrir de tranchée
+            const sl = kind === 'TERRIER' ? Math.max(Math.abs(groundHeight(t.x + 3, t.z) - groundHeight(t.x - 3, t.z)), Math.abs(groundHeight(t.x, t.z + 3) - groundHeight(t.x, t.z - 3))) / 6 : 0;
+            state.terre = { kind, t: 0, lap, small, spont: lap ? (r() < 0.45 ? 8 + r() * 17 : null) : (r() < ({ TERRIER: 0.3, TAS: 0.2, SOUCHE: 0.25, EPAVE: 0.25, RUINE: 0.15, PAILLER: 0.18 }[kind]) ? 25 + r() * 70 : null),
+                dog: kind === 'TERRIER' ? (r() < 0.45 ? 'GICLE' : 'ACCULE') : (kind === 'EPAVE' || kind === 'RUINE' || (kind === 'PAILLER' && !small)) ? (r() < (kind === 'PAILLER' ? 0.45 : 0.5) ? 'GICLE' : 'TIENT') : null,
+                spot: { x: t.x + Math.cos(ang) * dd, z: t.z + Math.sin(ang) * dd }, phase: 'ATTENTE', depth: 0, deep: 55 + dd * 13 + r() * 25, root: r() < 0.4 ? 25 + r() * 40 : null, rootCut: 0,
+                rock: r() < 0.12 + sl * 0.8 ? 45 + r() * 25 : null, accidente: kind === 'TERRIER' && (sl > 0.32 ? r() < 0.6 : r() < 0.04),
+                logsNeed: kind === 'TAS' ? 4 + Math.floor(r() * 8) : kind === 'RUINE' ? 3 + Math.floor(r() * 5) : small ? 5 + Math.floor(r() * 10) : 0, logsOut: 0, pokes: 0, poked: 0, canAbandon: false,
+                imprenable: r() < ({ SOUCHE: 0.08, EPAVE: 0.1, RUINE: 0.22 }[kind] || (small ? 0.15 : 0)) };   // parfois, il est si bien remisé qu'on ne l'en sortira pas
             // le terrier est habité : en y entrant, il en fait sortir un autre (un lapin frais, un renard ou un blaireau… ici un congénère) par une autre gueule — les chiens peuvent partir dessus
             if (kind === 'TERRIER') { const F = state.faune, p0 = (lap ? 0.4 : 0.22) * (F ? (F.cat === 'RICHE' ? 1.5 : F.cat === 'PAUVRE' ? 0.4 : 1) : 1);
                 if (r() < p0) state.terre.fresh = 2 + r() * 10; }
@@ -23189,8 +23202,11 @@ void main() { vP = pcoord;
             logTrail(mainLog, t.hx, t.hz, state.hareDist, 1.5);
             showAlert(`${GAME_TYPES[selectedAnimal].le.toUpperCase()} S'EST MIS ${(REFUGE_LBL[kind] || 'au terrier').toUpperCase()} !`);
             setTimeout(() => { if (state.animalState === 'TERRE') showBanner(lap ? '🐇 Au terrier : passez le furet (T près de la gueule). Le lapin gicle, et les chiens repartent derrière.'
-                : kind === 'TERRIER' ? '🦊 Au terrier : approchez, faites entrer le chien de terre (T). Il peut le faire gicler… ou l\'acculer : il faudra alors sonder et creuser (F).'
+                : kind === 'TERRIER' ? '🦊 Au terrier : approchez, faites entrer Pirate, le chien de terre (T). Il peut le faire gicler… ou l\'acculer : écoutez alors l\'oreille au sol (F) pour trouver sa verticale, et ouvrez-y la tranchée (Maj+F).'
                 : kind === 'TAS' ? '🪵 Dans le tas de bois : enlevez les bûches une à une (F), il finira par gicler.'
+                : kind === 'PAILLER' ? (state.terre.small ? '🌾 Dans le pailler : de petites bottes carrées, qu\'on enlève à la main (F), une à une.' : '🌾 Dans les grosses balles rondes : on ne les bouge pas. Faites entrer Pirate (T)… et priez pour qu\'il gicle tout seul.')
+                : kind === 'RUINE' ? '🦊 Dans la grange éboulée : enlevez les pierres une à une (F), ou faites entrer le chien de terre (T).'
+                : kind === 'SOUCHE' ? '🦊 Sous une souche : arrachez les bouts de bois pourri (F), puis fouillez au bâton.'
                 : `🦊 ${REFUGE_LBL[kind]} : on ne peut pas creuser. Fouillez au bâton (F)${kind === 'SOUCHE' ? '' : ' ou faites entrer le chien de terre (T)'}.`, 7); }, 1500);
         }
         // L'animal rompt les abois : il recule en tenant tête (ferme roulant) ou, s'il a repris son souffle, il repart pour de bon
@@ -23671,7 +23687,7 @@ void main() { vP = pcoord;
                 if (Tt) { Tt.t += dt;
                     if (Tt.fresh != null && Tt.t > Tt.fresh) { Tt.fresh = null; freshBolt(); }   // un animal frais sort du terrier
                     // la meute aux abois à la gueule : il gicle parfois de lui-même
-                    if (Tt.spont != null && Tt.t > Tt.spont && Tt.phase !== 'DIG') { Tt.spont = null; foxBolts(true); }
+                    if (Tt.spont != null && Tt.t > Tt.spont && (Tt.phase === 'ATTENTE' || Tt.phase === 'SONDE')) { Tt.spont = null; foxBolts(true); }
                     else if (Tt.t > 420 && Tt.phase === 'ATTENTE' && !Tt.canAbandon) { Tt.canAbandon = true; showBanner('Il ne bouge plus : faites quelque chose (chien, bâton, bêche), ou rompez (T).', 5); } }
             }
             state.enduAnim = Math.max(0, Math.min(state.enduAnim, state.enduAnimMax));
@@ -23967,17 +23983,19 @@ void main() { vP = pcoord;
         (function placeShelters() {
             if (!MAP.props) return;
             const bark = M(0x4a3626), cut = M(0xb8935e), log = M(0x5c4129), rust = M(0x7a3f1c), rust2 = M(0x5a3420), tyre = M(0x1c1c1c), glass = M(0x2a3a3a);
-            const want = { SOUCHE: 45 * WS, TAS: 22 * WS, EPAVE: 7 * WS, RUINE: 3 * WS };
+            const want = { SOUCHE: 45 * WS, TAS: 22 * WS, EPAVE: 7 * WS, RUINE: 3 * WS, PAILLER: 5 * WS };
+            const straw = M(0xcfb46a, { roughness: 1 }), straw2 = M(0xb89c56, { roughness: 1 });
             const stone = M(0x8a8478), stone2 = M(0x6f6a60), beam = M(0x4a3626);
             for (const kind in want) for (let tries = 0, n = 0; n < want[kind] && tries < 3000 * WS; tries++) {
                 const x = (Math.random() - 0.5) * 2 * (HALF - 60), z = (Math.random() - 0.5) * 2 * (HALF - 60), t = getTerrainData(x, z);
-                const okT = kind === 'TAS' ? ['SOUSBOIS', 'FUTAIE', 'REGEN', 'CHEMIN'].includes(t.key) : kind === 'RUINE' ? ['SOUSBOIS', 'FUTAIE', 'REGEN', 'FOURRE', 'JACHERE'].includes(t.key) : kind === 'EPAVE' ? ['FOURRE', 'JACHERE', 'PRAIRIE', 'REGEN', 'HAIE'].includes(t.key) : ['SOUSBOIS', 'FUTAIE', 'REGEN', 'FOURRE', 'JACHERE', 'HAIE'].includes(t.key);
+                const okT = kind === 'PAILLER' ? ['PRAIRIE', 'CHAUME_BLE', 'PATURE', 'JACHERE', 'LUZERNE'].includes(t.key) : kind === 'TAS' ? ['SOUSBOIS', 'FUTAIE', 'REGEN', 'CHEMIN'].includes(t.key) : kind === 'RUINE' ? ['SOUSBOIS', 'FUTAIE', 'REGEN', 'FOURRE', 'JACHERE'].includes(t.key) : kind === 'EPAVE' ? ['FOURRE', 'JACHERE', 'PRAIRIE', 'REGEN', 'HAIE'].includes(t.key) : ['SOUSBOIS', 'FUTAIE', 'REGEN', 'FOURRE', 'JACHERE', 'HAIE'].includes(t.key);
                 if (!okT || isBlocked(x, z, 4, false) || shelters.some(o => Math.hypot(o.x - x, o.z - z) < 25)) continue;
                 const g = new THREE.Group(), y = groundHeight(x, z), ang = Math.random() * Math.PI;
                 g.position.set(x, y, z); g.rotation.y = ang; scene.add(g);
                 if (kind === 'SOUCHE') {
                     cyl(g, 0.38, 0.5, 0.55, bark, 0, 0.27, 0); cyl(g, 0.37, 0.37, 0.02, cut, 0, 0.56, 0);
-                    for (let r = 0; r < 4; r++) { const ra = r * 1.6 + Math.random(); cyl(g, 0.06, 0.12, 0.8, bark, Math.cos(ra) * 0.5, 0.08, Math.sin(ra) * 0.5, Math.PI / 2 - 0.25, 0, ra); }
+                    const bits = []; for (let r = 0; r < 4; r++) { const ra = r * 1.6 + Math.random(); bits.push(cyl(g, 0.06, 0.12, 0.8, bark, Math.cos(ra) * 0.5, 0.08, Math.sin(ra) * 0.5, Math.PI / 2 - 0.25, 0, ra)); }
+                    g.userData.bits = bits;   // les bouts de bois pourri qu'on arrache à la main
                     addObs(x, z, 0.5);
                 } else if (kind === 'TAS') {
                     const logs = [];
@@ -23989,15 +24007,24 @@ void main() { vP = pcoord;
                 } else if (kind === 'RUINE') {   // une vieille grange éboulée : des pans de murs de pierre, une charpente effondrée
                     box(g, 6, 1.6, 0.5, stone, 0, 0.8, -3); box(g, 0.5, 2.4, 4.5, stone2, -3, 1.2, -0.7); box(g, 0.5, 0.9, 3, stone, 3, 0.45, -1.5); box(g, 2.5, 0.7, 0.5, stone2, -1.6, 0.35, 2.2);
                     for (let i = 0; i < 4; i++) { const b = box(g, 0.18, 0.18, 4.6, beam, -2 + i * 1.2, 0.9 + (i % 2) * 0.4, -0.6); b.rotation.x = 0.35 + (i % 2) * 0.2; b.rotation.z = (Math.random() - 0.5) * 0.4; }
-                    for (let i = 0; i < 9; i++) { const st = box(g, 0.4 + Math.random() * 0.3, 0.25, 0.35, i % 2 ? stone : stone2, (Math.random() - 0.5) * 5, 0.12, (Math.random() - 0.5) * 4); st.rotation.y = Math.random() * 3; }
+                    const stones = []; for (let i = 0; i < 9; i++) { const st = box(g, 0.4 + Math.random() * 0.3, 0.25, 0.35, i % 2 ? stone : stone2, (Math.random() - 0.5) * 5, 0.12, (Math.random() - 0.5) * 4); st.rotation.y = Math.random() * 3; stones.push(st); }
+                    g.userData.stones = stones;   // les pierres qu'on enlève une à une
                     addObs(x, z, 3.2);
+                } else if (kind === 'PAILLER') {   // (v10.04) le pailler : de petites bottes carrées qu'on enlève à la main, ou de grosses balles rondes qu'on ne bouge pas
+                    const small = Math.random() < 0.55; g.userData.small = small;
+                    if (small) { const bales = [];
+                        for (let l = 0; l < 3; l++) for (let i = 0; i < 4 - (l === 2 ? 1 : 0); i++) for (let j = 0; j < 2; j++) {
+                            const b = box(g, 0.9, 0.36, 0.46, (i + j + l) % 3 ? straw : straw2, (i - (l === 2 ? 1 : 1.5)) * 0.93, 0.18 + l * 0.36, (j - 0.5) * 0.48); b.rotation.y = (Math.random() - 0.5) * 0.06; bales.push(b); }
+                        g.userData.bales = bales.reverse(); addObs(x, z, 2.0); }
+                    else { for (const [bx, by] of [[-1.3, 0.72], [0, 0.72], [1.3, 0.72], [-0.65, 1.95], [0.65, 1.95]]) cyl(g, 0.72, 0.72, 1.2, (bx * 7 | 0) % 2 ? straw : straw2, bx, by, 0, Math.PI / 2, 0, 0, 16);
+                        addObs(x, z, 2.4); }
                 } else {
                     box(g, 1.7, 0.6, 3.9, rust, 0, 0.55, 0); box(g, 1.5, 0.55, 1.9, rust2, 0, 1.12, -0.3); box(g, 1.52, 0.4, 0.05, glass, 0, 1.15, 0.66);
                     for (const [wx, wz] of [[0.85, 1.2], [-0.85, 1.2], [0.85, -1.2], [-0.85, -1.2]]) cyl(g, 0.32, 0.32, 0.2, tyre, wx, 0.25, wz, 0, 0, Math.PI / 2);
                     g.rotation.z = (Math.random() - 0.5) * 0.15;
                     addObs(x, z, 2.2);
                 }
-                { const ea = ang + Math.PI / 2, er = kind === 'RUINE' ? 3.8 : kind === 'TAS' ? 1.9 : kind === 'EPAVE' ? 2.6 : 1.2;   // la gueule : où il entre, où l'on fouille
+                { const ea = ang + Math.PI / 2, er = kind === 'RUINE' ? 3.8 : kind === 'TAS' ? 1.9 : kind === 'EPAVE' ? 2.6 : kind === 'PAILLER' ? (g.userData.small ? 1.5 : 1.95) : 1.2;   // la gueule : où il entre, où l'on fouille
                   shelters.push({ x, z, kind, g, hx: x + Math.cos(ea) * er, hz: z + Math.sin(ea) * er }); } n++;
             }
         })();
@@ -24037,8 +24064,8 @@ void main() { vP = pcoord;
         function sendTerrierDog() {
             if (!terrierDog) return;
             const Tt = state.terre;
-            if (Tt && Tt.canAbandon && terrierDog.mode !== 'GOING' && (Tt.phase === 'ROC' || Tt.dogUsed || !Tt.dog || Tt.kind === 'TAS' || Tt.kind === 'SOUCHE')) { terreAbandon(); return; }   // rappeler le chien et rompre
-            if (Tt && (Tt.kind === 'TAS' || Tt.kind === 'SOUCHE')) { showAlert(Tt.kind === 'TAS' ? 'LE CHIEN NE PASSE PAS DANS LE TAS : ENLEVEZ LES BÛCHES (F)' : 'TROP SERRÉ SOUS LA SOUCHE POUR LE CHIEN : AU BÂTON (F)'); return; }
+            if (Tt && Tt.canAbandon && terrierDog.mode !== 'GOING' && (Tt.phase === 'ROC' || Tt.phase === 'IMPOSSIBLE' || Tt.dogUsed || !Tt.dog || Tt.kind === 'TAS' || Tt.kind === 'SOUCHE')) { terreAbandon(); return; }   // rappeler le chien et rompre (on rattaque un autre renard)
+            if (Tt && (Tt.kind === 'TAS' || Tt.kind === 'SOUCHE' || (Tt.kind === 'PAILLER' && Tt.small))) { showAlert(Tt.kind === 'TAS' ? 'LE CHIEN NE PASSE PAS DANS LE TAS : ENLEVEZ LES BÛCHES (F)' : Tt.kind === 'PAILLER' ? 'TROP SERRÉ ENTRE LES PETITES BOTTES : ENLEVEZ-LES À LA MAIN (F)' : 'TROP SERRÉ SOUS LA SOUCHE POUR LE CHIEN : AU BÂTON (F)'); return; }
             if (state.animalState !== 'TERRE') { showAlert(`${GAME_TYPES[selectedAnimal].le.toUpperCase()} N'EST PAS AU TERRIER`); return; }
             const t = state.terrierTarget;
             if (!t || Math.hypot(t.hx - camera.position.x, t.hz - camera.position.z) > 10) { showAlert("APPROCHEZ DE LA GUEULE OÙ IL S'EST MIS"); return; }
@@ -24058,7 +24085,8 @@ void main() { vP = pcoord;
                 else if (dist > 1) moveDog(d, tx, tz, Math.min(22, 4 + dist * 0.8), dt);
             } else if (d.mode === 'GOING') {
                 const t = state.terrierTarget;
-                if (moveDog(d, t.hx, t.hz, d.furet ? 4 : 9, dt) < 0.6) { d.mode = 'UNDER'; d.timer = 0; d.mesh.visible = false; d.boltAt = d.furet ? 3 + Math.random() * 6 : 4 + Math.random() * 9; }
+                const dg = moveDog(d, t.hx, t.hz, d.furet ? 4 : 9, dt); d.nearT = dg < 2.4 ? (d.nearT || 0) + dt : 0;   // (v10.04) la gueule d'un pailler est dans le tas : à deux pas, il s'y glisse
+                if (dg < 0.6 || d.nearT > 1.2) { d.nearT = 0; d.mode = 'UNDER'; d.timer = 0; d.mesh.visible = false; d.boltAt = d.furet ? 3 + Math.random() * 6 : 4 + Math.random() * 9; }
             } else if (d.mode === 'UNDER') {
                 d.timer += dt;
                 const t = state.terrierTarget;
@@ -24066,13 +24094,14 @@ void main() { vP = pcoord;
                 if (d.furet) {   // le furet : sous terre, il fait gicler le lapin par une autre gueule (ou par la même)
                     if (d.timer > d.boltAt) foxBolts(true, true);
                 } else if (Tt && Tt.dog === 'GICLE') { if (d.timer > d.boltAt) foxBolts(false, false, true); }
-                else if (Tt && Tt.dog === 'TIENT') { if (d.timer > 14) { d.mode = 'RETURN'; d.mesh.visible = true; Tt.canAbandon = true; Tt.dog = null; showAlert('LE RENARD TIENT BON : LE CHIEN RESSORT. ESSAYEZ AU BÂTON (F), OU ROMPEZ (T)'); } }
+                else if (Tt && Tt.dog === 'TIENT') { if (d.timer > 14) { d.mode = 'RETURN'; d.mesh.visible = true; Tt.canAbandon = true; Tt.dog = null;
+                    if (Tt.kind === 'PAILLER') terreImpossible('il ne veut pas sortir du pailler : Pirate ressort bredouille'); else showAlert('LE RENARD TIENT BON : LE CHIEN RESSORT. ESSAYEZ (F), OU ROMPEZ ET RATTAQUEZ (T)'); } }
                 else if (d.timer > 5 && Tt && Tt.phase === 'ATTENTE') {   // acculé : le chien aboie sous terre, au fond de la galerie
-                    Tt.phase = 'SONDE'; showAlert(`${d.name.toUpperCase()} A ACCULÉ LE RENARD ! SONDEZ (F) POUR TROUVER OÙ IL ABOIE`);
+                    Tt.phase = 'SONDE'; showAlert(`${d.name.toUpperCase()} A ACCULÉ LE RENARD ! ON L'ENTEND À PEINE : L'OREILLE AU SOL (F), À PLUSIEURS ENDROITS, POUR TROUVER SA VERTICALE`);
                 }
-                if (Tt && (Tt.phase === 'SONDE' || Tt.phase === 'DIG' || Tt.phase === 'ROC')) {
+                if (Tt && (Tt.phase === 'SONDE' || Tt.phase === 'DIG' || Tt.phase === 'ROC') && !Tt.ear) {   // debout, on ne l'entend que sourdement, de loin en loin
                     state.terrierBarkTimer -= dt;
-                    if (state.terrierBarkTimer <= 0) { playHoundVoice(new THREE.Vector3(Tt.spot.x, 0, Tt.spot.z), d.voice, 0.8, true, false); state.terrierBarkTimer = 0.7 + Math.random() * 0.4; }
+                    if (state.terrierBarkTimer <= 0) { playHoundVoice(new THREE.Vector3(Tt.spot.x, 0, Tt.spot.z), d.voice, 0.45, true, false); state.terrierBarkTimer = 1.4 + Math.random() * 1.2; }
                 }
                 if (false) {
                     const ang = Math.random() * Math.PI * 2;
@@ -24098,59 +24127,77 @@ void main() { vP = pcoord;
                 }
             } else if (d.mode === 'RETURN') {
                 if (moveDog(d, c.x, c.z, 12, dt) < 3) d.mode = 'HEEL';
-            }
+            } else if (d.mode === 'FOSSE' && state.terre && state.terre.pit) {   // (v10.04) au bout de la tranchée : l'arrière-train dehors, la tête dans la galerie, aux abois du renard
+                const P = state.terre.pit, w = Math.sin(state.elapsed * 7) * 0.035;
+                p.set(P.x + P.ax * (P.hl - 0.12 + w), P.floorY, P.z + P.az * (P.hl - 0.12 + w)); lookFlat(d.mesh, P.x + P.ax * 9, P.z + P.az * 9);
+                state.terrierBarkTimer -= dt; if (state.terrierBarkTimer <= 0) { playHoundVoice(new THREE.Vector3(p.x, p.y, p.z), d.voice, 0.7, true, false); state.terrierBarkTimer = 0.6 + Math.random() * 0.5; }
+                animateGait(d, 0.6, dt, null); return;
+            } else if (d.mode === 'PORTE' && d.carry) {   // retiré à la main : soulevé par les reins, posé de l'autre côté du déblai
+                const C = d.carry; C.t += dt / 1.5; const k = tEase(Math.min(1, C.t)), gy = groundHeight(C.x1, C.z1);
+                p.set(C.x0 + (C.x1 - C.x0) * k, C.y0 + (gy - C.y0) * k + Math.sin(Math.PI * k) * 0.9, C.z0 + (C.z1 - C.z0) * k); d.mesh.rotation.x = -0.5 * Math.sin(Math.PI * k);
+                if (C.t >= 1) { d.mode = 'ATTACHE'; d.tie = { x: C.x1, z: C.z1 }; d.carry = null; d.mesh.rotation.x = 0; terreDogOut(); }
+                return;
+            } else if (d.mode === 'ATTACHE' && d.tie) {   // tenu à l'attache : il tire vers la tranchée et aboie
+                if (moveDog(d, d.tie.x, d.tie.z, 2, dt) < 0.3 && state.terre && state.terre.pit) lookFlat(d.mesh, state.terre.pit.x, state.terre.pit.z);
+                state.terrierBarkTimer -= dt; if (state.terrierBarkTimer <= 0) { playHoundVoice(new THREE.Vector3(p.x, p.y, p.z), d.voice, 0.5, false, false); state.terrierBarkTimer = 1.8 + Math.random() * 2.5; }
+            } else if (d.mode === 'FOSSE' || d.mode === 'PORTE' || d.mode === 'ATTACHE') d.mode = 'RETURN';
             p.y = groundHeight(p.x, p.z) + (d.furet ? 0 : animateGait(d, d.speedNow, dt, null));
         }
-        // Le renard saute du terrier : éprouvé (le fond baisse) mais on tient les chiens pour lui laisser de l'avance
+        // F au terré : selon l'endroit et le moment — les bûches, les pierres, les bottes, les bouts de bois ; au terrier, l'oreille au sol, la bêche, le chien, les pinces
+        const TERRE_IMPOSS = { RUINE: 'il est sous le pan de mur : les pierres du bas ne bougent pas', PAILLER: 'il est au cœur du pailler, sous les bottes du bas, et ne veut pas en sortir',
+            SOUCHE: 'il est sous les racines de la souche, hors d\'atteinte', EPAVE: 'il est coincé au fond de l\'épave, hors d\'atteinte', TAS: 'il est sous le tas, terré contre le sol' };
+        const TERRE_PIECE = { TAS: 'logs', RUINE: 'stones', PAILLER: 'bales', SOUCHE: 'bits' };
+        const TERRE_MSG = { TAS: n => `UNE BÛCHE DE PLUS (${n})… IL EST DESSOUS, ON L'ENTEND SOUFFLER`, RUINE: n => `UNE PIERRE DE PLUS (${n})… ON L'ENTEND GRONDER DESSOUS`,
+            PAILLER: n => `UNE BOTTE DE PLUS (${n})… ÇA SENT LE RENARD`, SOUCHE: n => `UN BOUT DE BOIS POURRI ARRACHÉ (${n})… IL EST LÀ-DESSOUS` };
         function terreAction() {
             const Tt = state.terre, t = state.terrierTarget; if (!Tt || !t || state.animalState !== 'TERRE') return false;
             const c = camera.position, dE = Math.hypot(t.hx - c.x, t.hz - c.z), dC = Math.hypot(t.x - c.x, t.z - c.z);
             if (Tt.lap) { showAlert('PASSEZ LE FURET (T), PRÈS DE LA GUEULE'); return true; }
-            if (Tt.kind === 'TAS') {
-                if (Math.min(dE, dC) > 3.5) { showAlert('APPROCHEZ DU TAS DE BOIS'); return true; }
-                const L = t.g && t.g.userData.logs, m = L && L[Tt.logsOut];
-                if (m) { m.visible = false; const bx = t.x + (Math.random() - 0.5) * 6, bz = t.z + (Math.random() - 0.5) * 6;   // la bûche jetée à côté
-                    const cp = m.clone(); cp.visible = true; cp.position.set(bx, groundHeight(bx, bz) + 0.16, bz); cp.rotation.set(Math.PI / 2, Math.random() * 3, 0); scene.add(cp); (Tt.thrown = Tt.thrown || []).push(cp); }
-                Tt.logsOut++; playThud(0.5); body().fond = Math.max(0, body().fond - 1);
-                if (Tt.logsOut >= Tt.logsNeed || !L || Tt.logsOut >= L.length) foxBolts(false); else showAlert(`UNE BÛCHE DE PLUS (${Tt.logsOut})… IL EST DESSOUS, ON L'ENTEND SOUFFLER`);
-                return true;
+            if (Tt.phase === 'IMPOSSIBLE' || Tt.phase === 'ROC') { showAlert(`${(Tt.why || 'le rocher').toUpperCase()} : T POUR RAPPELER LE CHIEN ET RATTAQUER UN AUTRE RENARD`); return true; }
+            if (Tt.kind === 'PAILLER' && !Tt.small) { showAlert(Math.min(dE, dC) > 5 ? 'REJOIGNEZ LE PAILLER' : 'DE GROSSES BALLES RONDES : TROP LOURDES À BOUGER À LA MAIN. FAITES ENTRER PIRATE (T), ET PRIEZ POUR QU\'IL GICLE'); return true; }
+            const PIECE = TERRE_PIECE[Tt.kind];
+            if (PIECE) {
+                if (Math.min(dE, dC) > (Tt.kind === 'RUINE' ? 5 : Tt.kind === 'PAILLER' ? 4 : 3.5)) { showAlert(Tt.kind === 'TAS' ? 'APPROCHEZ DU TAS DE BOIS' : Tt.kind === 'PAILLER' ? 'APPROCHEZ DU PAILLER' : 'APPROCHEZ DE L\'ENDROIT OÙ IL S\'EST MIS'); return true; }
+                const L = t.g && t.g.userData[PIECE], m = L && L[Tt.logsOut];
+                if (m) {
+                    m.visible = false; const bx = t.x + (Math.random() - 0.5) * 6, bz = t.z + (Math.random() - 0.5) * 6;   // jeté à côté
+                    const cp = m.clone(); cp.visible = true; cp.position.set(bx, groundHeight(bx, bz) + ({ PAILLER: 0.18, RUINE: 0.12, SOUCHE: 0.08 }[Tt.kind] || 0.16), bz);
+                    cp.rotation.set(Tt.kind === 'TAS' ? Math.PI / 2 : 0, Math.random() * 3, Tt.kind === 'SOUCHE' ? Math.PI / 2 : 0); scene.add(cp); (Tt.thrown = Tt.thrown || []).push(cp);
+                    Tt.logsOut++; playThud(Tt.kind === 'PAILLER' ? 0.2 : Tt.kind === 'RUINE' ? 0.6 : 0.5); body().fond = Math.max(0, body().fond - (Tt.kind === 'RUINE' ? 1.4 : 1)); dismount();
+                    const left = L.length - Tt.logsOut;
+                    if (Tt.kind === 'SOUCHE') { if (!Tt.imprenable && Math.random() < 0.15) { foxBolts(false); return true; } }
+                    else if (Tt.logsOut >= Tt.logsNeed && !Tt.imprenable) { foxBolts(false); return true; }
+                    else if (Tt.imprenable && (Tt.logsOut >= Tt.logsNeed + 2 || !left)) { terreImpossible(TERRE_IMPOSS[Tt.kind]); return true; }
+                    showAlert(TERRE_MSG[Tt.kind](Tt.logsOut) + (Tt.kind === 'SOUCHE' && !left ? ' — AU BÂTON, MAINTENANT (F)' : ''));
+                    return true;
+                }
+                if (Tt.kind !== 'SOUCHE') { if (Tt.imprenable) terreImpossible(TERRE_IMPOSS[Tt.kind]); else foxBolts(false); return true; }
             }
-            if (Tt.kind !== 'TERRIER') {   // souche, épave, ruines : au bâton, dans le trou
+            if (Tt.kind !== 'TERRIER') {   // souche (une fois les bouts de bois arrachés), épave : au bâton, dans le trou
                 if (dE > 3) { showAlert('APPROCHEZ DU TROU OÙ IL EST ENTRÉ'); return true; }
                 Tt.pokes++; playThud(0.3);
                 const p = { SOUCHE: 0.18, EPAVE: 0.15, RUINE: 0.1 }[Tt.kind] || 0.12;
                 if (!Tt.imprenable && Math.random() < p) { foxBolts(false); return true; }
-                if (Tt.pokes >= 10 && !Tt.canAbandon) { Tt.canAbandon = true; showAlert('IL TIENT BON… CONTINUEZ AU BÂTON, OU ROMPEZ (T)'); }
+                if (Tt.imprenable && Tt.pokes >= 10) { terreImpossible(TERRE_IMPOSS[Tt.kind] || 'il est hors d\'atteinte'); return true; }
+                if (Tt.pokes >= 12 && !Tt.canAbandon) { Tt.canAbandon = true; showAlert('IL TIENT BON… CONTINUEZ AU BÂTON, OU ROMPEZ ET RATTAQUEZ (T)'); }
                 else showAlert(['VOUS FOUILLEZ AU BÂTON…', 'ON L\'ENTEND GRONDER AU FOND', 'RIEN… ENCORE UN COUP', 'LE BÂTON TOUCHE QUELQUE CHOSE…'][Tt.pokes % 4]);
                 return true;
             }
-            // le terrier : sonder pour trouver où le chien aboie, puis creuser à la bêche, coup par coup
+            // le terrier : l'oreille au sol, puis la tranchée à la bêche, le chien retiré à la main, et les pinces s'il ne gicle pas
             if (Tt.phase === 'ATTENTE') { showAlert(terrierDog && terrierDog.mode === 'UNDER' ? 'LE CHIEN CHERCHE SOUS TERRE… ÉCOUTEZ' : 'FAITES D\'ABORD ENTRER LE CHIEN DE TERRE (T)'); return true; }
-            if (Tt.phase === 'SONDE') {
-                const d = Math.hypot(Tt.spot.x - c.x, Tt.spot.z - c.z);
-                if (d < 1.6) { Tt.phase = 'DIG'; digStake.position.set(Tt.spot.x, groundHeight(Tt.spot.x, Tt.spot.z) + 0.7, Tt.spot.z); digStake.visible = true; showAlert('LÀ ! LE CHIEN ABOIE JUSTE DESSOUS : CREUSEZ (F, COUP PAR COUP)'); return true; }
-                const yaw = camera.rotation.y, dx = Tt.spot.x - c.x, dz = Tt.spot.z - c.z, fw = -dx * Math.sin(yaw) - dz * Math.cos(yaw), rt = dx * Math.cos(yaw) - dz * Math.sin(yaw);
-                showAlert(`LA SONDE… ${d < 3 ? 'TOUT PRÈS' : d < 5 ? 'PLUS PRÈS' : 'PLUS LOIN'}, ${Math.abs(fw) > Math.abs(rt) ? (fw > 0 ? 'DEVANT VOUS' : 'DERRIÈRE VOUS') : (rt > 0 ? 'SUR VOTRE DROITE' : 'SUR VOTRE GAUCHE')}`);
-                return true;
-            }
-            if (Tt.phase === 'ROC') { showAlert('LE ROCHER : IMPOSSIBLE DE CREUSER. RAPPELEZ LE CHIEN ET ROMPEZ (T)'); return true; }
-            if (Tt.phase === 'DIG') {
-                if (Math.hypot(Tt.spot.x - c.x, Tt.spot.z - c.z) > 2.8) { showAlert('REVENEZ AU PIQUET BLANC'); return true; }
-                const B = body(); if (B.fond < 3) { showAlert('VOUS ÊTES À BOUT : SOUFFLEZ UN PEU'); return true; }
-                B.fond = Math.max(0, B.fond - 0.9); playDig(); dismount();
-                if (Tt.root != null && Tt.depth >= Tt.root && Tt.rootCut < 3) { Tt.rootCut++; showAlert(Tt.rootCut < 3 ? `UNE GROSSE RACINE : ON LA TRANCHE À LA BÊCHE (${Tt.rootCut}/3)` : 'LA RACINE CÈDE !'); return true; }
-                Tt.depth += 7 + Math.random() * 5;
-                digHole.visible = true; digHole.position.set(Tt.spot.x, groundHeight(Tt.spot.x, Tt.spot.z) + 0.03, Tt.spot.z); const sc = 0.3 + Math.min(1, Tt.depth / Tt.target) * 0.9; digHole.scale.set(sc, sc, sc);
-                if (Tt.rock != null && Tt.depth >= Tt.rock) { Tt.phase = 'ROC'; Tt.canAbandon = true; showAlert('LA BÊCHE SONNE SUR LE ROCHER : IMPOSSIBLE DE CREUSER PLUS BAS. RAPPELEZ LE CHIEN ET ROMPEZ (T)'); return true; }
-                if (Tt.depth >= Tt.target) foxBolts(false); else if (Math.random() < 0.3) showAlert(`${Math.round(Tt.depth)} CM… ON ENTEND LE CHIEN DE PLUS EN PLUS FORT`);
-                return true;
-            }
+            if (Tt.phase === 'SONDE') { terreEar(); return true; }
+            if (Tt.phase === 'DIG') { terreStrokeStart(); return true; }
+            if (Tt.phase === 'GALERIE') { terreGrabDog(); return true; }
+            if (Tt.phase === 'DEGAGE') { showAlert('MAJ+F AU BOUT DE LA TRANCHÉE : LES PINCES — OU RECULEZ, LA MEUTE À LA BOTTE (MAJ+R), ET ATTENDEZ EN SILENCE'); return true; }
+            if (Tt.phase === 'PINCES') { terrePinceTry(); return true; }
+            if (Tt.phase === 'PORTE') { terreRelease(); return true; }
             return false;
         }
         const body = () => state.body.foot;
         // rompre : le renard est imprenable là où il s'est mis ; on rappelle le chien de terre et l'on sonne la retraite
         function terreAbandon() {
             const Tt = state.terre; if (!Tt) return;
+            if (selectedAnimal === 'RENARD') { rattaquer(Tt.why || (Tt.phase === 'ROC' ? 'la bêche a sonné sur le rocher' : `il tient bon ${REFUGE_LBL[Tt.kind] || 'au terrier'}`)); return; }   // (v10.04) on le laisse, et l'on en rattaque un autre
             const why = Tt.phase === 'ROC' ? "La bêche a sonné sur le rocher : impossible de déterrer le renard. On rappelle le chien de terre et l'on rompt."
                 : `Le renard tient bon ${REFUGE_LBL[Tt.kind] || 'au terrier'} : on le laisse. On rappelle le chien et l'on rompt.`;
             if (terrierDog) { terrierDog.mode = 'RETURN'; terrierDog.mesh.visible = true; }
@@ -24160,30 +24207,409 @@ void main() { vP = pcoord;
             const t = state.terrierTarget, d = terrierDog, type = GAME_TYPES[selectedAnimal], Tt = state.terre, lap = selectedAnimal === 'LAPIN';
             state.bolts = (state.bolts || 0) + 1; if (furet) state.furetBolt = true; if (dogGicle) state.dogBolt = true; if (t && t.kind && t.kind !== 'TERRIER') state.abriBolt = t.kind;   // pour la salle des trophées
             if (Tt && Tt.thrown) setTimeout(() => { for (const m of Tt.thrown) scene.remove(m); }, 60000);
-            state.terre = null; digStake.visible = false; digHole.visible = false;
+            state.terre = null; digStake.visible = false; digHole.visible = false; terreToolsOff();
             state.digging = false; state.digProgress = 100;
-            animalGroup.visible = true;
-            animalGroup.position.set(t.hx, groundHeight(t.hx, t.hz), t.hz);
+            const BF = Tt && Tt.boltFrom, bx = BF ? BF.x : t.hx, bz = BF ? BF.z : t.hz;   // (v10.04) il gicle de la tranchée, ou là où on l'a relâché
+            animalGroup.visible = true; animalGroup.rotation.order = 'XYZ'; animalGroup.rotation.set(0, 0, 0);
+            animalGroup.position.set(bx, groundHeight(bx, bz), bz);
             state.animalState = 'FLUSH';
             state.enduAnim *= lap ? 0.92 : 0.75; state.enduAnimMax = Math.max(30, state.enduAnimMax - (lap ? 4 : 10));   // le lapin a soufflé au terrier
             state.sprintAnim = 60;
             state.terrierTarget = null; state.foxWillGoToGround = false;
             if (selectedAnimal === 'LAPIN' && (state.terrierUses = (state.terrierUses || 0) + 1) < 3) { state.foxWillGoToGround = true; state.terrierUsed = false; }   // il cherchera un autre terrier de sa garenne
             const c = camera.position;
-            rebuildPathFrom(t.hx, t.hz, new THREE.Vector3(t.hx - c.x, 0, t.hz - c.z));
-            state.lastEmitPos.set(t.hx, 0, t.hz);
-            logTrail(mainLog, t.hx, t.hz, state.hareDist, 1.5);
+            rebuildPathFrom(bx, bz, BF && BF.dx != null ? new THREE.Vector3(BF.dx, 0, BF.dz) : new THREE.Vector3(bx - c.x, 0, bz - c.z));
+            state.lastEmitPos.set(bx, 0, bz);
+            logTrail(mainLog, bx, bz, state.hareDist, 1.5);
             state.boltIdx = mainLog.length - 1;
             state.holdTimer = CONFIG.holdAfterBolt;
             if (lap) { state.holdTimer = 0.1; if (Math.random() < 0.15) state.lapAR = { at: state.elapsed + 2 + Math.random() * 5 }; }   // le lapin gicle : les chiens repartent aussitôt derrière, à vue
             for (const h of pack) if (h.mode !== 'REPOS') { h.mode = 'TENU'; h.prey = null; }
             if (d) { const und = d.mode === 'UNDER'; d.mode = 'RETURN'; d.mesh.visible = true; d.digSpot = null; if (und) d.mesh.position.set(t.hx, 0, t.hz); }   // (v9.81) il ne ressort par la gueule que s'il était sous terre
             digStake.visible = false;
-            showAlert(furet ? 'LE LAPIN GICLE DEVANT LE FURET ! LES CHIENS REPARTENT DERRIÈRE' : lap ? 'LE LAPIN GICLE DU TERRIER ! LES CHIENS REPARTENT DERRIÈRE' : dogGicle ? 'LE RENARD GICLE DEVANT LE CHIEN DE TERRE ! ON TIENT LES CHIENS…' : byItself ? `${GAME_TYPES[selectedAnimal].le.toUpperCase()} S'EST DÉROBÉ PAR UNE AUTRE GUEULE !` : `${GAME_TYPES[selectedAnimal].le.toUpperCase()} A SAUTÉ ! ON TIENT LES CHIENS…`);
+            showAlert(Tt && Tt.boltMsg ? Tt.boltMsg : furet ? 'LE LAPIN GICLE DEVANT LE FURET ! LES CHIENS REPARTENT DERRIÈRE' : lap ? 'LE LAPIN GICLE DU TERRIER ! LES CHIENS REPARTENT DERRIÈRE' : dogGicle ? 'LE RENARD GICLE DEVANT LE CHIEN DE TERRE ! ON TIENT LES CHIENS…' : byItself ? `${GAME_TYPES[selectedAnimal].le.toUpperCase()} S'EST DÉROBÉ PAR UNE AUTRE GUEULE !` : `${GAME_TYPES[selectedAnimal].le.toUpperCase()} A SAUTÉ ! ON TIENT LES CHIENS…`);
             if (furet) { const ang = Math.random() * 6.28, t2 = terriers.filter(o => o !== t && Math.hypot(o.hx - t.hx, o.hz - t.hz) < 60)[0];   // il sort par la même gueule, ou par une voisine
                 if (t2 && Math.random() < 0.5) { animalGroup.position.set(t2.hx, groundHeight(t2.hx, t2.hz), t2.hz); rebuildPathFrom(t2.hx, t2.hz, new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang))); } }
             if (byItself && !furet && !lap) { state.holdTimer = 0.1; state.enduAnim = Math.min(state.enduAnimMax, state.enduAnim / 0.75 * 0.95); }
             playFanfare('RELANCER');
+            remount();
+        }
+
+        // =====================================================================
+        // --- LE RENARD TERRÉ (v10.04) : Pirate sous terre, l'oreille au sol, la tranchée à la bêche, le chien retiré à la main,
+        //     puis le silence (il gicle tout seul) ou les pinces (on le prend par le cou et on va le relâcher plus loin) ---
+        // =====================================================================
+        const PITS = [];   // les tranchées ouvertes : le sol y est percé (le terrain ne s'y dessine plus, voir PITU)
+        const pitMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
+        const pitDark = new THREE.MeshBasicMaterial({ color: 0x080503, side: THREE.BackSide });
+        function spoilGeo() {   // la terre jetée : un tas bosselé, des mottes à la surface, plus clair où la terre a séché
+            const g = new THREE.SphereGeometry(1, 18, 8, 0, 6.283, 0, 1.5708), p = g.attributes.position, cc = [], a = new THREE.Color(0x5a3d24), b = new THREE.Color(0x3d2817), q = new THREE.Color();
+            for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 0.82 + 0.36 * Math.random() * (0.4 + y);
+                const k = y < 0.02 ? 1 : n; p.setXYZ(i, x * k, y * (y < 0.02 ? 0 : 0.85 + 0.3 * Math.random()), z * k); q.copy(b).lerp(a, Math.min(1, y * 1.2 + Math.random() * 0.25)); cc.push(q.r, q.g, q.b); }
+            g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); g.computeVertexNormals(); return g; }
+        const spoilMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1 }), motteMat = M(0x4a3220, { roughness: 1 }), mottesGeo = new THREE.DodecahedronGeometry(0.05, 0), CLODS = [];
+        const tEase = k => k * k * (3 - 2 * k);
+        function pitUV(P, x, z) { const dx = x - P.x, dz = z - P.z; return [dx * P.ax + dz * P.az, -dx * P.az + dz * P.ax]; }
+        function pitInside(P, x, z, m) { const [u, v] = pitUV(P, x, z); return Math.abs(u) < P.hl + (m || 0) && Math.abs(v) < P.hw + (m || 0); }
+        function pitUniforms() {
+            for (let i = 0; i < 3; i++) { const P = PITS.find(p => p.slot === i), on = P && P.depth > 0.04;
+                PITU.uPitA.value[i].set(on ? P.x : 0, on ? P.z : 0, on ? P.ax : 1, on ? P.az : 0); PITU.uPitB.value[i].set(on ? P.hl : 0, on ? P.hw : 0, on ? 1 : 0, 0); }
+        }
+        // l'herbe et les petites plantes ne poussent pas dans le trou
+        function clearVegAt(x, z, r) {
+            for (const V of VEG_TILES) { if (!V.small || Math.abs(V.cx - x) > 70 || Math.abs(V.cz - z) > 70) continue;
+                const n = V.items.length; V.items = V.items.filter(it => Math.hypot(it[0] - x, it[1] - z) > r); if (V.items.length !== n && V.mesh) buildVegTile(V, V.hi); }
+        }
+        function pitMake(x, z, ax, az) {
+            const l = Math.hypot(ax, az) || 1; ax /= l; az /= l;
+            let slot = 0; if (PITS.length >= 3) { const o = PITS.shift(); slot = o.slot; scene.remove(o.g, o.heap); }
+            else { const used = PITS.map(p => p.slot); while (used.includes(slot)) slot++; }
+            const P = { x, z, ax, az, hl: 0.85, hw: 0.33, depth: 0, slot, g: new THREE.Group(), open: false, floorY: groundHeight(x, z) };
+            scene.add(P.g);
+            const hx = x - az * (P.hw + 0.8), hz = z + ax * (P.hw + 0.8);   // la terre jetée sur le côté, le long de la tranchée
+            P.heap = new THREE.Mesh(spoilGeo(), spoilMat); P.heap.position.set(hx, groundHeight(hx, hz) - 0.03, hz);
+            P.heap.rotation.y = Math.atan2(ax, az); P.heap.scale.setScalar(0.001); P.heap.castShadow = P.heap.receiveShadow = true; scene.add(P.heap); P.hx = hx; P.hz = hz;
+            PITS.push(P); clearVegAt(x, z, 1.5);
+            return P;
+        }
+        function pitBuild(P) {
+            while (P.g.children.length) { const m = P.g.children.pop(); m.geometry.dispose(); }
+            const { x, z, ax, az, hl, hw } = P, px = -az, pz = ax, N = 5;
+            const W = (u, v) => [x + ax * u + px * v, z + az * u + pz * v];
+            const cs = [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]];
+            let gmin = 1e9; for (const [u, v] of cs) { const [wx, wz] = W(u, v); gmin = Math.min(gmin, groundHeight(wx, wz)); }
+            const yb = gmin - P.depth; P.floorY = yb;
+            const pos = [], col = [], top = new THREE.Color(0x5e4128), bot = new THREE.Color(0x3a2715), lit = new THREE.Color(0x6e4e2e);
+            const push = (wx, y, wz, cc) => { pos.push(wx, y, wz); col.push(cc.r, cc.g, cc.b); };
+            for (let e = 0; e < 4; e++) {
+                if (P.open && e === 1) continue;   // la paroi du bout, vers le chien : faite à part, percée de la galerie
+                const [u0, v0] = cs[e], [u1, v1] = cs[(e + 1) % 4];
+                for (let k = 0; k < N; k++) {
+                    const a = k / N, b = (k + 1) / N, [xa, za] = W(u0 + (u1 - u0) * a, v0 + (v1 - v0) * a), [xb, zb] = W(u0 + (u1 - u0) * b, v0 + (v1 - v0) * b);
+                    const ya = groundHeight(xa, za) + 0.004, yb2 = groundHeight(xb, zb) + 0.004, c0 = (k + e) % 2 ? lit : top;
+                    push(xa, ya, za, c0); push(xb, yb2, zb, c0); push(xa, yb, za, bot); push(xb, yb2, zb, c0); push(xb, yb, zb, bot); push(xa, yb, za, bot);
+                }
+            }
+            { const [x0, z0] = W(-hl, -hw), [x1, z1] = W(hl, -hw), [x2, z2] = W(hl, hw), [x3, z3] = W(-hl, hw);   // le fond
+              push(x0, yb, z0, bot); push(x1, yb, z1, bot); push(x2, yb, z2, bot); push(x0, yb, z0, bot); push(x2, yb, z2, bot); push(x3, yb, z3, bot); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+            const m = new THREE.Mesh(g, pitMat); m.receiveShadow = true; m.frustumCulled = false; P.g.add(m);
+            if (P.open) {   // la paroi du bout, percée de la galerie où le chien tient le renard ; derrière, le boyau noir qui s'enfonce
+                const [xa, za] = W(hl, -hw), [xc, zc] = W(hl, hw), ya = groundHeight(xa, za) + 0.004, yc = groundHeight(xc, zc) + 0.004, gy = yb + 0.21; P.galY = gy;
+                const s = new THREE.Shape(); s.moveTo(-hw, yb); s.lineTo(hw, yb); s.lineTo(hw, yc); s.lineTo(-hw, ya); s.lineTo(-hw, yb);
+                const hole = new THREE.Path(); hole.absarc(0, gy, 0.18, 0, Math.PI * 2, true); s.holes.push(hole);
+                const sg = new THREE.ShapeGeometry(s, 12), sp = sg.attributes.position, cc = [];
+                for (let i = 0; i < sp.count; i++) { const v = sp.getX(i), y = sp.getY(i), [wx, wz] = W(hl, v); sp.setXYZ(i, wx, y, wz); const c2 = bot.clone().lerp(top, Math.min(1, Math.max(0, (y - yb) / Math.max(0.1, P.depth)))); cc.push(c2.r, c2.g, c2.b); }
+                sg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); sg.computeVertexNormals();
+                const wm = new THREE.Mesh(sg, pitMat); wm.frustumCulled = false; wm.receiveShadow = true; P.g.add(wm);
+                const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 1.8, 12, 1, false), pitDark);   // l'ouverture du côté de la tranchée, aussi large que le trou dans la paroi
+                const [tx, tz] = W(hl + 0.9, 0); tube.position.set(tx, gy, tz); tube.quaternion.setFromUnitVectors(UP, new THREE.Vector3(ax, 0, az)); tube.frustumCulled = false; P.g.add(tube);
+            }
+            // le déblai : la terre sortie, foisonnée, en tas le long de la tranchée
+            const vol = 2 * hl * 2 * hw * P.depth * 1.3, r = Math.cbrt(Math.max(1e-4, vol) / 1.47);
+            P.heap.scale.set(r * 0.85, r * 0.5, r * 1.45);
+            pitUniforms();
+        }
+        function clodThrow(P) {   // les mottes jetées de la bêche sur le déblai
+            const c = camera.position, yaw = camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+            for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(mottesGeo, motteMat), sx = c.x + fx * 0.9 - fz * 0.25, sz = c.z + fz * 0.9 + fx * 0.25;
+                m.position.set(sx + (Math.random() - 0.5) * 0.2, c.y - 0.5, sz + (Math.random() - 0.5) * 0.2); m.scale.setScalar(0.6 + Math.random() * 0.9); scene.add(m);
+                CLODS.push({ m, t: 0, dur: 0.45 + Math.random() * 0.2, x0: m.position.x, y0: m.position.y, z0: m.position.z, x1: P.hx + (Math.random() - 0.5) * 0.9, z1: P.hz + (Math.random() - 0.5) * 0.9 }); }
+        }
+        // l'oreille collée au sol : la voix sourde du chien sous terre, d'autant plus forte qu'on est à sa verticale
+        function playTerreBark(k) {
+            if (audioCtx.state !== 'running' || k <= 0.005) return;
+            const HV = customHoundVoices.length ? customHoundVoices : builtinCries, B = HV.length ? HV[Math.floor(Math.random() * HV.length)] : null; if (!B) return;
+            const s = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain(), now = audioCtx.currentTime, L = Math.min(B.duration, 0.85);
+            s.buffer = B; s.playbackRate.value = 1.16 + Math.random() * 0.12;
+            f.type = 'lowpass'; f.frequency.value = 180 + 1500 * k * k; f.Q.value = 0.8;
+            g.gain.setValueAtTime(soundGain(B, 'HOUNDS', 0.24) * VOLUME.hounds * (0.04 + 0.96 * k), now); g.gain.setTargetAtTime(0, now + L * 0.8, 0.05);
+            s.connect(f); f.connect(g); g.connect(masterGain); s.start(now); s.stop(now + L + 0.2);
+        }
+        function earLevel(Tt, x, z) { const d = Math.hypot(Tt.spot.x - x, Tt.spot.z - z); return d < 0.45 ? 1 : Math.pow(Math.max(0, 1 - d / 5.5), 1.5); }
+        // --- LA BÊCHE, vue de ses yeux : le fer qu'on enfonce du pied, le manche qu'on abaisse pour soulever la motte, la pelletée jetée sur le côté ---
+        const beche = new THREE.Group();
+        (function buildBeche() {
+            const ash = M(0x9a7a50), iron = new THREE.MeshStandardMaterial({ color: 0x7f8387, metalness: 0.7, roughness: 0.5 }), glove = M(0xd8c8a8), dirt = M(0x4a3220, { roughness: 1 });
+            const tool = new THREE.Group(); beche.add(tool);   // repère de l'outil : le bout du fer à l'origine, le manche vers le haut (Y)
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.96, 8), ash); shaft.position.y = 0.36 + 0.48; tool.add(shaft);
+            const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.14, 6), ash); grip.rotation.z = Math.PI / 2; grip.position.y = 1.34; tool.add(grip);   // la poignée en T
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.29, 0.012), iron); blade.position.y = 0.145; tool.add(blade);
+            const tip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.008), M(0xa8acb0)); tip.position.y = 0.005; tool.add(tip);   // le tranchant, usé et brillant
+            const step = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.012, 0.04), iron); step.position.set(0, 0.29, 0.008); tool.add(step);   // le rebord où l'on pose le pied
+            const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.12, 8), iron); sock.position.y = 0.35; tool.add(sock);
+            const soil = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 5), dirt); soil.scale.set(1, 0.5, 0.45); soil.position.set(0, 0.16, -0.05); soil.visible = false; tool.add(soil);
+            const leather = M(0x5a3f28, { roughness: 0.9 }), sleeveM = M(0x3c4632, { roughness: 1 }), hands = [], arms = [];
+            for (const y of [1.34, 0.86]) { const h = new THREE.Group(); h.position.set(y > 1 ? 0.0 : -0.01, y, 0.0); tool.add(h); hands.push(h);   // la main gantée qui serre le manche : la paume, les doigts repliés, le pouce
+                const palm = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), leather); palm.scale.set(1.1, 0.95, 0.8); palm.position.set(0, 0, 0.032); h.add(palm);
+                const fing = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.017, 6, 10, 4.2), leather); fing.rotation.set(0, Math.PI / 2, 0.9); fing.scale.set(1, 1, 1.7); h.add(fing);
+                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 1, 8, 1, true), sleeveM); arm.frustumCulled = false; beche.add(arm); arms.push(arm); }   // la manche de la veste, jusqu'à l'épaule
+            beche.userData = { tool, soil, hands, arms };
+        })();
+        beche.visible = false; camera.add(beche);
+        // la pose du fer (bout du fer en repère caméra), l'inclinaison du manche (rx, rz) et la motte sur le fer, au fil d'un coup de bêche
+        // (v10.04) le geste est décrit dans le monde, depuis les yeux du piqueux debout au bord du trou (il regarde où il creuse), puis ramené à la caméra :
+        // [t, x à droite, hauteur au-dessus du fond du trou, distance devant, inclinaison du manche vers soi, roulis du fer, motte sur le fer, part de la profondeur suivie]
+        const BECHE_K = [[0, 0.14, 0.06, 0.74, 0.3, 0.05, 0, 0.7],      // au repos, le fer posé au bord, le manche contre soi
+                         [0.18, 0.1, 0.26, 0.72, 0.12, 0, 0, 1],          // on lève le fer, on vise le bord de la tranchée, à ses pieds
+                         [0.38, 0.1, -0.22, 0.7, 0.04, 0, 0, 1],        // le pied sur le rebord : le fer s'enfonce, presque droit
+                         [0.52, 0.1, -0.17, 0.68, 0.55, 0, 1, 1],        // on abaisse le manche vers soi : la motte se décolle
+                         [0.72, 0.14, 0.5, 0.62, 1.0, 0, 1, 0.45],        // on soulève la pelletée
+                         [0.84, 0.45, 0.55, 0.74, 0.82, -0.9, 1, 0.3],   // et on la jette sur le côté, sur le déblai
+                         [0.86, 0.5, 0.52, 0.76, 0.76, -1.1, 0, 0.3],
+                         [1, 0.14, 0.06, 0.74, 0.3, 0.05, 0, 0.7]];
+        function bechePose(t) {
+            let i = 0; while (i < BECHE_K.length - 2 && t > BECHE_K[i + 1][0]) i++;
+            const A = BECHE_K[i], B = BECHE_K[i + 1], k = tEase(Math.max(0, Math.min(1, (t - A[0]) / Math.max(1e-3, B[0] - A[0])))), T = beche.userData.tool, L = j => A[j] + (B[j] - A[j]) * k;
+            const P = state.terre && state.terre.pit, dep = P ? Math.min(0.75, P.depth) : 0, eye = CONFIG.foot.eye;   // plus bas, on descend dans la tranchée pour finir
+            const x = L(1), h = -eye + L(2) - dep * L(7), d = L(3), p = camera.rotation.x, cp = Math.cos(p), sp = Math.sin(p);
+            T.position.set(x, h * cp - d * sp, -(h * sp + d * cp)); T.rotation.set(-p + L(4), 0, L(5));   // du monde (devant, en bas) au repère de la caméra qui regarde vers le bas
+            beche.userData.soil.visible = !!A[6] && t < 0.85;
+            T.updateMatrix(); const U = beche.userData;   // les bras : de l'épaule (fixe sous la caméra) à chaque main
+            for (let j = 0; j < 2; j++) { const H = U.hands[j].position.clone().applyMatrix4(T.matrix), S0 = new THREE.Vector3(j ? -0.2 : 0.24, -0.42, 0.12), v = H.clone().sub(S0), l = v.length();
+                const a = U.arms[j]; a.position.copy(S0).addScaledVector(v, 0.5); a.scale.set(1, Math.max(0.05, l - 0.04), 1); a.quaternion.setFromUnitVectors(UP, v.normalize()); }
+        }
+        const becheLook = () => { const P = state.terre && state.terre.pit; return -0.86 - 0.16 * Math.min(1, P ? P.depth : 0); };   // creuser, c'est regarder son trou
+        // --- LES PINCES À RENARD : deux longues branches de fer croisées, des mâchoires en demi-cercle pour le cou ---
+        const pinces = new THREE.Group();
+        (function buildPinces() {
+            const iron = new THREE.MeshStandardMaterial({ color: 0x4a4c50, metalness: 0.8, roughness: 0.45 }), glove = M(0xd8c8a8);
+            const arms = [];
+            for (const sgn of [1, -1]) { const a = new THREE.Group(); a.position.z = -0.32;   // le pivot (le rivet)
+                const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.12, 6), iron); bar.rotation.x = Math.PI / 2; bar.position.z = -0.24; a.add(bar);
+                const jaw = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.011, 5, 10, Math.PI), iron); jaw.rotation.set(Math.PI / 2, 0, -sgn * Math.PI / 2); jaw.position.set(0, 0, -0.8); a.add(jaw);
+                const h = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.11), glove); h.position.z = 0.28; a.add(h);
+                pinces.add(a); arms.push(a); }
+            const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 8), iron); rivet.position.z = -0.32; pinces.add(rivet);
+            pinces.userData = { arms };
+        })();
+        pinces.position.set(0.12, -0.42, -0.25); pinces.rotation.x = -0.55; pinces.visible = false; camera.add(pinces);
+        function pincesOpen(k) { const A = pinces.userData.arms; A[0].rotation.y = -0.16 * k; A[1].rotation.y = 0.16 * k; }
+        const _jaw = new THREE.Vector3();
+        function pincesJaw() { camera.updateMatrixWorld(); return pinces.localToWorld(_jaw.set(0, 0, -1.12)); }
+        function terreToolsOff() { beche.visible = false; pinces.visible = false; state.terreStroke = null; }
+        // le renard au fond de la galerie, la tête vers la tranchée (s : à quelle distance de l'ouverture)
+        function foxInGalerie(P, s) {
+            const x = P.x + P.ax * (P.hl + s), z = P.z + P.az * (P.hl + s);
+            animalGroup.position.set(x, P.floorY + 0.05, z); animalGroup.rotation.set(0, 0, 0); lookFlat(animalGroup, P.x, P.z); animalGroup.visible = true;
+            if (state.terre) state.terre.foxS = s;
+        }
+        const houndsNear = (x, z, r) => pack.filter(h => !['REPOS', 'PERDU', 'CAMION'].includes(h.mode) && Math.hypot(h.mesh.position.x - x, h.mesh.position.z - z) < r).length;
+        // --- l'oreille au sol ---
+        function terreEar() {
+            const Tt = state.terre; if (!Tt) return;
+            if (Tt.ear) { Tt.ear.dir = -1; return; }   // on se relève
+            if (terrierDog && terrierDog.mode !== 'UNDER') { showAlert('LE CHIEN N\'EST PAS SOUS TERRE'); return; }
+            const t = state.terrierTarget, c = camera.position;
+            if (Math.hypot(t.x - c.x, t.z - c.z) > 14) { showAlert('APPROCHEZ DU TERRIER POUR ÉCOUTER'); return; }
+            dismount(); Tt.ear = { dir: 1 }; Tt.earT = 0.4; Tt.earLvl = null; Tt.ears = (Tt.ears || 0) + 1;
+        }
+        // --- Maj+F : ouvrir la tranchée devant soi ---
+        function terreDigHere() {
+            const Tt = state.terre, t = state.terrierTarget, c = camera.position; if (!Tt || !t) return false;
+            if (Tt.ear) { Tt.ear.dir = -1; return true; }
+            if (Math.hypot(t.x - c.x, t.z - c.z) > 11) { showAlert('APPROCHEZ DU TERRIER : ÉCOUTEZ D\'ABORD OÙ LE CHIEN ABOIE (F, L\'OREILLE AU SOL)'); return true; }
+            if (Tt.accidente) { terreImpossible("trop accidenté : entre les blocs et les grosses racines, impossible d'ouvrir une tranchée"); return true; }
+            const yaw = camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), x = c.x + fx * 1.15, z = c.z + fz * 1.15;
+            if (isBlocked(x, z, 0.7, false) || getTerrainData(x, z).water) { showAlert('UN ARBRE, UNE SOUCHE, DE L\'EAU : DÉCALEZ-VOUS UN PEU'); return true; }
+            dismount();
+            const P = pitMake(x, z, fx, fz); Tt.pit = P; Tt.depth = 0; Tt.phase = 'DIG'; Tt.widen = 0; Tt.trenches = (Tt.trenches || 0) + 1;
+            Tt.off = segDist(Tt.spot.x, Tt.spot.z, x - fx * P.hl, z - fz * P.hl, x + fx * P.hl, z + fz * P.hl);
+            pitBuild(P); digStake.visible = false;
+            showAlert('ON OUVRE LA TRANCHÉE ICI : F À CHAQUE COUP DE BÊCHE');
+            chron('terre', 'On ouvre une tranchée au-dessus du chien', x, z);
+            return true;
+        }
+        // --- un coup de bêche (l'animation, puis son effet quand le fer est enfoncé) ---
+        function terreStrokeStart() {
+            const Tt = state.terre, P = Tt.pit, c = camera.position;
+            if (!P || Math.hypot(P.x - c.x, P.z - c.z) > 2.7) { terreEar(); return; }   // loin de la tranchée : F, c'est l'oreille au sol
+            if (state.terreStroke) return;
+            if (body().fond < 3) { showAlert('VOUS ÊTES À BOUT : SOUFFLEZ UN PEU'); return; }
+            dismount(); state.terreStroke = { t: 0, dur: 1.3, hit: false, thrown: false };
+        }
+        function terreStrokeHit() {
+            const Tt = state.terre; if (!Tt || Tt.phase !== 'DIG' || !Tt.pit) return;
+            const P = Tt.pit, B = body(); B.fond = Math.max(0, B.fond - 0.8); playDig();
+            if (Tt.widen > 0) {   // on élargit vers le chien : la tranchée s'allonge et se tourne vers lui
+                const A = Tt.wFrom, Z = Tt.wTo, k = (Tt.widenN - Tt.widen + 1) / Tt.widenN;
+                P.hl = A.hl + (Z.hl - A.hl) * k; let ax = A.ax + (Z.ax - A.ax) * k, az = A.az + (Z.az - A.az) * k; const l = Math.hypot(ax, az) || 1; P.ax = ax / l; P.az = az / l;
+                P.x = Z.bx + P.ax * P.hl; P.z = Z.bz + P.az * P.hl; Tt.widen--; clearVegAt(P.x, P.z, P.hl + 0.4); pitBuild(P);
+                if (Tt.widen <= 0) terreGalerie(); else showAlert(`ON ÉLARGIT VERS LE CHIEN… (${Tt.widenN - Tt.widen}/${Tt.widenN})`);
+                return;
+            }
+            if (Tt.root != null && Tt.depth >= Tt.root && Tt.rootCut < 3) { Tt.rootCut++; playThud(0.45); showAlert(Tt.rootCut < 3 ? `UNE GROSSE RACINE : ON LA TRANCHE AU TRANCHANT DE LA BÊCHE (${Tt.rootCut}/3)` : 'LA RACINE CÈDE !'); return; }
+            Tt.depth = Math.min(Tt.depth + 5 + Math.random() * 3.5, Tt.deep + 1); P.depth = Tt.depth / 100; pitBuild(P);
+            if (Tt.rock != null && Tt.depth >= Tt.rock) { Tt.phase = 'ROC'; playThud(0.9); terreImpossible('la bêche sonne sur le rocher : impossible de creuser plus bas'); return; }
+            if (Tt.deep > 165 && Tt.depth >= 150) { terreImpossible('trop profond : à un mètre cinquante, la galerie plonge encore sous vos pieds'); return; }
+            if (Tt.depth >= Tt.deep - 2) {
+                const off = Tt.off;
+                if (off <= 0.75) terreGalerie();
+                else if (off <= 1.8) {   // la galerie, mais le chien aboie un peu à côté : on élargit vers lui
+                    const bx = P.x - P.ax * P.hl, bz = P.z - P.az * P.hl, L = Math.hypot(Tt.spot.x - bx, Tt.spot.z - bz) || 1;
+                    Tt.wFrom = { hl: P.hl, ax: P.ax, az: P.az }; Tt.wTo = { hl: Math.max(P.hl, (L + 0.12) / 2), ax: (Tt.spot.x - bx) / L, az: (Tt.spot.z - bz) / L, bx, bz };
+                    Tt.widen = Tt.widenN = Math.max(2, Math.ceil((off - 0.5) / 0.22));
+                    showAlert('VOUS TOMBEZ SUR LA GALERIE… LE CHIEN ABOIE TOUT À CÔTÉ : ÉLARGISSEZ VERS LUI (F)');
+                } else {   // une galerie vide : le terrier en a plusieurs ; il faut réécouter
+                    P.empty = true; Tt.pit = null; Tt.phase = 'SONDE'; Tt.empties = (Tt.empties || 0) + 1;
+                    showAlert('LA GALERIE EST VIDE : LE CHIEN ABOIE PLUS LOIN. REMONTEZ, L\'OREILLE AU SOL (F), PUIS ROUVREZ AILLEURS (MAJ+F)');
+                    chron('terre', 'La tranchée tombe sur une galerie vide', P.x, P.z);
+                }
+                return;
+            }
+            const k = earLevel(Tt, P.x, P.z);
+            if (Math.random() < 0.3) showAlert(`${Math.round(Tt.depth)} CM… ${k > 0.8 ? 'LE CHIEN ABOIE JUSTE DESSOUS, DE PLUS EN PLUS FORT' : k > 0.4 ? 'ON L\'ENTEND MIEUX' : 'ON L\'ENTEND À PEINE'}`);
+        }
+        function terreImpossible(why) {
+            const Tt = state.terre; if (!Tt) return; if (Tt.phase !== 'ROC') Tt.phase = 'IMPOSSIBLE'; Tt.why = why; Tt.canAbandon = true; terreToolsOff();
+            showAlert(`${why.toUpperCase()}. T : RAPPELER LE CHIEN ET RATTAQUER UN AUTRE RENARD`);
+            chron('terre', why[0].toUpperCase() + why.slice(1), state.terrierTarget ? state.terrierTarget.hx : camera.position.x, state.terrierTarget ? state.terrierTarget.hz : camera.position.z);
+        }
+        function terreGalerie() {
+            const Tt = state.terre, P = Tt.pit, d = terrierDog; P.open = true; pitBuild(P); Tt.phase = 'GALERIE'; terreToolsOff();
+            if (d) { d.mode = 'FOSSE'; d.mesh.visible = true; }
+            showAlert('LA GALERIE ! PIRATE EST LÀ, AUX ABOIS DU RENARD. DESCENDEZ DANS LA TRANCHÉE ET RETIREZ-LE À LA MAIN (F)');
+            chron('terre', 'On tombe sur le chien de terre, aux abois du renard', P.x, P.z);
+        }
+        function terreGrabDog() {
+            const Tt = state.terre, P = Tt.pit, d = terrierDog, c = camera.position; if (!P || !d || d.mode !== 'FOSSE') return;
+            if (!pitInside(P, c.x, c.z, 0.2)) { showAlert('DESCENDEZ DANS LA TRANCHÉE, JUSQU\'AU CHIEN'); return; }
+            if (pitUV(P, c.x, c.z)[0] < P.hl - 1.25) { showAlert('APPROCHEZ DU BOUT DE LA TRANCHÉE, OÙ EST LE CHIEN'); return; }
+            const ox = P.x + P.az * (P.hw + 1.6) - P.ax * 0.6, oz = P.z - P.ax * (P.hw + 1.6) - P.az * 0.6;   // de l'autre côté du déblai
+            d.mode = 'PORTE'; d.carry = { t: 0, x0: d.mesh.position.x, y0: d.mesh.position.y, z0: d.mesh.position.z, x1: ox, z1: oz }; Tt.phase = 'RETIRE';
+            showAlert('VOUS L\'ATTRAPEZ PAR LES REINS ET LE TIREZ DE LA GALERIE…');
+        }
+        function terreDogOut() {   // le chien est dehors, tenu : le renard est seul au fond de la galerie
+            const Tt = state.terre; if (!Tt) return; const P = Tt.pit, c = camera.position;
+            Tt.phase = 'DEGAGE'; Tt.waitT = 0; Tt.noiseAt = state.elapsed; Tt.t2 = 0;
+            Tt.willBolt = Math.random() < 0.62 / Math.max(0.7, (state.profile && state.profile.ruse) || 1); Tt.boltWait = 18 + Math.random() * 70;
+            foxInGalerie(P, 0.45); state.dogOut = true;
+            if (!houndsNear(P.x, P.z, 20) && Math.random() < 0.07) { Tt.boltFrom = { x: P.x + P.ax * P.hl, z: P.z + P.az * P.hl, dx: -P.ax, dz: -P.az }; Tt.boltMsg = 'IL GICLE DE LA GALERIE, ENTRE VOS JAMBES ! ON TIENT LES CHIENS…'; foxBolts(false); return; }
+            showAlert('PIRATE EST DEHORS. LE RENARD EST AU FOND DE LA GALERIE : RECULEZ AVEC LA MEUTE À LA BOTTE (MAJ+R) ET ATTENDEZ EN SILENCE… OU LES PINCES (MAJ+F)');
+            chron('terre', 'Le chien de terre est retiré à la main', P.x, P.z);
+        }
+        // --- les pinces ---
+        function terrePinces() {
+            const Tt = state.terre, P = Tt.pit, c = camera.position; if (!P) return true;
+            if (!pitInside(P, c.x, c.z, 0.2) || pitUV(P, c.x, c.z)[0] < P.hl - 1.3) { showAlert('LES PINCES : DESCENDEZ AU BOUT DE LA TRANCHÉE, DEVANT LA GALERIE'); return true; }
+            const n = houndsNear(P.x, P.z, 22);
+            if (n) { showAlert(`${n} CHIEN${n > 1 ? 'S' : ''} SUR LA TRANCHÉE : METTEZ LA MEUTE À LA BOTTE, À L'ÉCART (MAJ+R), AVANT DE PRENDRE LES PINCES`); return true; }
+            Tt.phase = 'PINCES'; Tt.pinPh = -1.2; Tt.pinRate = 1.8 + Math.random() * 1.2; Tt.pinFail = 0; Tt.pinGrab = null; pinces.visible = true; pincesOpen(1);
+            showAlert('LES PINCES DANS LA GALERIE : QUAND IL AVANCE LA TÊTE, F POUR LE PRENDRE PAR LE COU');
+            return true;
+        }
+        function terrePinceTry() { const Tt = state.terre; if (Tt.pinGrab) return; const s = Math.sin(Tt.pinPh); Tt.pinGrab = { t: 0, ok: Math.random() < (s > 0.72 ? 0.85 : s > 0.3 ? 0.25 : 0.04) }; }
+        function terreRelease() {
+            const Tt = state.terre, P = Tt.pit, c = camera.position; if (!P) return;
+            const dP = Math.hypot(c.x - P.x, c.z - P.z); let dH = 1e9; for (const h of pack) if (!['CAMION', 'PERDU'].includes(h.mode)) dH = Math.min(dH, Math.hypot(h.mesh.position.x - c.x, h.mesh.position.z - c.z));
+            if (dP < 30) { showAlert(`PLUS LOIN : VOUS ÊTES À ${Math.round(dP)} M DE LA TRANCHÉE (IL EN FAUT UNE TRENTAINE)`); return; }
+            if (dH < 40) { showAlert(`TROP PRÈS DE LA MEUTE (${Math.round(dH)} M) : ÉLOIGNEZ-VOUS DES CHIENS AVANT DE LE RELÂCHER`); return; }
+            const yaw = camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), x = c.x + fx * 1.4, z = c.z + fz * 1.4;
+            pinces.visible = false; animalGroup.rotation.set(0, 0, 0);
+            Tt.boltFrom = { x, z, dx: fx, dz: fz }; Tt.boltMsg = 'VOUS LE RELÂCHEZ : IL FILE ! LAISSEZ-LUI DU CHAMP, PUIS METTEZ LES CHIENS DERRIÈRE'; state.pincesBolt = true;
+            chron('terre', 'Le renard, tiré aux pinces, est relâché plus loin', x, z);
+            foxBolts(false);
+        }
+        // Maj+F au terrier : ouvrir la tranchée, ou prendre les pinces
+        function terreShiftF() {
+            const Tt = state.terre; if (!Tt || Tt.lap || Tt.kind !== 'TERRIER' || !state.terrierTarget) return false;
+            if (Tt.phase === 'SONDE' || (Tt.phase === 'DIG' && Tt.depth < 1 && !state.terreStroke)) { if (Tt.phase === 'DIG' && Tt.pit) { scene.remove(Tt.pit.g, Tt.pit.heap); PITS.splice(PITS.indexOf(Tt.pit), 1); pitUniforms(); Tt.pit = null; } return terreDigHere(); }
+            if (Tt.phase === 'DEGAGE') return terrePinces();
+            return false;
+        }
+        // chaque image : le corps (à genoux, dans la tranchée), la bêche, les pinces, l'écoute, l'attente en silence
+        function terreTick(dt) {
+            const Tt = state.terre, c = camera.position;
+            const earOn = !!(Tt && Tt.ear && Tt.ear.dir > 0);
+            state.earK = Math.max(0, Math.min(1, (state.earK || 0) + dt / 0.9 * (earOn ? 1 : -1.5)));
+            if (Tt && Tt.ear && Tt.ear.dir < 0 && state.earK <= 0) Tt.ear = null;
+            if (Tt && Tt.ear && (keys.w || keys.s || keys.a || keys.d)) Tt.ear.dir = -1;   // un pas : on se relève
+            let pitY = 0; if (!isMounted()) for (const P of PITS) if (P.depth > 0.04 && pitInside(P, c.x, c.z, 0.05)) pitY = Math.max(pitY, groundHeight(c.x, c.z) - P.floorY);
+            const want = pitY + tEase(state.earK) * 1.08;
+            state.terreY = (state.terreY || 0) + (want - (state.terreY || 0)) * Math.min(1, dt * 5);
+            if (state.terreY < 0.002 && want === 0) state.terreY = 0;
+            if (state.earK > 0 || state.earRoll) { const r = 0.42 * tEase(state.earK); camera.rotation.z = r; state.earRoll = r > 0.0005; if (!state.earRoll) camera.rotation.z = 0; }   // la tête penchée, l'oreille contre la terre
+            for (let i = CLODS.length - 1; i >= 0; i--) { const C = CLODS[i]; C.t += dt; const k = Math.min(1, C.t / C.dur), gy = groundHeight(C.x1, C.z1) + 0.12;
+                C.m.position.set(C.x0 + (C.x1 - C.x0) * k, C.y0 + (gy - C.y0) * k + Math.sin(Math.PI * k) * 0.45, C.z0 + (C.z1 - C.z0) * k); C.m.rotation.x += dt * 8;
+                if (k >= 1) { scene.remove(C.m); CLODS.splice(i, 1); } }
+            if (!Tt) { if (beche.visible || pinces.visible) terreToolsOff(); return; }
+            if (earOn || state.terreStroke || (terrierDog && terrierDog.mode === 'PORTE') || Tt.phase === 'PINCES') state.digging = true;
+            // l'écoute : à genoux, l'oreille contre le sol
+            if (Tt.ear && state.earK > 0.92 && (Tt.phase === 'SONDE' || Tt.phase === 'DIG') && terrierDog && terrierDog.mode === 'UNDER') {
+                Tt.earT -= dt;
+                if (Tt.earT <= 0) { const k = Math.min(1, earLevel(Tt, c.x, c.z) * (0.9 + Math.random() * 0.2)); playTerreBark(k); Tt.earLvl = Tt.earLvl == null ? k : Tt.earLvl * 0.4 + k * 0.6; Tt.earT = 0.75 + Math.random() * 0.5; }
+            }
+            // la bêche
+            const P = Tt.pit, nearPit = P && Math.hypot(P.x - c.x, P.z - c.z) < 2.7 && !isMounted();
+            beche.visible = Tt.phase === 'DIG' && nearPit && !Tt.ear;
+            pinces.visible = Tt.phase === 'PINCES' || Tt.phase === 'PORTE';
+            if (pinces.visible) { const w = Tt.phase === 'PORTE' ? -0.12 : -0.5; pinces.rotation.x += (w - pinces.rotation.x) * Math.min(1, dt * 4); }
+            if (state.terreStroke) { const S = state.terreStroke; S.t += dt / S.dur; const k = Math.min(1, S.t);
+                camera.rotation.x += (becheLook() - camera.rotation.x) * Math.min(1, dt * 3.5); bechePose(k); state.terreBob = k > 0.3 && k < 0.45 ? Math.sin((k - 0.3) / 0.15 * Math.PI) * 0.07 : 0;   // on pèse du pied sur le fer
+                if (!S.hit && k >= 0.4) { S.hit = true; terreStrokeHit(); }
+                if (!S.thrown && k >= 0.84 && state.terre && state.terre.pit) { S.thrown = true; clodThrow(state.terre.pit); playThud(0.15); }
+                if (k >= 1) { state.terreStroke = null; state.terreBob = 0; if (keys.dig && state.terre && state.terre.phase === 'DIG') terreStrokeStart(); } }
+            else if (beche.visible) bechePose(0);
+            if (!state.terre) return;
+            // les pinces : le renard avance et recule la tête au fond de la galerie
+            if (Tt.phase === 'PINCES' && P) {
+                Tt.pinPh += dt * Tt.pinRate * (0.8 + 0.4 * Math.sin(state.elapsed * 0.7));
+                const s = Math.sin(Tt.pinPh); foxInGalerie(P, 0.55 - 0.42 * Math.max(0, s));
+                if (Tt.pinGrab) { const G = Tt.pinGrab; G.t += dt; pincesOpen(Math.max(0, 1 - G.t / 0.3));
+                    if (G.t >= 0.35) { Tt.pinGrab = null;
+                        if (G.ok) { Tt.phase = 'PORTE'; pincesOpen(0); playThud(0.3); showAlert('TENU PAR LE COU ! PORTEZ-LE LOIN DE LA TRANCHÉE ET DE LA MEUTE, PUIS RELÂCHEZ-LE (F)'); chron('terre', 'Le renard est pris aux pinces, par le cou', P.x, P.z); }
+                        else { Tt.pinFail++; pincesOpen(1);
+                            if (Tt.pinFail >= 3 && Math.random() < 0.28) { Tt.boltFrom = { x: P.x + P.ax * P.hl, z: P.z + P.az * P.hl, dx: -P.ax, dz: -P.az }; Tt.boltMsg = 'IL FORCE LE PASSAGE ET GICLE DE LA TRANCHÉE ! ON TIENT LES CHIENS…'; pinces.visible = false; foxBolts(false); return; }
+                            showAlert(['MANQUÉ : IL A RECULÉ LA TÊTE', 'IL MORD LA PINCE ET SE DÉGAGE', 'TROP TÔT : LES MÂCHOIRES SE REFERMENT SUR LA TERRE'][Tt.pinFail % 3]); } } }
+            }
+            // l'attente en silence : la meute reprise, à l'écart ; s'il n'y a plus de bruit, il finit souvent par gicler tout seul
+            if (Tt.phase === 'DEGAGE' && P) {
+                Tt.t2 += dt; foxInGalerie(P, 0.45 + 0.08 * Math.sin(state.elapsed * 0.9));
+                const dp = Math.hypot(c.x - P.x, c.z - P.z), nP = houndsNear(P.x, P.z, 20), quiet = state.elapsed - (Tt.noiseAt || 0) > 4;
+                const ok = dp >= 15 && !nP && quiet && terrierDog && terrierDog.mode !== 'PORTE';
+                if (ok) Tt.waitT += dt; else Tt.waitT = Math.max(0, Tt.waitT - dt * (dp < 8 || nP ? 3 : 1));
+                if (ok && !Tt.hintWait) { Tt.hintWait = true; showBanner('🤫 La meute est reprise, à l\'écart ; vous voilà à distance. Pas un mot, pas une note : on attend qu\'il gicle.', 6); }
+                if (nP && Tt.t2 > 12 && !Tt.hintPack) { Tt.hintPack = true; showBanner('🐕 Tant que la meute est sur la tranchée, il ne sortira pas : reprenez-la à la botte (Maj+R) et reculez de quelques mètres, en silence.', 7); }
+                if (Tt.willBolt && Tt.waitT > Tt.boltWait) { Tt.boltFrom = { x: P.x + P.ax * P.hl, z: P.z + P.az * P.hl, dx: -P.ax, dz: -P.az }; Tt.boltMsg = 'DANS LE SILENCE, IL GICLE DE LA TRANCHÉE ! LAISSEZ-LUI DU CHAMP, PUIS METTEZ LES CHIENS DERRIÈRE'; state.silenceBolt = true; foxBolts(false); return; }
+                if (Tt.waitT > 105 && !Tt.hintPince) { Tt.hintPince = true; showBanner('⏳ Il ne gicle pas : il faudra aller le chercher. Les pinces (Maj+F, au bout de la tranchée), la meute toujours à l\'écart.', 8); }
+            }
+        }
+        // après l'animal : le renard au fond de la galerie, ou tenu au bout des pinces
+        function terreFoxPose(dt) {
+            const Tt = state.terre; if (!Tt) return;
+            if ((Tt.phase === 'DEGAGE' || Tt.phase === 'PINCES') && Tt.pit && Tt.foxS != null) { foxInGalerie(Tt.pit, Tt.foxS); return; }   // au fond de la galerie, pas sur le sol au-dessus
+            if (Tt.phase !== 'PORTE') return;
+            const J = pincesJaw(), yaw = camera.rotation.y, sw = Math.sin(state.elapsed * 3.1) * 0.12;
+            animalGroup.rotation.order = 'YXZ'; animalGroup.rotation.set(-Math.PI / 2 * 0.92, yaw + Math.PI, sw);   // pendu par le cou, la tête en haut
+            const nx = 0, ny = 0.16, nz = -0.24, sy = Math.sin(yaw + Math.PI), cy = Math.cos(yaw + Math.PI);
+            animalGroup.position.set(J.x - (nx * cy + nz * sy), J.y - ny, J.z - (-nx * sy + nz * cy)); animalGroup.visible = true;
+        }
+        // l'impossible : on laisse ce renard et l'on en rattaque un autre — sa voie de la nuit passe plus loin
+        function rattaquer(why) {
+            const Tt = state.terre, t = state.terrierTarget, c = camera.position;
+            terreToolsOff(); if (Tt && Tt.ear) Tt.ear = null;
+            if (terrierDog) { terrierDog.mode = 'RETURN'; terrierDog.mesh.visible = true; terrierDog.digSpot = null; if (terrierDog.mesh.position.y < groundHeight(terrierDog.mesh.position.x, terrierDog.mesh.position.z) - 0.2 && t) terrierDog.mesh.position.set(t.hx, 0, t.hz); }
+            if (Tt && Tt.thrown) setTimeout(() => { for (const m of Tt.thrown) scene.remove(m); }, 60000);
+            const kind = Tt ? Tt.kind : 'TERRIER', ox = t ? t.x : c.x, oz = t ? t.z : c.z;
+            state.terre = null; digStake.visible = false; digHole.visible = false; state.digging = false; state.digProgress = 0;
+            state.rattaque = (state.rattaque || 0) + 1; state.rattaqueWhy = why;
+            chron('terre', `On laisse le renard ${REFUGE_LBL[kind] || 'au terrier'} (${why}) : on rattaque un autre renard`, t ? t.hx : c.x, t ? t.hz : c.z);
+            state.profile = makeProfile(selectedAnimal, true);
+            animObj.mesh = buildAnimal(animalGroup, selectedAnimal, state.profile.look); animObj.phase = 0; animalGroup.rotation.order = 'XYZ'; animalGroup.rotation.set(0, 0, 0);
+            let cov = null; for (const [a, b] of [[350, 800], [220, 600], [120, 450]]) { cov = findCover(selectedAnimal, ox, oz, a, b, { x: c.x, z: c.z }); if (cov) break; }
+            if (!cov) { const an = Math.random() * 6.283, Lm = CONFIG.pathLimit; cov = { x: Math.max(-Lm, Math.min(Lm, ox + Math.cos(an) * 400)), z: Math.max(-Lm, Math.min(Lm, oz + Math.sin(an) * 400)), cover: 0.5 }; }
+            const hx = cov.x, hz = cov.z, k = 0.3 + Math.random() * 0.3; state.inCover = cov.cover; state.inBush = cov.cover > 0.5;
+            state.nightFrom = { x: ox + (hx - ox) * k + (Math.random() - 0.5) * 50, z: oz + (hz - oz) * k + (Math.random() - 0.5) * 50 }; state.nightVia = null; state.quete = null; state.nightPts = null;
+            state.enduAnim = state.enduAnimMax = 100; state.sprintAnim = 100; state.holdTimer = 0; state.terreTime = 0;
+            state.terrierUsed = false; state.terrierTarget = null; state.foxWillGoToGround = Math.random() < CONFIG.foxGroundChance * 0.7;
+            state.launchIdx = 0; state.boltIdx = 0;
+            animalGroup.visible = true; animalGroup.position.set(hx, groundHeight(hx, hz), hz); state.lastEmitPos.copy(animalGroup.position);
+            generatePath(hx, hz, new THREE.Vector3(hx - c.x, 0, hz - c.z));
+            for (const h of pack) if (!['CAMION', 'PERDU', 'REPOS'].includes(h.mode)) { h.mode = 'QUETE'; h.prey = null; h.botteHold = false; h.rallyTo = null; h.water = null; h.retargetTimer = 0;
+                h.anchor = { x: state.nightFrom.x, z: state.nightFrom.z, until: state.elapsed + 300 }; }
+            showAlert('ON LAISSE CE RENARD : ON RATTAQUE !');
+            const dN = Math.round(Math.hypot(state.nightFrom.x - c.x, state.nightFrom.z - c.z) / 10) * 10;
+            setTimeout(() => { if (state.gameStarted) showBanner(`🦊 ${why[0].toUpperCase() + why.slice(1)} : on le laisse ${REFUGE_LBL[kind] || 'au terrier'}. Les chiens vont quêter un autre renard — une voie de la nuit passe à ${dN} m d'ici. Suivez-les, rapprochez-le et lancez-le.`, 9); }, 1200);
             remount();
         }
 
@@ -25859,11 +26285,16 @@ void main() { vP = pcoord;
         // mise à la botte au fouet (Maj+R), elle est TENUE : elle reste derrière vous jusqu'à ce que vous la découpliez — sauf un chien peu sage qui s'échappe
         function botteStep(h, i, dt, cam) {
             const yaw = camera.rotation.y, bx = Math.sin(yaw), bz = Math.cos(yaw), ang = (i % 7 - 3) * 0.35, rr = 4 + (i % 4) * 1.5;
-            const tx = cam.x + bx * rr * Math.cos(ang) - bz * rr * Math.sin(ang), tz = cam.z + bz * rr * Math.cos(ang) + bx * rr * Math.sin(ang);
+            let tx = cam.x + bx * rr * Math.cos(ang) - bz * rr * Math.sin(ang), tz = cam.z + bz * rr * Math.cos(ang) + bx * rr * Math.sin(ang);
+            const TQ = state.terre, TP = TQ && TQ.pit;
+            if (TP) {   // (v10.04) au terré : la meute reprise est tenue à l'écart de la tranchée (le valet la garde), en silence
+                if (!TQ.holdPt) { const q = h.mesh.position, dx = q.x - TP.x, dz = q.z - TP.z, dl = Math.hypot(dx, dz) || 1; TQ.holdPt = { x: TP.x + dx / dl * 26, z: TP.z + dz / dl * 26 }; }
+                if (Math.hypot(cam.x - TP.x, cam.z - TP.z) < 26 || TQ.phase === 'PINCES' || TQ.phase === 'PORTE') { const rq = 1.5 + (i % 4) * 0.8; tx = TQ.holdPt.x + Math.cos(i * 2.4) * rq; tz = TQ.holdPt.z + Math.sin(i * 2.4) * rq; } }
             const dT = Math.hypot(tx - h.mesh.position.x, tz - h.mesh.position.z);   // à sa place : à votre allure ; distancé : il rattrape, jusqu'au galop
             moveDog(h, tx, tz, Math.min(CONFIG.houndRallySpeed, Math.max(4, (state.playerSpeed || 0) + 2 + dT * 0.6)) * h.vigor, dt);
             if (!h.botteHold) { for (const o of pack) if (onTrueVoie(o) && o.dir > 0 && o.mesh.position.distanceTo(h.mesh.position) < 90) { h.mode = 'RALLIE'; h.rallyTo = o; break; } return; }
             h.botteChk = (h.botteChk || 0) - dt; if (h.botteChk > 0) return; h.botteChk = 1;
+            if (state.animalState === 'TERRE') return;   // au terré, l'animal est sous terre : rien ne les fait s'échapper
             if (h.chgStop && LVL().hudModes && state.elapsed - (state.botteRalT || -99) > 60 && pack.some(o => onTrueVoie(o) && o.dir > 0 && o.mesh.position.distanceTo(h.mesh.position) < 130)) {   // (v9.54) ramenés du change près de la bonne menée
                 state.botteRalT = state.elapsed; showBanner('🐕 Les chiens repris au change entendent la menée de votre animal, tout près : R pour les faire rallier (ou V sur la voie).', 6); }
             const hp = h.mesh.position, sag = h.sag ?? (h.young ? 0.2 : h.age >= 5 ? 0.7 : 0.5), wild = (1 - 0.8 * sag) * (h.young ? 1.8 : 1);
@@ -25890,7 +26321,7 @@ void main() { vP = pcoord;
             const c = camera.position, held = pack.filter(h => h.mode === 'BOTTE');
             let n = 0, nV = 0, nG = 0, nChg = 0;
             for (const h of pack) {
-                if (['ABOIS', 'REPOS', 'TENU', 'CAMION', 'PERDU', 'PRISE', 'HAIE', 'BOTTE'].includes(h.mode)) continue;
+                if (['ABOIS', 'REPOS', 'TENU', 'CAMION', 'PERDU', 'PRISE', 'HAIE', 'BOTTE'].includes(h.mode) && !(h.mode === 'ABOIS' && state.animalState === 'TERRE')) continue;   // (v10.04) au terré, on les reprend à la gueule
                 const d = h.mesh.position.distanceTo(c);
                 if (h.mode === 'VOIE') { if (d > CONFIG.rompreRange * 1.5) continue; nV++; if (huntingAhead(h)) nG++; else if (h.dir < 0) h.contreCd = state.elapsed + 40; if (h.prey) { h.chgStop = true; h.temptCooldown = 30; nChg++; } }   // au fouet : il faut être sur eux
                 else if (d > (h.mode === 'RALLIE' && !h.rallyTo ? CONFIG.houndHearRange * 0.5 : CONFIG.voiceRange * 2)) continue;   // à la voix : ceux qui vous rallient déjà, d'assez loin
@@ -27016,14 +27447,26 @@ void main() { vP = pcoord;
             const Tt = state.terre;
             if (Tt && state.animalState === 'TERRE') {
                 const t = state.terrierTarget, c = camera.position, near = t && Math.hypot(t.hx - c.x, t.hz - c.z) < 10;
-                txt = Tt.lap ? (terrierDog && terrierDog.mode === 'HEEL' ? (near ? 'T : passer le furet' : 'Rejoignez le terrier : le furet va le faire gicler') : 'Le furet est sous terre…')
-                    : Tt.phase === 'ROC' ? 'Le rocher : T pour rappeler le chien et rompre'
-                    : Tt.phase === 'SONDE' ? 'F : sonder (le chien aboie sous terre, quelque part autour de la gueule)'
+                const P = Tt.pit, inP = P && pitInside(P, c.x, c.z, 0.2), dogH = terrierDog && terrierDog.mode === 'HEEL', cap = w => w[0].toUpperCase() + w.slice(1);
+                txt = Tt.lap ? (dogH ? (near ? 'T : passer le furet' : 'Rejoignez le terrier : le furet va le faire gicler') : 'Le furet est sous terre…')
+                    : Tt.phase === 'IMPOSSIBLE' || Tt.phase === 'ROC' ? `${cap(Tt.why || 'le rocher')} — T : rappeler le chien et rattaquer un autre renard`
+                    : Tt.phase === 'SONDE' ? (Tt.ear ? 'L’oreille au sol… (F ou un pas : se relever) — Maj+F : ouvrir la tranchée devant vous' : 'F : l’oreille au sol, à plusieurs endroits (le plus fort : à sa verticale) — Maj+F : ouvrir la tranchée devant vous')
+                    : Tt.phase === 'DIG' ? (P && Math.hypot(P.x - c.x, P.z - c.z) < 2.7 ? (Tt.widen > 0 ? 'F : élargir la tranchée vers le chien' : 'F : un coup de bêche (maintenir pour enchaîner)') + (Tt.depth < 1 ? ' — Maj+F : ouvrir ailleurs' : '') : 'Revenez à la tranchée — ou F : l’oreille au sol')
+                    : Tt.phase === 'GALERIE' ? (inP ? 'F : attraper Pirate et le retirer de la galerie' : 'Descendez dans la tranchée, jusqu’au chien')
+                    : Tt.phase === 'RETIRE' ? 'Vous retirez le chien de la galerie…'
+                    : Tt.phase === 'DEGAGE' ? (inP ? 'Maj+F : les pinces — ou sortez, la meute à la botte (Maj+R), reculez et attendez en silence' : `On attend en silence${LVL().hudModes ? ` (${Math.round(Tt.waitT || 0)} s)` : ''}… — Maj+F au bout de la tranchée : les pinces`)
+                    : Tt.phase === 'PINCES' ? 'F : le prendre par le cou, quand il avance la tête'
+                    : Tt.phase === 'PORTE' ? 'Portez-le loin de la tranchée et de la meute (30 à 40 m), puis F : le relâcher'
+                    : Tt.kind === 'PAILLER' ? (near ? (Tt.small ? `F : enlever une botte à la main (${Tt.logsOut})` : dogH && Tt.dog ? 'T : faire entrer Pirate dans les grosses balles' : 'Pirate est dans le pailler…') : 'Rejoignez le pailler')
                     : Tt.kind === 'TAS' ? (near ? `F : enlever une bûche (${Tt.logsOut} enlevée${Tt.logsOut > 1 ? 's' : ''})` : 'Rejoignez le tas de bois')
-                    : Tt.kind !== 'TERRIER' ? (near ? `F : fouiller au bâton${Tt.kind !== 'SOUCHE' && terrierDog && terrierDog.mode === 'HEEL' && Tt.dog ? ' — T : le chien de terre' : ''}` : 'Rejoignez l’endroit où il s’est mis')
-                    : terrierDog && terrierDog.mode === 'HEEL' && Tt.phase === 'ATTENTE' ? (near ? 'T : faire entrer le chien de terre' : 'Rejoignez le terrier') : terrierDog && terrierDog.mode === 'UNDER' && Tt.phase === 'ATTENTE' ? 'Le chien cherche le renard sous terre…' : '';
-                if (Tt.canAbandon && Tt.phase !== 'ROC') txt += ' — T : rompre et rappeler le chien';
-                if (Tt.phase === 'DIG') { dig.style.display = 'block'; setHud('dig-text', 'text', `On creuse : ${Math.round(Tt.depth)} cm — F à chaque coup de bêche${Tt.root != null && Tt.depth >= Tt.root && Tt.rootCut < 3 ? ' (une racine !)' : ''}`); setHud('dig-bar', 'width', Math.min(100, Tt.depth / Tt.target * 100).toFixed(0) + '%'); }
+                    : Tt.kind === 'RUINE' ? (near ? `F : enlever une pierre (${Tt.logsOut})${dogH && Tt.dog ? ' — T : le chien de terre' : ''}` : 'Rejoignez la grange éboulée')
+                    : Tt.kind === 'SOUCHE' ? (near ? 'F : arracher les bouts de bois, puis fouiller au bâton' : 'Rejoignez la souche')
+                    : Tt.kind !== 'TERRIER' ? (near ? `F : fouiller au bâton${dogH && Tt.dog ? ' — T : le chien de terre' : ''}` : 'Rejoignez l’endroit où il s’est mis')
+                    : dogH && Tt.phase === 'ATTENTE' ? (near ? 'T : faire entrer le chien de terre' : 'Rejoignez le terrier') : terrierDog && terrierDog.mode === 'UNDER' && Tt.phase === 'ATTENTE' ? 'Le chien cherche le renard sous terre…' : '';
+                if (Tt.canAbandon && Tt.phase !== 'ROC' && Tt.phase !== 'IMPOSSIBLE') txt += ' — T : rompre et rattaquer';
+                if (Tt.phase === 'DIG' && P) { dig.style.display = 'block'; setHud('dig-text', 'text', `La tranchée : ${Math.round(Tt.depth)} cm${Tt.root != null && Tt.depth >= Tt.root && Tt.rootCut < 3 ? ' (une racine !)' : ''}`); setHud('dig-bar', 'width', Math.min(100, Tt.depth / 1.6).toFixed(0) + '%'); }
+                else if (Tt.ear && Tt.earLvl != null && !tradition) { dig.style.display = 'block'; setHud('dig-text', 'text', `À l'écoute : ${Tt.earLvl > 0.85 ? 'juste dessous !' : Tt.earLvl > 0.55 ? 'fort' : Tt.earLvl > 0.25 ? 'sourd' : 'à peine'}`); setHud('dig-bar', 'width', (Tt.earLvl * 100).toFixed(0) + '%'); }
+                else if (Tt.phase === 'PINCES' && !tradition) { dig.style.display = 'block'; setHud('dig-text', 'text', 'Les pinces : guettez la tête'); setHud('dig-bar', 'width', ((Math.sin(Tt.pinPh) + 1) * 50).toFixed(0) + '%'); }
                 else dig.style.display = 'none';
             } else if (terrierDog && state.animalState === 'TERRE') {
                 if (terrierDog.digSpot) {
@@ -29450,9 +29893,10 @@ void main() { vP = pcoord;
             } else {
                 state.digging = false;
                 updateWind(dt);
-                updateTerrierDog(dt);
+                updateTerrierDog(dt); terreTick(dt);
                 updatePlayer(dt);
                 if (state.prise) priseStep(dt); else updateAnimal(dt);
+                terreFoxPose(dt);
                 if (state.gameStarted && !state.inAbois) {
                     updatePack(dt); houndSnapTick(dt);   // (v9.81) le chien qui happe l'animal à l'hallali courant : n'était appelé qu'aux abois, où il ne peut rien faire
                     updateWildlife(dt);

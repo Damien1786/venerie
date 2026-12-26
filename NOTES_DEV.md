@@ -236,6 +236,39 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
   - **Le lièvre au repos** (vérifié sur image, de profil, de face, de trois quarts ; rien changé) : poignets avant à 0,8 cm du sol, avant-bras à 13° de l'aplomb, pieds de derrière posés par les doigts, jarrets à 5 cm : un lièvre arrêté aux aguets. Le lapin : poignets à 2 cm, avant-bras à 16°.
   - **Essais** (fichier final sauf mention, Débutant, 15 min, aucune erreur de page) : lièvre SEED 3333 Plaine vallonnée (non pris, 4,2 km de voie, 9 ruses de terrain) ; cerf SEED 2222 Forêt domaniale (non pris, 17 crêtes et 10 couverts notés, avant l'espacement des annonces) ; sanglier SEED 3131 Forêt et fourrés (servi en 13 min, couvert moyen sous ses pieds 0,84) ; chevreuil SEED 1111 Plaine et massifs (dérobé avant la meute, perdu, comme en v9.81) ; renard SEED 4444 Bocage (non pris) ; loup SEED 5555 Causse et gorges (non pris à 15 min ; 29 crêtes notées avant l'espacement des annonces) ; lapin SEED 6666 Bocage (pris en 9 min). Des essais uniques : ils montrent que rien ne casse, pas que l'équilibre est le même — **non mesuré** : la durée moyenne des chasses et la part des prises avec l'intelligence et la côte (il faudrait une dizaine de chasses par espèce) ; les bandeaux « ruse de terrain » vus en jeu ; le coût en images par seconde (quelques centaines de lectures du terrain par tronçon de voie) ; le lapin, presque toujours en lapinage, ne choisit guère sa route.
   - Outils : `tests/intelligence.js` (nouveau), `tests/chevreuil_bas.js` (nouveau), `tests/sim14.js` (`FILMCHK=1`, `IQSTAT=1`, `NOIQ=1`). Aperçu : `apercus/apercu_v982_chevreuil_mis_bas.png` (le film 1,5 s après la prise, vignoble : le chevreuil couché sur le flanc au milieu des chiens).
+- **v10.04** : le renard terré refait de bout en bout, à la demande (« on met Pirate dans le trou… on colle l'oreille au sol… on creuse… on retire le chien à la main… on se recule avec la meute reprise et on attend en silence, ou les pinces… on le relâche plus loin »).
+  - **Au terrier** : T met Pirate à la gueule. Il fait gicler le renard (45 %) ou l'accule au fond (55 %) ; il aboie sourdement, de loin en loin. **L'oreille au sol** (F, à genou, la tête penchée) : les abois étouffés montent avec la proximité, jusqu'au maximum à la verticale du chien (filtre passe-bas 180 → 1 700 Hz, niveau `(1 − d/5,5)^1,5`, 1 sous 45 cm). La jauge d'écoute ne s'affiche pas en Tradition.
+  - **La tranchée** (Maj+F là où l'on a le mieux entendu) : on creuse à la bêche, au rythme des coups (F, ou F tenu). Le geste est refait : le fer enfoncé du pied, le manche abaissé, la pelletée soulevée puis jetée sur le déblai, avec les bras et les gants. Le geste est décrit dans le monde, depuis les yeux du piqueux, puis ramené à la caméra, et le regard se baisse vers le trou pendant le coup. La profondeur dépend de la place du chien (55 à 165 cm). Trop à côté, on élargit ; à côté de la galerie, on retombe sur une galerie vide. Racines (3 coups), **rocher**, **trop profond**, **terrain trop accidenté** : impossible.
+  - **Dans la tranchée** : le sol est vraiment ouvert. Le terrain, les billons du labour, les mottes et l'herbe drue ne sont plus dessinés dans le trou (rejet de fragments `PITU`, sans stencil). On a des parois, un fond, la paroi du bout percée de la galerie, un boyau noir et un déblai bosselé proportionné au volume sorti. On y descend (l'œil suit la profondeur) et l'on tombe sur Pirate aux abois du renard. F le retire **à la main** ; il est emporté et attaché à l'écart.
+  - **Deux voies, la meute à l'écart** :
+    - Maj+R la reprend à la botte, tenue à 26 m de la tranchée, sans échappée. Reculez d'au moins 15 m et attendez **en silence** (pas de cris, de trompe ni de chiens à moins de 20 m) : il gicle seul (≈ 62 % selon sa ruse, après 18 à 88 s).
+    - Sinon, **les pinces** (Maj+F au bout de la tranchée, aucun chien à moins de 22 m) : le renard avance et recule la tête au fond, et F au bon moment le prend **par le cou**. Après trois ratés, il peut forcer le passage. On l'emporte pendu aux mâchoires, à plus de 30 m de la tranchée et 40 m des chiens, et F le **relâche** devant : on met les chiens derrière.
+  - **Ailleurs qu'au terrier** :
+    - souche : racines arrachées, puis le bâton ;
+    - tas de bois : bûches enlevées une à une ;
+    - ruine de grange : pierres ;
+    - vieille carcasse : Pirate ;
+    - nouveau, **les paillers** : petites bottes carrées enlevées à la main (de 5 à 14) ; grosses balles rondes, on met Pirate dedans et l'on prie pour qu'il gicle.
+  - **Quand on ne peut pas** (rocher, trop profond, accidenté, ruine imprenable, cœur du pailler où il ne veut pas sortir) : on le laisse, T rappelle Pirate et l'on **rattaque un autre renard**. Il est choisi à 350–800 m, avec une voie de la nuit neuve ; la meute est remise en quête et l'animal est compté dans le rapport (« rattaques »).
+  - **Tests** : nouveau `tests/renard_terre.js`, qui joue toutes les branches avec les vraies fonctions du jeu et fait des captures (`captures/terre_*.png`) :
+    - écoute graduée de 0,03 à 5 m jusqu'à 0,94–1,00 à la verticale ;
+    - tranchée à 0 m du chien ;
+    - galerie, puis Pirate retiré ;
+    - silence : il gicle après 27 à 30 s ;
+    - pinces : refusées sans la botte, puis prises ;
+    - relâché refusé à 12 m, puis fait à 48 m ;
+    - rocher : rattaque, sans fin de partie ;
+    - petites bottes ;
+    - grosses balles.
+    - Aucune erreur de page.
+    - `tests/sim14.js` sait désormais tout jouer seul (grille d'écoute, tranchée, botte, silence ou `TERRE_OPT=PINCES`, relâcher, rattaque). Sur une chasse au renard entière (graine 57), le robot a fait : Pirate, 46 écoutes, tranchée à 0,3 m du chien, galerie à 157 cm, botte des 20 chiens, pinces, relâché à 45 m. Sur 6 autres chasses, le renard avait giclé de lui-même.
+  - **Pas vérifié** :
+    - le son de l'écoute à l'oreille (mesuré, pas écouté) ;
+    - le rendu sur une vraie carte graphique (captures en SwiftShader) ;
+    - le terrier en forte pente ou au bord d'un fossé ;
+    - deux tranchées côte à côte ;
+    - le pailler et la ruine en image ;
+    - le film de la chasse après une rattaque.
 - **v10.03** : fossés, haies, clôtures — bugs physiques en chasse (suiveurs, cavaliers, piqueux). Mesuré d'abord par un moniteur ajouté à `tests/sim14.js` (`PHYS=1`) sur des chasses entières jouées par le robot (bocage à cheval graines 5 et 11, plaine, grande forêt au cerf).
   - Cavaliers suiveurs : `npcJumpCheck` ne sautait qu'au-dessus de 2,5 m/s ; au pas, rien ne les arrêtait (`isBlocked` laisse passer haies et barrières à cheval) — ils traversaient haies, barrières et fossés (376 + 102 + 67 images pour une chasse). Maintenant, à cheval, une haie ou une barrière ne se passe qu'en sautant : le cavalier qui arrive dessus prend du train et saute (`npcForceJump`, réception vérifiée : ni fourré, ni tronc, ni seconde haie ; le saut vole juste de quoi passer), sinon il la longe ; posé sur une haie large (bocage, allée qui la borde), il en descend par le côté le plus proche au lieu de la suivre. `npcJumpCheck` vérifie aussi la réception (avant : un saut au galop pouvait finir dans un fourré).
   - Suiveurs à pied pris dans une clôture (921 images) : le suiveur arrêté sur une clôture finit maintenant de l'enjamber (comme le piqueux, `FENCE_PASS`).
