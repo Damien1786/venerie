@@ -3,11 +3,13 @@
 // bout du bras droit, il la retourne et l'embouchure vient aux lèvres ; le bras gauche reste le long du corps. On fige le geste à 9 instants (k de 0, en
 // bandoulière, à 1, aux lèvres), à pied et à cheval, vus de trois quarts avant et de côté ; on mesure à chaque instant la couronne au plus près du centre de la tête
 // (elle ne doit pas la traverser) et la main qui sonne au plus près de la couronne (elle la tient). On vérifie aussi la bandoulière (sur l'épaule gauche, le pavillon
-// derrière la hanche droite) et la tenue (pavillon à droite, ouvert vers l'arrière ; main loin devant). Planche : captures/trompe_geste.png
+// derrière la hanche droite) et la tenue (pavillon à droite, ouvert vers l'arrière ; main loin devant).
+// (v10.06) Le passage de tête, revu image par image sur la vidéo : la bombe est DANS la couronne jusqu'à k = 0,2 et dehors à partir de k = 0,3, et le tube ne touche
+// jamais la tête (un ellipsoïde de 8,5 × 12 × 11,5 cm de demi-axes, qui suit la tête penchée : e ≥ 1 partout, 24 instants, à pied et à cheval). Planche : captures/trompe_geste.png
 // Usage : node tests/trompe_geste.js
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'), JEU = 'file://' + path.resolve(__dirname, '..') + '/simulateur_venerie_pro.html';
 const OUT = path.resolve(__dirname, '..', 'captures'); fs.mkdirSync(OUT, { recursive: true });
-const KS = [0.07, 0.2, 0.3, 0.4, 0.5, 0.62, 0.72, 0.85, 1];
+const KS = [0.06, 0.12, 0.18, 0.24, 0.31, 0.4, 0.55, 0.75, 1];
 (async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const ko = [];
   const p = await b.newPage({ viewport: { width: 900, height: 560 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(JEU, { timeout: 240000 });
@@ -38,7 +40,15 @@ const KS = [0.07, 0.2, 0.3, 0.4, 0.5, 0.62, 0.72, 0.85, 1];
         try { renderWorld(); } finally { window.postRender = postRender = _pr; } camera.position.copy(c0); camera.quaternion.copy(q0); return { out, m }; }, [k, side, mode]);
       shots.push(r.out); if (side === 'AV') mes[mode].push(r.m); }
     console.log(mode, JSON.stringify(mes[mode]));
-    for (const m of mes[mode]) { if (m.tete < 0.1) ko.push(`${mode} k=${m.k} : la couronne traverse la tête (${m.tete} m)`); if (m.k >= 0.2 && m.main > 0.12) ko.push(`${mode} k=${m.k} : la main lâche la couronne (${m.main} m)`); }
+    const pas = await p.evaluate(mode => { const V = THREE.Vector3, Q = THREE.Quaternion; let g = mode === 'PIED' ? VIEW.footG : null; if (!g) VIEW.horseG.traverse(o => { if (!g && o.userData && o.userData.human && o.userData.anim) g = o; }); const L = g.userData.life, A = g.userData.anim, out = [];
+      for (let k = 0.02; k <= 0.5; k += 0.02) { L.sonE = Math.acos(1 - 2 * k) / Math.PI; L.sonK = k; L.trDirty = true; L.gest = null; VIEW.sonneT = 0; VIEW.last = performance.now() / 1000; renderWorld(); g.updateMatrixWorld(true);
+        const h = A.b.head.b, o = h.getWorldPosition(new V()), gq = g.getWorldQuaternion(new Q()), rest = h.parent.getWorldQuaternion(new Q()).multiply(A.b.head.q0), Rq = h.getWorldQuaternion(new Q()).multiply(rest.invert()), up = new V(0, 1, 0).applyQuaternion(Rq), fw = new V(0, 0, 1).applyQuaternion(gq).applyQuaternion(Rq), rt = new V().crossVectors(fw, up), c = o.clone().addScaledVector(up, 0.09).addScaledVector(fw, 0.035), M = g.userData.trompeObj.matrixWorld; let e = 9;
+        for (let j = 0; j < 96; j++) { const th = j / 96 * 6.2832, q = new V(TROMPE.R * Math.cos(th), 0, TROMPE.R * Math.sin(th)).applyMatrix4(M).sub(c); e = Math.min(e, Math.hypot(q.dot(rt) / 0.085, q.dot(up) / 0.12, q.dot(fw) / 0.115)); }
+        const n = new V(0, 1, 0).transformDirection(M), O = new V().applyMatrix4(M), s = O.clone().sub(o).dot(n) / up.dot(n), din = o.clone().addScaledVector(up, s).distanceTo(O) < TROMPE.R && Math.abs(s) < 0.6; out.push([+k.toFixed(2), +e.toFixed(2), din ? 1 : 0, +(L.sonK || 0).toFixed(2)]); }
+      return out; }, mode);
+    console.log(mode, 'passage [k, marge, tête dans la couronne]', JSON.stringify(pas));
+    for (const [k, e, d] of pas) { if (e < 0.97) ko.push(`${mode} k=${k} : le tube touche la tête (marge ${e})`); if (k >= 0.08 && k <= 0.19 && !d) ko.push(`${mode} k=${k} : la tête n'est plus dans la couronne`); if (k >= 0.31 && d) ko.push(`${mode} k=${k} : la tête n'est pas sortie de la couronne`); }
+    for (const m of mes[mode]) { if (m.k >= 0.12 && m.main > 0.12) ko.push(`${mode} k=${m.k} : la main lâche la couronne (${m.main} m)`); }
   }
   // (v9.98) la bandoulière et la tenue, comme sur la vidéo (dans le repère du corps : x à gauche, y en haut, z en avant)
   const geo = await p.evaluate(() => { hornStop(); hornBusyUntil = 0; if (isMounted()) { dismount(); for (let i = 0; i < 4; i++) simStep(0.05); } VIEW.tp = true; renderWorld();
