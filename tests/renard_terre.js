@@ -79,4 +79,11 @@ const MAP = process.env.MAP || 'BOCAGE', SEED = +(process.env.SEED || 5), DSF = 
       r.push(`pailler ${small ? 'petites bottes' : 'balles rondes'} : ${small ? n + ' botte(s) enlevée(s) → ' + (state.terre ? state.terre.phase + ' ' + (state.terre.why || '') : state.animalState) : 'Pirate dedans → ' + (state.terre ? state.terre.phase + ' (' + state.terre.why + ')' : state.animalState)}`);
       if (state.terre && state.terre.phase === 'IMPOSSIBLE') { sendTerrierDog(); W.step(1); r.push(`  → T : rattaques ${state.rattaque}, ${state.animalState}`); } }
     return r.join('\n'); }));
+  // 5) (v10.05) le tas de bois et la ruine : on enlève les bûches ou les pierres une à une, du côté de la gueule
+  log(await p.evaluate(() => { const W = TW, r = []; for (const kind of ['TAS', 'RUINE']) { const s = shelters.find(o => o.kind === kind && !o.used);
+      if (!s) { r.push(`${kind} : aucun sur cette carte`); continue; } s.used = 1; for (const h of pack) if (h.mode !== 'CAMION') h.mode = 'QUETE'; state.holdTimer = 0; state.animalState = 'FLUSH';
+      W.put(s.hx + 1.2, s.hz + 0.4, s.hx, s.hz); const T = W.terre(s); let n = 0; const L = s.g.userData[kind === 'TAS' ? 'logs' : 'stones'], d0 = L[0].getWorldPosition(new THREE.Vector3());
+      while (state.terre === T && n < 40) { terreAction(); n++; W.step(0.3); }
+      r.push(`${kind} : ${L.length} pièces mobiles, la 1re à ${Math.hypot(d0.x - s.hx, d0.z - s.hz).toFixed(1)} m de la gueule ; ${n} enlevée(s) → ${state.terre ? state.terre.phase + ' ' + (state.terre.why || '') : state.animalState}`); }
+    return r.join('\n'); }));
   console.log('erreurs', errs.slice(0, 8)); require('fs').writeFileSync(CAPT + 'terre_resultats.txt', out.join('\n')); await b.close(); })();

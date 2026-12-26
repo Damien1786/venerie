@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.04</title>
+    <title>Simulateur Vénerie Pro — v10.05</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4552,7 +4552,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.04</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.05</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4615,7 +4615,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.04)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.05)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4711,7 +4711,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.04</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.05</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -23980,6 +23980,18 @@ void main() { vP = pcoord;
         })();
         // Abris du renard : souches, tas de bois, vieilles épaves de voitures
         const shelters = [];
+        // (v10.05) fondre les parties fixes d'un abri (pierres d'un mur, bottes d'une meule, bûches d'un stère) en un seul maillage à couleurs de sommets
+        const SHELTER_VC = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1 });
+        function mergeParts(parts) {   // parts : { geo, x, y, z, rx, ry, rz, col (THREE.Color, ou fonction du groupe : 0 côté, 1 et 2 bouts d'un cylindre) }
+            const P = [], N = [], C = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+            for (const o of parts) { const g = o.geo.index ? o.geo.toNonIndexed() : o.geo.clone(); m4.compose(v.set(o.x, o.y, o.z), q.setFromEuler(e.set(o.rx || 0, o.ry || 0, o.rz || 0)), one); g.applyMatrix4(m4);
+                const p = g.attributes.position, n = g.attributes.normal, grs = g.groups.length ? g.groups : [{ start: 0, count: p.count, materialIndex: 0 }];
+                for (const gr of grs) { const c = typeof o.col === 'function' ? o.col(gr.materialIndex) : o.col; for (let i = gr.start; i < gr.start + gr.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(c.r, c.g, c.b); } }
+                g.dispose(); }
+            const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+            const mesh = new THREE.Mesh(G, SHELTER_VC); mesh.castShadow = mesh.receiveShadow = true; return mesh;
+        }
+        const tint = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
         (function placeShelters() {
             if (!MAP.props) return;
             const bark = M(0x4a3626), cut = M(0xb8935e), log = M(0x5c4129), rust = M(0x7a3f1c), rust2 = M(0x5a3420), tyre = M(0x1c1c1c), glass = M(0x2a3a3a);
@@ -23989,7 +24001,7 @@ void main() { vP = pcoord;
             for (const kind in want) for (let tries = 0, n = 0; n < want[kind] && tries < 3000 * WS; tries++) {
                 const x = (Math.random() - 0.5) * 2 * (HALF - 60), z = (Math.random() - 0.5) * 2 * (HALF - 60), t = getTerrainData(x, z);
                 const okT = kind === 'PAILLER' ? ['PRAIRIE', 'CHAUME_BLE', 'PATURE', 'JACHERE', 'LUZERNE'].includes(t.key) : kind === 'TAS' ? ['SOUSBOIS', 'FUTAIE', 'REGEN', 'CHEMIN'].includes(t.key) : kind === 'RUINE' ? ['SOUSBOIS', 'FUTAIE', 'REGEN', 'FOURRE', 'JACHERE'].includes(t.key) : kind === 'EPAVE' ? ['FOURRE', 'JACHERE', 'PRAIRIE', 'REGEN', 'HAIE'].includes(t.key) : ['SOUSBOIS', 'FUTAIE', 'REGEN', 'FOURRE', 'JACHERE', 'HAIE'].includes(t.key);
-                if (!okT || isBlocked(x, z, 4, false) || shelters.some(o => Math.hypot(o.x - x, o.z - z) < 25)) continue;
+                if (!okT || isBlocked(x, z, kind === 'RUINE' || kind === 'PAILLER' ? 6 : 4, false) || shelters.some(o => Math.hypot(o.x - x, o.z - z) < 25)) continue;
                 const g = new THREE.Group(), y = groundHeight(x, z), ang = Math.random() * Math.PI;
                 g.position.set(x, y, z); g.rotation.y = ang; scene.add(g);
                 if (kind === 'SOUCHE') {
@@ -23997,25 +24009,55 @@ void main() { vP = pcoord;
                     const bits = []; for (let r = 0; r < 4; r++) { const ra = r * 1.6 + Math.random(); bits.push(cyl(g, 0.06, 0.12, 0.8, bark, Math.cos(ra) * 0.5, 0.08, Math.sin(ra) * 0.5, Math.PI / 2 - 0.25, 0, ra)); }
                     g.userData.bits = bits;   // les bouts de bois pourri qu'on arrache à la main
                     addObs(x, z, 0.5);
-                } else if (kind === 'TAS') {
-                    const logs = [];
-                    for (let row = 0; row < 3; row++) for (let i = 0; i < 5 - row; i++) {
-                        const m = cyl(g, 0.16, 0.16, 2.6, log, (i - (4 - row) / 2) * 0.33, 0.16 + row * 0.28, 0, Math.PI / 2, 0, 0); m.rotation.set(Math.PI / 2, 0, 0); logs.push(m);
+                } else if (kind === 'TAS') {   // (v10.05) un stère de bûches d'un mètre, rangé entre deux piquets : les bouts coupés, clairs ; on enlève celles du haut, côté gueule
+                    const logs = [], fixed = [], W = 2.4 + Math.random() * 0.8, rows = 4 + (Math.random() < 0.5 ? 1 : 0), lg = new THREE.CylinderGeometry(1, 1, 1, 7);
+                    let yb = 0; const cols = [];
+                    for (let row = 0; row < rows; row++) { let xx = -W / 2; const line = [];
+                        while (xx < W / 2 - 0.1) { const r = 0.07 + Math.random() * 0.06; line.push({ x: xx + r, y: yb + r, r, row }); xx += 2 * r + 0.01; }
+                        cols.push(line); yb += 0.2; }
+                    const top = cols[cols.length - 1].concat(cols[cols.length - 2]).sort((p, q) => (q.row - p.row) || (q.x - p.x)).filter(L => L.x > -0.2).slice(0, 15);   // la moitié côté gueule des deux rangs du haut
+                    for (const line of cols) for (const L of line) {
+                        const k = 0.8 + Math.random() * 0.35, side = tint(0x5c4129, k), end = tint(0xc09a64, 0.85 + Math.random() * 0.25), len = 0.96 + Math.random() * 0.08;
+                        if (top.includes(L)) { const m = new THREE.Mesh(new THREE.CylinderGeometry(L.r, L.r, len, 7), [M(0x5c4129), cut, cut]); m.position.set(L.x, L.y, 0); m.rotation.set(Math.PI / 2, 0, 0); g.add(m); logs.push({ m, L }); }
+                        else fixed.push({ geo: new THREE.CylinderGeometry(L.r, L.r, len, 7), x: L.x, y: L.y, z: (Math.random() - 0.5) * 0.06, rx: Math.PI / 2, col: i => i ? end : side });
                     }
-                    g.userData.logs = logs.reverse();   // on les enlève par le haut
+                    for (const sx of [-1, 1]) fixed.push({ geo: new THREE.CylinderGeometry(0.05, 0.06, 1.25, 6), x: sx * (W / 2 + 0.05), y: 0.6, z: 0, rz: sx * 0.06, col: tint(0x4a3626, 1) });   // les piquets qui le tiennent
+                    g.add(mergeParts(fixed)); lg.dispose();
+                    g.userData.logs = logs.sort((p, q) => (q.L.row - p.L.row) || (q.L.x - p.L.x)).map(o => o.m);   // par le haut, du côté de la gueule
+                    g.userData.mouth = new THREE.Vector3(W / 2 + 0.25, 0, 0.3);
                     addObs(x, z, 1.4);
-                } else if (kind === 'RUINE') {   // une vieille grange éboulée : des pans de murs de pierre, une charpente effondrée
-                    box(g, 6, 1.6, 0.5, stone, 0, 0.8, -3); box(g, 0.5, 2.4, 4.5, stone2, -3, 1.2, -0.7); box(g, 0.5, 0.9, 3, stone, 3, 0.45, -1.5); box(g, 2.5, 0.7, 0.5, stone2, -1.6, 0.35, 2.2);
-                    for (let i = 0; i < 4; i++) { const b = box(g, 0.18, 0.18, 4.6, beam, -2 + i * 1.2, 0.9 + (i % 2) * 0.4, -0.6); b.rotation.x = 0.35 + (i % 2) * 0.2; b.rotation.z = (Math.random() - 0.5) * 0.4; }
-                    const stones = []; for (let i = 0; i < 9; i++) { const st = box(g, 0.4 + Math.random() * 0.3, 0.25, 0.35, i % 2 ? stone : stone2, (Math.random() - 0.5) * 5, 0.12, (Math.random() - 0.5) * 4); st.rotation.y = Math.random() * 3; stones.push(st); }
-                    g.userData.stones = stones;   // les pierres qu'on enlève une à une
+                } else if (kind === 'RUINE') {   // (v10.05) une vieille grange éboulée : des murs montés pierre à pierre, le haut écroulé, une charpente tombée, des gravats
+                    const parts = [], stoneCol = () => { const r = Math.random(); return tint(r < 0.45 ? 0x8a8478 : r < 0.8 ? 0x77705f : r < 0.93 ? 0x9a8f7a : 0x5f6450, 0.6 + Math.random() * 0.28); };   // la pierre calcaire grisée, des lichens
+                    const wall = (x0, z0, len, H, ax, gap) => {   // ax : le mur suit x (0) ou z (1) ; gap : une porte effondrée
+                        const ph = Math.random() * 6;
+                        for (let y = 0, c = 0; y < H; c++) { const hh = 0.2 + Math.random() * 0.1; let u = (c % 2) * -0.2;
+                            while (u < len) { const l = 0.3 + Math.random() * 0.32, mid = u + l / 2, top = H * (0.45 + 0.55 * Math.abs(Math.sin(mid / len * 2.4 + ph))) - (mid > len * 0.7 ? (mid - len * 0.7) * 1.4 : 0);
+                                if (mid > 0 && mid < len && y + hh / 2 < top && !(gap && Math.abs(mid - gap) < 0.55 && y < 1.9)) {
+                                    const px = ax ? x0 : x0 + mid, pz = ax ? z0 + mid : z0, w = Math.min(l, len - u) - 0.03;
+                                    parts.push({ geo: new THREE.BoxGeometry(ax ? 0.5 : w, hh - 0.025, ax ? w : 0.5), x: px + (Math.random() - 0.5) * 0.03, y: y + hh / 2, z: pz + (Math.random() - 0.5) * 0.03, ry: (Math.random() - 0.5) * 0.04, col: stoneCol() }); }
+                                u += l; }
+                            y += hh; } };
+                    wall(-3, -3, 6, 1.6 + Math.random() * 0.6, 0, 3.6); wall(-3, -3, 5, 2.2 + Math.random() * 0.6, 1, 0); wall(3, -3, 3.2, 1.0 + Math.random() * 0.4, 1, 0); wall(-3, 2.0, 2.4, 0.8, 0, 0);
+                    for (let i = 0; i < 26; i++) { const a2 = Math.random() * 6.28, rr = Math.random() * 2.4; parts.push({ geo: new THREE.BoxGeometry(0.25 + Math.random() * 0.3, 0.16 + Math.random() * 0.1, 0.22 + Math.random() * 0.2), x: -0.4 + Math.cos(a2) * rr, y: 0.08, z: -0.6 + Math.sin(a2) * rr, rx: (Math.random() - 0.5) * 0.6, ry: Math.random() * 3, rz: (Math.random() - 0.5) * 0.6, col: stoneCol() }); }   // les gravats tombés dedans
+                    g.add(mergeParts(parts));
+                    for (let i = 0; i < 4; i++) { const bm = box(g, 0.18, 0.18, 4.6, beam, -2 + i * 1.2, 0.9 + (i % 2) * 0.4, -0.6); bm.rotation.x = 0.35 + (i % 2) * 0.2; bm.rotation.z = (Math.random() - 0.5) * 0.4; }
+                    const stones = [];   // le tas de pierres éboulées sur la gueule, qu'on enlève une à une
+                    for (let i = 0; i < 11; i++) { const a2 = Math.random() * 6.28, rr = Math.random() * 0.7, st = box(g, 0.35 + Math.random() * 0.25, 0.22, 0.3, i % 2 ? stone : stone2, -2.3 + Math.cos(a2) * rr, 0.11 + (i > 6 ? 0.2 : 0), 1.3 + Math.sin(a2) * rr); st.rotation.y = Math.random() * 3; stones.push(st); }
+                    g.userData.stones = stones.reverse();
+                    g.userData.mouth = new THREE.Vector3(-2.3, 0, 1.3);
                     addObs(x, z, 3.2);
                 } else if (kind === 'PAILLER') {   // (v10.04) le pailler : de petites bottes carrées qu'on enlève à la main, ou de grosses balles rondes qu'on ne bouge pas
                     const small = Math.random() < 0.55; g.userData.small = small;
-                    if (small) { const bales = [];
-                        for (let l = 0; l < 3; l++) for (let i = 0; i < 4 - (l === 2 ? 1 : 0); i++) for (let j = 0; j < 2; j++) {
-                            const b = box(g, 0.9, 0.36, 0.46, (i + j + l) % 3 ? straw : straw2, (i - (l === 2 ? 1 : 1.5)) * 0.93, 0.18 + l * 0.36, (j - 0.5) * 0.48); b.rotation.y = (Math.random() - 0.5) * 0.06; bales.push(b); }
-                        g.userData.bales = bales.reverse(); addObs(x, z, 2.0); }
+                    if (small) {   // (v10.05) une vraie meule de petites bottes, 6 de long, 3 de large, 5 ou 6 rangs : le renard est entré par le pied, côté gueule ; on défait ce coin-là, du haut vers le bas
+                        const bales = [], fixed = [], NL = 5 + (Math.random() < 0.5 ? 1 : 0), mx = 1.4, mz = 0.75;
+                        for (let l = 0; l < NL; l++) for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
+                            if (l === NL - 1 && (i === 0 || i === 5) && Math.random() < 0.6) continue;   // le dernier rang, entamé aux bouts
+                            const bx = (i - 2.5) * 0.93 + (l % 2) * 0.12, bz = (j - 1) * 0.48, by = 0.18 + l * 0.37, ry = (Math.random() - 0.5) * 0.07;
+                            if (Math.abs(bx - mx) < 0.75 && bz > 0) { const b = box(g, 0.9, 0.36, 0.46, (i + j + l) % 3 ? straw : straw2, bx, by, bz); b.rotation.y = ry; bales.push(b); }
+                            else fixed.push({ geo: new THREE.BoxGeometry(0.9, 0.36, 0.46), x: bx, y: by, z: bz, ry, col: tint(Math.random() < 0.3 ? 0xb89c56 : 0xcfb46a, 0.82 + Math.random() * 0.3) }); }
+                        g.add(mergeParts(fixed));
+                        g.userData.bales = bales.sort((p, q) => (q.position.y - p.position.y) || (Math.abs(p.position.x - mx) - Math.abs(q.position.x - mx)));
+                        g.userData.mouth = new THREE.Vector3(mx, 0, mz + 0.35); addObs(x, z, 2.6); }
                     else { for (const [bx, by] of [[-1.3, 0.72], [0, 0.72], [1.3, 0.72], [-0.65, 1.95], [0.65, 1.95]]) cyl(g, 0.72, 0.72, 1.2, (bx * 7 | 0) % 2 ? straw : straw2, bx, by, 0, Math.PI / 2, 0, 0, 16);
                         addObs(x, z, 2.4); }
                 } else {
@@ -24025,7 +24067,8 @@ void main() { vP = pcoord;
                     addObs(x, z, 2.2);
                 }
                 { const ea = ang + Math.PI / 2, er = kind === 'RUINE' ? 3.8 : kind === 'TAS' ? 1.9 : kind === 'EPAVE' ? 2.6 : kind === 'PAILLER' ? (g.userData.small ? 1.5 : 1.95) : 1.2;   // la gueule : où il entre, où l'on fouille
-                  shelters.push({ x, z, kind, g, hx: x + Math.cos(ea) * er, hz: z + Math.sin(ea) * er }); } n++;
+                  let hx = x + Math.cos(ea) * er, hz = z + Math.sin(ea) * er; if (g.userData.mouth) { g.updateMatrixWorld(true); const w = g.localToWorld(g.userData.mouth.clone()); hx = w.x; hz = w.z; }   // (v10.05) la gueule au pied du coin qu'on défait
+                  shelters.push({ x, z, kind, g, hx, hz }); } n++;
             }
         })();
         const digHole = new THREE.Mesh(new THREE.CircleGeometry(1, 12), new THREE.MeshBasicMaterial({ color: 0x1a0f07 }));
@@ -24570,6 +24613,7 @@ void main() { vP = pcoord;
                 if (ok) Tt.waitT += dt; else Tt.waitT = Math.max(0, Tt.waitT - dt * (dp < 8 || nP ? 3 : 1));
                 if (ok && !Tt.hintWait) { Tt.hintWait = true; showBanner('🤫 La meute est reprise, à l\'écart ; vous voilà à distance. Pas un mot, pas une note : on attend qu\'il gicle.', 6); }
                 if (nP && Tt.t2 > 12 && !Tt.hintPack) { Tt.hintPack = true; showBanner('🐕 Tant que la meute est sur la tranchée, il ne sortira pas : reprenez-la à la botte (Maj+R) et reculez de quelques mètres, en silence.', 7); }
+                if (Tt.willBolt && Tt.foxS != null) Tt.foxS = 0.45 - 0.4 * Math.max(0, Math.min(1, (Tt.waitT - Tt.boltWait + 6) / 5));   // (v10.05) avant de gicler, il vient mettre le nez à la gueule de la galerie, et se retire si l'on bouge
                 if (Tt.willBolt && Tt.waitT > Tt.boltWait) { Tt.boltFrom = { x: P.x + P.ax * P.hl, z: P.z + P.az * P.hl, dx: -P.ax, dz: -P.az }; Tt.boltMsg = 'DANS LE SILENCE, IL GICLE DE LA TRANCHÉE ! LAISSEZ-LUI DU CHAMP, PUIS METTEZ LES CHIENS DERRIÈRE'; state.silenceBolt = true; foxBolts(false); return; }
                 if (Tt.waitT > 105 && !Tt.hintPince) { Tt.hintPince = true; showBanner('⏳ Il ne gicle pas : il faudra aller le chercher. Les pinces (Maj+F, au bout de la tranchée), la meute toujours à l\'écart.', 8); }
             }
