@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.02</title>
+    <title>Simulateur Vénerie Pro — v10.03</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4552,7 +4552,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.02</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.03</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4615,7 +4615,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.02)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.03)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4711,7 +4711,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.02</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.03</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -9018,6 +9018,8 @@ void main() { vP = pcoord;
             const vs = []; if (S > r) { for (let v = -(S - r); v <= S - r + 0.01; v += r) vs.push(v); } else vs.push(0);
             for (const t of ts) for (const v of vs) addObs(x + ux * t + px * v, z + uz * t + pz * v, r).b = 1;   // (marqués : le rectangle du mur fait foi pour qui se déplace pas à pas)
         }
+        // (v10.03) un gros fût dont le pied mord sur le chemin (deux de part et d'autre, et le chemin forestier se fermait au piéton) : on ne le plante pas
+        function trunkOnRoad(x, z, r) { const R = r + 0.4; for (const [dx, dz] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R], [R * 0.7, R * 0.7], [-R * 0.7, R * 0.7], [R * 0.7, -R * 0.7], [-R * 0.7, -R * 0.7]]) { const id = landMap[cellIdx(x + dx, z + dz)]; if (id === T_.CHEMIN.id || id === T_.GOUDRON.id) return true; } return false; }
         function addObs(x, z, r) { const o = { x, z, r }; obs.push(o); const k = ((x + GOFF) / 8 | 0) * 4096 + ((z + GOFF) / 8 | 0); let c = obsGrid.get(k); if (!c) obsGrid.set(k, c = []); c.push(o); return o; }
         // --- LA VIGNE : des rangs palissés (ceps, piquets tous les 5 m, fil porteur et fils releveurs), une culée à chaque bout (piquet de tête incliné et fil d'ancrage oblique),
         //     une tournière au bout des rangs ; à cheval on ne passe pas d'un rang à l'autre ; chiens et gibier passent dessous (et s'y prennent parfois) ---
@@ -9032,8 +9034,8 @@ void main() { vP = pcoord;
             const jx = x + (Math.random() - 0.5) * 2.6, jz = z + (Math.random() - 0.5) * 2.6;
             const t = smoothTerrain(jx, jz), r = Math.random();
             if (gardenMap[cellIdx(jx, jz)]) continue;   // les jardins : leurs arbres fruitiers et leurs haies sont posés à part
-            if (t === T_.FUTAIE) { if (r < 0.13) { const s = 1.5 + Math.random() * 0.7; (Math.random() < leafyAt(jx, jz, 0.7) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.2) V.bush.push([jx, jz, 0.7 + Math.random() * 0.5]); }
-            else if (t === T_.SOUSBOIS) { if (r < 0.1) { const s = 1.0 + Math.random() * 0.45; (Math.random() < leafyAt(jx, jz, 0.6) ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } else if (r < 0.45) V.bush.push([jx, jz, 0.8 + Math.random() * 0.6]); }
+            if (t === T_.FUTAIE) { if (r < 0.13) { const s = 1.5 + Math.random() * 0.7, lf = Math.random() < leafyAt(jx, jz, 0.7); if (!trunkOnRoad(jx, jz, 0.6 * s)) { (lf ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } } else if (r < 0.2) V.bush.push([jx, jz, 0.7 + Math.random() * 0.5]); }
+            else if (t === T_.SOUSBOIS) { if (r < 0.1) { const s = 1.0 + Math.random() * 0.45, lf = Math.random() < leafyAt(jx, jz, 0.6); if (!trunkOnRoad(jx, jz, 0.6 * s)) { (lf ? V.leafy : V.conifer).push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); } } else if (r < 0.45) V.bush.push([jx, jz, 0.8 + Math.random() * 0.6]); }
             else if (t === T_.REGEN) { if (r < 0.55) V.young.push([jx, jz, 0.35 + Math.random() * 0.3]); else if (r < 0.75) V.bush.push([jx, jz, 0.7 + Math.random() * 0.4]); }
             else if (t === T_.FOURRE) {   // (v9.95) un fourré fermé : les ronces se touchent, épines noires, ronce et épine noire de 2 m à la lisière, plus hautes que le cavalier (près de 3 m) au cœur du massif — on n'y voit rien
                 const bk = blocks[parcelMap[smoothCell(jx, jz)]], champ = bk && (bk.type === T_.PRAIRIE || bk.type === T_.JACHERE || bk.type === T_.PATURE || bk.type === T_.LANDE);   // le roncier d'un champ (au lapin) reste à hauteur d'homme
@@ -15794,6 +15796,7 @@ void main() { vP = pcoord;
                 let w = 0; for (let e = d; e <= d + 7; e += 0.3) { if (!jumpKindAt(o.x + dx * e, o.z + dz * e)) break; w = e - d; }
                 if (buildings.length && occSeg(o.x, o.z, o.x + dx * (d + w + 1.2), o.z + dz * (d + w + 1.2), 2)) return false;   // jamais d'un saut par-dessus (ou dans) un bâtiment
                 const dur = ({ haie: 0.75, barriere: 0.7, fosse: 0.6, ruisseau: 0.55 }[k] || 0.65) * (sp < 6 ? 1.1 : 1);
+                { const L = d + Math.max(sp, (d + w + 1.5) / dur * 0.55) * dur; for (let e = d + w + 0.3; e <= L + 0.6; e += 0.5) if (isBlocked(o.x + dx * e, o.z + dz * e, 1.5, true)) return false; }   // (v10.03) pas de réception dans un fourré, un tronc, l'eau profonde
                 o.jump = { t: -d / Math.max(sp, 3), dur, h: JUMP_H[k] * (0.85 + Math.min(0.3, sp / 60)), dx, dz, sp: Math.max(sp, (d + w + 1.5) / dur * 0.55), kind: k }; return true; }
             return false;
         }
@@ -15805,6 +15808,19 @@ void main() { vP = pcoord;
                 if (buildings.length && occSeg(o.x, o.z, o.x + dx * (d + w + 1.2), o.z + dz * (d + w + 1.2), 2)) return false;
                 const fosse = k === 'fosse', dur = fosse ? 0.55 : 1.4;
                 o.jump = { foot: true, t: fosse ? -Math.max(0, d - 0.7) / Math.max(sp, 1.5) : 0, dur, h: fosse ? 0.34 : 0.5, dx, dz, sp: fosse ? Math.max(sp, (Math.max(0.7, d) + w + 0.6) / dur) : (d + w + 0.7) / dur, kind: k }; return true; }
+            return false;
+        }
+        // (v10.03) une haie, une barrière : à cheval, on ne les passe qu'en sautant — au pas, on les longe ou on s'arrête devant (un fossé, lui, se descend et se remonte)
+        function cavObs(x, z) { const k = jumpKindAt(x, z); return k === 'haie' || k === 'barriere'; }
+        // le cavalier suiveur qui arrive sur une haie, une barrière, un fossé sans élan : il prend du train et saute quand même (on cherche l'obstacle dès 20 cm devant)
+        function npcForceJump(o, dx, dz, sp) {
+            if (o.jump) return true; sp = Math.max(sp, 4.5);
+            for (let d = 0.2; d <= 2.4; d += 0.2) { const k = jumpKindAt(o.x + dx * d, o.z + dz * d); if (!k || k === 'eau1') continue;
+                let w = 0; for (let e = d; e <= d + 7; e += 0.3) { if (!jumpKindAt(o.x + dx * e, o.z + dz * e)) break; w = e - d; }
+                const dur = ({ haie: 0.75, barriere: 0.7, fosse: 0.6, ruisseau: 0.55 }[k] || 0.65) * 1.1, spA = Math.max(3, (w + 1.6) / dur), L = d + spA * dur;   // en l'air, juste de quoi passer l'obstacle
+                if (buildings.length && occSeg(o.x, o.z, o.x + dx * (L + 0.5), o.z + dz * (L + 0.5), 2)) return false;
+                for (let e = d + w + 0.3; e <= L + 0.6; e += 0.4) if (isBlocked(o.x + dx * e, o.z + dz * e, 1.5, true) || (e > d + w + 1 && cavObs(o.x + dx * e, o.z + dz * e))) return false;   // de l'autre côté, il faut pouvoir se recevoir (ni fourré, ni tronc, ni autre haie)
+                o.jump = { t: -d / sp, dur, h: JUMP_H[k] * 0.9, dx, dz, sp: spA, kind: k }; o.jumpCd = 0; return true; }
             return false;
         }
         function footJumpStep(o, person, dt) {
@@ -16486,7 +16502,10 @@ void main() { vP = pcoord;
                 if (r.culee) vineCuleeHorse(speed); } }
             if ((state.jumpT > 0 || fjOn) && !(buildings.length && bldInside(nx, nz, mounted ? 0.95 : 0.3))) { cx = nx; cz = nz; }   // en l'air (ou à cheval sur la barrière) : il passe — pas par-dessus une maison
             else if (state.jumpT > 0 || fjOn) { state.spd *= 0.3; }
-            else [cx, cz] = slideMove(cx, cz, nx, nz, P.radius2);
+            else { if (mounted && !cavObs(cx, cz) && cavObs(nx, nz)) {   // (v10.03) au pas (ou refusé), le cheval ne traverse pas la haie, la barrière : il la longe, ou s'arrête devant
+                    if (!cavObs(nx, cz)) nz = cz; else if (!cavObs(cx, nz)) nx = cx; else { nx = cx; nz = cz; state.spd = Math.min(state.spd, 2); }
+                    if (!isTrad()) state.hint = `${jumpKindAt(nx, nz) === 'haie' || jumpKindAt(cx + move.x, cz + move.z) === 'haie' ? 'Haie' : 'Barrière'} : au pas, il ne passe pas — prenez du train (trot, galop) et demandez le saut (!)`; }
+                [cx, cz] = slideMove(cx, cz, nx, nz, P.radius2); }
             if (state.shove) {   // l'écart, la dérobade : le cheval se jette de côté, en pivotant, sur une fraction de seconde
                 const S = state.shove; S.t += dt; const k = Math.min(1, S.t / S.dur), f = 1 - (1 - k) * (1 - k), inc = (f - S.f) * S.dist; S.f = f;
                 if (mounted) { [cx, cz] = slideMove(cx, cz, cx + S.vx * inc, cz + S.vz * inc, P.radius2); camera.rotation.y += S.turn * (inc / S.dist); }
@@ -24394,17 +24413,33 @@ void main() { vP = pcoord;
                         const fu = obsSteer(f.ov || (f.ov = {}), f.x, f.z, fax / fal, faz / fal, 4, 1.25, fal, true);   // (le rayon de isBlocked pour un suiveur, à pied comme à cheval)   // et autour des troncs
                         let nx = f.x + fu.x * sp * dt, nz = f.z + fu.z * sp * dt;
                         if (f.mounted && !f.jump) npcJumpCheck(f, fax / fal, faz / fal, sp); else if (!f.mounted && !f.jump) footJumpCheck(f, fax / fal, faz / fal, sp);
+                        // (v10.03) à cheval, une haie ou une barrière ne se traverse plus au pas : il prend du train et saute, ou passe à côté ; à pied, pris sur une clôture, il finit de l'enjamber
+                        const onObs = f.mounted && cavObs(f.x, f.z), onFence = !f.mounted && !!fenceMap[cellIdx(f.x, f.z)];
+                        const inObs = !f.jump && !onFence && isBlocked(f.x, f.z, 1.5, f.mounted);   // (v10.03) pris dans un tronc, un mur, un fourré (poussé, retombé d'un saut) : il en sort, au lieu d'y rester figé
+                        const loose = (x, z) => { FOURRE_PASS = FENCE_PASS = true; try { return isBlocked(x, z, 1.5, f.mounted, undefined, true); } finally { FOURRE_PASS = FENCE_PASS = false; } };
+                        const fb = (x, z) => { if (inObs) return loose(x, z) || (f.mounted && !onObs && cavObs(x, z)); if (onFence) { FENCE_PASS = true; try { return isBlocked(x, z, 1.5, false); } finally { FENCE_PASS = false; } }
+                            return isBlocked(x, z, 1.5, f.mounted) || (f.mounted && !f.jump && cavObs(x, z)); };   // (sur la haie, sur la barrière — un saut mal reçu — il en descend, il ne la suit pas)
+                        if (onObs && !f.jump) {   // sur la haie (une haie large de bocage, une allée qui la longe) : il en sort par le côté le plus proche, plutôt du côté où il va
+                            let bd = 1e9, bx = 0, bz = 0;
+                            for (let i = 0; i < 12; i++) { const ux = Math.cos(i * Math.PI / 6), uz = Math.sin(i * Math.PI / 6);
+                                for (let r = 0.5; r <= 5; r += 0.5) { const X = f.x + ux * r, Z = f.z + uz * r; if (cavObs(X, Z)) continue;
+                                    const sc = r - 0.6 * (ux * fax + uz * faz) / fal; if (sc < bd && !isBlocked(X, Z, 1.5, true)) { bd = sc; bx = ux; bz = uz; } break; } }
+                            if (bd < 1e9) { nx = f.x + bx * sp * dt; nz = f.z + bz * sp * dt; } }
+                        const nx0 = nx, nz0 = nz;
+                        if (f.mounted && !f.jump && !onObs && jumpKindAt(nx, nz) && jumpKindAt(nx, nz) !== 'eau1') { const ml = Math.hypot(nx - f.x, nz - f.z) || 1; npcForceJump(f, (nx - f.x) / ml, (nz - f.z) / ml, sp); }
                         if (f.jump && f.jump.t >= 0) { nx = f.x + f.jump.dx * f.jump.sp * dt; nz = f.z + f.jump.dz * f.jump.sp * dt; }   // en l'air : il garde sa direction et son élan
-                        else if (isBlocked(nx, nz, 1.5, f.mounted)) {
+                        else if (fb(nx, nz)) {
                             let ok = false;
                             for (const da of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) {
                                 const ca = Math.cos(da), sa = Math.sin(da), vx = (dx * ca - dz * sa) / dw, vz = (dx * sa + dz * ca) / dw;
                                 const tx = f.x + vx * sp * dt, tz = f.z + vz * sp * dt;
-                                if (!isBlocked(tx, tz, 1.5, f.mounted)) { nx = tx; nz = tz; ok = true; break; }
+                                if (!fb(tx, tz)) { nx = tx; nz = tz; ok = true; break; }
                             }
+                            if (!ok && (onObs || inObs) && !(inObs ? loose(nx0, nz0) : isBlocked(nx0, nz0, 1.5, f.mounted))) { nx = nx0; nz = nz0; ok = true; }   // pas d'autre issue : il passe quand même
                             if (!ok) { nx = f.x; nz = f.z; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 4 && f.mode === 'MOVE') { f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.stuck = 0; } else if (f.stuck > 3 && f.path && f.mode !== 'MOVE') { f.path = null; f.planT = 0; f.stuck = 0; } }
                         }
-                        for (const o of followers) { if (o === f) continue; const ex = nx - o.x, ez = nz - o.z, e = Math.hypot(ex, ez); if (e < 3.2 && e > 1e-3) { nx += ex / e * (3.2 - e) * 0.5; nz += ez / e * (3.2 - e) * 0.5; } }   // pas deux cavaliers au même endroit
+                        { let px = nx, pz = nz; for (const o of followers) { if (o === f) continue; const ex = px - o.x, ez = pz - o.z, e = Math.hypot(ex, ez); if (e < 3.2 && e > 1e-3) { px += ex / e * (3.2 - e) * 0.5; pz += ez / e * (3.2 - e) * 0.5; } }
+                          if ((px !== nx || pz !== nz) && ((f.jump && f.jump.t >= 0) || !fb(px, pz))) { nx = px; nz = pz; } }   // (v10.03) écartés l'un de l'autre, mais pas dans une clôture ni un tronc   // pas deux cavaliers au même endroit
                         if (f.mounted && VINES.size && !(f.jump && f.jump.t >= 0)) { const r = vineHorse(f.x, f.z, nx, nz); if (r) { nx = r.x; nz = r.z; } }   // (v9.71) à cheval, le suiveur suit les rangs de vigne comme le piqueux : jamais au travers
                         if (Math.hypot(nx - f.x, nz - f.z) > 0.01) { if (fa) f.mesh.lookAt(fa.x, f.mesh.position.y, fa.z); else f.mesh.lookAt(gx, f.mesh.position.y, gz); f.moving = sp; }
                         f.x = nx; f.z = nz;
