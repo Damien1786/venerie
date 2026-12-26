@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.08</title>
+    <title>Simulateur Vénerie Pro — v10.09</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4552,7 +4552,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.08</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.09</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4615,7 +4615,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.08)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.09)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4711,7 +4711,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.08</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.09</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -11624,7 +11624,7 @@ void main() { vP = pcoord;
         // la tête qui plonge (G.dip, en radians, > 0 : vers le bas) : ôtée avant l'animation, reposée après tout le reste — elle ne s'ajoute jamais à elle-même
         function dipUndo(G) { const D = G._dip; if (!D) return; for (let i = 0; i < 2; i++) { const b = G.dipB[i]; if (b && b.quaternion.equals(D.w[i])) b.quaternion.copy(D.base[i]); } G._dip = null; }
         function dipApply(G) { if (!G.dipB || !G.dip) return; const D = G._dip = { base: [], w: [] };
-            G.dipB.forEach((b, i) => { if (!b) { D.base.push(null); D.w.push(null); return; } D.base.push(b.quaternion.clone()); rotModelAxis(G.dipW, b, AX_X, G.dip * (i ? 0.45 : 0.6)); D.w.push(b.quaternion.clone()); }); }
+            G.dipB.forEach((b, i) => { if (!b) { D.base.push(null); D.w.push(null); return; } D.base.push(b.quaternion.clone()); rotModelAxis(G.dipW, b, AX_X, i ? 0.45 * Math.min(G.dip, 0.7) : 0.6 * G.dip + 0.55 * Math.max(0, G.dip - 0.7)); D.w.push(b.quaternion.clone()); }); }
         // (v9.59) Three.js ne réécrit un os que si la valeur de l'animation a changé depuis l'image précédente : un os que la capture tient immobile (l'échine,
         // le poitrail du chien) gardait alors nos retouches d'une image à l'autre — et l'amplitude de foulée, qui extrapole depuis la pose courante, les faisait
         // croître de 5 % par image : un chien qui s'était assis ou couché repartait l'échine tordue jusqu'à 180°, les membres en tous sens. On oblige la réécriture.
@@ -11743,7 +11743,7 @@ void main() { vP = pcoord;
                     const ui = new THREE.Mesh(cone, tooth); ui.scale.set(0.003 * S, 0.009 * S, 0.003 * S); ui.rotation.x = Math.PI; ui.position.set(sx * (0.007 + k * 0.013) * S, -0.013 * S, (0.004 - k * 0.032) * S); up.add(ui);
                 }
             }
-            m.userData.jaw = jaw; m.userData.jawUp = up; m.userData.jawCav = cav; m.userData.jawCavM = cv;
+            m.userData.S = S; m.userData.jaw = jaw; m.userData.jawUp = up; m.userData.jawCav = cav; m.userData.jawCavM = cv;
         }
         function setJaw(h, o) {
             const mo = h && h.mesh && h.mesh.userData.mouth; if (!mo || !mo.userData.jaw) return;
@@ -28154,8 +28154,42 @@ void main() { vP = pcoord;
         // la gueule au contact : on mesure où est vraiment le bout du museau, et l'on corrige la place du chien (o.ox, o.oz) et la plongée de sa tête (G.dip)
         // pour qu'il touche le point visé T ; rend la distance qui reste
         function mouthW(h) { const mo = h.mesh.userData.mouth; if (!mo) return null; h.mesh.updateMatrixWorld(true); return mo.getWorldPosition(new THREE.Vector3()); }
+        // (v10.09) le vrai contact : le creux de la gueule, entre les crocs, vient sur un point de la peau de l'animal (un sommet de son maillage, qui suit sa foulée, sa chute), et non sur
+        // une hauteur de dos calculée (le dos du lièvre en course est à 22 cm, on visait 30 ; la gueule mordait dans le vide, ou dans le corps)
+        function biteW(h) { const mo = h.mesh.userData.mouth; if (!mo) return null; h.mesh.updateMatrixWorld(true); const S = mo.userData.S || 1; return mo.localToWorld(new THREE.Vector3(0, -0.026 * S, -0.03 * S)); }
+        // la peau du tronc de l'animal (sans la tête, les oreilles, les membres) : ses sommets, et le point du rein, au milieu de l'échine
+        function preyBody() {
+            const q = animObj.mesh; if (!q) return null; if (q.userData.body) return q.userData.body;
+            let sk = null; q.updateMatrixWorld(true); q.traverse(o => { if (!o.isSkinnedMesh || !o.geometry.attributes.skinIndex) return; let z = o; while (z && z !== q) { if (!z.visible) return; z = z.parent; } if (!sk || o.geometry.attributes.position.count > sk.geometry.attributes.position.count) sk = o; });
+            if (!sk) return null;
+            const g = sk.geometry.attributes, B = sk.skeleton.bones, V = [], X = [], n = g.position.count, all = [], w = new THREE.Vector3();
+            for (let i = 0; i < n; i++) { let bw = -1, bj = 0; for (const c of ['X', 'Y', 'Z', 'W']) { const k = g.skinWeight['get' + c](i); if (k > bw) { bw = k; bj = g.skinIndex['get' + c](i); } }
+                const v = q.worldToLocal(skinnedWorld(sk, i, w).clone()); all.push(v); if (/spine|chest|hips|pelvis|torso|body|back|rib|abdomen|belly/i.test(B[bj].name) && !/tail/i.test(B[bj].name)) { V.push(i); X.push(v); } }
+            if (V.length < 30) { let y1 = -9, y0 = 9; for (const v of all) { y1 = Math.max(y1, v.y); y0 = Math.min(y0, v.y); } V.length = X.length = 0; all.forEach((v, i) => { if (v.y > y0 + (y1 - y0) * 0.4 && v.y < y0 + (y1 - y0) * 0.75) { V.push(i); X.push(v); } }); }
+            if (!V.length) return null;
+            let z0 = 9, z1 = -9, wx = 0; for (const v of X) { z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); wx = Math.max(wx, Math.abs(v.x)); }
+            const at = f => { let b = 0, bs = -1e9; X.forEach((v, i) => { const s = f(v); if (s > bs) { bs = s; b = i; } }); return V[b]; }, zr = z0 + (z1 - z0) * 0.45, L = z1 - z0, top = Math.max(...X.map(v => v.y));
+            const flank = sd => at(v => sd * v.x / wx - Math.abs(v.z - zr) / L * 3 - Math.abs(v.y - top * 0.82) / top * 3);   // sous l'échine, au flanc (le chevreuil)
+            const st = Math.max(1, Math.floor(V.length / 160));
+            return q.userData.body = { sk, V: V.filter((_, i) => i % st === 0), loin: at(v => v.y - Math.abs(v.x) * 1.5 - Math.abs(v.z - zr) * 1.5), fl: { 1: flank(1), '-1': flank(-1) } };
+        }
+        function skinPt(i) { const B = preyBody(); return B && i != null ? skinnedWorld(B.sk, i, new THREE.Vector3()) : null; }   // (animalGroup.updateMatrixWorld(true) d'abord)
+        // le point de la peau que vise un chien venu de l'angle an : le bord du corps de son côté, sur le dessus
+        function skinPick(an, ky) { const B = preyBody(); if (!B) return null; animalGroup.updateMatrixWorld(true); const P = B.V.map(i => skinnedWorld(B.sk, i, new THREE.Vector3())), c = new THREE.Vector3(); for (const v of P) c.addScaledVector(v, 1 / P.length);
+            const dx = Math.sin(an), dz = Math.cos(an); let b = null, bs = -1e9; P.forEach((v, k) => { const x = v.x - c.x, z = v.z - c.z, s = x * dx + z * dz + (ky || 2) * (v.y - c.y) - 0.5 * Math.abs(x * dz - z * dx); if (s > bs) { bs = s; b = B.V[k]; } }); return b; }
+        // la gueule sur le point T, à l'image même : la tête plonge ou se relève (quelques essais), puis le chien se met à sa place ; k : 1, tout l'écart
+        function biteSnap(h, T, k, noMove) {
+            const G = h.mesh.userData.gltf; let m = biteW(h); if (!m) return null; k = k == null ? 1 : k; const Ty = m.y + (T.y - m.y) * k;
+            if (G && G.dipB) { let st = 2.6; const set = d => { G.dip = d; dipUndo(G); dipApply(G); return biteW(h); };
+                for (let it = 0; it < 9 && Math.abs(m.y - Ty) > 0.003; it++) { const d0 = G.dip || 0, y0 = m.y, d1 = Math.max(-0.5, Math.min(2, d0 + (y0 - Ty) * st)); if (Math.abs(d1 - d0) < 1e-3) break;
+                    m = set(d1); if (Math.abs(m.y - Ty) > Math.abs(y0 - Ty)) { m = set(d0); st *= 0.4; } } }
+            if (!noMove && G && m.y - Ty > 0.012) {   // encore trop haut : il fléchit l'avant-main (le corps pique du nez, 17° au plus)
+                const hp = h.mesh.position, l = Math.max(0.2, Math.hypot(m.x - hp.x, m.z - hp.z)); h.mesh.rotateX(Math.min(0.3, (m.y - Ty) / l)); m = biteW(h); }
+            if (!noMove) { h.mesh.position.x += (T.x - m.x) * k; h.mesh.position.z += (T.z - m.z) * k; h.mesh.updateMatrixWorld(true); m = biteW(h); }
+            return m;
+        }
         function reachTo(h, o, T, dt) {
-            const G = h.mesh.userData.gltf, m = mouthW(h); if (!m) return 1;
+            const G = h.mesh.userData.gltf, m = biteW(h); if (!m) return 1;
             const ex = T.x - m.x, ez = T.z - m.z, ey = m.y - T.y, k = Math.min(1, dt * 8);
             o.ox = Math.max(-0.6, Math.min(0.6, (o.ox || 0) + ex * k)); o.oz = Math.max(-0.6, Math.min(0.6, (o.oz || 0) + ez * k));
             if (G) G.dip = Math.max(-0.25, Math.min(1.6, (G.dip || 0) + ey * Math.min(1, dt * 10)));
@@ -28183,6 +28217,7 @@ void main() { vP = pcoord;
             { const c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z);   // loin de la prise : où elle est, et comment y aller vite (sauf en Tradition : à l'oreille, au bruit de la mêlée)
               if (d > 90 && !isTrad()) showBanner(`🐕 Ils l'ont coiffé, à ${Math.round(d * DIST_K / 10) * 10} m ! Allez relever ${type.le} avant le valet : colonne jaune sur la carte${d > 90 ? ', ou J pour y filer par le plus court' : ''}.`, 8); }
             chron('coiffe', `${h.name} coiffe ${type.le}`, a.x, a.z);
+            if (animObj.mesh) animObj.mesh.userData.body = null; preyBody();
         }
         function priseJoin(h, role) {
             const P = state.prise; if (!P || h.pr) return;
@@ -28230,7 +28265,8 @@ void main() { vP = pcoord;
                 const D = dir(), nx = a.x + D.x * v * dt, nz = a.z + D.z * v * dt;
                 if (P.t >= TB) {}   // saisi : c'est la gueule du chien qui le mène (plus bas)
                 else if (!isBlocked(nx, nz, 0.3, false, false, true) && Math.abs(nx) < CONFIG.pathLimit && Math.abs(nz) < CONFIG.pathLimit) { a.x = nx; a.z = nz; obsPush(a, 0.25); } else if (v > 0.3) P.ang += 1.5 * dt;
-                lookFlat(animalGroup, a.x + D.x, a.z + D.z); a.y = groundHeight(a.x, a.z) + (animateGait(animObj, v, dt, null) || 0); state.animSpeed = v;
+                const va = P.t >= TB && small ? Math.max(v, 5.5 - 2 * (P.t - TB)) : v;   // (v10.09) saisi, il rue encore dans la gueule (avant : il se redressait, les oreilles droites, comme à l'écoute)
+                lookFlat(animalGroup, a.x + D.x, a.z + D.z); a.y = groundHeight(a.x, a.z) + (animateGait(animObj, va, dt, null) || 0); state.animSpeed = va;
                 // le chien de tête : derrière l'animal, il le manque au crochet ; puis il vient le long de son flanc, à sa hauteur et à sa vitesse ;
                 // il lui passe la tête par-dessus le dos et le saisit en travers des reins, une mâchoire de chaque côté
                 const sd = P.sd || (P.sd = Math.random() < 0.5 ? 1 : -1), Rv = { x: D.z * sd, z: -D.x * sd };   // le côté par où il le longe
@@ -28239,12 +28275,14 @@ void main() { vP = pcoord;
                 const lat = (0.22 * kA * (1 - kB) + (P.wid * 0.5 + 0.1) * kB) * (1 - kC) + (deer ? P.wid * 0.45 : 0.02) * kC + (P.stage === 'COIFFE' && P.t < 1.5 ? 0.12 * Math.sin(P.t * 3) : 0);   // à côté de lui, puis la gueule au-dessus de l'échine
                 const gy = groundHeight(a.x, a.z), ty = gy + P.hgt * (0.7 + 0.15 * kB) * (1 - kC) + (deer ? P.hgt * 0.72 : P.hgt * (hold ? 0.93 : 1) + (hold ? 0 : 0.03)) * kC;   // (le chevreuil, trop haut pour qu'il lui passe la tête par-dessus : il le saisit au flanc, sous l'échine)
                 const T = { x: a.x + D.x * lon + Rv.x * lat, y: ty, z: a.z + D.z * lon + Rv.z * lat }, hp = L.mesh.position;
-                const phi = 0.55 * kC, fd = hold && P.fd ? P.fd : { x: D.x * Math.cos(phi) - Rv.x * Math.sin(phi), z: D.z * Math.cos(phi) - Rv.z * Math.sin(phi) };   // le corps parallèle à l'animal, la tête tournée vers lui
+                const BD = preyBody(), vi = P.vi != null ? P.vi : (P.vi = BD ? (deer ? BD.fl[sd * (Rv.x * D.z - Rv.z * D.x > 0 ? sd : -sd)] : BD.loin) : null); animalGroup.updateMatrixWorld(true); const pk = skinPt(vi);
+                if (pk) { T.x += (pk.x - T.x) * kC; if (!deer) T.y += (pk.y + 0.06 - T.y) * kB; T.y += (pk.y - T.y) * kC; T.z += (pk.z - T.z) * kC; }   // (v10.09) à la saisie, le vrai point de l'échine
+                const phi = 0.55 * kC + (hold ? 0.6 * sm(P.t, TB, TB + 0.8) : 0), fd = { x: D.x * Math.cos(phi) - Rv.x * Math.sin(phi), z: D.z * Math.cos(phi) - Rv.z * Math.sin(phi) };   // le corps parallèle à l'animal, la tête tournée vers lui
                 if (!hold) { hp.x = T.x - fd.x * L.pr.ml + (L.pr.ox || 0); hp.z = T.z - fd.z * L.pr.ml + (L.pr.oz || 0); obsPush(hp, 0.2); P.fd = fd; }
                 else { const ux = D.x * v * dt, uz = D.z * v * dt; if (!isBlocked(hp.x + ux, hp.z + uz, 0.3, false, false, true)) { hp.x += ux; hp.z += uz; } }   // il le tient : il freine, emporté encore un peu par l'élan, puis plante
                 L.mesh.lookAt(hp.x + fd.x, hp.y, hp.z + fd.z);
-                animateGait(L, Math.max(v, hold ? 0 : 0.5), dt, null); hp.y = groundHeight(hp.x, hp.z);
-                if (!hold) reachTo(L, L.pr, T, dt);
+                { const G = L.mesh.userData.gltf; L.nose = 0; if (G) G.nose = 0; } animateGait(L, Math.max(v, hold ? 0 : 0.5), dt, null); hp.y = groundHeight(hp.x, hp.z);   // (v10.09) la tête haute : il ne quête plus
+                if (!hold) { reachTo(L, L.pr, T, dt); if (kC > 0) biteSnap(L, T, kC); }
                 // la gueule : il se récrie en le rattrapant, l'ouvre grande en passant la tête par-dessus, puis la referme sur les deux flancs (elle reste entrouverte : le corps est dedans)
                 const grip = Math.max(0.38, Math.min(0.7, 0.2 + P.wid * 1.5)), bite = hold ? grip + 0.05 * Math.max(0, Math.sin(P.t * 9)) : P.t > 2.0 ? 1 : P.t > 1.5 ? 0.6 : Math.pow(Math.max(0, Math.sin(P.t * 7)), 0.6);
                 L.pr.jaw += (bite - L.pr.jaw) * Math.min(1, dt * 18); setJaw(L, L.pr.jaw);
@@ -28254,11 +28292,13 @@ void main() { vP = pcoord;
                     L.mesh.rotateY(w * 0.2 * sk);
                     if (small || selectedAnimal === 'RENARD') animalGroup.rotateZ(w * (small ? 0.35 : 0.18) * sk * sd);
                     else animalGroup.rotateY(Math.sin(P.t * 7) * 0.08 * sk);
-                    // l'animal est dans sa gueule : il suit la gueule (secoué avec elle) ; le lièvre, le lapin sont soulevés de terre quand il relève la tête
-                    const m = mouthW(L), G = L.mesh.userData.gltf;
-                    if (m) { a.x = m.x - (T.x - a.x); a.z = m.z - (T.z - a.z);
-                        if (small) { a.y = Math.max(groundHeight(a.x, a.z), m.y - P.hgt * 0.93); if (G && m.y < T.y) G.dip = Math.max(-0.25, (G.dip || 0) + (m.y - T.y) * Math.min(1, dt * 10)); }   // (la tête ne s'enfonce pas dans l'animal resté à terre)
-                        else if (G) G.dip = Math.max(-0.25, Math.min(1.6, (G.dip || 0) + (m.y - T.y) * Math.min(1, dt * 10))); }
+                    // (v10.09) l'animal est dans sa gueule : la tête du chien vient à la hauteur de l'échine (et la relève : le lièvre, le lapin quittent terre), et l'animal suit, son échine entre les crocs
+                    animalGroup.updateMatrixWorld(true); const A = skinPt(vi);
+                    if (A) { let ty = A.y;
+                        if (small) { const G = L.mesh.userData.gltf, d0 = G ? G.dip || 0 : 0; if (G) { G.dip = 0; dipUndo(G); } const n = biteW(L); if (G) { G.dip = d0; dipApply(G); }   // n : la gueule, tête au repos ; il mord par-dessus l'échine, la tête un peu basse, puis la relève à peine
+                            const up = sm(P.t, TB + 0.25, TB + 0.7) * (1 - sm(P.t, T2 - 0.45, T2 - 0.05)), g = groundHeight(a.x, a.z); if (n) ty = Math.max(A.y + g - 0.03 - a.y, Math.min(A.y + 0.04 + 0.16 * up, n.y - 0.09 + 0.08 * up)); }
+                        const m = biteSnap(L, { x: A.x, y: ty, z: A.z }, 1, true);
+                        if (m) { a.x += m.x - A.x; a.z += m.z - A.z; if (small) a.y = Math.max(groundHeight(a.x, a.z) - 0.03, a.y + m.y - A.y); animalGroup.updateMatrixWorld(true); } }
                 }
                 if (P.stage === 'COIFFE' && P.t >= T1) P.stage = 'TENU';
                 if (P.stage === 'TENU' && (P.t >= T2 || (deer && P.t > T1 + 1 && P.ring.filter(h => h.mesh.position.distanceTo(a) < 3).length >= 2))) priseBas();
@@ -28282,7 +28322,7 @@ void main() { vP = pcoord;
                 }
                 if (o.back > 0) {   // écarté au fouet : il recule et attend ; s'il n'est pas tenu, il revient peu à peu
                     o.back -= dt; const rr = P.r + o.ml + 1.9; obsSlot(o, a.x, a.z, rr, PR_DOG); const tx = a.x + Math.sin(o.an) * rr, tz = a.z + Math.cos(o.an) * rr;
-                    priseMove(h, tx, tz, a.x, a.z, dt, 5, null); o.jaw += (0 - o.jaw) * Math.min(1, dt * 6); setJaw(h, o.jaw); liftHead(h, dt); o.bit = false;
+                    priseMove(h, tx, tz, a.x, a.z, dt, 5, null); o.jaw += (0 - o.jaw) * Math.min(1, dt * 6); setJaw(h, o.jaw); liftHead(h, dt); o.bit = false; o.vi = null;
                     if (o.back <= 0 && P.stage === 'RELEVER') P.stage = 'BAS';
                     continue;
                 }
@@ -28299,15 +28339,23 @@ void main() { vP = pcoord;
                 }
                 // son tour : il vient poser les crocs sur l'animal — la gueule au contact de son corps, il la referme et tient, en secouant la tête
                 obsSlot(o, a.x, a.z, P.r + o.ml, 0.2); const B = priseBodyPt(P, o.an);
+                if (h === L && !o.led) { o.led = true; o.vi = P.vi; o.viT = P.t + 0.8; o.bit = true; }   // le chien de tête n'a pas lâché
+                if (o.vi == null || (!o.bit || h === L) && P.t > o.viT) { o.vi = skinPick(o.an); o.viT = h === L && o.bit ? 1e9 : P.t + 1.2; }
+                { animalGroup.updateMatrixWorld(true); const w = skinPt(o.vi); if (w) { B.x = w.x; B.y = Math.max(w.y, groundHeight(w.x, w.z) + 0.03); B.z = w.z; } }
+                if (o.bit) {   // (v10.09) les crocs posés : il ne lâche plus le point qu'il tient ; il tire en arrière, à coups, en secouant la tête
+                    const f = headingOf(h.mesh), y0 = Math.atan2(f.x, f.z) - (o.shk || 0); let dy = Math.atan2(-B.dx, -B.dz) - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.shk = Math.sin(o.ph * 11) * 0.07;
+                    const y1 = y0 + Math.max(-2.5 * dt, Math.min(2.5 * dt, dy)) + o.shk, hp = h.mesh.position; h.mesh.lookAt(hp.x + Math.sin(y1), hp.y, hp.z + Math.cos(y1));
+                    animateGait(h, Math.abs(dy) > 0.1 ? 0.6 : 0, dt, null); hp.y = groundHeight(hp.x, hp.z); o.bk = Math.min(1, (o.bk ?? 1) + dt * 6); { const m = biteSnap(h, B, o.bk); o.miss = m && o.bk >= 1 && m.y - B.y > 0.035 ? (o.miss || 0) + dt : 0; if (o.miss > 0.3) { o.miss = 0; o.bk = 0; o.vi = skinPick(o.an, 6); } } hp.y = groundHeight(hp.x, hp.z); o.ox = o.oz = 0;   // (o.miss : trop bas pour lui, il reprend plus haut)
+                    o.jaw += (0.34 + 0.08 * Math.max(0, Math.sin(o.ph * 3.1)) - o.jaw) * Math.min(1, dt * 12); setJaw(h, o.jaw);
+                    const pull = Math.max(0, Math.sin(o.ph * 2.3 + o.an * 3));
+                    if (P.bas0) { a.x += B.dx * pull * 0.12 * dt; a.z += B.dz * pull * 0.12 * dt; const ex = a.x - P.bas0.x, ez = a.z - P.bas0.z, el = Math.hypot(ex, ez); if (el > 0.3) { a.x = P.bas0.x + ex * 0.3 / el; a.z = P.bas0.z + ez * 0.3 / el; } }
+                    continue; }
                 const tx = B.x + B.dx * o.ml + (o.ox || 0), tz = B.z + B.dz * o.ml + (o.oz || 0);
                 const d = priseMove(h, tx, tz, a.x, a.z, dt, 9, null);
                 if (d < 0.6) { const dC = reachTo(h, o, B, dt);
-                    if (dC < 0.07 && !o.bit) { o.bit = true; if (P.noteT <= P.t) { P.noteT = P.t + 1.2; if (h.voice) playHoundVoice(h.mesh.position, h.voice, 0.7, false, false, 'HURLE'); } }
-                    const want = o.bit ? 0.14 + 0.1 * Math.max(0, Math.sin(o.ph * 3.1)) : 0.8;   // crocs refermés ; il resserre de temps en temps
+                    if (dC < 0.16 && !o.bit) { o.bit = true; o.bk = 0; if (P.noteT <= P.t) { P.noteT = P.t + 1.2; if (h.voice) playHoundVoice(h.mesh.position, h.voice, 0.7, false, false, 'HURLE'); } }
+                    const want = 0.8;
                     o.jaw += (want - o.jaw) * Math.min(1, dt * 12); setJaw(h, o.jaw);
-                    if (o.bit) { h.mesh.rotateY(Math.sin(o.ph * 11) * 0.07);   // il tire en arrière, à coups, en secouant la tête : l'animal est tiraillé entre eux
-                        const pull = Math.max(0, Math.sin(o.ph * 2.3 + o.an * 3));
-                        if (P.bas0) { a.x += B.dx * pull * 0.12 * dt; a.z += B.dz * pull * 0.12 * dt; const ex = a.x - P.bas0.x, ez = a.z - P.bas0.z, el = Math.hypot(ex, ez); if (el > 0.3) { a.x = P.bas0.x + ex * 0.3 / el; a.z = P.bas0.z + ez * 0.3 / el; } } }
                 } else { o.jaw += ((d < 4 ? 0.8 : 0) - o.jaw) * Math.min(1, dt * 8); setJaw(h, o.jaw); liftHead(h, dt); }
             }
             if (P.limp && (P.stage === 'LEVE' || P.stage === 'TENIR' || P.stage === 'MEUTE')) priseHoldStep(P, dt);
@@ -28695,7 +28743,7 @@ void main() { vP = pcoord;
             let R = FILM.rec;
             if (!R || R.st !== state || state.elapsed < R.last - 1) R = FILM.rec = { st: state, S: [], dt: 0.25, last: -1e9, H: pack.slice(0, FILM_NH), tPrise: null };
             if (state.prise && R.tPrise == null) R.tPrise = state.elapsed;
-            if (state.elapsed - R.last < R.dt) return; R.last = state.elapsed;
+            if (state.elapsed - R.last < (state.prise && state.prise.t < 10 ? Math.min(R.dt, 0.08) : R.dt)) return; R.last = state.elapsed;   // (v10.09) la prise : plus serrée
             const H = R.H, a = animalGroup.position, c = camera.position, s = new Float32Array(FILM_HD + H.length * 5);
             const ahd = headingOf(animalGroup), m = state.inBoat || state.fallAnim ? 2 : isMounted() ? 1 : 0;
             // (v9.81) aux abois, vitesse et direction du joueur ne sont plus tenues à jour : on prend le déplacement réel de la caméra (avant : le piqueux du film courait sur place, dans son dernier cap)
@@ -28710,7 +28758,8 @@ void main() { vP = pcoord;
             for (let i = 0; i < H.length; i++) { const h = H[i], o = FILM_HD + i * 5, p = h.mesh && h.mesh.position;
                 if (!p || h.mode === 'CAMION' || (!h.mesh.visible && Math.hypot(p.x - c.x, p.z - c.z) < 200)) { s[o] = NaN; continue; }   // loin du piqueux, le chien est caché mais il court
                 const hd = headingOf(h.mesh); s[o] = p.x; s[o + 1] = p.z; s[o + 2] = h.mesh.visible ? p.y - groundHeight(p.x, p.z) : 0; s[o + 3] = Math.atan2(hd.x, hd.z);
-                s[o + 4] = ((h.nose || 0) > 0.5 ? 1 : 0) | (h.mode === 'REPOS' || h.stillT > h.lieAfter ? 2 : h.stillT > h.sitAfter ? 4 : 0) | (h.mode === 'ABOIS' || onTrueVoie(h) ? 8 : 0); }
+                s[o + 4] = ((h.nose || 0) > 0.5 ? 1 : 0) | (h.mode === 'REPOS' || h.stillT > h.lieAfter ? 2 : h.stillT > h.sitAfter ? 4 : 0) | (h.mode === 'ABOIS' || onTrueVoie(h) ? 8 : 0);
+                if (state.prise && h.pr) { const P = state.prise, ld = h === P.lead, hd2 = P.stage === 'COIFFE' || P.stage === 'TENU'; s[o + 4] = s[o + 4] | (ld && hd2 && P.t >= 2.25 || !hd2 && h.pr.bit && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage) ? 16 : 0) | (h.pr.jaw > 0.3 ? 32 : 0) | (ld && hd2 ? 64 : 0); const vi = ld && hd2 ? P.vi : h.pr.vi; if (vi != null && s[o + 4] & 16) s[o + 4] += 128 * (vi + 1); } }   // (v10.09) les crocs posés, la gueule ouverte, celui qui l'a saisi, et au-delà de 128 le point de la peau qu'il tient
             R.S.push(s);
             if (!state.hasLaunched && R.S.length > 60) R.S.shift();   // avant le lancer, on ne garde que les quinze dernières secondes
             if (R.S.length >= 16000) { R.S = R.S.filter((_, i) => !(i & 1)); R.dt *= 2; }   // une très longue chasse : une image sur deux
@@ -29002,14 +29051,19 @@ void main() { vP = pcoord;
                 animalGroup.position.set(x, groundHeight(x, z) + dy, z); animalGroup.rotation.set(0, fAng(F, 4), 0);
                 if (animObj.mesh && FILM.q0y != null) animObj.mesh.position.y = FILM.q0y - (A[16] || 0); if (th) animalGroup.rotateZ(th);   // (v9.82) mis bas par les chiens : sur le flanc
                 if (animObj.mesh) { const G = animObj.mesh.userData.gltf, pc = A[14]; if (G) { G.lookAt = null; G.tapi = pc === 1 && FILM_ST[A[7]] === 'HIDE'; }
-                    animateGait(animObj, ep > 0 ? FARM.va || 0 : fL(F, 5), dt, pc === 1 ? 'LIE' : pc === 2 ? 'SIT' : pc === 3 || (ep > 0 && FARM.dead) ? 'DEAD' : null); } }
+                    if (!(A[16] > 0)) animateGait(animObj, ep > 0 ? FARM.va || 0 : fL(F, 5), dt, pc === 1 ? 'LIE' : pc === 2 ? 'SIT' : pc === 3 || (ep > 0 && FARM.dead) ? 'DEAD' : null); } }   // (v10.09) basculé sur le flanc (chevreuil) : la pose ne change plus, comme au jeu (avant : il jouait aussi l'effondrement, et s'enfonçait dans le sol)
             for (let i = 0; i < R.H.length; i++) { const h = R.H[i], o = FILM_HD + i * 5; if (!h.mesh) continue;
                 if (isNaN(F.A[o]) || isNaN(F.B[o])) { h.mesh.visible = false; continue; }
                 const x = fL(F, o), z = fL(F, o + 1), v = Math.hypot(F.B[o] - F.A[o], F.B[o + 1] - F.A[o + 1]) / F.dAB, fl = A[o + 4];
                 h.mesh.visible = true; h.mesh.position.set(x, groundHeight(x, z) + fL(F, o + 2), z); h.mesh.rotation.set(0, fAng(F, o + 3), 0);
                 const G = h.mesh.userData.gltf; if (G) { G.nose = fl & 1 ? 1 : 0; G.lieDeep = false; }
-                animateGait(h, v, dt, v < 0.3 ? (fl & 2 ? 'LIE' : fl & 4 ? 'SIT' : null) : null);
-                if (FILM.bay[i] > 0) { FILM.bay[i] = Math.max(0, FILM.bay[i] - dt * 2.5); setJaw(h, FILM.bay[i]); } }
+                animateGait(h, fl & 16 && !(fl & 64) ? 0 : v, dt, v < 0.3 && !(fl & 16) ? (fl & 2 ? 'LIE' : fl & 4 ? 'SIT' : null) : null);
+                if (FILM.bay[i] > 0) { FILM.bay[i] = Math.max(0, FILM.bay[i] - dt * 2.5); setJaw(h, FILM.bay[i]); }
+                // (v10.09) la prise : au film comme au jeu, les crocs sur la peau de l'animal
+                const bt = FILM.bt || (FILM.bt = {}); if (G && !(fl & 16) && G.dip) liftHead(h, dt);
+                if (fl & 48) { bt[i] = bt[i] || { vi: null }; if (fl & 16 && A[6]) { animalGroup.updateMatrixWorld(true); const BD = preyBody(); if (BD) { if (fl >= 128) bt[i].vi = Math.floor(fl / 128) - 1; else if (bt[i].vi == null) bt[i].vi = BD.loin;
+                        const T = skinPt(bt[i].vi); if (T) { T.y = Math.max(T.y, groundHeight(T.x, T.z) + 0.03); const m = biteSnap(h, T); if (m && fl & 64 && !(A[16] > 0)) animalGroup.position.y += m.y - T.y; } } } setJaw(h, fl & 16 ? 0.45 : 0.6); }
+                else if (bt[i]) { delete bt[i]; setJaw(h, 0); } }
             const pm = A[10]; FILM.avatar = pm < 2;
             if (pm < 2) { viewAvatar(pm === 1); const x = fL(F, 8), z = fL(F, 9), v = fL(F, 11);
                 VIEW.g.position.set(x, groundHeight(x, z), z); VIEW.g.rotation.set(0, fAng(F, 12) + Math.PI, 0);

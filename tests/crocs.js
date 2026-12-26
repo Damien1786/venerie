@@ -16,7 +16,7 @@ const ANIMAL = process.env.ANIMAL || 'LIEVRE';
     const L = pack[0], hd = headingOf(animalGroup); L.mesh.visible = true; L.mesh.position.set(a.x - hd.x * 1.5, 0, a.z - hd.z * 1.5);
     pack.slice(1, 11).forEach((h, i) => { h.mesh.visible = true; h.mode = 'VOIE'; const an = i * 0.6; h.mesh.position.set(a.x - hd.x * 8 + Math.sin(an) * 4, 0, a.z - hd.z * 8 + Math.cos(an) * 4); });
     c.x = a.x + 30; c.z = a.z; streamWorld(true); startPrise(L, `${L.name} et la meute ont pris l'animal ! (Pris)`);
-    window._dist = () => { const P = state.prise, out = []; for (const h of P.ring.concat(P.lead)) { const m = mouthW(h); if (!m || !(h.pr && (h.pr.bit || h === P.lead))) continue; const B = h === P.lead && (P.stage === 'COIFFE' || P.stage === 'TENU') ? null : priseBodyPt(P, h.pr.an);
+    window._dist = () => { const P = state.prise, out = []; for (const h of P.ring.concat(P.lead)) { const m = biteW(h); if (!m || !(h.pr && (h.pr.bit || h === P.lead))) continue; const B = h === P.lead && (P.stage === 'COIFFE' || P.stage === 'TENU') ? null : (animalGroup.updateMatrixWorld(true), skinPt(h.pr.vi));
         if (B) out.push(`${h.name} ${Math.hypot(m.x - B.x, m.y - B.y, m.z - B.z).toFixed(2)}`); } return out.join(', '); };
     window._run = s => { for (let i = 0; i < s * 30 && state.prise; i++) simStep(1 / 30); }; });
   console.log(await p.evaluate(() => { const P = state.prise; return 'mesures ' + [P.len, P.hgt, P.wid, P.r, P.size].map(x => String(x)).join(' ') + ' look ' + JSON.stringify(state.profile && state.profile.look); }));
