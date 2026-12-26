@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.10</title>
+    <title>Simulateur Vénerie Pro — v10.11</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4552,7 +4552,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.10</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.11</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4615,7 +4615,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.10)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.11)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4711,7 +4711,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.10</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.11</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -12545,6 +12545,16 @@ void main() { vP = pcoord;
             m.customProgramCacheKey = () => 'wmcoat'; m.needsUpdate = true;
         }
         const LEG_PLUMB = 0.85, LEG_L = 1.0;   // la part de la pente que les jambes rattrapent ; la longueur de jambe, de l'épaule au sabot (m, pour un cheval de 1,62 m au garrot), qui règle la descente du corps
+        // (v10.11) le sabot le plus bas ne descend pas sous le sol (un creux, une bosse, un demi-tour en pente : le corps suit la pente avec un temps de retard) ; le corps se hausse d'autant, 25 cm au plus
+        const _hlV = new THREE.Vector3();
+        function hoofLift(G, wrap) {
+            if (!G.toes) { G.toes = []; G.root.traverse(o => { if (o.isBone && /^toes_end_[lr]_0/.test(o.name)) G.toes.push(o); }); }
+            const L0 = G.lift || 0; let want = 0;
+            if (G.toes.length && G.jumpK == null && !((G.sw || 0) > 0.05)) {
+                wrap.updateMatrixWorld(true); let m = 9; for (const b of G.toes) { b.getWorldPosition(_hlV); m = Math.min(m, _hlV.y - groundHeight(_hlV.x, _hlV.z)); }
+                want = m < -0.6 ? 0 : Math.max(0, Math.min(0.25, L0 - 0.03 - m)); }
+            G.lift = L0 + (want - L0) * Math.min(1, (G.dt || 0.016) * (want > L0 ? 30 : 5)); G.root.position.y += G.lift - L0;
+        }
         function buildWMHorse(tpl, hex, opts) {
             const { wrap, root } = instModel(tpl), HB = HORSE_BREEDS[(opts && opts.breed) || 'SF'] || HORSE_BREEDS.SF, sc = HB.H / 1.62;
             root.scale.multiplyScalar(sc); root.position.multiplyScalar(sc); wrap.userData.horseBreed = HB.name;
@@ -12581,10 +12591,12 @@ void main() { vP = pcoord;
                 if (G.jumpK != null || (G.jw || 0) > 0.01) horseJumpPose(G, wrap, JB); else if (!far) horseIdlePose(G, wrap, JB);
                 // les membres d'aplomb : le corps suit la pente, mais les jambes tombent droit sous l'épaule et la hanche (comme un vrai cheval dans un dévers) ;
                 // le corps descend d'autant (une jambe verticale atteint moins bas qu'une jambe perpendiculaire à la pente)
-                { if (G.wy0 == null) G.wy0 = wrap.position.y;
+                // (v10.11) l'ajustement se fait DANS le modèle (root), jamais sur wrap : la hauteur de wrap, c'est l'endroit où est le cheval. Avant, le cheval laissé à terre reprenait, à la descente, l'altitude du premier endroit où on l'avait posé : des mètres sous terre, ou en l'air
+                { if (G.ry0 == null) G.ry0 = root.position.y;
                   const lt = G.jumpK != null || (G.jw || 0) > 0.01 ? 0 : -wrap.rotation.x * LEG_PLUMB; G.legTilt = lt;
                   if (Math.abs(lt) > 0.005) { for (const k of ['fuL', 'fuR', 'huL', 'huR']) rotModelAxis(wrap, JB[k], AX_X, lt); }
-                  const s0 = wrap.rotation.x; wrap.position.y = G.wy0 - LEG_L * (HB.H / 1.62) * (1 - Math.cos(lt)) / Math.cos(s0); }   // le sabot d'une jambe de longueur L, tournée de lt hors de la normale à la pente, s'élève de L(1 − cos lt)/cos s
+                  root.position.y = G.ry0 - LEG_L * (HB.H / 1.62) * (1 - Math.cos(lt)) + (G.lift || 0); }   // le sabot d'une jambe de longueur L, tournée de lt hors de la normale à la pente, s'élève de L(1 − cos lt), le long de cette normale
+                if (!far) hoofLift(G, wrap);
                 const rider = seat.children.find(o => o.userData && o.userData.hands);
                 if (rider && !far) try { riderAnim(rider, G); } catch (e) {}
                 if (!rider || !bits || far) { for (const m of reins) m.visible = false; return; }
@@ -15361,7 +15373,7 @@ void main() { vP = pcoord;
             M.pose = { P, x: P.pel.x, z: P.pel.z, y: P.pel.y - 1, yaw: P.yaw, camK: Math.max(0, Math.min(1, (P.eye.y - gH - CONFIG.foot.eye) / (CONFIG.horse.eye - CONFIG.foot.eye))) };
             if (k >= 1) {
                 state.mountAnim = null; camera.rotation.x = M.pit0;
-                if (M.up) { c.x = M.hx; c.z = M.hz; c.y = gH + CONFIG.horse.eye; remount(); state.hd = M.hYaw; camera.rotation.y = M.hYaw; state.hdPrev = null; state.spd = 0; state.gait = 0; showAlert('EN SELLE'); }
+                if (M.up) { c.x = M.hx; c.z = M.hz; c.y = gH + CONFIG.horse.eye; state.footBase = gH; remount(); state.hd = M.hYaw; camera.rotation.y = M.hYaw; state.hdPrev = null; state.spd = 0; state.gait = 0; showAlert('EN SELLE'); }
                 else { state.onFoot = true; state.jumpT = 0; state.jumpDir = null; state.jumpVmin = 0; state.jumpAsk = 0; VIEW.footHd = P.yaw; showAlert('PIED À TERRE'); }
             }
             return true;
@@ -16633,7 +16645,7 @@ void main() { vP = pcoord;
             const footY = !mounted && state.fj ? footJumpStep(state.fj, VIEW.footG, dt) : 0;
             { const g0 = groundHeight(camera.position.x, camera.position.z), Wp = state.wetP || (state.wetP = {});
               state.footBase = jumpY > 0.01 || footY > 0.01 ? (Wp.m = 0, g0) : wetY(camera.position.x, camera.position.z, g0, mounted ? 1.3 : 1.25, Wp);   // (v9.44) dans l'eau : les pieds sur le lit, ou le cheval à la nage
-              camera.position.y = state.footBase + P.eye + (Wp.m === 2 ? Math.sin(state.elapsed * 2.2) * 0.04 : bob) + jumpY + footY - state.landDip * 0.8 - (state.bendY || 0) - (state.terreY || 0) - (state.terreBob || 0); }   // (accroupi pour ramasser l'animal)
+              camera.position.y = state.footBase + P.eye + (Wp.m === 2 ? Math.sin(state.elapsed * 2.2) * 0.04 : bob) + jumpY + footY - state.landDip * 0.8 - (mounted ? 0 : (state.bendY || 0) + (state.terreY || 0) + (state.terreBob || 0)); }   // (accroupi pour ramasser l'animal ; v10.11 : à pied seulement — en selle, c'est le cheval qui entrait dans le sol)
             if (!state.prise && priseArm.g.visible) priseArmHide();
 
             horseView.visible = mounted && !state.inAbois;
@@ -24622,7 +24634,7 @@ void main() { vP = pcoord;
             const earOn = !!(Tt && Tt.ear && Tt.ear.dir > 0);
             state.earK = Math.max(0, Math.min(1, (state.earK || 0) + dt / 0.9 * (earOn ? 1 : -1.5)));
             if (Tt && Tt.ear && Tt.ear.dir < 0 && state.earK <= 0) Tt.ear = null;
-            if (Tt && Tt.ear && (keys.w || keys.s || keys.a || keys.d)) Tt.ear.dir = -1;   // un pas : on se relève
+            if (Tt && Tt.ear && (keys.w || keys.s || keys.a || keys.d || state.mountAnim || isMounted())) Tt.ear.dir = -1;   // un pas : on se relève
             let pitY = 0; if (!isMounted()) for (const P of PITS) if (P.depth > 0.04 && pitInside(P, c.x, c.z, 0.05)) pitY = Math.max(pitY, groundHeight(c.x, c.z) - P.floorY);
             const want = pitY + tEase(state.earK) * 1.08;
             state.terreY = (state.terreY || 0) + (want - (state.terreY || 0)) * Math.min(1, dt * 5);

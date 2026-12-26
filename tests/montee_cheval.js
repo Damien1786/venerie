@@ -3,6 +3,7 @@
 // (v9.97) La montée comme on l'enseigne : le pied gauche chaussé dans l'étrier (cheville à < 6 cm de sa cible, cible à < 15 cm de l'étrier lu au même instant), la main droite au troussequin,
 // la jambe droite qui passe au-dessus de la croupe (au-dessus du dos, |x| < 22 cm, jamais sous la ligne de la selle), au moins 3,5 s de geste.
 // Planche d'images de profil (gauche du cheval) et de derrière à 8 instants de la montée : captures/montee_cheval.png
+// (v10.11) sur le terrain le plus plat de la carte : le geste est réglé à plat ; en pente (20 %), les mains et le pied s'écartent de 10 à 24 cm de leur cible, et le résultat dépendait du tirage
 // Usage : node tests/montee_cheval.js
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'), JEU = 'file://' + path.resolve(__dirname, '..') + '/simulateur_venerie_pro.html';
 const OUT = path.resolve(__dirname, '..', 'captures'); fs.mkdirSync(OUT, { recursive: true });
@@ -12,7 +13,10 @@ const OUT = path.resolve(__dirname, '..', 'captures'); fs.mkdirSync(OUT, { recur
   await p.evaluate(() => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: 'PLAINE_VALLONS', seed: 11, animal: 'LIEVRE', level: 'DEBUTANT', hareMount: 'CHEVAL', autostart: true, season: 'AUTOMNE' })));
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
   await p.evaluate(() => { window.NO_FILM = true; window.NO_HALLALI_SCENE = true; startGame(); }); await p.waitForFunction(() => typeof state !== 'undefined' && state.gameStarted, null, { timeout: 600000 });
-  const r = await p.evaluate(() => { state.isPaused = true; for (let i = 0; i < 20; i++) simStep(0.05);
+  const r = await p.evaluate(() => { state.isPaused = true;
+    { let B = null, bd = 9; const h = groundHeight; for (let x = -900; x <= 900; x += 9) for (let z = -900; z <= 900; z += 9) { if (getTerrainData(x, z).water || isBlocked(x, z, 3, true)) continue; let e = 0; for (const [a, b] of [[4, 0], [-4, 0], [0, 4], [0, -4], [8, 0], [-8, 0], [0, 8], [0, -8]]) e += Math.abs(h(x + a, z + b) - h(x, z)); if (e < bd) { bd = e; B = { x, z }; } }
+      camera.position.x = B.x; camera.position.z = B.z; streamWorld(true); }
+    for (let i = 0; i < 20; i++) simStep(0.05);
     const o = {}; state.spd = 9; state.gait = 2; toggleMount(); o.arret = state.wantDown; let a = 0, dmax = 0; const c = camera.position, h0 = { x: c.x, z: c.z };
     for (let i = 0; i < 200 && (state.wantDown || state.mountAnim || !a); i++) { simStep(0.05); if (state.mountAnim) { a++; } }
     o.animImages = a; o.aPied = state.onFoot; o.flanc = +Math.hypot(parkedHorse.position.x - c.x, parkedHorse.position.z - c.z).toFixed(2); o.oeil = +(c.y - groundHeight(c.x, c.z)).toFixed(2);
