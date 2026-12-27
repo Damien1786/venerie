@@ -4451,6 +4451,7 @@
             <div><b>4</b> Le Ralliement — les chiens perdus viennent à la tête (ou à vous)</div>
         </div>
         <div id="ecoute" style="display:none; position:absolute; bottom:186px; left:50%; transform:translateX(-50%); white-space:nowrap; color:#e8dcc0; font-style:italic; text-shadow:0 0 6px #000; font-size:0.95rem; pointer-events:none"></div>
+        <div id="ecoute-fl" style="display:none; position:absolute; top:50%; left:50%; width:0; height:0; pointer-events:none"></div>
         <div id="menee" style="display:none; position:absolute; bottom:150px; left:50%; transform:translateX(-50%); white-space:nowrap; background:rgba(0,0,0,0.5); color:#ffe9b0; font-weight:bold; text-shadow:0 0 6px #000; font-size:1rem; padding:3px 12px; border-radius:6px; pointer-events:none; z-index:6"></div>
         <div id="jump-gauge" style="display:none; position:absolute; bottom:110px; left:50%; transform:translateX(-50%); width:320px; text-align:center; pointer-events:none; z-index:6">
             <div id="jump-label" style="color:#fff; font-weight:bold; text-shadow:0 0 6px #000; margin-bottom:4px"></div>
@@ -4592,6 +4593,7 @@
             <label>🐕 Chiens <input class="vol-slider" data-k="hounds" type="range" min="0" max="100" oninput="setVolume('hounds', this.value)"></label>
             <label>🎺 Trompes <input class="vol-slider" data-k="horns" type="range" min="0" max="200" oninput="setVolume('horns', this.value)"></label>
             <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
+            <label title="Sans écouteurs : en tendant l'oreille (T, à l'arrêt), une petite flèche montre d'où viennent les voix des chiens et les trompes que vous entendez.">👂 Flèche d'écoute <input class="flecoute-box" type="checkbox" onchange="setFlEcoute(this.checked)"></label>
         </div>
         <div class="mount-row" onclick="event.stopPropagation()">🖥️ Graphismes : <button class="btn lvl gfx-btn" data-g="TRES_BAS" onclick="setGfx('TRES_BAS')" title="Pour les petits portables">Très bas</button><button class="btn lvl gfx-btn" data-g="BAS" onclick="setGfx('BAS')">Bas</button><button class="btn lvl gfx-btn" data-g="MOYEN" onclick="setGfx('MOYEN')">Moyen</button><button class="btn lvl gfx-btn" data-g="ELEVE" onclick="setGfx('ELEVE')">Élevé</button> <span id="gfx-note" style="font-size:0.75rem;color:#aaa"></span></div>
         <div class="mount-row" onclick="event.stopPropagation()" title="La neige tient parfois l'hiver : la voie y est mauvaise, mais le pied se lit partout.">❄️ Neige : <button class="btn lvl neige-btn" data-n="HASARD" onclick="setNeige('HASARD')">Au hasard (l'hiver)</button><button class="btn lvl neige-btn" data-n="TOUJOURS" onclick="setNeige('TOUJOURS')">Toujours</button><button class="btn lvl neige-btn" data-n="JAMAIS" onclick="setNeige('JAMAIS')">Jamais</button></div>
@@ -4721,6 +4723,7 @@
             <label>🐕 Chiens <input class="vol-slider" data-k="hounds" type="range" min="0" max="100" oninput="setVolume('hounds', this.value)"></label>
             <label>🎺 Trompes <input class="vol-slider" data-k="horns" type="range" min="0" max="200" oninput="setVolume('horns', this.value)"></label>
             <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
+            <label title="Sans écouteurs : en tendant l'oreille (T, à l'arrêt), une petite flèche montre d'où viennent les voix des chiens et les trompes que vous entendez.">👂 Flèche d'écoute <input class="flecoute-box" type="checkbox" onchange="setFlEcoute(this.checked)"></label>
         </div>
     </div>
 
@@ -4925,9 +4928,10 @@
             masterGain.gain.value = VOLUME.master; houndBus.gain.value = VOLUME.hounds; hornLevel.gain.value = VOLUME.horns;
             try { localStorage.setItem('venerie-volume', JSON.stringify(VOLUME)); } catch (e) {}
             document.querySelectorAll('.vol-slider').forEach(el => { el.value = Math.round(VOLUME[el.dataset.k] * 100); });
-            { let on = true; try { on = localStorage.getItem('venerie-son3d') !== '0'; } catch (e) {} document.querySelectorAll('.son3d-box').forEach(b => b.checked = on); }
+            { let on = true; try { on = localStorage.getItem('venerie-son3d') !== '0'; } catch (e) {} document.querySelectorAll('.son3d-box').forEach(b => b.checked = on); on = true; try { on = localStorage.getItem('venerie-fleche-ecoute') !== '0'; } catch (e) {} document.querySelectorAll('.flecoute-box').forEach(b => b.checked = on); }
         }
         function setVolume(k, v) { VOLUME[k] = v / 100; applyVolume(); }
+        function setFlEcoute(on) { HEAR.arrow = !!on; try { localStorage.setItem('venerie-fleche-ecoute', on ? '1' : '0'); } catch (e) {} document.querySelectorAll('.flecoute-box').forEach(b => b.checked = HEAR.arrow); }
         function setSon3d(on) { HEAR.hrtf = !!on; try { localStorage.setItem('venerie-son3d', on ? '1' : '0'); } catch (e) {} document.querySelectorAll('.son3d-box').forEach(b => b.checked = HEAR.hrtf); }
 
         function playSound(type) {
@@ -4969,6 +4973,32 @@
         // =====================================================================
         const HEAR = { k: 1, wx: 1, wxLp: 1, rain: 0, mask: 0, listen: 0, held: false, ph: 0, beat: -1, wind: null, bp: null, thumpBuf: null, hrtf: true, hud: null };
         try { HEAR.hrtf = localStorage.getItem('venerie-son3d') !== '0'; } catch (e) {}
+        // (v10.13) LA FLÈCHE D'ÉCOUTE : « quand on ne peut pas mettre l'écouteur, qu'une petite flèche apparaisse pour indiquer la direction d'où vient le son ».
+        //  Elle ne montre que ce qu'on entend vraiment (les voix et les trompes qui viennent de sonner à portée d'oreille), sans distance exacte, et un peu flottante au loin ou derrière une colline.
+        HEAR.arrow = true; HEAR.src = []; try { HEAR.arrow = localStorage.getItem('venerie-fleche-ecoute') !== '0'; } catch (e) {}
+        function hearNote(pos, kind, fall) {
+            if (!pos || !(fall > 0.004) || typeof state === 'undefined') return; const c = camera.position; if (Math.hypot(pos.x - c.x, pos.z - c.z) < 4) return;
+            for (let i = HEAR.src.length - 1; i >= 0; i--) { const q = HEAR.src[i]; if (state.elapsed - q.t > 0.3) break; if (q.kind === kind && Math.hypot(q.x - pos.x, q.z - pos.z) < 15) return; }
+            HEAR.src.push({ x: pos.x, z: pos.z, kind, w: Math.sqrt(fall), t: state.elapsed }); if (HEAR.src.length > 60) HEAR.src.shift();
+        }
+        const HEAR_DIR = ['devant', 'devant à droite', 'à droite', 'derrière à droite', 'derrière', 'derrière à gauche', 'à gauche', 'devant à gauche'];
+        function hearDirs() {   // ce qu'on a entendu ces quatre dernières secondes, rassemblé par direction (les chiens, les trompes ; deux menées séparées font deux flèches)
+            const now = state.elapsed, c = camera.position, G = []; HEAR.src = HEAR.src.filter(q => now - q.t < 4 && now >= q.t);
+            for (const q of HEAR.src) { const d = Math.hypot(q.x - c.x, q.z - c.z) || 1, ux = (q.x - c.x) / d, uz = (q.z - c.z) / d, w = q.w * (1 - (now - q.t) / 4.5);
+                let g = G.find(o => o.kind === q.kind && (o.ux * ux + o.uz * uz) / (Math.hypot(o.ux, o.uz) || 1) > 0.77); if (!g) G.push(g = { kind: q.kind, ux: 0, uz: 0, w: 0, d: 0, n: 0, k: 0 }); g.ux += ux * w; g.uz += uz * w; g.d += d * w; g.w += w; g.n++; g.k = Math.max(g.k, w); }
+            for (const g of G) g.d /= g.w || 1; return G.sort((p, q) => q.w - p.w).slice(0, 3);
+        }
+        function hearArrows(on) {
+            const el = HEAR.fl || (HEAR.fl = document.getElementById('ecoute-fl')); if (!el) return ''; const G = on && HEAR.arrow ? hearDirs() : [], c = camera.position;
+            while (el.children.length < 3) { const q = document.createElement('div'); q.style.cssText = 'position:absolute; width:26px; height:26px; margin:-13px 0 0 -13px; display:none; filter:drop-shadow(0 0 3px #000)'; q.innerHTML = '<svg viewBox="-13 -13 26 26" width="26" height="26"><path d="M0,-11 L8,7 L0,3 L-8,7 Z"/></svg>'; el.appendChild(q); }
+            const fw = camera.getWorldDirection(HEAR.fv || (HEAR.fv = new THREE.Vector3())), yaw = Math.atan2(fw.x, -fw.z), R = Math.min(130, window.innerHeight * 0.2); let txt = '';
+            const L = G.map((g, i) => { const flou = (0.03 + 0.2 * Math.min(1, g.d / 700) + 0.15 * reliefOcc(c, { x: g.ux / g.w * g.d + c.x, z: g.uz / g.w * g.d + c.z }, g.d)) * Math.sin(state.elapsed * 0.7 + i * 2.1 + (g.kind === 'T' ? 1 : 0)), rel = Math.atan2(g.ux, -g.uz) - yaw + flou; return { g, rel: Math.atan2(Math.sin(rel), Math.cos(rel)) }; });
+            for (let i = 0; i < 3; i++) { const e = el.children[i], q = L[i]; if (!q) { e.style.display = 'none'; continue; }
+                e.style.display = 'block'; e.style.left = (Math.sin(q.rel) * R).toFixed(1) + 'px'; e.style.top = (-Math.cos(q.rel) * R).toFixed(1) + 'px'; e.style.transform = `rotate(${(q.rel * 180 / Math.PI).toFixed(1)}deg) scale(${(0.75 + 0.45 * Math.min(1, q.g.k)).toFixed(2)})`;
+                e.style.opacity = (HEAR.listen * (0.35 + 0.65 * Math.min(1, q.g.k * 1.6))).toFixed(2); e.firstChild.firstChild.setAttribute('fill', q.g.kind === 'T' ? '#e8b64a' : '#f4ead2');
+                if (i < 2) txt += (txt ? ' ; ' : ' ') + (q.g.kind === 'T' ? 'une trompe ' : 'des voix ') + HEAR_DIR[((Math.round(q.rel / (Math.PI / 4)) % 8) + 8) % 8] + (q.g.k < 0.3 ? ', au loin' : q.g.k > 0.8 ? ', tout près' : ''); }
+            el.style.display = L.length ? 'block' : 'none'; return txt;
+        }
         // le relief entre la source et l'oreille : 0 (à vue) à 1 (une colline entre les deux)
         function reliefOcc(c, pos, d) {
             if (d < 40 || typeof groundHeight !== 'function') return 0;
@@ -4995,7 +5025,8 @@
             HEAR.k = (1 - 0.42 * HEAR.mask) * (1 + 0.45 * HEAR.listen) * HEAR.wx;
             { const el = HEAR.hud || (HEAR.hud = document.getElementById('ecoute')); if (el) { const on = HEAR.listen > 0.05 || (play && HEAR.held);
                 if (on !== HEAR.hudOn) { HEAR.hudOn = on; el.style.display = on ? 'block' : 'none'; }
-                if (on) { el.style.opacity = (0.35 + 0.65 * HEAR.listen).toFixed(2); el.textContent = HEAR.held && v >= 1.5 ? '👂 Arrêtez-vous pour écouter' : '👂 Vous tendez l’oreille…'; } } }
+                const tx = on || HEAR.flOn ? hearArrows(on && v < 1.5 && HEAR.listen > 0.25) : ''; HEAR.flOn = on;
+                if (on) { el.style.opacity = (0.35 + 0.65 * HEAR.listen).toFixed(2); el.textContent = HEAR.held && v >= 1.5 ? '👂 Arrêtez-vous pour écouter' : tx ? '👂' + tx : '👂 Vous tendez l’oreille…'; } } }
             if (audioCtx.state !== 'running') return;
             // l'oreille de l'auditeur : à l'œil, dans le sens du regard (le son 3D)
             { const L = audioCtx.listener, c = camera.position, f = camera.getWorldDirection(HEAR.fw || (HEAR.fw = new THREE.Vector3()));
@@ -5141,7 +5172,7 @@
                 // le vent porte le son : sous le vent on entend de loin, contre le vent beaucoup moins
                 let wa = 0; const W = typeof state !== 'undefined' && state.wind; if (W && d > 15) { const wl = W.length(); if (wl > 0.05) wa = (-dx * W.x - dz * W.z) / (d * wl) * Math.min(1, wl / 3); }
                 range *= (1 + 0.4 * wa) * HEAR.k;   // au galop on entend moins loin, en tendant l'oreille plus loin
-                fall = Math.max(0, 1 - d / range); fall *= fall;
+                fall = Math.max(0, 1 - d / range); fall *= fall; if (dest !== AUDIO_OUT) hearNote(pos, dest === houndBus ? 'C' : 'T', fall);
                 const yaw = camera.rotation.y, rel = reliefOcc(c, pos, d);
                 pan = d > 0.1 ? Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d)) * 0.85 : 0;
                 if (d > 25) { for (let k = 1; k <= 5; k++) occ += woodDensity(c.x + dx * k / 6, c.z + dz * k / 6); occ = Math.min(1, occ / 5 * Math.min(1, d / 150)); }   // les bois entre vous et les chiens
@@ -6576,6 +6607,7 @@ void main() { vP = pcoord;
                     tC = Math.min(1, 0.3 + 0.7 * chg.length / Math.max(4, pack.length * 0.6)) * 0.9; }
             }
             PACKLOOP.pos = pos; PACKLOOP.act = tM + tV + tA; PACKLOOP.posC = posC; PACKLOOP.actC = tC;
+            if (HEAR.held && audioCtx.state === 'running') { if (pos && PACKLOOP.act > 0.05) hearNote(pos, 'C', spatialParams(pos, CONFIG.houndHearRange * 1.3).fall); if (posC && tC > 0.05) hearNote(posC, 'C', spatialParams(posC, CONFIG.houndHearRange * 1.3).fall); }   // la menée enregistrée : l'oreille la situe aussi
             if (PACKLOOP.C) { const o = PACKLOOP.C, spC = posC ? spatialParams(posC, CONFIG.houndHearRange * 1.3) : { fall: 0, pan: 0, lpf: 8000 }, nw = audioCtx.currentTime;
                 o.lvl.gain.setTargetAtTime(tC * spC.fall * o.norm * 1.6, nw, tC > o.cur ? 0.3 : 1.2); o.cur = tC; o.lp.frequency.setTargetAtTime(spC.lpf, nw, 0.3); if (o.pn) o.pn.pan.setTargetAtTime(spC.pan, nw, 0.2); }
             const sp = pos ? spatialParams(pos, CONFIG.houndHearRange * 1.3) : { fall: 0, pan: 0, lpf: 8000 }, now = audioCtx.currentTime;
@@ -6855,7 +6887,7 @@ void main() { vP = pcoord;
                            timeLimit: 1500, timeK: 1, lostLimit: 150, pack: 18, packRange: [15, 20], followers: [2, 5], doubleRate: 0.9, doubleLen: [10, 60], remiseChance: 0.7, blasts: 2, prise: 'TERRE' },
             'RENARD':    { name: "Renard", article: "un renard", le: "le renard", scentStr: 1.8, mount: 'CHEVAL', ruse: "TERRIER",
                            sprintMps: 13.5, cruiseMps: 8.5, trotMps: 5, tiredMps: 6.3, sprintDur: 15, fondDur: 520,
-                           timeLimit: 1200, timeK: 1, lostLimit: 150, pack: 20, followers: [4, 8], doubleRate: 0.4, doubleLen: [10, 40], remiseChance: 0.6, blasts: 3, prise: 'TERRE' },
+                           timeLimit: 1200, timeK: 1, lostLimit: 150, pack: 20, followers: [4, 8], doubleRate: 0.2, doubleLen: [10, 40], remiseChance: 0.6, blasts: 3, prise: 'TERRE' },
             'CHEVREUIL': { name: "Chevreuil", article: "un chevreuil", le: "le chevreuil", scentStr: 1.2, mount: 'CHEVAL', ruse: "NONE",
                            sprintMps: 24, cruiseMps: 10.5, trotMps: 6, tiredMps: 7, sprintDur: 10, fondDur: 350,
                            timeLimit: 1500, timeK: 1, lostLimit: 180, pack: 25, followers: [6, 10], doubleRate: 0.45, doubleLen: [10, 50], remiseChance: 0.4, blasts: 4, prise: 'TERRE' },
@@ -7484,6 +7516,7 @@ void main() { vP = pcoord;
         const BIG_COUNTRY = !!(BOOT && ['CERF', 'SANGLIER', 'LOUP'].includes(BOOT.animal));
         if (BIG_COUNTRY) { CONFIG.mapSize = 6000; CONFIG.mapLimit = 2985; CONFIG.pathLimit = 2940; }
         // le lapin : un petit pays, 1 km sur 1 (une garenne, ses ronciers, quelques champs autour) — le lapin ne s'en va pas loin
+        const FOX_COUNTRY = !!(BOOT && BOOT.animal === 'RENARD'); if (FOX_COUNTRY && MAPS.BOCAGE) MAPS.BOCAGE.copses = [20, 11, 26, 'FOURRE'];   // le bocage du renard : de petits fourrés épars dans les champs, que les haies relient
         const SMALL_COUNTRY = !!(BOOT && BOOT.animal === 'LAPIN');
         if (SMALL_COUNTRY) { CONFIG.mapSize = 1000; CONFIG.mapLimit = 485; CONFIG.pathLimit = 440; }
         function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -7516,8 +7549,8 @@ void main() { vP = pcoord;
             FUTAIE:   defLand('FUTAIE',   { name: "Futaie",             color: [44, 58, 32],   factor: 1.1,  speed: 0.9,  horse: 1.0,  anim: 1.0,  hound: 1.0,  cover: 0.35, fog: 0.012, wood: true }),
             SOUSBOIS: defLand('SOUSBOIS', { name: "Taillis, sous-bois", color: [38, 52, 26],   factor: 1.0,  speed: 0.7,  horse: 0.75, anim: 0.95, hound: 0.9, cover: 0.6, fog: 0.025, wood: true }),
             REGEN:    defLand('REGEN',    { name: "Régénération",       color: [52, 72, 30],   factor: 1.0,  speed: 0.5,  horse: 0.55, anim: 0.9,  hound: 0.75, cover: 0.85, fog: 0.045, wood: true }),
-            FOURRE:   defLand('FOURRE',   { name: "Fourré, roncier",    color: [46, 46, 28],   factor: 1.0,  speed: 0.35, horse: 0,       anim: 0.85, hound: 0.6, cover: 1.0, fog: 0.16, wood: true }),   // (v9.95) impénétrable à cheval ; à pied, on n'y voit pas à cinq mètres
-            HAIE:     defLand('HAIE',     { name: "Haie",               color: [40, 58, 26],   factor: 1.0,  speed: 0.5,  horse: 0.45, anim: 0.95, hound: 0.8,  cover: 0.75, fog: 0.02 }),
+            FOURRE:   defLand('FOURRE',   { name: "Fourré, roncier",    color: [46, 46, 28],   factor: 1.0,  speed: 0.35, horse: 0,       anim: 0.85, hound: FOX_COUNTRY ? 0.52 : 0.6, cover: 1.0, fog: 0.16, wood: true }),   // (v9.95) impénétrable à cheval ; à pied, on n'y voit pas à cinq mètres
+            HAIE:     defLand('HAIE',     { name: "Haie",               color: [40, 58, 26],   factor: 1.0,  speed: 0.5,  horse: 0.45, anim: FOX_COUNTRY ? 1 : 0.95, hound: FOX_COUNTRY ? 0.72 : 0.8,  cover: FOX_COUNTRY ? 0.88 : 0.75, fog: 0.02 }),
             CHEMIN:   defLand('CHEMIN',   { name: "Chemin",             color: [146, 122, 88], factor: 0.35, speed: 1.15, horse: 1.15, anim: 1.18, hound: 1.0 }),
             GOUDRON:  defLand('GOUDRON',  { name: "Route goudronnée",   color: [58, 58, 62],   factor: 0.03, speed: 1.2,  horse: 1.1,  anim: 1.22, hound: 1.0 }),
             EAU:      defLand('EAU',      { name: "Eau profonde",       color: [42, 74, 90],   factor: 0,    speed: 0,    horse: 0,    anim: 0.45, hound: 0.5,  water: 2 }),
@@ -7794,7 +7827,8 @@ void main() { vP = pcoord;
               const key = Math.min(A.id, B.id) * 65536 + Math.max(A.id, B.id); let kd = kinds.get(key);
               if (kd === undefined) {
                   const both = A.forest && B.forest, any = A.forest || B.forest, rnd = Math.random(), M_ = MAP;
-                  const hK = 0.55, fK = 0.4;   // (v9.88) moins d'obstacles : la plupart des limites de champ ne sont qu'une raie, un changement de culture ; une haie, un fossé restent, mais il faut alors les sauter pour de bon
+                  const hK = FOX_COUNTRY ? 1.25 : 0.55, fK = 0.4;   // (v10.13) au renard, un pays de haies : il s'y coule d'un fourré à l'autre
+                    // (v9.88) moins d'obstacles : la plupart des limites de champ ne sont qu'une raie, un changement de culture ; une haie, un fossé restent, mais il faut alors les sauter pour de bon
                   kd = both ? (rnd < M_.allee ? 'CHEMIN' : null) : any ? (rnd < M_.chemin ? 'CHEMIN' : rnd < M_.chemin + M_.fosse * 0.7 * fK ? 'FOSSE' : null)
                      : (rnd < M_.chemin ? 'CHEMIN' : rnd < M_.chemin + M_.haie * hK ? 'HAIE' : rnd < M_.chemin + M_.haie * hK + M_.fosse * fK ? 'FOSSE' : null);
                   kinds.set(key, kd);
@@ -9037,7 +9071,7 @@ void main() { vP = pcoord;
         const VINE_LOW = SEASON_KEY === 'HIVER' || SEASON_KEY === 'FIN_HIVER';
         const VINE_LEAF = SEASON_KEY === 'AUTOMNE_DEBUT' ? 1 : SEASON_KEY === 'AUTOMNE' ? 0.7 : SEASON_KEY === 'HIVER' ? 0.35 : 0.15;   // ce qui freine en travers : feuillage, sarments
         const V = { leafy: [], conifer: [], young: [], bush: [], bramble: [], wheat: [], maize: [], vine: [], culee: [], posts: [], wires: [], trunk: [], grass: [],
-                    wheatStub: [], maizeStub: [], colza: [], bett: [], mout: [], phac: [], tourn: [], poplar: [], genet: [], ajonc: [], heather: [], reed: [], jonc: [], pool: [] };
+                    wheatStub: [], maizeStub: [], colza: [], bett: [], mout: [], phac: [], bramble2: [], tourn: [], poplar: [], genet: [], ajonc: [], heather: [], reed: [], jonc: [], pool: [] };
         for (let z = -HALF + 1.5; z < HALF; z += 3) for (let x = -HALF + 1.5; x < HALF; x += 3) {
             const jx = x + (Math.random() - 0.5) * 2.6, jz = z + (Math.random() - 0.5) * 2.6;
             const t = smoothTerrain(jx, jz), r = Math.random();
@@ -9050,6 +9084,8 @@ void main() { vP = pcoord;
                 let nb = 0; if (!champ) for (let a = 0; a < 8; a++) if (landMap[smoothCell(jx + Math.cos(a * 0.785) * 4, jz + Math.sin(a * 0.785) * 4)] === T_.FOURRE.id) nb++;
                 if (champ) { if (r < 0.8) V.bramble.push([jx, jz, 1.0 + Math.random() * 0.6]); }
                 else if (r < (nb <= 5 ? 0.97 : 0.8)) V.bramble.push([jx, jz, (nb <= 5 ? 1.45 : 1.75) + 0.05 * nb + Math.random() * 0.4, 1.7 + 0.15 * nb + Math.random() * 0.4]);   // à la lisière, serré ; au cœur, que le brouillard du fourré ferme déjà, des touffes plus larges et un peu moins nombreuses (léger à afficher)
+                if (FOX_COUNTRY && !champ && gvn(jx * 0.012 + 40, jz * 0.012 + 11) > 0.45) {   // (v10.13) au renard, certains fourrés sont bien plus serrés : un second lit de ronces entre les touffes, des épines noires partout
+                    V.bramble2.push([jx + 1.5 - Math.random() * 0.6, jz + 1.5 - Math.random() * 0.6, 1.5 + Math.random() * 0.4, 1.5 + 0.12 * nb + Math.random() * 0.4]); if (hsh(jx, jz, 71) < 0.16) V.young.push([jx + 1.2, jz - 1.1, 0.42 + Math.random() * 0.25]); }
                 if (!champ && r < (nb <= 5 ? 0.18 : 0.03)) V.young.push([jx + (Math.random() - 0.5) * 2, jz + (Math.random() - 0.5) * 2, 0.4 + Math.random() * 0.25]);   // épine noire, cornouiller, jeunes charmes : le fourré se ferme en hauteur
                 if (r < 0.06) { V.leafy.push([jx, jz, 0.9]); V.trunk.push([jx, jz, 0.9]); } }
             else if ((t === T_.PRAIRIE || t === T_.PATURE) && r < 0.004) { const s = 1.4 + Math.random() * 0.6; V.leafy.push([jx, jz, s]); V.trunk.push([jx, jz, s]); addObs(jx, jz, 0.6 * s); }
@@ -9081,6 +9117,9 @@ void main() { vP = pcoord;
             const jx = x + (Math.random() - 0.5) * 1.1, jz = z + (Math.random() - 0.5) * 1.1; if (!ronceB[cellIdx(jx, jz)] || Math.random() > 0.85) continue;
             V.bramble.push([jx, jz, 0.9 + Math.random() * 0.5, 0.3 + Math.random() * 0.1]); }
         for (const g of gardens) for (const [x, z, s] of g.trees) { V.leafy.push([x, z, s]); V.trunk.push([x, z, s]); addObs(x, z, 0.25); }   // les arbres fruitiers des jardins
+        // (v10.13) au renard, les haies sont touffues : la ronce y monte des deux côtés et ferme le pied (à hauteur d'obstacle : le cheval la saute toujours)
+        if (FOX_COUNTRY) for (const p of hedgePts) { if (LT[getLandId(p.x, p.z)] !== T_.HAIE) continue; const ep = gvn(p.x * 0.015 + 7, p.z * 0.015 + 23) > 0.38;
+            for (const a0 of ep ? [0, 3.1] : [0]) { const a = a0 + Math.random() * 1.5, x = p.x + Math.cos(a) * 1.0, z = p.z + Math.sin(a) * 1.0; if (LT[getLandId(x, z)] === T_.CHEMIN || LT[getLandId(x, z)] === T_.GOUDRON) continue; V.bramble2.push([x, z, 0.9 + Math.random() * 0.35, 0.8 + Math.random() * 0.5]); } }
         for (const p of hedgePts) { if (LT[getLandId(p.x, p.z)] !== T_.HAIE) continue; V.bush.push([p.x + (Math.random() - 0.5), p.z + (Math.random() - 0.5), 0.9 + Math.random() * 0.5]); if (Math.random() < 0.08) { V.leafy.push([p.x, p.z, 1.2]); V.trunk.push([p.x, p.z, 1.2]); addObs(p.x, p.z, 0.7); } }
         // cultures : épis de blé, rangs de maïs et de vigne (orientés selon la parcelle)
         // [en travers, le long, liste, éparpillement]
@@ -10213,6 +10252,9 @@ void main() { vP = pcoord;
         // l'hiver, la ronce garde quelques feuilles, vert sombre lavé de pourpre, ou rousses ; on voit surtout le fouillis des cannes
         instanced(V.bramble, SZN.bare >= 1 ? TREES.BRAMBLE_W : TREES.BRAMBLE, matBram, placeBram, it => pickCol(SZN.bare >= 1 ? [0x34402a, 0x463428, 0x3c3a26, 0x5a3e2a] : SZN.bramble, it[0], it[1], 22).multiplyScalar(1.7), { filter: bramOK, low: TREES.BRAMBLE_L, lodD: 100, maxD: 420 });
         instanced(V.bramble, TREES.BRAMBLE_CANES, matTwig, placeBram, it => pickCol([0x5a2c2a, 0x6a3a30, 0x4e2a28, 0x5a3426, 0x4c3028], it[0], it[1], 24), { filter: bramOK, maxD: 90 });   // les cannes rouge violacé à brun pourpré
+        if (V.bramble2.length) {   // (v10.13) le second lit de ronces (au renard) : simplifié dès 30 m, pour ne pas peser
+            instanced(V.bramble2, SZN.bare >= 1 ? TREES.BRAMBLE_W : TREES.BRAMBLE, matBram, placeBram, it => pickCol(SZN.bare >= 1 ? [0x34402a, 0x463428, 0x3c3a26, 0x5a3e2a] : SZN.bramble, it[0], it[1], 22).multiplyScalar(1.7), { filter: bramOK, low: TREES.BRAMBLE_L, lodD: 30, maxD: 300 });
+            instanced(V.bramble2, TREES.BRAMBLE_CANES, matTwig, placeBram, it => pickCol([0x5a2c2a, 0x6a3a30, 0x4e2a28, 0x5a3426, 0x4c3028], it[0], it[1], 24), { filter: it => bramOK(it) && hsh(it[0], it[1], 72) < 0.5, maxD: 35 }); }
         // les touffes d'herbe et de joncs des prés
         const grassTex = (() => {
             const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
@@ -14631,7 +14673,7 @@ void main() { vP = pcoord;
                     const hx = state.home.x - g.cx, hz = state.home.z - g.cz, hd = Math.hypot(hx, hz);
                     let want = null;
                     if (pf.habit === 'BOUCLE' && selectedAnimal === 'LIEVRE') { const H = hareLoop(g); want = H.want; g.homing = H.homing; hLoop = true; g.vvF = !!H.vv; }
-                    else if (pf.habit === 'BOUCLE' && selectedAnimal !== 'CERF') {      // il s'éloigne puis revient vers son lancer, en tournant (pas le cerf : il perce d'un massif à l'autre)
+                    else if (pf.habit === 'BOUCLE' && selectedAnimal !== 'CERF' && selectedAnimal !== 'RENARD') {      // il s'éloigne puis revient vers son lancer, en tournant (pas le cerf : il perce d'un massif à l'autre)
                         if (hd > pf.loopR) g.homing = true; else if (hd < 50) g.homing = false;
                         if (g.homing) want = Math.atan2(hz, hx);
                     } else if (state.heading) want = Math.atan2(state.heading.z, state.heading.x);   // il tire droit
@@ -19539,7 +19581,7 @@ void main() { vP = pcoord;
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
             for (const k of ['packLeadMax', 'vvRun', 'vvS', 'tempDay', 'tempShown', 'taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
-                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'ecouteT', 'rodeT', 'rodeLim', 'leadK', 'leadKT', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
+                'bolts', 'aboisHits', 'aboisCharges', 'aboisHurt', 'aboisDown', 'fusilUp', 'fusilShots', 'servedGun', 'gunDog', 'shotsFired', 'bayD', 'foxNext', 'foxDernier', 'foxAt', 'foxVus', 'lapFields', 'freshBoltT', 'foxPrevRonde', 'rejoin', 'rejoinSaid', 'furetBolt', 'dogBolt', 'abriBolt', 'lapPre', 'scentHidden', 'hc', 'hcBurst', 'relGrace', 'lapFinTried', 'retain', 'sc', 'seekCover', 'seekCd', 'hideRetUntil', '_stPrev', 'forme', 'formeSink', 'formeSeen', 'formeDresse', 'ecouteT', 'rodeT', 'rodeLim', 'leadK', 'leadKT', 'windK', 'windGoal', 'windGT', 'railRuseCd', 'fj', 'aj', 'gait', 'hd', 'hdPrev', 'lean', 'spur', 'autoRide', 'horseSprinting', 'gaitHudT', 'gaitEff', 'extEffort', 'roncierCd', 'guetreSaid', 'trompeMenu', 'lapAR', 'terrierUses']) delete state[k];
             resetKeys();
             for (const p of scentBuffer) p.active = false;
             sCol.fill(0); sGeo.attributes.color.needsUpdate = true;
@@ -22018,7 +22060,7 @@ void main() { vP = pcoord;
         // =====================================================================
         const BEHAV = {
             LAPIN: { varA: 0.45, varT: 3,  stop: 4.5,  stopMin: 18, stopDur: [2, 7],  easyLead: 30,  scare: 1.0, rabat: 0.02,  rabatLen: 120, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [10, 25] }, LIEVRE:    { varA: 0.4,  varT: 6,  stop: 3.0,  stopMin: 50, stopDur: [4, 15], easyLead: 140, leadVar: 0.35, scare: 1.0, rabat: 0.03,  rabatLen: 650, ronde: [40, 120], rondeP: [0.3, 0], rondeR: [40, 70] },
-            RENARD:    { varA: 0.28, varT: 9,  stop: 1.4,  stopMin: 90, stopDur: [3, 10], easyLead: 170,  scare: 0.8, rabat: 0.02,  rabatLen: 300, ronde: [100, 300], rondeP: [0.9, 0.35], rondeR: [60, 120], partiP: 0.85, partiMul: 1.1 },
+            RENARD:    { varA: 0.28, varT: 9,  stop: 1.4,  stopMin: 90, stopDur: [3, 10], easyLead: 170,  scare: 0.8, rabat: 0.004,  rabatLen: 300, ronde: [100, 300], rondeP: [0.4, 0.1], rondeR: [60, 120], partiP: 0.85, partiMul: 1.22 },
             CHEVREUIL: { varA: 0.35, varT: 11, stop: 2.0,  stopMin: 80, stopDur: [4, 14], easyLead: 150, scare: 1.0, rabat: 0.012, rabatLen: 350 },
             SANGLIER:  { varA: 0.06, varT: 25, stop: 0.12, stopMin: 250, stopDur: [3, 6],  scare: 0.4, rabat: 0, partiStart: [300, 700], partiMul: 1.0 },
             CERF:      { varA: 0.11, varT: 20, stop: 0.3,  stopMin: 250, stopDur: [4, 10], scare: 0.6, rabat: 0, partiAfterHarde: [150, 300], partiMul: 1.05 },
@@ -22081,7 +22123,7 @@ void main() { vP = pcoord;
         // une ruse a joué : on la note au journal de la chasse ; ses ruses signatures finissent par trahir son caractère
         const RUSE_TXT = { troupeau: 'il traverse un troupeau : dans la pâture, sa voie se perd sous celle du bétail', rail: 'il emprunte la voie ferrée désaffectée : sur le ballast et les traverses, la voie ne tient pas', double: 'il revient sur ses pas (hourvari)', rabat: 'il se rabat près de sa voie et laisse passer la meute', remise: 'il se remet dans un fourré', tapi: 'il se tapit, et ne part qu’au nez des chiens',
             water: "il va à l'eau pour couper sa voie", eauFin: "il cherche l'eau : sur ses fins, le sanglier, qui ne transpire pas, va se rafraîchir à l'eau ou à la souille", road: 'il prend la route : la voie ne tient pas', harde: 'il se mêle à une harde', change: 'il va chercher le change', pair: 'il se fait chasser avec un congénère',
-            ronde: 'il se fait lapiner : il tourne dans son enceinte', parti: 'il prend son parti : il file droit', ferme: 'il tient le ferme devant les chiens', terrier: 'il gagne un terrier' };
+            ronde: 'il se fait lapiner : il tourne dans son enceinte', parti: 'il prend son parti : il file droit', ferme: 'il tient le ferme devant les chiens', terrier: 'il gagne un terrier', debuche: "il débuche : il traverse la plaine d'un trait" };
         function ruseEvent(kind) {
             const a = animalGroup.position; chron(kind, RUSE_TXT[kind] || kind, a.x, a.z);
             if (kind === 'double' || kind === 'rabat' || kind === 'road' || kind === 'rail' || kind === 'water') state.lastRuse = { t: state.elapsed, x: a.x, z: a.z, idx: mainLog.length, kind };
@@ -22502,43 +22544,107 @@ void main() { vP = pcoord;
         function awayFromPack() { const a = animalGroup.position, pc = packCentroid() || camera.position; return { x: a.x - pc.x, z: a.z - pc.z }; }
         // au roncier : le renard s'y fait tourner (lapiner), le sanglier s'y arrête un peu puis le traverse
         const COVER_RUN = { LAPIN: 1.05, RENARD: 0.95, SANGLIER: 1.0 };
-        // le renard au roncier : deux ou trois tours, puis il prend la partie vers un autre fourré, où il retourne deux ou trois tours, et ainsi de suite ;
-        // ce n'est qu'exceptionnellement (8 % des fois, plus s'il est rusé) qu'il s'y fait battre longtemps
-        function foxLaps(r) { const pf = state.profile || { ruse: 1 }, long = Math.random() < 0.08 * Math.min(1.6, pf.ruse), laps = long ? rnd(5, 9) : rnd(2, 3.3);
+        // (v10.13) LE RENARD : « il se fait trop battre et revient sans cesse dans les chiens ; souvent il passe d'un fourré à l'autre en passant par des haies,
+        //  peut parfois débucher, parfois il prend un parti et là il file tout droit à toute vitesse ». Il va donc toujours quelque part :
+        //  de fourré en fourré par les haies (le plus souvent), d'un trait à travers la plaine (il débuche), ou droit devant (son parti). Au fourré il ne fait qu'un tour ou
+        //  un tour et demi, et pas chaque fois ; dès que les chiens l'y serrent, il s'en va, et toujours du côté où ils ne sont pas.
+        function foxLaps(r) { const pf = state.profile || { ruse: 1 }, long = Math.random() < 0.05 * Math.min(1.6, pf.ruse) * carK('ronde'), laps = long ? rnd(2.5, 4) : rnd(0.7, 1.6);
             if (long) bstat('roncier-longtemps');
             return state.elapsed + laps * 2 * Math.PI * r / (GAME_TYPES.RENARD.cruiseMps * 0.75); }
-        // il quitte son roncier pour un autre fourré, à 80-350 m, pas celui qu'il vient de quitter
-        function foxNextFourre() {
-            const a = animalGroup.position, prev = state.foxPrevRonde;
-            for (let t = 0; t < 3; t++) { const c = findCover('RENARD', a.x, a.z, 80, 350 + t * 150, awayFromPackPt(), 1);
-                if (c && (!prev || Math.hypot(c.x - prev.x, c.z - prev.z) > 70) && c.cover >= 0.6) { state.foxNext = { x: c.x, z: c.z, t: state.elapsed }; rebuildPathTowards(a.x, a.z, c.x, c.z); bstat('fourré-suivant');
-                    if (LVL().hudModes) showAlert('LE RENARD SORT DU RONCIER ET GAGNE UN AUTRE FOURRÉ'); return true; } }
-            return false;
+        const FOX_CELL = 7; let foxHedges = null;
+        function foxHedgeMap() { if (foxHedges) return foxHedges; const M = foxHedges = new Map();
+            for (const p of hedgePts) { if (LT[getLandId(p.x, p.z)] !== T_.HAIE) continue; const k = Math.floor((p.x + HALF) / FOX_CELL) * 8192 + Math.floor((p.z + HALF) / FOX_CELL); if (!M.has(k)) M.set(k, p); }
+            return M; }
+        // le chemin le plus couvert d'un point à un autre (A*, mailles de 7 m) : la haie d'abord, puis le fourré, le bois, le fossé ; la plaine rase coûte cher, la meute plus encore
+        function foxRoute(x0, z0, x1, z1) {
+            const C = FOX_CELL, H = foxHedgeMap(), L = CONFIG.pathLimit, m = 130, ox = Math.min(x0, x1) - m, oz = Math.min(z0, z1) - m, i0 = Math.floor((ox + HALF) / C), j0 = Math.floor((oz + HALF) / C),
+                W = Math.ceil((Math.abs(x1 - x0) + 2 * m) / C) + 1, D = Math.ceil((Math.abs(z1 - z0) + 2 * m) / C) + 1, N = W * D; if (N > 40000) return null;
+            const hs = []; for (const h of pack) if (h.mesh.visible && !['REPOS', 'TENU', 'CAMION', 'BOTTE', 'PERDU'].includes(h.mode)) hs.push(h.mesh.position);
+            const cost = new Float32Array(N), g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+            const cx = k => (i0 + k % W + 0.5) * C - HALF, cz = k => (j0 + ((k / W) | 0) + 0.5) * C - HALF, hd = k => H.get((i0 + k % W) * 8192 + j0 + ((k / W) | 0));
+            const at = k => { if (cost[k]) return cost[k]; const h = hd(k), x = cx(k), z = cz(k); if (Math.abs(x) > L || Math.abs(z) > L) return cost[k] = 1e6;
+                const t = getTerrainData(x, z), cv = Math.max(t.cover || 0, woodDensity(x, z)); let c = h ? 0.36 : t.water === 2 ? 14 : cv >= 0.7 ? 0.5 : cv >= 0.4 ? 0.62 : t.ditch ? 0.7 : t.water ? 2.5 : t === T_.GOUDRON ? 2 : t === T_.CHEMIN ? 1.3 : 1.7;
+                let dm = 1e9; for (const p of hs) { const d = Math.hypot(p.x - x, p.z - z); if (d < dm) dm = d; } if (dm < 110) c += 5 * (1 - dm / 110);
+                return cost[k] = c; };
+            const K = (x, z) => Math.floor((x + HALF) / C) - i0 + (Math.floor((z + HALF) / C) - j0) * W, S = K(x0, z0), G = K(x1, z1), gi = G % W, gj = (G / W) | 0, est = k => Math.hypot(k % W - gi, ((k / W) | 0) - gj) * 0.36;
+            const hp = [], hf = []; const push = (k, f) => { let i = hp.length; hp.push(k); hf.push(f); while (i) { const q = (i - 1) >> 1; if (hf[q] <= f) break; hp[i] = hp[q]; hf[i] = hf[q]; i = q; } hp[i] = k; hf[i] = f; };
+            const pop = () => { const r = hp[0], k = hp.pop(), f = hf.pop(), n = hp.length; if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && hf[c + 1] < hf[c]) c++; if (hf[c] >= f) break; hp[i] = hp[c]; hf[i] = hf[c]; i = c; } hp[i] = k; hf[i] = f; } return r; };
+            g[S] = 0; push(S, est(S));
+            while (hp.length) { const k = pop(); if (done[k]) continue; done[k] = 1; if (k === G) break; const ki = k % W, kj = (k / W) | 0;
+                for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ni = ki + di, nj = kj + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= D) continue; const n = nj * W + ni; if (done[n]) continue;
+                    const ng = g[k] + (di && dj ? 1.414 : 1) * (at(n) + (k === S ? 0 : at(k))) / 2; if (ng < g[n]) { g[n] = ng; from[n] = k; push(n, ng + est(n)); } } }
+            if (from[G] < 0) return null;
+            const P = []; let hz = 0, cov = 0, n = 0; for (let k = G; k >= 0 && k !== S; k = from[k]) { const h = hd(k); n++; if (h) hz++; else if (at(k) < 0.7) cov++; P.push(h ? { x: h.x, z: h.z, h: 1 } : { x: cx(k), z: cz(k) }); }
+            P.reverse(); if (!P.length) return null; P[P.length - 1] = { x: x1, z: z1 };
+            // hors des haies, on arrondit l'escalier des mailles ; le long d'une haie, on garde la haie
+            for (let q = 0; q < 3; q++) for (let i = 1; i < P.length - 1; i++) if (!P[i].h) { P[i].x = (P[i - 1].x + 2 * P[i].x + P[i + 1].x) / 4; P[i].z = (P[i - 1].z + 2 * P[i].z + P[i + 1].z) / 4; }
+            const O = P.filter((p, i) => i === P.length - 1 || i % 2 === 1 || p.h); return { pts: O, cost: g[G], haie: hz / n, cov: cov / n };
+        }
+        function rebuildPathVia(x, z, via) {   // sa voie passe par ces points-là, puis continue
+            const pts = [new THREE.Vector3(x, 0, z)]; for (const q of via) { const l = pts[pts.length - 1]; if (Math.hypot(q.x - l.x, q.z - l.z) > 4) pts.push(new THREE.Vector3(q.x, 0, q.z)); }
+            if (pts.length < 2) pts.push(new THREE.Vector3(via[via.length - 1].x + 0.1, 0, via[via.length - 1].z + 0.1));
+            const b = pts[pts.length - 1]; pathGen = { cx: b.x, cz: b.z, dir: b.clone().sub(pts[pts.length - 2]).setY(0).normalize() };
+            bldDetourPts(pts, 0); state.iqMarks = []; mainCurve = new THREE.CatmullRomCurve3(pts); extendMainPath(12); state.curveOffset = state.hareDist;
+        }
+        function foxBusy() { return state.changeTarget || state.pairTarget || state.hardeTarget || inHardeRun() || state.terrierTarget || state.waterTarget || state.refuge || state.animalState !== 'FLUSH'; }
+        // où va-t-il ? jamais vers la meute, jamais au fourré qu'il vient de quitter
+        function foxGoals(dMin, dMax, n) {
+            const a = animalGroup.position, v = awayFromPack(), vl = Math.hypot(v.x, v.z) || 1, vu = state.foxVus || [], R = [];
+            for (let k = 0; k < 260; k++) { const an = Math.random() * 6.283, d = dMin + Math.random() * (dMax - dMin), x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d;
+                if (Math.abs(x) > CONFIG.pathLimit || Math.abs(z) > CONFIG.pathLimit) continue; const t = getTerrainData(x, z); if (t.water || !(t.cover >= 0.6) || t === T_.HAIE) continue;
+                const aw = (Math.cos(an) * v.x + Math.sin(an) * v.z) / vl; if (aw < -0.15) continue; if (vu.some(q => Math.hypot(q.x - x, q.z - z) < 100)) continue;
+                let ouvert = 0; for (let q = 1; q < 8; q++) { const u = q / 8, tx = a.x + (x - a.x) * u, tz = a.z + (z - a.z) * u; if (woodDensity(tx, tz) < 0.3 && !(getTerrainData(tx, tz).cover >= 0.4)) ouvert++; }
+                R.push({ x, z, aw, d, ouvert: ouvert / 7, sc: aw * 0.8 + (t.cover - 0.6) + Math.random() * 0.6 }); }
+            R.sort((p, q) => q.sc - p.sc); const O = []; for (const r of R) { if (!O.some(q => Math.hypot(q.x - r.x, q.z - r.z) < 60)) O.push(r); if (O.length >= n) break; } return O;
+        }
+        function foxTrip(kind, g, via) { const a = animalGroup.position; if (via) rebuildPathVia(a.x, a.z, via); else rebuildPathTowards(a.x, a.z, g.x, g.z);
+            state.ronde = null; state.foxDernier = kind; state.foxNext = { x: g.x, z: g.z, t: state.elapsed, kind, curve: mainCurve }; bstat('renard-' + kind); }
+        function foxMove() {
+            const a = animalGroup.position, pf = state.profile || { ruse: 1 }; state.foxAt = state.elapsed + 6;
+            const pP = state.foxDernier === 'parti' ? 0 : Math.min(0.32, 0.13 * carK('parti') * (pf.habit === 'DROIT' ? 1.4 : 1)), r = Math.random();
+            if (state.enduAnim > 45 && r < pP) { startParti(awayFromPack(), rnd(35, 80), "LE RENARD PREND SON PARTI : IL FILE DROIT, À TOUTE VITESSE !"); state.pace.burst = rnd(6, 12); state.foxNext = null; state.foxDernier = 'parti'; return true; }
+            if (state.enduAnim > 30 && r < pP + 0.2) { const G = foxGoals(220, 700, 14).filter(g => g.ouvert >= 0.5).sort((p, q) => q.ouvert - p.ouvert);
+                if (G.length) { foxTrip('débuche', G[0], null); state.pace.burst = rnd(3, 6); ruseEvent('debuche'); if (LVL().hudModes) showAlert('LE RENARD DÉBUCHE : IL TRAVERSE LA PLAINE VERS UN AUTRE FOURRÉ'); return true; } }
+            let best = null; const tR = performance.now(); for (const g of foxGoals(90, 420, 5).concat(state.foxVus && state.foxVus.length > 3 ? foxGoals(300, 650, 1) : [])) { const R = foxRoute(a.x, a.z, g.x, g.z); if (!R) continue; const sc = R.haie * 2.4 + R.cov * 0.4 + g.aw * 0.5 - R.cost / 90; if (!best || sc > best.sc) best = { sc, g, R }; }
+            state.foxRouteMs = Math.max(state.foxRouteMs || 0, performance.now() - tR);
+            if (best) { foxTrip(best.R.haie > 0.25 ? 'par-les-haies' : 'fourré-suivant', best.g, best.R.pts);
+                if (LVL().hudModes) showAlert(best.R.haie > 0.25 ? 'LE RENARD GAGNE UN AUTRE FOURRÉ EN SE COULANT PAR LES HAIES' : 'LE RENARD GAGNE UN AUTRE FOURRÉ'); return true; }
+            const v = awayFromPack(); rebuildPathFrom(a.x, a.z, new THREE.Vector3(v.x, 0, v.z)); state.foxAt = state.elapsed + 25; bstat('renard-sans-fourré'); return false;
+        }
+        // un but du côté de la meute lui paraît bien plus loin (il ne passe pas au travers des chiens pour gagner un terrier)
+        function foxTowardPack(x, z) { const a = animalGroup.position, v = awayFromPack(), l = (Math.hypot(v.x, v.z) || 1) * (Math.hypot(x - a.x, z - a.z) || 1), c = ((x - a.x) * v.x + (z - a.z) * v.z) / l; return c < -0.3 ? 4 : c < 0 ? 1.6 : 1; }
+        function foxTick(dt) {
+            if (!state.hasLaunched) return; if (state.foxAt == null) state.foxAt = state.elapsed + 2; if (foxBusy() || state.parti) { state.foxAt = Math.max(state.foxAt, state.elapsed + 1); return; }
+            const a = animalGroup.position, N = state.foxNext, vu = state.foxVus || (state.foxVus = []);
+            if (state.ronde) {   // les chiens le serrent au roncier : il n'y tourne pas dans leurs gueules
+                const R = state.ronde; R.t0 = R.t0 || state.elapsed; let n = 0; for (const h of pack) if (h.mesh.visible && h.mode === 'VOIE' && Math.hypot(h.mesh.position.x - a.x, h.mesh.position.z - a.z) < 32) n++;
+                R.serre = n ? (R.serre || 0) + dt : 0; if (R.serre > 2.5 && state.elapsed - R.t0 > 4 && !R.fini) { R.fini = true; R.until = state.elapsed - 0.1; bstat('renard-serré'); } return; }
+            if (N && Math.hypot(a.x - N.x, a.z - N.z) < 14) {   // il y est : un tour ou deux, ou il ne fait qu'y passer
+                vu.push({ x: N.x, z: N.z }); if (vu.length > 5) vu.shift(); state.foxNext = null; const ld = houndLead(), pf = state.profile || { ruse: 1 };
+                if (ld > 55 && state.enduAnim > 25 && Math.random() < 0.38 * Math.min(1.3, pf.ruse) * carK('ronde')) { const L = state.paceV, l = L ? Math.hypot(L.x, L.z) : 0, dir = l > 0.01 ? new THREE.Vector3(L.x / l, 0, L.z / l) : new THREE.Vector3(1, 0, 0), r = rnd(20, 34);
+                    state.ronde = { until: foxLaps(r), r, c: { x: a.x + dir.x * 12, z: a.z + dir.z * 12 } }; bstat('lapiner-roncier'); ruseEvent('ronde'); rebuildPathFrom(a.x, a.z, dir);
+                    if (LVL().hudModes) showAlert("LE RENARD SE FAIT TOURNER AU RONCIER : LA MENÉE TOURNE"); }
+                else state.foxAt = state.elapsed + rnd(1, 4);
+                return; }
+            if (N && N.curve === mainCurve) { state.foxAt = state.elapsed + 4; return; }   // en route
+            if (state.elapsed >= state.foxAt) foxMove();   // rien en tête, ou détourné par une peur, un crochet : il repart vers un fourré
         }
         function awayFromPackPt() { const a = animalGroup.position, v = awayFromPack(), l = Math.hypot(v.x, v.z) || 1; return { x: a.x - v.x / l * 200, z: a.z - v.z / l * 200 }; }
         function roncierTick(dt) {
-            const sp = selectedAnimal; if (sp !== 'RENARD' && sp !== 'SANGLIER') return;
+            const sp = selectedAnimal; if (sp !== 'SANGLIER') return;   // (v10.13 : le renard a son propre cycle, foxTick)
             state.roncierCd = (state.roncierCd || 0) - dt;
             if (state.roncierCd > 0 || !state.hasLaunched || state.animalState !== 'FLUSH' || state.ronde || state.parti) return;
             state.roncierCd = 1;
             const a = animalGroup.position, t = getTerrainData(a.x, a.z);
             if (t.cover < 0.8 || state.enduAnim < 25 || state.changeTarget || state.pairTarget || state.hardeTarget || inHardeRun() || state.terrierTarget || state.waterTarget) return;
-            state.roncierCd = sp === 'RENARD' ? 90 : 150;   // une seule tentative par passage au roncier
+            state.roncierCd = 150;   // une seule tentative par passage au roncier
             const pf = state.profile || { ruse: 1 };
-            const gagne = sp === 'RENARD' && state.foxNext && Math.hypot(a.x - state.foxNext.x, a.z - state.foxNext.z) < 40;   // il arrive au fourré qu'il allait chercher : il y retourne
-            if (Math.random() > (gagne ? 0.9 : sp === 'RENARD' ? 0.55 : 0.2) * Math.min(1.3, pf.ruse) * carK('ronde')) return;
-            if (gagne) state.foxNext = null;
+            if (Math.random() > 0.2 * Math.min(1.3, pf.ruse) * carK('ronde')) return;
             const L = state.paceLast, dir = L && Math.hypot(a.x - L.x, a.z - L.z) > 0.01 ? new THREE.Vector3(a.x - L.x, 0, a.z - L.z).normalize() : new THREE.Vector3(1, 0, 0);
-            if (sp === 'RENARD') {
-                const r = rnd(22, 42); state.ronde = { until: foxLaps(r), r, c: { x: a.x + dir.x * 15, z: a.z + dir.z * 15 } };
-                bstat('lapiner-roncier'); ruseEvent('ronde');
-                if (LVL().hudModes) showAlert("LE RENARD SE FAIT TOURNER AU RONCIER : LA MENÉE TOURNE");
-            } else {
-                state.ronde = { until: state.elapsed + rnd(20, 45), r: rnd(25, 40), c: { x: a.x + dir.x * 20, z: a.z + dir.z * 20 } };
-                if (state.pace && threatInfo().d > 70) { state.pace.stop = rnd(4, 9); bstat('arrêt-roncier'); }
-                bstat('tourne-roncier');
-                if (LVL().hudModes) showAlert("LE SANGLIER TIENT UN MOMENT AU RONCIER, PUIS LE FEND");
-            }
+            state.ronde = { until: state.elapsed + rnd(20, 45), r: rnd(25, 40), c: { x: a.x + dir.x * 20, z: a.z + dir.z * 20 } };
+            if (state.pace && threatInfo().d > 70) { state.pace.stop = rnd(4, 9); bstat('arrêt-roncier'); }
+            bstat('tourne-roncier');
+            if (LVL().hudModes) showAlert("LE SANGLIER TIENT UN MOMENT AU RONCIER, PUIS LE FEND");
             rebuildPathFrom(a.x, a.z, dir);
         }
         // le cerf chassé : il tire droit, d'un massif à l'autre ou vers ses congénères ; il se fait battre un moment dans l'enceinte qu'il a gagnée
@@ -22612,6 +22718,7 @@ void main() { vP = pcoord;
             const B = BEHAV[selectedAnimal], a = animalGroup.position;
             roncierTick(dt);
             if (selectedAnimal === 'CERF') cerfCycleTick();
+            if (selectedAnimal === 'RENARD') foxTick(dt);
             // le lapin : de roncier en roncier — toutes les 30 à 80 s, il gagne un roncier voisin (12 à 60 m) en traversant le dégagé, et y tourne ; il tient un ou deux champs
             if (selectedAnimal === 'LAPIN' && state.ronde && state.hasLaunched) { const R = state.ronde;
                 if (!R.hopAt) R.hopAt = state.elapsed + rnd(30, 80);
@@ -22627,9 +22734,7 @@ void main() { vP = pcoord;
                     if (best) { R.prev = R.c; R.c = best; R.r = rnd(8, 16); bstat('roncier-voisin'); const pid = parcelAt(best.x, best.z).id; if (!F.includes(pid)) { F.push(pid); bstat('lapin-2e-champ'); } } } }
             if (state.ronde && (state.elapsed > state.ronde.until || (state.enduAnim < 25 && selectedAnimal !== 'LAPIN'))) {
                 const R0 = state.ronde; state.ronde = null;
-                if (selectedAnimal === 'RENARD') { state.foxPrevRonde = R0.c; state.roncierCd = 20;   // de fourré en fourré ; parfois il prend son parti, droit devant
-                    if (state.enduAnim > 30 && Math.random() < 0.7 && foxNextFourre()) { /* il gagne un autre fourré */ }
-                    else if (Math.random() < Math.min(0.97, (B.partiP || 0) * carK('parti')) && state.enduAnim > 35) startParti(awayFromPack(), rnd(200, 480), "LE RENARD PREND SON PARTI : IL FILE DROIT, À GRANDE ALLURE !"); }
+                if (selectedAnimal === 'RENARD') { (state.foxVus || (state.foxVus = [])).push(R0.c); if (state.foxVus.length > 5) state.foxVus.shift(); if (!foxBusy()) foxMove(); }   // de fourré en fourré ; parfois il débuche, ou prend son parti
                 else if (Math.random() < Math.min(0.97, (B.partiP || 0) * carK('parti')) && state.enduAnim > 35) startParti(awayFromPack(), rnd(240, 600), "LE RENARD PREND SON PARTI : IL FILE DROIT, À GRANDE ALLURE !");
             }
             if (state.parti && (state.elapsed > state.parti.until || state.enduAnim < 30)) {
@@ -22640,12 +22745,16 @@ void main() { vP = pcoord;
         // (v9.71) le lapin ne court pas dans la gueule des chiens : un chien devant lui, à moins de 16 m (la menée qui tourne au roncier, un traînard),
         //  il crochète du côté opposé, et son roncier glisse d'autant à l'écart — avant, en tournant serré au roncier, il revenait sans cesse sur la meute
         function behavHoundsAhead(dt) {
-            if (selectedAnimal !== 'LAPIN' || !state.hasLaunched || state.parti || state.changeTarget || state.terrierTarget || state.waterTarget || state.pairTarget) return;
+            const fox = selectedAnimal === 'RENARD'; if ((selectedAnimal !== 'LAPIN' && !fox) || !state.hasLaunched || (state.parti && !fox) || state.changeTarget || state.terrierTarget || state.waterTarget || state.pairTarget) return;
             const P = state.pace; P.hdT = (P.hdT || 0) - dt; if (P.hdT > 0) return; P.hdT = 0.25;
             const a = animalGroup.position, V = state.paceV, vx = V ? V.x : 0, vz = V ? V.z : 0, vl = Math.hypot(vx, vz); if (vl < 1e-3) return;
-            let hz = null, hd = state.hc ? 10 : 16; for (const h of pack) { if (!h.mesh.visible || h.mode === 'REPOS' || h.mode === 'TENU' || h.mode === 'CAMION' || h.mode === 'PRISE') continue;
+            let hz = null, hd = state.hc ? 10 : fox ? 45 : 16; for (const h of pack) { if (!h.mesh.visible || h.mode === 'REPOS' || h.mode === 'TENU' || h.mode === 'CAMION' || h.mode === 'PRISE') continue;
                 const p = h.mesh.position, dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz); if (d < hd && d > 0.3 && (dx * vx + dz * vz) / (d * vl) > (state.hc ? 0.5 : 0.35)) { hd = d; hz = p; } }
             if (!hz) return;
+            if (fox && !state.hc) {   // le renard ne donne pas dans les chiens : il s'en détourne franchement, et repart vers un autre fourré du côté libre
+                const v = awayFromPack(), l = Math.hypot(v.x, v.z) || 1, ex = a.x - hz.x, ez = a.z - hz.z, el = Math.hypot(ex, ez) || 1, dx = v.x / l * 0.5 + ex / el, dz = v.z / l * 0.5 + ez / el; P.hdT = 3; state.ronde = null; state.foxNext = null; state.foxAt = state.elapsed + 2.5;
+                if (state.parti) { const dl = Math.hypot(dx, dz) || 1; state.parti.dir = { x: dx / dl, z: dz / dl }; }
+                rebuildPathFrom(a.x, a.z, new THREE.Vector3(dx, 0, dz)); P.burst = Math.max(P.burst, 2.5); bstat('renard-évite-les-chiens'); return; }
             const px = -vz / vl, pz = vx / vl, side = (hz.x - a.x) * px + (hz.z - a.z) * pz > 0 ? -1 : 1, bx = a.x - hz.x, bz = a.z - hz.z, bl = Math.hypot(bx, bz) || 1;
             const dx = bx / bl * 0.6 + px * side * 0.8, dz = bz / bl * 0.6 + pz * side * 0.8;
             rebuildPathFrom(a.x, a.z, new THREE.Vector3(dx, 0, dz)); P.hdT = 1.6; state.crochetBurst = Math.max(state.crochetBurst || 0, 0.8); bstat('lapin-crochet-chiens');
@@ -23241,7 +23350,7 @@ void main() { vP = pcoord;
             if (state.foxWillGoToGround && !state.terrierUsed && state.enduAnim < (selectedAnimal === 'LAPIN' ? 45 : 55)) {
                 let best = null, bd = selectedAnimal === 'LAPIN' ? 80 : 220;
                 const refs = selectedAnimal === 'RENARD' ? terriers.concat(shelters.filter(o => o.hx != null)) : terriers;
-                for (const t of refs) { const d = Math.hypot(t.hx - a.x, t.hz - a.z) * (t.kind === 'PAILLER' ? 0.7 : t.kind && t.kind !== 'TERRIER' ? 0.85 : 1); if (d < bd) { bd = d; best = t; } }   // (v10.04) il adore les paillers
+                for (const t of refs) { const d = Math.hypot(t.hx - a.x, t.hz - a.z) * (t.kind === 'PAILLER' ? 0.7 : t.kind && t.kind !== 'TERRIER' ? 0.85 : 1) * (selectedAnimal === 'RENARD' ? foxTowardPack(t.hx, t.hz) : 1); if (d < bd) { bd = d; best = t; } }   // (v10.04) il adore les paillers
                 if (best) { state.terrierUsed = true; state.terrierTarget = best; ruseEvent('terrier'); rebuildPathTowards(a.x, a.z, best.hx, best.hz); }
             }
         }
