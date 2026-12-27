@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.11</title>
+    <title>Simulateur Vénerie Pro — v10.12</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4552,7 +4552,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.11</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.12</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4615,7 +4615,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.11)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.12)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4711,7 +4711,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.11</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.12</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -15765,17 +15765,34 @@ void main() { vP = pcoord;
         function obstacleAt(x, z) { return fenceMap[cellIdx(x, z)] ? 'barriere' : obstacleKind(getTerrainData(x, z)); }
         // (v9.70) Le cheval choisit son passage entre les troncs : en futaie, il ne vient pas buter dans l'arbre qu'on a devant soi, il l'évite d'un écart de la foulée
         // (comme les chiens) ; le cap voulu ne change pas, il y revient dès l'arbre passé. Sans cela, au galop en futaie, on restait collé aux fûts.
-        function horseDodge(cx, cz, mv, sp) {
-            const L = 2.5 + sp * 0.45, rp = Math.sqrt(playerCfg().radius2) + 0.35, n = Math.ceil(L / 8), gi0 = (cx + GOFF) / 8 | 0, gj0 = (cz + GOFF) / 8 | 0;
-            let best = null;
+        // (v10.12) Il regarde TOUS les arbres devant lui, plus seulement le premier : avant, l'écart fait pour un arbre le jetait contre son voisin, et il galopait sur place dans la poche
+        // entre deux fûts trop serrés pour passer. Pour chaque direction possible, la longueur libre devant ; il prend la plus franche, la plus proche du cap voulu, et s'y tient.
+        const HDG = { a: 0, t: -9, L: [], off: 0, y: 0, P: [], ax: 0, az: 0, at: 0 };
+        function horseDodge(cx, cz, mv, sp, dt) {
+            const L = 3.5 + sp * 0.6, rp = Math.sqrt(playerCfg().radius2), n = Math.ceil((L + 2) / 8), gi0 = (cx + GOFF) / 8 | 0, gj0 = (cz + GOFF) / 8 | 0, qx = mv.z, qz = -mv.x, O = HDG.L; O.length = 0;
             for (let a = gi0 - n; a <= gi0 + n; a++) for (let b = gj0 - n; b <= gj0 + n; b++) { const c = obsGrid.get(a * 4096 + b); if (!c) continue;
-                for (const o of c) { const dx = o.x - cx, dz = o.z - cz, f = dx * mv.x + dz * mv.z; if (f < 0.1 || f > L) continue;
-                    const lat = dx * mv.z - dz * mv.x, clear = rp + o.r; if (Math.abs(lat) >= clear) continue;
-                    if (!best || f < best.f) best = { f, lat, clear }; } }
-            if (!best) return;
-            const side = best.lat >= 0 ? -1 : 1, need = best.clear - Math.abs(best.lat) + 0.15, px = mv.z * side, pz = -mv.x * side;
-            const fx = mv.x * Math.max(0.6, best.f) + px * need, fz = mv.z * Math.max(0.6, best.f) + pz * need, l = Math.hypot(fx, fz);
-            mv.set(fx / l, 0, fz / l);
+                for (const o of c) { const dx = o.x - cx, dz = o.z - cz; if (dx * dx + dz * dz < (L + 2.5) * (L + 2.5)) O.push(dx * mv.x + dz * mv.z, dx * qx + dz * qz, rp + o.r); } }
+            if (state.elapsed - HDG.t > 0.5 || state.elapsed < HDG.t) HDG.a = HDG.off = 0; HDG.t = state.elapsed;
+            { const y = Math.atan2(mv.x, mv.z), dy = Math.abs(wrapAngle(y - HDG.y)); HDG.y = y; HDG.off = (HDG.off + Math.sin(HDG.a) * sp * dt) * Math.max(0, 1 - dt / 12 - dy * 1.5); }   // de combien il s'est écarté de la ligne voulue (oublié dès qu'on tourne) : au prochain arbre, il préfère revenir de ce côté — sinon, dans une peupleraie, il suivait les rangs
+            const a0 = Math.max(-0.5, Math.min(0.5, -HDG.off * 0.06));
+            const run = (ca, sa, m) => { let R = L; for (let i = 0; i < O.length; i += 3) { const f = O[i] * ca + O[i + 1] * sa; if (f <= 0) continue; const l = O[i + 1] * ca - O[i] * sa, q = O[i + 2] + m, h2 = q * q - l * l; if (h2 <= 0) continue; R = Math.min(R, Math.max(0, f - Math.sqrt(h2))); } return R; };
+            // une poche entre des arbres serrés, où il n'avance plus : il s'en souvient dix secondes comme d'un passage fermé, et la contourne au lieu d'y revenir
+            HDG.P = HDG.P.filter(q => q.t > state.elapsed && q.t < state.elapsed + 11);
+            if (Math.hypot(cx - HDG.ax, cz - HDG.az) > 1.3 || state.elapsed < HDG.at) { HDG.ax = cx; HDG.az = cz; HDG.at = state.elapsed; }
+            else if (state.elapsed - HDG.at > 1.2 && O.length && run(1, 0, 0.06) < 3) { HDG.P = HDG.P.filter(q => Math.hypot(q.x - cx, q.z - cz) > 2); HDG.P.push({ x: cx + mv.x * 1.2, z: cz + mv.z * 1.2, t: state.elapsed + 10 }); HDG.at = state.elapsed; HDG.off = 0; }
+            let kA = 0.6, kH = 0.35;   // ce que coûte de s'éloigner du cap, de changer d'avis
+            for (const q of HDG.P) { if (Math.hypot(q.x - cx, q.z - cz) < 4) { kA = 0.22; kH = 0.12; }   // au fond de la poche, la sortie est souvent derrière lui : il fait demi-tour
+                const dx = q.x - cx, dz = q.z - cz; O.push(dx * mv.x + dz * mv.z, dx * qx + dz * qz, 2.4); }
+            let best = 0;
+            if (O.length && run(1, 0, 0.35) < L) { let bs = -9;
+                for (let k = 0; k <= 48; k++) { const a = (k & 1 ? 1 : -1) * ((k + 1) >> 1) * 0.13, ca = Math.cos(a), sa = Math.sin(a);   // de droit devant au demi-tour, tous les 7 degrés
+                    let fr = 0.7 * run(ca, sa, 0.06) + 0.3 * run(ca, sa, 0.35); const sc0 = 1.7 * fr / L - kA * Math.abs(a - a0) - kH * Math.abs(a - HDG.a); if (sc0 <= bs) continue;
+                    if (k) { const ux = mv.x * ca + qx * sa, uz = mv.z * ca + qz * sa; for (const d of [1.2, 2.6, 4.2]) if (d < fr && (isBlocked(cx + ux * d, cz + uz * d, 0.6, true, false, true) || cavObs(cx + ux * d, cz + uz * d) || (buildings.length && bldInside(cx + ux * d, cz + uz * d, 1)))) { fr = d - 1.2; break; } }   // l'écart ne le mène ni au fourré, ni à la haie, ni au mur
+                    const sc = 1.7 * fr / L - kA * Math.abs(a - a0) - kH * Math.abs(a - HDG.a); if (sc > bs) { bs = sc; best = a; } } }
+            HDG.a += Math.max(-3.2 * dt, Math.min(3.2 * dt, best - HDG.a)) * (sp < 3 ? 1.4 : 1);   // il n'oblique pas d'un coup
+            if (Math.abs(HDG.a) < 0.004) { HDG.a = 0; return; }
+            if (Math.abs(HDG.a) > 0.6) state.spd += (Math.max(3, 9 - 5 * (Math.abs(HDG.a) - 0.6)) - state.spd) * Math.min(1, dt * 3) * (state.spd > 3 ? 1 : 0);   // un grand détour : il se reprend
+            const ca = Math.cos(HDG.a), sa = Math.sin(HDG.a), x = mv.x * ca + qx * sa, z = mv.z * ca + qz * sa; mv.set(x, 0, z);
         }
         function horseObstacles(dt, move, speed, terrain) {
             const R = state.horseRide, c = camera.position;
@@ -16449,7 +16466,7 @@ void main() { vP = pcoord;
             viewAvatar(mounted); VIEW.g.visible = true;
             // l'avatar : à sa place, dans son cap, avec ses allures (et l'élan du saut)
             const gb = state.footBase != null && Math.abs(state.footBase - gy) < 2.5 ? Math.min(gy, state.footBase) : gy, eye = (mounted ? CONFIG.horse.eye : CONFIG.foot.eye), lift = Math.max(0, c.y - (gb + eye));   // (v9.44) gb : dans l'eau, le lit ou la nage
-            const hd = mounted ? (state.hd ?? camera.rotation.y) : state.prise ? camera.rotation.y : (state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : (VIEW.footHd ?? camera.rotation.y));   // à la prise, il fait face à ce qu'il regarde
+            const hd = mounted ? (state.hd ?? camera.rotation.y) + (state.jumpT > 0 ? 0 : HDG.a) : state.prise ? camera.rotation.y : (state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : (VIEW.footHd ?? camera.rotation.y));   // à la prise, il fait face à ce qu'il regarde
             if (!mounted) VIEW.footHd = hd;
             VIEW.g.position.set(c.x, gb + lift * 0.9 + (mounted || (VIEW.footG && VIEW.footG.userData.anim) ? 0 : Math.abs(Math.sin(now * 9)) * 0.04 * Math.min(1, v / 2)), c.z);   // (le bond est déjà dans la hauteur de l'œil)
             if (!mounted && VIEW.footG && !(MA && MA.P)) humanAnim(VIEW.footG, v, dt);   // (v9.97) pendant qu'on monte, la pose est celle du montoir
@@ -16514,7 +16531,7 @@ void main() { vP = pcoord;
                 if(keys.d) move.add(right); if(keys.a) move.sub(right);
             }
             move.normalize();
-            if (mounted && !state.digging && !(state.jumpT > 0)) { const HCt = horseControl(dt); move = HCt.move; if (move.lengthSq() > 0 && state.spd > 1.5) horseDodge(camera.position.x, camera.position.z, move, state.spd); }   // à cheval : le cap et l'allure
+            if (mounted && !state.digging && !(state.jumpT > 0)) { const HCt = horseControl(dt); move = HCt.move; if (move.lengthSq() > 0 && state.spd > 0.3) horseDodge(camera.position.x, camera.position.z, move, state.spd, dt); else HDG.a *= Math.max(0, 1 - dt * 5); }   // à cheval : le cap et l'allure
             else if (!mounted && state.autoRide && !state.digging && !state.inBoat) {   // à pied, « suivre la meute » : on court par le plus rapide ; une touche de marche reprend la main
                 if (keys.w || keys.s || keys.a || keys.d || state.inAbois) { state.autoRide = false; state.goTo = null; showAlert("VOUS REPRENEZ LA MAIN"); }
                 else { const ang = autoRideDir(); move.set(0, 0, 0);
@@ -16582,7 +16599,8 @@ void main() { vP = pcoord;
             else { if (mounted && !cavObs(cx, cz) && cavObs(nx, nz)) {   // (v10.03) au pas (ou refusé), le cheval ne traverse pas la haie, la barrière : il la longe, ou s'arrête devant
                     if (!cavObs(nx, cz)) nz = cz; else if (!cavObs(cx, nz)) nx = cx; else { nx = cx; nz = cz; state.spd = Math.min(state.spd, 2); }
                     if (!isTrad()) state.hint = `${jumpKindAt(nx, nz) === 'haie' || jumpKindAt(cx + move.x, cz + move.z) === 'haie' ? 'Haie' : 'Barrière'} : au pas, il ne passe pas — prenez du train (trot, galop) et demandez le saut (!)`; }
-                [cx, cz] = slideMove(cx, cz, nx, nz, P.radius2); }
+                const ox = cx, oz = cz; [cx, cz] = slideMove(cx, cz, nx, nz, P.radius2);
+                if (mounted && speed > 2 && Math.hypot(cx - ox, cz - oz) < speed * dt * 0.3) { state.butT = (state.butT || 0) + dt; if (state.butT > 0.25) state.spd *= Math.max(0, 1 - dt * 5); } else state.butT = 0; }   // (v10.12) il bute, il n'avance plus : il se met au pas, au lieu de galoper sur place
             if (state.shove) {   // l'écart, la dérobade : le cheval se jette de côté, en pivotant, sur une fraction de seconde
                 const S = state.shove; S.t += dt; const k = Math.min(1, S.t / S.dur), f = 1 - (1 - k) * (1 - k), inc = (f - S.f) * S.dist; S.f = f;
                 if (mounted) { [cx, cz] = slideMove(cx, cz, cx + S.vx * inc, cz + S.vz * inc, P.radius2); camera.rotation.y += S.turn * (inc / S.dist); }
