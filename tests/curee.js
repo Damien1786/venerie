@@ -49,7 +49,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
       if (C && C.st === 'MANGE' && C.t - C.liftT > 8) cureeEntree();
       simStep(1 / 30); if (C && C.piq && C.liftT != null && C.t - C.liftT < 3) { const M = window._mains || (window._mains = [0, 0]); ['l', 'r'].forEach((s, i) => { const q = poing(C.piq.g.userData.anim, s); if (q) M[i] = Math.max(M[i], q.c.distanceTo(C.tete.pr[i].clone().applyQuaternion(C.tete.holder.quaternion).add(C.tete.holder.position))); }); } } }; }, MODE);
   await p.evaluate(() => _bot(5)); await shot('cu_tenir.png');
-  { const d = await p.evaluate(() => { const C = HAL.cur, a = HAL.a, gy = groundHeight(a.x, a.z), R = window._R, cam = new THREE.PerspectiveCamera(42, 900 / 560, 0.02, 300), an = HAL.ang + Math.PI / 2;   // la tête sur la nappe, de près
+  if (MODE !== 'echap') { const d = await p.evaluate(() => { const C = HAL.cur, a = HAL.a, gy = groundHeight(a.x, a.z), R = window._R, cam = new THREE.PerspectiveCamera(42, 900 / 560, 0.02, 300), an = HAL.ang + Math.PI / 2;   // la tête sur la nappe, de près
       cam.position.set(a.x + Math.cos(an) * 2.4, gy + 2.3, a.z + Math.sin(an) * 2.4); cam.lookAt(a.x + C.dir.x * 0.4, gy + 0.2, a.z + C.dir.z * 0.4); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
     fs.writeFileSync(CAPT + 'cu_tete.png', Buffer.from(d.split(',')[1], 'base64')); }
   await p.evaluate(() => { const a = HAL.a, c = camera.position; window._camSave = c.clone(); }); 

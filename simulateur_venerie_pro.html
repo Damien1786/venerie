@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.12</title>
+    <title>Simulateur Vénerie Pro — v10.13</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4451,7 +4451,7 @@
             <div><b>4</b> Le Ralliement — les chiens perdus viennent à la tête (ou à vous)</div>
         </div>
         <div id="ecoute" style="display:none; position:absolute; bottom:186px; left:50%; transform:translateX(-50%); white-space:nowrap; color:#e8dcc0; font-style:italic; text-shadow:0 0 6px #000; font-size:0.95rem; pointer-events:none"></div>
-        <div id="ecoute-fl" style="display:none; position:absolute; top:50%; left:50%; width:0; height:0; pointer-events:none"></div>
+        <div id="ecoute-fl" style="display:none; position:absolute; top:50%; left:50%; width:0; height:0; pointer-events:none; z-index:8"></div>
         <div id="menee" style="display:none; position:absolute; bottom:150px; left:50%; transform:translateX(-50%); white-space:nowrap; background:rgba(0,0,0,0.5); color:#ffe9b0; font-weight:bold; text-shadow:0 0 6px #000; font-size:1rem; padding:3px 12px; border-radius:6px; pointer-events:none; z-index:6"></div>
         <div id="jump-gauge" style="display:none; position:absolute; bottom:110px; left:50%; transform:translateX(-50%); width:320px; text-align:center; pointer-events:none; z-index:6">
             <div id="jump-label" style="color:#fff; font-weight:bold; text-shadow:0 0 6px #000; margin-bottom:4px"></div>
@@ -4553,7 +4553,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.12</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.13</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4617,7 +4617,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.12)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.13)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4713,7 +4713,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.12</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.13</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -29520,11 +29520,26 @@ void main() { vP = pcoord;
             return best; }
         // les buissons, les ronces, les fougères ne sont pas des obstacles, mais ils bouchent le plan : on tire un rayon vers la scène dans le décor lui-même
         const _cfR = new THREE.Raycaster();
-        function camFeuilles(x, y, z, T) {
-            try { const o = new THREE.Vector3(x, y, z), d = new THREE.Vector3(T.x - x, T.y - y, T.z - z), L = d.length(); _cfR.near = 0; _cfR.far = Math.max(0.1, L - 0.6); const M = []; scene.traverseVisible(q => { if (q.isMesh && !q.isSkinnedMesh && q.geometry && q.geometry.attributes.position && !inGroup(q, HAL.group)) { const S = q.geometry.boundingSphere || (q.geometry.computeBoundingSphere(), q.geometry.boundingSphere); if (q.isInstancedMesh || S && _cfS.copy(S).applyMatrix4(q.matrixWorld).distanceToPoint(o) < L) M.push(q); } });
-                for (const [dx, dy] of [[0, 0], [0.12, 0.1], [-0.12, -0.05]]) { const o2 = o.clone(); o2.y += dy; o2.x += dx; _cfR.set(o2, new THREE.Vector3(T.x, T.y, T.z).sub(o2).normalize()); if (_cfR.intersectObjects(M, false).length) return false; } return true; } catch (e) { return true; }
+        const _cfG = new WeakMap();
+        function camDecor() {   // le décor à moins de 16 m de la scène, ramassé une seule fois (tirer dans le monde entier coûtait 70 ms par essai, et il y en a des dizaines)
+            const H = HAL; if (H.cfM && H.cfG === H.group) return H.cfM; const M = [], c = H.a, R = 16, m4 = new THREE.Matrix4(), S = new THREE.Sphere(), soupe = {}, mt = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3();
+            scene.updateMatrixWorld(); scene.traverseVisible(q => {
+                const g = q.geometry, P = g && g.attributes.position; if (!q.isMesh || q.isSkinnedMesh || !P || inGroup(q, H.group)) return; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingSphere) return;
+                if (q.isInstancedMesh) { const C4 = {}; let g2 = _cfG.get(P); if (!g2) { g2 = new THREE.BufferGeometry(); g2.setAttribute('position', P); if (g.index) g2.setIndex(g.index); g2.computeBoundingSphere(); _cfG.set(P, g2); }   // la sphère des plantes est réglée sur toute la tuile (pour l'affichage) : on reprend la vraie, celle d'un seul pied
+                    for (let i = 0; i < q.count; i++) { q.getMatrixAt(i, m4); m4.premultiply(q.matrixWorld); S.copy(g2.boundingSphere).applyMatrix4(m4); if (S.radius > 0.7 && Math.hypot(S.center.x - c.x, S.center.z - c.z) < R + S.radius) { const kc = Math.floor(S.center.x / 4) + ',' + Math.floor(S.center.z / 4), C = C4[kc] || (C4[kc] = { K: [], b: new THREE.Box3() }); C.K.push(m4.clone()); C.b.union(S.getBoundingBox(new THREE.Box3())); } }
+                    for (const kc in C4) { const K = C4[kc].K, I = new THREE.InstancedMesh(g2, mt, K.length); K.forEach((k, i) => I.setMatrixAt(i, k)); I.userData.cfB = C4[kc].b; M.push(I); } return; }
+                S.copy(g.boundingSphere).applyMatrix4(q.matrixWorld); if (Math.hypot(S.center.x - c.x, S.center.z - c.z) > R + S.radius) return;
+                const X = g.index, n = X ? X.count : P.count; if (n < 1800) { M.push(q); return; }
+                for (let i = 0; i + 2 < n; i += 3) { A.fromBufferAttribute(P, X ? X.getX(i) : i).applyMatrix4(q.matrixWorld); if (Math.hypot(A.x - c.x, A.z - c.z) > R + 8) continue; B.fromBufferAttribute(P, X ? X.getX(i + 1) : i + 1).applyMatrix4(q.matrixWorld); D.fromBufferAttribute(P, X ? X.getX(i + 2) : i + 2).applyMatrix4(q.matrixWorld); const kc = Math.floor(A.x / 4) + ',' + Math.floor(A.z / 4); (soupe[kc] || (soupe[kc] = [])).push(A.x, A.y, A.z, B.x, B.y, B.z, D.x, D.y, D.z); }
+            });
+            for (const kc in soupe) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(soupe[kc], 3)); M.push(new THREE.Mesh(g, mt)); }   // par carrés de 4 m : un rayon n'en traverse que deux ou trois
+            H.cfM = M; H.cfG = H.group; return M;
         }
-        const _cfS = new THREE.Sphere(); function inGroup(o, g) { for (; o; o = o.parent) if (o === g || o === camera || o === animalGroup) return true; return false; }
+        function camFeuilles(x, y, z, T) {
+            try { const M = camDecor(), t = new THREE.Vector3(T.x, T.y, T.z);
+                for (const [dx, dy] of [[0, 0], [0.12, 0.1], [-0.12, -0.05]]) { const o = new THREE.Vector3(x + dx, y + dy, z); _cfR.near = 0; _cfR.far = Math.max(0.1, o.distanceTo(t) - 0.6); _cfR.set(o, t.clone().sub(o).normalize()); for (const q of M) if ((!q.userData.cfB || _cfR.ray.intersectsBox(q.userData.cfB)) && _cfR.intersectObject(q, false).length) return false; } return true; } catch (e) { return true; }
+        }
+        function inGroup(o, g) { for (; o; o = o.parent) if (o === g || o === camera || o === animalGroup) return true; return false; }
         // celui qui serait encore entre la caméra et la scène (ou collé à elle) s'efface le temps du plan ; il revient ensuite
         function honUnmask(C, T) {
             const H = HAL, O = H.hon; if (!O) return; O.hid = O.hid || [];
@@ -29876,7 +29891,7 @@ void main() { vP = pcoord;
         }
         function cureeCamB(cot) {   // le plan de la fanfare : du côté de la meute, de biais ; s'il est bouché, on reste de côté
             const H = HAL, a = H.a, gy = groundHeight(a.x, a.z), P = { x: a.x, y: gy + 0.9, z: a.z }, L = H.people.slice(1).map(g => ({ x: g.position.x, y: g.position.y + 1.4, z: g.position.z })), R = cureeCamR() + 1.3;
-            for (const da of [0.65, 0.8, 0.45]) { const an = H.ang + cot * (Math.PI / 2 - da), x = a.x + Math.cos(an) * R, z = a.z + Math.sin(an) * R, y = Math.max(groundHeight(x, z), gy) + (H.camH > 5 ? 4.3 : 2); if (filmClear(P, { x, y, z }) >= 1 && camFeuilles(x, y, z, P) && L.every(q => filmClear(q, { x, y, z }) >= 1)) return an; }
+            for (const strict of [true, false]) for (const da of [0.65, 0.8, 0.45, 0.95]) { const an = H.ang + cot * (Math.PI / 2 - da), x = a.x + Math.cos(an) * R, z = a.z + Math.sin(an) * R, y = Math.max(groundHeight(x, z), gy) + (H.camH > 5 ? 4.3 : 2); if (filmClear(P, { x, y, z }) >= 1 && camFeuilles(x, y, z, P) && L.every(q => filmClear(q, { x, y, z }) >= 1 && (!strict || camFeuilles(x, y, z, q)))) return an; }
             return null;
         }
         function startCuree() {
