@@ -6745,7 +6745,7 @@ void main() { vP = pcoord;
                 <tr><td colspan="2" style="padding-top:8px"><b>Après la prise : les honneurs du pied, puis la curée</b> (Espace pendant l'hallali y mène, Échap va droit au rapport)</td></tr>
                 <tr><td><kbd>1</kbd>…<kbd>6</kbd> (clic)</td><td>Les honneurs du pied : à qui le piqueux, tête nue, présente le pied sur sa bombe. Pesez l'hôte, les terres où l'animal a été pris, le renom (★), la dernière vue ; n'honorez pas deux fois la même personne dans la saison. En carrière, un bon choix fait la renommée ; un impair froisse l'oublié (invitations retirées, voisins fâchés).</td></tr>
                 <tr><td><kbd>Espace</kbd> (clic)</td><td>La curée : « Derrière ! » — tenir la meute à la nappe ; le valet fait passer la flotte devant le nez des plus avancés. Un chien qui atteint la nappe vole la curée.</td></tr>
-                <tr><td><kbd>Entrée</kbd></td><td>La fanfare de la Curée finie : découvrir la curée (« Allez, mes beaux ! ») ; puis, la curée faite, « Ensemble ! » — le valet rappelle la meute, on sonne la Retraite prise.</td></tr></table>
+                <tr><td><kbd>Entrée</kbd></td><td>La fanfare de la Curée finie : le piqueux tire la nappe par les bois ou les oreilles, comme un drap, et découvre la curée (« Allez, mes beaux ! ») ; puis, la curée faite, « Ensemble ! » — le valet rappelle la meute, on sonne la Retraite prise.</td></tr></table>
                 <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="openKeys()">Changer les touches…</button></div>`],
             cartes: ['🗺️ Cartes', () => `<h3>Les chiens (points ronds)</h3><table>
                 <tr><td>${hdot('#44ff44')} vert</td><td>Ils <b>chassent</b> : ils sont sur la voie et donnent de la voix.</td></tr>
@@ -13964,7 +13964,7 @@ void main() { vP = pcoord;
             coatM.side = THREE.DoubleSide;
             const hb = I.head, hc = hb.getCenter(new THREE.Vector3()), hr = Math.max(hb.max.z - hb.min.z, hb.max.x - hb.min.x) / 2;
             // la bombe de velours noir (ou la casquette du suiveur), sa visière ; marquée (userData.hat), pour qu'on puisse l'ôter (les honneurs du pied se présentent tête nue)
-            const hatM = m => { if (m) m.userData.hat = true; return m; };
+            const hatM = m => { if (m) { m.userData.hat = true; m.updateMatrix(); m.userData.rest0 = m.matrix.clone(); } return m; };   // (rest0 : sa place au repos, pour la retrouver, la même, dans les mains de celui qui se découvre)
             if (PV) {   // la casquette anglaise de tweed (flat cap) : de profil, un triangle rectangle — l'arrière droit, du bandeau sur la nuque au point le plus haut ;
                         // le dessus en pente droite jusqu'à l'avant, qui dépasse le front et se pose sur une petite visière courte
                 const tw = piedDePoule(T ? 0 : Math.floor(Math.random() * 3)), cap = humanCapForm(PZ, hb, hc, hr);
@@ -28721,6 +28721,7 @@ void main() { vP = pcoord;
             HAL.ang = ang; HAL.size = size; HAL.camR = Math.max(8, size * 3 + 6);
             { const t = getTerrainData(a.x, a.z), w = woodDensity(a.x, a.z); HAL.camH = t.cover > 0.4 || w > 0.4 || t === T_.MAIS ? 6.5 : 3.4; }   // au fourré, on regarde par-dessus les ronces
             HAL.group = new THREE.Group(); scene.add(HAL.group);
+            HAL.buis = []; for (const [L, k] of [[V.bush, 1.05], [V.young, 1.6], [V.bramble, 0.9], [V.bramble2, 0.9]]) for (const it of L || []) if (Math.abs(it[0] - a.x) < 18 && Math.abs(it[1] - a.z) < 18) HAL.buis.push([it[0], it[1], Math.min(2.2, (it[2] || 1) * k)]);   // les buissons des environs : personne ne s'y tient pour la cérémonie
             const at = (r, an) => { const x = a.x + Math.cos(an) * r, z = a.z + Math.sin(an) * r; return { x, z, y: groundHeight(x, z) }; };
             // au bois : personne ne se tient dans un tronc — on tourne un peu autour de l'animal jusqu'à une place libre
             const freeAn = (r, an, rad) => { for (let k = 0; k <= 14; k++) for (const sg of k ? [1, -1] : [1]) { const b = an + sg * k * 0.2, q = at(r, b); if (obsFree(q.x, q.z, rad)) return b; } return an; };
@@ -28729,9 +28730,14 @@ void main() { vP = pcoord;
             const valet = buildPerson('TENUE', false, { trompe: false }); valet.position.set(vp.x, vp.y, vp.z);
             valet.lookAt(a.x + Math.cos(ang) * 20, vp.y, a.z + Math.sin(ang) * 20); HAL.group.add(valet); HAL.valet = valet; HAL.R0 = R0;
             HAL.whip = buildVenerieWhip(); HAL.group.add(HAL.whip.group);
-            // le piqueux et deux sonneurs, un peu à l'écart, trompe en main, face à l'animal
-            for (let i = 0; i < 3; i++) { const sr = size * 0.5 + 3.4, sp = at(sr, freeAn(sr, ang + Math.PI + (i < 2 ? (i ? 1.05 : -1.05) : 1.55), 0.35)), pers = buildPerson('TENUE', false, { trompe: true });
-                pers.position.set(sp.x, sp.y, sp.z); pers.lookAt(a.x, sp.y, a.z); HAL.group.add(pers); HAL.people.push(pers); }
+            // le piqueux et trois sonneurs, un peu à l'écart, trompe en main
+            // (v10.13) sur un rang, derrière l'animal, épaule contre épaule ou presque, tous tournés du même côté (vers la meute), les trompes parallèles — comme on le voit sur les photos de curées —, le piqueux à un bout
+            { const NS = 4, pas = 1.05; let best = null, bs = -1e9;
+              for (const da of [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5]) for (const dr of [0, 0.7, 1.4]) { const an = ang + Math.PI + da, r = size * 0.5 + 4.4 + dr, P = []; let sc = -Math.abs(da) * 2 - dr;
+                for (let i = 0; i < NS; i++) { const u = (i - (NS - 1) / 2) * pas, x = a.x + Math.cos(an) * r - Math.sin(ang) * u, z = a.z + Math.sin(an) * r + Math.cos(ang) * u; if (!obsFree(x, z, 0.4)) sc -= 4; if (!halClair(x, z, 0.1)) sc -= 1; P.push({ x, z }); }
+                if (sc > bs) { bs = sc; best = P; } }
+              for (let i = 0; i < NS; i++) { const q = best[NS - 1 - i]; if (!obsFree(q.x, q.z, 0.35)) for (let t = 1; t < 9; t++) { const k = (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 0.25; if (obsFree(q.x + Math.cos(ang) * k, q.z + Math.sin(ang) * k, 0.35)) { q.x += Math.cos(ang) * k; q.z += Math.sin(ang) * k; break; } }
+                const y = groundHeight(q.x, q.z), pers = buildPerson('TENUE', false, { trompe: true }); pers.position.set(q.x, y, q.z); pers.lookAt(q.x + Math.cos(ang) * 20, y, q.z + Math.sin(ang) * 20); HAL.group.add(pers); HAL.people.push(pers); } }
             // les suiveurs venus voir l'hallali, à l'écart, derrière l'équipage ; quelques-uns à cheval
             HAL.spect = []; HAL.candsG = []; HAL.honored = null;
             { const n = Math.max(3, Math.min(7, followers.length || 4)), nM = isHorseHunt() ? Math.min(2, Math.floor(n / 3)) : 0;
@@ -29332,17 +29338,20 @@ void main() { vP = pcoord;
         // =====================================================================
         // --- LES HONNEURS DU PIED : l'hallali sonné, on choisit à qui présenter le pied (touches 1 à 4, ou un clic) ; le piqueux, tête nue,
         //     le lui présente sur sa bombe pendant que les trompes sonnent la fanfare de l'animal. En carrière, la personne s'en souvient.
-        // --- LA CURÉE : le valet a fait l'animal ; la curée est étendue sous la nappe (la peau), la tête posée dessus, face à la meute.
+        // --- LA CURÉE : le valet a fait l'animal ; la curée est étendue sous la nappe (la peau) ; le piqueux tient la tête, face à la meute.
         //     1. la meute est tenue « à la nappe » pendant que les trompes sonnent la Curée : ESPACE, « Derrière ! » — le valet fait passer
         //        la flotte devant le nez des plus avancés (on ne frappe pas un chien) ; un chien qui atteint la nappe vole la curée ;
-        //     2. ENTRÉE, la fanfare finie : le valet relève la nappe par la tête, « Allez, mes beaux ! » — la meute fait sa curée ;
+        //     2. ENTRÉE, la fanfare finie : le piqueux tire la nappe à lui par les bois ou les oreilles, comme un drap, « Allez, mes beaux ! » — la meute fait sa curée ;
         //     3. ENTRÉE, la curée faite : « Ensemble ! », le valet rappelle la meute ; les trompes sonnent la Retraite prise.
         //     Échap : aller au rapport. Le bilan (belle, correcte, désordonnée, volée) va au récit de la chasse et, en carrière, à la réputation.
         // =====================================================================
         const CUREE_NON = ['LOUP'];
         const NAPPE_COL = { CERF: 0x6e4b31, CHEVREUIL: 0x7d5434, SANGLIER: 0x3b342d, LIEVRE: 0x8b7455, LAPIN: 0x82725c, RENARD: 0xa4552c };
         const PIED_COL = { CERF: 0x6b4a30, CHEVREUIL: 0x7a5a3a, SANGLIER: 0x2e2620, LIEVRE: 0x8c7656, LAPIN: 0x7a7268, RENARD: 0x8a4a22, LOUP: 0x6e6a62 };
-        const TETE_CUT = { CERF: [0.42, 0.3], CHEVREUIL: [0.27, 0.18], SANGLIER: [0.3, 0.14], RENARD: [0.18, 0.1] };   // [recul, abaissement] de la coupe de l'encolure, depuis l'os de la tête
+        const TETE_COU = { CERF: 0.34, CHEVREUIL: 0.17, SANGLIER: 0.24, LOUP: 0.2, RENARD: 0.1, LIEVRE: 0.07, LAPIN: 0.065 };   // où l'on coupe l'encolure, depuis l'os de la tête, le long du cou (m)
+        const PEAU = {   // la peau : le dos, le flanc, le ventre, la croupe, le bas des pattes
+            CERF: [0x4a3323, 0x6e4b31, 0x9a8468, 0xb58a58, 0x5a4330], CHEVREUIL: [0x5d4632, 0x7d5f45, 0xa8957c, 0xeee8da, 0x6d5138], SANGLIER: [0x1f1a16, 0x3b342d, 0x51483c, 0x352e27, 0x171310], LOUP: [0x4a443b, 0x857a68, 0xc9bda6, 0x7a7060, 0xa89880],
+            RENARD: [0x8c4522, 0xb4602c, 0xe9dfd0, 0xa2542a, 0x2a1a14], LIEVRE: [0x5f4a32, 0x8f7450, 0xefe8da, 0x7d715e, 0xa07c50], LAPIN: [0x655a4b, 0x8a7c68, 0xeae4d8, 0x857a6a, 0x94805f] };
         const POSE_PRESENTE = [0.3, -0.45, 0.7];   // les bras : l'épaule en avant, rentrée ; le coude plié — les avant-bras à l'horizontale, paumes en l'air
         function cureeOk() { return !!(HAL.args && HAL.args[0] && !HAL.args[2] && !CUREE_NON.includes(selectedAnimal) && HAL.hounds && HAL.hounds.length >= 3 && !window.NO_CUREE); }
         function honOk() { return !!(HAL.args && HAL.args[0] && !HAL.args[2] && HAL.people && HAL.people.length && !window.NO_HONNEURS); }
@@ -29374,7 +29383,7 @@ void main() { vP = pcoord;
             for (const g of H.people.concat(H.candsG || [])) list.push(g);
             for (const g of H.spect || []) { horsesIdle(g, dt); for (const p of g.userData.persons || (g.userData.persons = personsOf(g))) list.push(p); }
             for (const p of list) {
-                if (O && p === O.pq) continue;   // le piqueux, aux honneurs, est mené par la scène
+                if ((O && p === O.pq) || (H.cur && H.cur.piq && !H.cur.piq.fini && p === H.cur.piq.g)) continue;   // le piqueux, aux honneurs, est mené par la scène
                 const mounted = !!(p.userData.anim && p.userData.anim.mounted), me = ho && ho.g === p;
                 const look = me && O ? (() => { const q = O.pq.position; return { x: q.x, y: q.y + 1.5, z: q.z }; })() : O && O.st === 'CHOIX' && H.candsG.includes(p) ? { x: O.pq.position.x, y: O.pq.position.y + 1.5, z: O.pq.position.z } : focus;
                 const sonne = !me && H.people.includes(p) && (H.sonneUntil || 0) > H.t && p.userData.trompeObj && !(H.held && H.held.holder === p);   // (celui qui tient l'animal haut ne sonne pas)   // les sonneurs sonnent tant que dure la fanfare
@@ -29383,9 +29392,11 @@ void main() { vP = pcoord;
             if (H.valet) lifeTick(H.valet, dt, { look: { x: a.x + Math.cos(H.ang) * 2.5, y: gy + 0.3, z: a.z + Math.sin(H.ang) * 2.5 }, breathe: true });   // le valet ne quitte pas la meute des yeux
             if (ho && ho.pied && ho.g.userData.anim) {   // le pied, tenu d'une main par la personne honorée, droit, le sabot en bas
                 const A = ho.g.userData.anim; ho.g.updateMatrixWorld(true);
-                const hr = A.b.hand_r.b.getWorldPosition(new THREE.Vector3()), top = ho.PH ? ho.PH.top : 0.1;
-                ho.pied.position.set(hr.x, hr.y - top + 0.03, hr.z); ho.g.getWorldQuaternion(ho.pied.quaternion);
-                if (ho.PH) { ho.pied.updateMatrixWorld(true); clipUpdate(ho.PH.K); }
+                const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(ho.g.getWorldQuaternion(new THREE.Quaternion())); fw.y = 0; fw.normalize(); ho.t = (ho.t || 0) + dt;
+                handCurl(A, 'r', 1.5 * Math.min(1, ho.t / 0.45)); mainDebout(A, 'r', 1); ho.g.updateMatrixWorld(true);   // la main se ferme dessus (dans la main, plus au poignet)
+                if (ho.PH && piedEnMain(ho.PH, A, 'r', fw)) { const k = Math.min(1, ho.t / 0.55), e = k * k * (3 - 2 * k);   // de la coiffure à la main : la peau suit, sans saut
+                    if (e < 1 && ho.de) ho.PH.parts.forEach((p, i) => { const O = p.geo.attributes.position.array, D = ho.de[i], up = 0.05 * Math.sin(Math.PI * e); for (let j = 0; j < O.length; j++) O[j] = D[j] + (O[j] - D[j]) * e + (j % 3 === 1 ? up : 0); p.geo.computeVertexNormals(); }); }
+                else { const f = poing(A, 'r'), q = f ? f.c : A.b.hand_r.b.getWorldPosition(new THREE.Vector3()); ho.pied.position.set(q.x, q.y - 0.05, q.z); ho.g.getWorldQuaternion(ho.pied.quaternion); }
             }
         }
 
@@ -29468,8 +29479,8 @@ void main() { vP = pcoord;
             const cands = honCands(), pq = H.people[0], at = (r, an) => { const x = a.x + Math.cos(an) * r, z = a.z + Math.sin(an) * r; return { x, z, y: groundHeight(x, z) }; };
             const COATS = [0x4a5a3c, 0x5a4a3a, 0x2e3a4e, 0x6a6050];
             cands.forEach((c, k) => {   // l'assistance, à l'écart, du côté du piqueux
-                const r = sz * 0.5 + 6.2; let an = H.ang + Math.PI - 1.05 + (k - (cands.length - 1) / 2) * 0.3;
-                for (let t = 0; t < 12; t++) { const q = at(r, an); if (obsFree(q.x, q.z, 0.4)) break; an += (t % 2 ? -1 : 1) * 0.12 * (t + 1); }
+                let r = sz * 0.5 + 6.2, an = H.ang + Math.PI - 1.05 + (k - (cands.length - 1) / 2) * 0.3; { const a0 = an, r0 = r; let bs = -1e9;
+                    for (const dr of [0, -1, 1.2, 2.4]) for (const da of [0, 0.12, -0.12, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8]) { const q = at(r0 + dr, a0 + da), sc = -Math.abs(da) - Math.abs(dr) * 0.15 - (obsFree(q.x, q.z, 0.4) ? 0 : 9) - (halClair(q.x, q.z, 0.4) ? 0 : 5) - cands.filter(o => o.g && Math.hypot(o.g.position.x - q.x, o.g.position.z - q.z) < 0.9).length * 4; if (sc > bs) { bs = sc; r = r0 + dr; an = a0 + da; } } }
                 const qui = Object.assign(bodyOfName(c.who), c.f ? { femme: true } : {}, c.kid ? { body: 'jeune', femme: false } : {}), p = at(r, an), g = c.tenue ? buildPerson('TENUE', false, Object.assign({ trompe: false }, qui)) : buildPerson((c.renom || 0) >= 2 ? [0x22252c, 0x2c2320, 0x1f2a24][k % 3] : COATS[k % COATS.length], false, qui);
                 if (c.kid) g.scale.setScalar(0.72);
                 g.position.set(p.x, p.y, p.z); g.lookAt(a.x, p.y, a.z); H.group.add(g); c.g = g; H.candsG.push(g);
@@ -29481,16 +29492,16 @@ void main() { vP = pcoord;
             cureeText("Les honneurs du pied : à qui le piqueux présente-t-il le pied ? Pesez le renom, l'hôte, les terres de la prise… Choisissez (1 à " + cands.length + ", ou un clic).");
             document.getElementById('assemblee-skip').textContent = 'Passer › (Échap : aller au rapport)';
         }
+        function halClair(x, z, m) { for (const b of HAL.buis || []) if (Math.hypot(b[0] - x, b[1] - z) < b[2] + (m || 0)) return false; return true; }   // hors des buissons
         function honSel(d) { const O = HAL.hon; if (!O) return; O.sel = (O.sel + d + O.cands.length) % O.cands.length; }
         function honChoose(i) {
             const H = HAL, O = H.hon; if (!O || O.st !== 'CHOIX' || !O.cands[i]) return;
             O.st = 'MARCHE'; O.c = O.cands[i]; O.t0 = O.t; document.getElementById('hon-choix').style.display = 'none';
             const g = O.c.g.position, p = O.pq.position, d = Math.hypot(p.x - g.x, p.z - g.z) || 1;
-            O.to = { x: g.x + (p.x - g.x) / d * 0.95, z: g.z + (p.z - g.z) / d * 0.95 };
+            O.to = { x: g.x + (p.x - g.x) / d * 1.08, z: g.z + (p.z - g.z) / d * 1.08 };
             setHat(O.pq, false);   // tête nue
-            O.hat = bombeMain(); O.PH = piedHonneurModel();
-            if (O.PH) { O.pied = O.PH.g; O.pied.rotation.set(-Math.PI / 2, Math.PI, 0); O.pied.position.y = 0.04; renderer.localClippingEnabled = true; }   // couché sur la bombe, dans l'axe, le sabot vers la personne honorée
-            else { O.pied = piedHonneur(selectedAnimal); O.pied.position.y = 0.035; }
+            O.hat = chapeauMain(O.pq) || bombeMain(); O.PH = O.hat.userData.prof ? piedHonneurModel() : null; if (O.PH && !piedSurChapeau(O.PH, O.hat)) O.PH = null;   // sur le dessus de sa coiffure, dont il épouse la forme, le sabot vers la personne honorée
+            if (O.PH) O.pied = O.PH.g; else { O.pied = piedHonneur(selectedAnimal); O.pied.position.y = O.hat.userData.haut ? O.hat.userData.haut + 0.02 : 0.035; }
             O.hat.add(O.pied); H.group.add(O.hat);
             cureeText(O.timeout ? `Le maître d'équipage désigne ${O.c.who} : le piqueux se découvre et lui porte le pied.` : `Le piqueux se découvre et porte le pied ${aQui(O.c.who)}.`);
         }
@@ -29502,11 +29513,18 @@ void main() { vP = pcoord;
             let best = null, bs = -1e9;
             for (const [sd, da] of [[1, 0], [-1, 0], [1, 0.35], [-1, 0.35], [1, -0.35], [-1, -0.35], [1, 0.7], [-1, 0.7]]) {
                 const ca = Math.cos(da), sa = Math.sin(da), dx = (nx * ca - (ux / l) * sa) * sd, dz = (nz * ca - (uz / l) * sa) * sd, cx = T.x + dx * dist, cz = T.z + dz * dist;
-                let sc = -Math.abs(da) * 2 + (obsSegFree(cx, cz, T.x, T.z, 0.5) ? 0 : -10) + (obsFree(cx, cz, 0.8) ? 0 : -6);
+                let sc = -Math.abs(da) * 2 + (obsSegFree(cx, cz, T.x, T.z, 0.5) ? 0 : -10) + (obsFree(cx, cz, 0.8) ? 0 : -6) + (camFeuilles(cx, T.y + 0.5, cz, T) ? 0 : -7);
                 for (const g of others) { const q = g.position, t = Math.max(0, Math.min(1, ((q.x - cx) * (T.x - cx) + (q.z - cz) * (T.z - cz)) / (dist * dist)));
                     const dd = Math.hypot(cx + (T.x - cx) * t - q.x, cz + (T.z - cz) * t - q.z); if (dd < 0.7) sc -= 5; if (Math.hypot(q.x - cx, q.z - cz) < 1.2) sc -= 5; }
                 if (sc > bs) { bs = sc; best = { x: cx, z: cz }; } }
             return best; }
+        // les buissons, les ronces, les fougères ne sont pas des obstacles, mais ils bouchent le plan : on tire un rayon vers la scène dans le décor lui-même
+        const _cfR = new THREE.Raycaster();
+        function camFeuilles(x, y, z, T) {
+            try { const o = new THREE.Vector3(x, y, z), d = new THREE.Vector3(T.x - x, T.y - y, T.z - z), L = d.length(); _cfR.near = 0; _cfR.far = Math.max(0.1, L - 0.6); const M = []; scene.traverseVisible(q => { if (q.isMesh && !q.isSkinnedMesh && q.geometry && q.geometry.attributes.position && !inGroup(q, HAL.group)) { const S = q.geometry.boundingSphere || (q.geometry.computeBoundingSphere(), q.geometry.boundingSphere); if (q.isInstancedMesh || S && _cfS.copy(S).applyMatrix4(q.matrixWorld).distanceToPoint(o) < L) M.push(q); } });
+                for (const [dx, dy] of [[0, 0], [0.12, 0.1], [-0.12, -0.05]]) { const o2 = o.clone(); o2.y += dy; o2.x += dx; _cfR.set(o2, new THREE.Vector3(T.x, T.y, T.z).sub(o2).normalize()); if (_cfR.intersectObjects(M, false).length) return false; } return true; } catch (e) { return true; }
+        }
+        const _cfS = new THREE.Sphere(); function inGroup(o, g) { for (; o; o = o.parent) if (o === g || o === camera || o === animalGroup) return true; return false; }
         // celui qui serait encore entre la caméra et la scène (ou collé à elle) s'efface le temps du plan ; il revient ensuite
         function honUnmask(C, T) {
             const H = HAL, O = H.hon; if (!O) return; O.hid = O.hid || [];
@@ -29515,6 +29533,7 @@ void main() { vP = pcoord;
                 const lat = Math.hypot(C.x + (T.x - C.x) * Math.max(0, Math.min(1, t)) - q.x, C.z + (T.z - C.z) * Math.max(0, Math.min(1, t)) - q.z);
                 const block = (t > -0.15 && t < 0.92 && lat < (g.userData && g.userData.mounted ? 1.1 : 0.65)) || Math.hypot(q.x - C.x, q.z - C.z) < 0.9;
                 if (block && g.visible) { g.visible = false; O.hid.push(g); } else if (!block && !g.visible && O.hid.includes(g)) g.visible = true; } }
+        function honBras(A, k, r) { for (const s2 of ['l', 'r']) { const sx = s2 === 'l' ? 1 : -1; hset(A, 'upperarm_' + s2, POSE_PRESENTE[0] * k * (1 - 1.1 * (r || 0)), POSE_PRESENTE[1] * sx * k * (1 + 0.12 * (r || 0)), 0); hset(A, 'lowerarm_' + s2, POSE_PRESENTE[2] * k, 0, 0); } }
         function honStep(dt) {
             const H = HAL, O = H.hon; O.t += dt; const pq = O.pq, A = pq.userData.anim;
             if (O.st === 'CHOIX' && O.t > 25) { O.timeout = true; const cl = O.cands.map(honClaim); honChoose(cl.indexOf(Math.max(...cl))); }
@@ -29535,7 +29554,7 @@ void main() { vP = pcoord;
                 O.camAt = best; }
             let want = new THREE.Vector3(O.camAt.x, Math.max(gy, groundHeight(O.camAt.x, O.camAt.z)) + (O.c ? 1.75 : 2.4), O.camAt.z), lookAt = new THREE.Vector3(mx, gy + (O.c ? 1.2 : 1.05), mz);
             // au moment de présenter, puis de recevoir : de près, de profil, un peu au-dessus — on voit le pied couché sur le velours de la bombe, puis dans la main de la personne honorée
-            if (O.st === 'PRESENTE' && O.hat) { const ho = H.honored, T = ho && ho.pied ? ho.pied.getWorldPosition(new THREE.Vector3()) : O.hat.getWorldPosition(new THREE.Vector3());
+            if (O.st === 'PRESENTE' && O.hat) { const ho = H.honored, fm = ho && ho.pied ? poing(ho.g.userData.anim || {}, 'r') : null, T = fm ? fm.c : ho && ho.pied ? ho.pied.getWorldPosition(new THREE.Vector3()) : O.hat.getWorldPosition(new THREE.Vector3());
                 const ck = ho && ho.pied ? 'R' : 'B'; if (O.closeKey !== ck) { O.closeKey = ck; O.closeAt = honCloseCam(T, P, tg, ck === 'R' ? 1.4 : 1.15); }
                 want = new THREE.Vector3(O.closeAt.x, T.y + (ck === 'R' ? 0.4 : 0.72), O.closeAt.z); lookAt = T.clone(); lookAt.y -= 0.02; }
             if (O.fov0 == null) O.fov0 = camera.fov; { const fw = O.st === 'PRESENTE' ? 38 : O.fov0; if (Math.abs(camera.fov - fw) > 0.05) { camera.fov += (fw - camera.fov) * Math.min(1, dt * 2.2); camera.updateProjectionMatrix(); } }   // on resserre le plan sur la bombe
@@ -29544,20 +29563,20 @@ void main() { vP = pcoord;
             if (O.st === 'MARCHE') {   // il va à pas comptés, le pied sur sa bombe
                 const d = Math.hypot(O.to.x - P.x, O.to.z - P.z), st = Math.min(d, 1.25 * dt);
                 if (d > 0.05) { P.x += (O.to.x - P.x) / d * st; P.z += (O.to.z - P.z) / d * st; P.y = groundHeight(P.x, P.z); pq.lookAt(O.to.x, P.y, O.to.z); }
-                if (A) humanAnim(pq, d > 0.05 ? 1.25 : 0, dt);
+                if (A) { humanAnim(pq, d > 0.05 ? 1.25 : 0, dt); honBras(A, Math.min(1, (O.t - (O.t0 || 0)) / 0.7)); }
                 if (d <= 0.05) { O.st = 'PRESENTE'; O.t1 = O.t; pq.lookAt(tg.x, P.y, tg.z); O.c.g.lookAt(P.x, tg.y, P.z);
                     const f = FANFARES[selectedAnimal], fd = f ? (playFanfare(selectedAnimal, null, null, true) || 6) : 0; O.endAt = O.t + Math.max(6, (f ? fd : 4) + 1.5); H.sonneUntil = H.t + fd;
-                    cureeText(`Le piqueux, tête nue, présente le pied d'honneur ${aQui(O.c.who)}, sur sa bombe.${f ? ` Les trompes sonnent « ${f.name} ».` : ''}`); }
+                    cureeText(`Le piqueux, tête nue, présente le pied d'honneur ${aQui(O.c.who)}, posé sur ${petiteVenerie() ? 'sa casquette' : 'sa bombe'}.${f ? ` Les trompes sonnent « ${f.name} ».` : ''}`); }
             } else if (O.st === 'PRESENTE') {
-                if (A) { humanAnim(pq, 0, dt); const k = Math.min(1, (O.t - O.t1) / 0.8); for (const sd2 of ['l', 'r']) { const sx = sd2 === 'l' ? 1 : -1; hset(A, 'upperarm_' + sd2, POSE_PRESENTE[0] * k, POSE_PRESENTE[1] * sx * k, 0); hset(A, 'lowerarm_' + sd2, POSE_PRESENTE[2] * k, 0, 0); } }
+                if (A) { humanAnim(pq, 0, dt); const q = H.honored && H.honored.pied ? Math.min(1, (H.honored.t || 0) / 0.7) : 0; honBras(A, 1, q * q * (3 - 2 * q)); }   // le pied donné, il ramène sa coiffure contre lui
                 if (!H.honored && O.t > O.endAt - 3.4) H.honored = { g: O.c.g };   // elle tend les mains…
-                if (H.honored && !H.honored.pied && O.t > O.endAt - 2.2) { O.hat.remove(O.pied); H.group.add(O.pied); O.pied.rotation.set(0, 0, 0); H.honored.pied = O.pied; H.honored.PH = O.PH; }   // … et reçoit le pied
+                if (H.honored && !H.honored.pied && O.t > O.endAt - 2.2) { if (O.PH) { O.hat.updateMatrixWorld(true); const v = new THREE.Vector3(); H.honored.de = O.PH.verts().map(D => { for (let j = 0; j < D.length; j += 3) { v.set(D[j], D[j + 1], D[j + 2]).applyMatrix4(O.pied.matrixWorld); D[j] = v.x; D[j + 1] = v.y; D[j + 2] = v.z; } return D; }); }
+                    O.hat.remove(O.pied); H.group.add(O.pied); O.pied.position.set(0, 0, 0); O.pied.rotation.set(0, 0, 0); H.honored.pied = O.pied; H.honored.PH = O.PH; }   // … et reçoit le pied
                 if (O.t > O.endAt) { afterHonneurs(); return; }
             }
-            // la bombe et le pied : dans la main droite en marchant, sur les deux mains pour présenter
-            if (O.hat && A && A.b.hand_r) { pq.updateMatrixWorld(true); const hr = A.b.hand_r.b.getWorldPosition(new THREE.Vector3()), hl = A.b.hand_l.b.getWorldPosition(new THREE.Vector3());
-                const m = O.st === 'PRESENTE' ? hr.clone().add(hl).multiplyScalar(0.5) : hr; O.hat.position.set(m.x, m.y + (O.st === 'PRESENTE' ? 0.07 : 0.0), m.z); O.hat.rotation.set(0, pq.rotation.y, 0);
-                O.hat.quaternion.copy(pq.quaternion); if (O.PH && O.pied.parent === O.hat) { O.hat.updateMatrixWorld(true); clipUpdate(O.PH.K); } }
+            // la coiffure et le pied, portés à deux mains, à plat, le dessus en haut
+            if (O.hat && A && A.b.hand_r) { pq.updateMatrixWorld(true); const a1 = poing(A, 'r'), a2 = poing(A, 'l'), m = (a1 ? a1.c : A.b.hand_r.b.getWorldPosition(new THREE.Vector3())).clone().add(a2 ? a2.c : A.b.hand_l.b.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+                O.hat.position.set(m.x, m.y + 0.02, m.z); O.hat.quaternion.copy(pq.quaternion); }
             else if (O.hat) { O.hat.position.set(P.x, P.y + 1.15, P.z); }
         }
         // le pied remis : la personne honorée le garde ; le piqueux se recouvre
@@ -29609,82 +29628,256 @@ void main() { vP = pcoord;
             const M = animalModel(), h = M.P('Head'), t = M.P('Tail1') || M.P('Hips'), c = M.P('Chest'), pw = M.P('PawR') || M.P('FootR');
             return { len: h && t ? Math.hypot(h.x - t.x, h.z - t.z) : 1, hgt: c && pw ? c.y - Math.min(0, pw.y) : 0.6 };
         }
-        // la nappe : la peau étalée, poil dessus — le modèle, les pattes écartées de chaque côté, aplati ; la tête coupée à l'encolure (une tête en relief la remplace)
-        function cureePeau() {
-            try {
-                const M = animalModel(), q = M.q, B = M.B, sp = selectedAnimal;
-                for (const [n, sx, fw] of [['UpperArmL', 1, 1], ['UpperArmR', -1, 1], ['ThighL', 1, -1], ['ThighR', -1, -1]]) if (B[n]) { rotModelAxis(q, B[n], AX_Z, sx * 1.45); rotModelAxis(q, B[n], AX_Y, -sx * fw * 0.5); }   // les antérieurs écartés vers l'avant, les postérieurs vers l'arrière
-                q.updateMatrixWorld(true);
-                const hips = M.P('Hips'), head = M.P('Head'), D = TETE_CUT[sp];
-                if (D && B.Head) B.Head.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; });   // les bois, les oreilles rapportées : la tête en relief les porte
-                if (D) for (const n in B) if (/^Antler/i.test(n)) { B[n].scale.setScalar(0.001); B[n].updateMatrixWorld(true); }   // les bois du modèle (portés par ses os) : réduits à rien
-                const flat = new THREE.Group(), inner = new THREE.Group(); flat.add(inner); inner.add(q);
-                q.position.set(-(hips.x + head.x) / 2, -hips.y, -(hips.z + head.z) / 2);   // la peau centrée sur le milieu du corps (des hanches à la tête)
-                const len = Math.hypot(head.x - hips.x, head.z - hips.z);
-                flat.scale.y = 0.14;   // aplatie
-                const K = { q, P: [], defs: [] };
-                if (D) { const cut = new THREE.Vector3(head.x, head.y - D[1], head.z - D[0]), w = Math.max(0.05, len * 0.16); K.cut = cut;   // l'encolure et la tête : une bande étroite devant la coupe (les antérieurs écartés restent) — la tête en relief prend sa place
-                    K.defs.push([new THREE.Vector3(0, 0, -1), cut.z], [new THREE.Vector3(1, 0, 0), -(head.x + w)], [new THREE.Vector3(-1, 0, 0), head.x - w]); }
-                K.P = K.defs.map(() => new THREE.Plane()); if (K.P.length) clipMats(q, K.P, true);
-                return { g: flat, K, len, hipsY: hips.y };
-            } catch (e) { console.warn('la peau', e); return null; }
+        // (v10.13) la nappe : la peau de l'animal, souple comme un drap. Un tissu (des points reliés, la pesanteur, le frottement au sol et sur la curée) porte l'image d'une peau étalée :
+        // le poil dessus, le cuir dessous, les quatre pattes, la queue ; le cou est cousu à la tête, que le piqueux tient.
+        let peauC0 = 0.1; const peauMi = v => { const st = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };   // la demi-largeur (en part de la longueur) à la distance v du cou (0) à la croupe (1)
+            return peauC0 + (0.29 - peauC0) * st(v, 0, 0.17) - 0.03 * Math.sin(Math.max(0, Math.min(1, (v - 0.3) / 0.45)) * Math.PI) - 0.17 * st(v, 0.86, 1.0); };
+        function peauTex(sp) {
+            const N = 1024, K = PEAU[sp] || PEAU.CERF, col = K.map(h => new THREE.Color(h)), cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), X = u => (0.5 + u) * N, Y = v => (0.02 + v * 0.93) * N;   // u : le travers (−0,5…0,5, sur toute la largeur du tissu), v : du cou à la queue
+            const P = new Path2D(), ru = (i, k) => (hsh(i, k, 301) - 0.5) * 0.012, C = [];   // le contour d'un côté, puis de l'autre
+            const cote = sx => { const L = [], w = v => peauMi(v) / 1.06; for (let i = 0; i <= 60; i++) { const v = i / 60; let u = w(v);
+                    if (v > 0.1 && v < 0.24) { const t = (v - 0.1) / 0.14; if (i === 7) { L.push([w(0.1), 0.1], [0.3, 0.02], [0.46, -0.005], [0.475, 0.03], [0.36, 0.13], [w(0.24), 0.24]); } continue; }
+                    if (v > 0.76 && v < 0.92) { if (i === 46) L.push([w(0.76), 0.76], [0.32, 0.88], [0.44, 0.985], [0.41, 1.0], [0.26, 0.95], [w(0.92), 0.93]); continue; }
+                    L.push([u, v]); } return L.map(([u, v], i) => [sx * (u + ru(i, sx + 3)), v + ru(i, sx + 9) * 0.6]); };
+            const d = cote(1), q = cote(-1).reverse(), tl = sp === 'RENARD' || sp === 'LOUP' ? 0.04 : 0.018, bout = [[tl, 1.0], [tl * 1.1, 1.03], [0, 1.055], [-tl * 1.1, 1.03], [-tl, 1.0]], A = [...d, ...bout, ...q];
+            A.forEach(([u, v], i) => i ? P.lineTo(X(u), Y(v)) : P.moveTo(X(u), Y(v))); P.closePath();
+            const teinte = (u, v) => { const a = Math.abs(u), w = peauMi(Math.max(0, Math.min(1, v))) / 1.06, f = a / w, c = col[0].clone().lerp(col[1], Math.min(1, f / 0.35)); if (f > 0.62) c.lerp(col[2], Math.min(1, (f - 0.62) / 0.3)); if (a > 0.29) c.copy(col[2]).lerp(col[4], Math.min(1, (a - 0.29) / 0.08));
+                const cr = Math.max(0, 1 - Math.hypot(u / (sp === 'CHEVREUIL' ? 0.09 : 0.13), (v - 0.97) / 0.1)); if (cr > 0) c.lerp(col[3], Math.min(1, cr * 2.2)); return c; };
+            g.save(); g.clip(P); for (let y = 0; y < N; y += 8) for (let x = 0; x < N; x += 8) { const c = teinte((x + 4) / N - 0.5, ((y + 4) / N - 0.02) / 0.93); g.fillStyle = '#' + c.getHexString(); g.fillRect(x, y, 8, 8); }
+            for (let i = 0; i < 26000; i++) { const u = hsh(i, 1, 311) - 0.5, v = hsh(i, 2, 312) * 1.08 - 0.02, k = hsh(i, 3, 313), c = teinte(u, v), l = (sp === 'SANGLIER' ? 18 : 10) + hsh(i, 4, 314) * 12; c.multiplyScalar(0.55 + 0.95 * k); g.strokeStyle = '#' + c.getHexString(); g.globalAlpha = 0.5; g.lineWidth = 1.5;
+                const x = X(u), y = Y(v), dx = u * 28 + (hsh(i, 5, 315) - 0.5) * 3; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + dx * 0.2, y + l * 0.6, x + dx * 0.5, y + l); g.stroke(); }
+            g.restore(); g.globalAlpha = 1;
+            const c2 = document.createElement('canvas'); c2.width = c2.height = N; const h = c2.getContext('2d'); h.save(); h.clip(P); h.fillStyle = '#d3b7a4'; h.fillRect(0, 0, N, N);   // le cuir, côté chair : blanc rosé, marbré, veiné
+            for (let i = 0; i < 260; i++) { const x = hsh(i, 1, 321) * N, y = hsh(i, 2, 322) * N, r = 20 + hsh(i, 3, 323) * 84, G = h.createRadialGradient(x, y, 0, x, y, r), k = hsh(i, 4, 324); G.addColorStop(0, k < 0.4 ? 'rgba(150,62,52,0.20)' : k < 0.75 ? 'rgba(240,226,212,0.34)' : 'rgba(120,96,112,0.15)'); G.addColorStop(1, 'rgba(200,170,150,0)'); h.fillStyle = G; h.fillRect(x - r, y - r, r * 2, r * 2); }
+            h.strokeStyle = 'rgba(116,48,56,0.28)'; for (let i = 0; i < 34; i++) { let x = N / 2 + (hsh(i, 5, 325) - 0.5) * 120, y = hsh(i, 6, 326) * N, dir = i % 2 ? 1 : -1; h.lineWidth = 3; h.beginPath(); h.moveTo(x, y); for (let j = 0; j < 8; j++) { x += dir * (20 + hsh(i, j, 327) * 28); y += (hsh(i, j, 328) - 0.45) * 52; h.lineTo(x, y); } h.stroke(); }
+            h.restore(); const T = c => { const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.encoding = THREE.LinearEncoding; return t; }; return [T(cv), T(c2)];
+        }
+        // le tissu ; L : la longueur (cou → croupe) ; at(u, y, v) : un point du monde au repos ; S = { sol(x, z), bosse } ; les points du cou sont tenus par la tête
+        function peauDrap(sp, L, at, S, cou) { peauC0 = Math.max(0.1, Math.min(0.23, (cou || 0) / L));
+            const NX = 18, NY = 28, n = (NX + 1) * (NY + 1), W = L * 1.06, P = new Float32Array(n * 3), Q = new Float32Array(n * 3), id = [], uv = [], C = [], ix = (i, j) => j * (NX + 1) + i, v = new THREE.Vector3();
+            for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const u = i / NX - 0.5, w = j / NY, k = ix(i, j) * 3; at(u * W, w * L * 1.075 - 0.02 * L, v); P[k] = Q[k] = v.x; P[k + 1] = Q[k + 1] = v.y; P[k + 2] = Q[k + 2] = v.z; uv.push(0.5 + u, 1 - w); }
+            for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = ix(i, j), b = a + 1, c = a + NX + 1, d = c + 1; id.push(a, c, b, b, c, d); }
+            const lien = (a, b, k) => { const dx = P[a * 3] - P[b * 3], dy = P[a * 3 + 1] - P[b * 3 + 1], dz = P[a * 3 + 2] - P[b * 3 + 2]; C.push([a * 3, b * 3, Math.hypot(dx, dy, dz), k]); };
+            for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const a = ix(i, j); if (i < NX) lien(a, ix(i + 1, j), 1); if (j < NY) lien(a, ix(i, j + 1), 1); if (i < NX && j < NY) { lien(a, ix(i + 1, j + 1), 0.6); lien(ix(i + 1, j), ix(i, j + 1), 0.6); } if (i + 2 <= NX) lien(a, ix(i + 2, j), 0.12); if (j + 2 <= NY) lien(a, ix(i, j + 2), 0.12); }
+            const geo = new THREE.BufferGeometry(), M = new Float32Array(n * 3); geo.setAttribute('position', new THREE.BufferAttribute(M, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(id);
+            const [tp, tc] = peauTex(sp), mk = (t, side, r) => new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, side, roughness: r }), g = new THREE.Group(), m1 = new THREE.Mesh(geo, mk(tp, THREE.FrontSide, 0.95)), m2 = new THREE.Mesh(geo, mk(tc, THREE.BackSide, 0.6)); m1.frustumCulled = m2.frustumCulled = false; g.add(m1, m2);
+            const D = { g, L, W, P, Q, n, NX, NY, pin: new Map(), ep: Math.max(0.006, L * 0.011), t: 0, org: new THREE.Vector3() };
+            const fixe = new Uint8Array(n);
+            D.pas = (dt, dur) => {   // un pas de temps
+                const h2 = dt * dt * 9.81, B = S.bosse; fixe.fill(0);
+                for (let k = 0; k < n; k++) { const a = k * 3, vx = (P[a] - Q[a]) * 0.988, vy = (P[a + 1] - Q[a + 1]) * 0.988, vz = (P[a + 2] - Q[a + 2]) * 0.988; Q[a] = P[a]; Q[a + 1] = P[a + 1]; Q[a + 2] = P[a + 2]; P[a] += vx; P[a + 1] += vy - h2; P[a + 2] += vz; }
+                for (const [k, p] of D.pin) { fixe[k] = 1; P[k * 3] = p.x; P[k * 3 + 1] = p.y; P[k * 3 + 2] = p.z; }
+                for (let it = 0; it < (dur || 9); it++) for (const c of C) { const a = c[0], b = c[1], dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, fa = fixe[a / 3], fb = fixe[b / 3]; if (fa && fb) continue; const e = (l - c[2]) / l * c[3] * (fa || fb ? 1 : 0.5), wa = fa ? 0 : e, wb = fb ? 0 : e; P[a] += dx * wa; P[a + 1] += dy * wa; P[a + 2] += dz * wa; P[b] -= dx * wb; P[b + 1] -= dy * wb; P[b + 2] -= dz * wb; }
+                for (let k = 0; k < n; k++) { if (fixe[k]) continue; const a = k * 3; let c = 0; const y0 = S.sol(P[a], P[a + 2]) + D.ep; if (P[a + 1] < y0) { P[a + 1] = y0; c = 0.62; }
+                    if (B && B.k > 0.02) { const dx = P[a] - B.x, dz = P[a + 2] - B.z, u = (dx * B.dx + dz * B.dz) / (B.l * B.k + D.ep), w = (-dx * B.dz + dz * B.dx) / (B.w * B.k + D.ep), q = 1 - u * u - w * w; if (q > 0) { const yh = B.y + Math.sqrt(q) * (B.h * B.k + D.ep) + D.ep * 0.6; if (P[a + 1] < yh && P[a + 1] > B.y - 0.2) { P[a + 1] = yh; c = 0.5; } } }
+                    if (c) { Q[a] += (P[a] - Q[a]) * c; Q[a + 2] += (P[a + 2] - Q[a + 2]) * c; Q[a + 1] = P[a + 1]; } } };   // ce qui touche le sol ou la curée frotte
+            D.tick = dt => { const m = Math.max(1, Math.round(dt / (1 / 90))); for (let i = 0; i < m; i++) D.pas(1 / 90); D.maj(); };
+            D.maj = () => { const o = D.org; for (let k = 0; k < n * 3; k += 3) { M[k] = P[k] - o.x; M[k + 1] = P[k + 1] - o.y; M[k + 2] = P[k + 2] - o.z; } g.position.copy(o); geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); };
+            return D;
         }
         // le pied d'honneur : l'antérieur droit, coupé au-dessus du genou. Aux animaux à sabots (cerf, chevreuil, sanglier), il est tressé : la peau du canon
         // fendue en long, le sabot repassé trois fois dans la fente ; le paturon et le sabot gardent leur poil. Au lièvre, au lapin, au renard : la patte velue.
         const PIED_TRESSE = ['CERF', 'CHEVREUIL', 'SANGLIER'];
-        const PIED_GENOU = { CERF: 0.34, CHEVREUIL: 0.34, SANGLIER: 0.3, RENARD: 0.3, LOUP: 0.3, LIEVRE: 0.32, LAPIN: 0.32 };   // la hauteur du genou, en part de celle de l'épaule
-        function piedHonneurModel() {
+        const PIED_MES = {   // le pied de devant : onglon ou doigts [long, large (les deux)], hauteur du boulet (demi), paturon ou avant-bras, canon (demi-largeur), garde, longueur tressée, ouverture des pinces
+            CERF: { ong: [0.078, 0.062], boulet: 0.026, pat: 0.062, canon: 0.0155, garde: 0.024, garde2: 0.25, ouv: 0.1 }, CHEVREUIL: { ong: [0.045, 0.036], boulet: 0.0145, pat: 0.04, canon: 0.0095, garde: 0.014, garde2: 0.17, ouv: 0.08 },
+            SANGLIER: { ong: [0.062, 0.056], boulet: 0.026, pat: 0.042, canon: 0.019, garde: 0.036, garde2: 0.13, ouv: 0.16 }, LIEVRE: { ong: [0.036, 0.03], pat: 0.1, canon: 0.0105, col: 0x8f7048 }, LAPIN: { ong: [0.028, 0.025], pat: 0.07, canon: 0.009 },
+            RENARD: { ong: [0.048, 0.04], pat: 0.12, canon: 0.013, col: 0x2a1c15 }, LOUP: { ong: [0.085, 0.075], pat: 0.17, canon: 0.024, col: 0x8a8070 } };
+        // (v10.13) Le pied d'honneur refait. Ce que disent les textes : l'antérieur droit, levé avec sa peau jusqu'au genou, désossé au-dessus du boulet ; la peau du canon,
+        //  fendue en long, est tressée sur elle-même (une natte plate de trois brins, fermée aux deux bouts), poil dehors ; le boulet, le paturon et le sabot restent entiers.
+        //  C'est donc une chose souple : elle se pose sur le DESSUS de la bombe (ou de la casquette) et en épouse la forme, le sabot vers la personne honorée ; une fois
+        //  donnée, elle pend du poing. Chaque sommet est rangé par (le long du pied s, le travers x, l'épaisseur n) et posé sur une ligne quelconque : PH.poser(ligne).
+        function pelageTex(hex) {   // un poil court, couché dans le sens du pied
+            const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256; const g = cv.getContext('2d'), c0 = new THREE.Color(hex), hsl = {}; c0.getHSL(hsl); g.fillStyle = '#' + c0.getHexString(); g.fillRect(0, 0, 128, 256);
+            for (let i = 0; i < 5200; i++) { const x = hsh(i, 1, 201) * 128, y = hsh(i, 2, 202) * 256, l = 7 + hsh(i, 3, 203) * 13, k = hsh(i, 4, 204), c = new THREE.Color().setHSL(hsl.h + (hsh(i, 5, 205) - 0.5) * 0.03, Math.min(1, hsl.s * (0.7 + 0.5 * hsh(i, 6, 206))), Math.max(0.02, Math.min(0.85, hsl.l * (0.5 + 1.15 * k * k + 0.25 * k))));
+                g.strokeStyle = '#' + c.getHexString(); g.globalAlpha = 0.55; g.lineWidth = 0.7 + hsh(i, 7, 207) * 0.8; const dx = (hsh(i, 8, 208) - 0.5) * 4;
+                for (const oy of [0, -256]) { g.beginPath(); g.moveTo(x, y + oy); g.quadraticCurveTo(x + dx * 0.3, y + oy + l * 0.5, x + dx, y + oy + l); g.stroke(); } }
+            const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+        }
+        // une ligne de points → le repère le long d'elle (la direction, le dessus)
+        function piedLigne(pts, up) {
+            const n = pts.length, D = [0]; for (let i = 1; i < n; i++) D.push(D[i - 1] + pts[i].distanceTo(pts[i - 1]));
+            const T = pts.map((p, i) => pts[Math.min(n - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize()), N = T.map((t, i) => { const u = typeof up === 'function' ? up(i) : up, q = u.clone().addScaledVector(t, -u.dot(t)); return (q.lengthSq() > 1e-6 ? q : new THREE.Vector3(1, 0, 0)).normalize(); });
+            return { pts, D, T, N, L: D[n - 1] };
+        }
+        function piedHonneurModel(esp) {
             try {
-                const sp = selectedAnimal, M = animalModel(), q = M.q, pw = M.P('PawR'), sh = M.P('ShoulderR') || M.P('Chest'), ch = M.P('Chest') || M.P('Spine'); if (!pw || !sh) return null;
-                let sk = null; q.traverse(o => { if (o.isSkinnedMesh && !sk) sk = o; });
-                // le sol sous le pied, et le poil du canon (les coordonnées de texture des sommets du canon)
-                let gY = 1e9; const near = [], v = new THREE.Vector3(), rr = 0.15 * (q.scale.x || 1);
-                if (sk) { const g = sk.geometry.attributes, ku = g.uv ? attrK(g.uv) : 1;
-                    for (let i = 0; i < g.position.count; i++) { skinnedWorld(sk, i, v); if (Math.hypot(v.x - pw.x, v.z - pw.z) < rr) { gY = Math.min(gY, v.y); if (g.uv) near.push([v.y, g.uv.getX(i) * ku, g.uv.getY(i) * ku]); } } }
-                if (gY > 1e8) gY = 0;
-                const Hs = sh.y - gY, knee = gY + (PIED_GENOU[sp] || 0.32) * Hs, tresse = PIED_TRESSE.includes(sp), fet = tresse ? gY + 0.12 * Hs : knee;
-                const uvs = near.filter(n => n[0] > gY + 0.12 * Hs && n[0] < knee).map(n => [n[1], n[2]]);
-                const K = { q, P: [new THREE.Plane(), new THREE.Plane(), new THREE.Plane()], defs: [[new THREE.Vector3(0, -1, 0), fet + 0.003], [new THREE.Vector3(-1, 0, 0), (pw.x + (M.P('PawL') || pw).x) / 2], [new THREE.Vector3(0, 0, 1), -((ch.z + pw.z) / 2 - 0.05)]] };
-                clipMats(q, K.P);   // on ne garde que le bas de l'antérieur droit
-                const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); inner.add(q); q.position.set(-pw.x, -fet, -pw.z);   // le haut du morceau gardé à l'origine
-                let H = 0;
-                if (tresse) {   // la tresse : trois brins de la peau du canon, tordus ensemble sur trois tours, avec le poil de l'animal
-                    H = knee - fet; const legW = Math.max(0.008, Hs * 0.022);
-                    const m0 = [].concat((sk || q).material || [])[0], mat = new THREE.MeshStandardMaterial({ map: m0.map || null, color: m0.color ? m0.color.clone() : 0xffffff, roughness: 0.95 });   // la texture du pelage du corps (pas la langue ni les bois)
-                    const pick = (i, k) => uvs.length ? uvs[(i * 7 + k * 13) % uvs.length] : [0.5, 0.5];
-                    for (let k = 0; k < 3; k++) {
-                        const pts = []; for (let i = 0; i <= 30; i++) { const t = i / 30, a = k * 2 * Math.PI / 3 + t * 3 * 2 * Math.PI, r = legW * (0.75 + 0.2 * Math.sin(t * Math.PI)); pts.push(new THREE.Vector3(Math.cos(a) * r, t * H, Math.sin(a) * r)); }
-                        const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, legW * 0.6, 7, false), U = tg.attributes.uv;
-                        for (let i = 0; i < U.count; i++) { const w = pick(i, k); U.setXY(i, w[0], w[1]); }
-                        inner.add(new THREE.Mesh(tg, mat));
-                    }
-                    const knot = new THREE.Mesh(new THREE.TorusGeometry(legW * 1.15, legW * 0.55, 7, 18), mat); knot.rotation.x = Math.PI / 2; knot.position.y = H; inner.add(knot);   // le haut : la peau roulée où le sabot est repassé
-                    { const U = knot.geometry.attributes.uv; for (let i = 0; i < U.count; i++) { const w = pick(i, 1); U.setXY(i, w[0], w[1]); } }
-                }
-                const total = H + (fet - gY); inner.position.y = -(H - total / 2);   // le milieu du pied à l'origine du groupe
-                return { g, K, len: total, top: total / 2, bottom: -total / 2, tresse };
+                // les mesures, en mètres : onglon (long, large), boulet, canon (large), longueur gardée au-dessus du boulet, gardes
+                const sp = esp || selectedAnimal, D = PIED_MES[sp] || PIED_MES.CHEVREUIL, tresse = PIED_TRESSE.includes(sp), look = !esp && state.profile && state.profile.look, kS = Math.max(0.75, Math.min(1.25, look && look.scale ? look.scale : 1)), parts = [];
+                const fur = new THREE.MeshStandardMaterial({ map: pelageTex(D.col || PIED_COL[sp] || 0x6b4a30), roughness: 0.95, side: THREE.DoubleSide }), corne = new THREE.MeshStandardMaterial({ color: D.corne || 0x1b1512, roughness: 0.42, side: THREE.DoubleSide });
+                const st = (x, x0, x1) => { const t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))); return t * t * (3 - 2 * t); };
+                // une pièce : des anneaux le long du pied ; an(t) → { s, x, n (le centre), w, h (les demi-largeurs), f (la forme : le rayon selon l'angle) }
+                const loft = (mt, n1, n2, an, ru) => { const P = [], uv = [], id = []; for (let i = 0; i <= n1; i++) { const r = an(i / n1); for (let j = 0; j <= n2; j++) { const a = j / n2 * 2 * Math.PI, c = Math.cos(a), sn = Math.sin(a), k = r.f ? r.f(c, sn) : [1, 1]; P.push((r.x + c * r.w * k[0]) * kS, r.s * kS, (r.n + sn * r.h * k[1]) * kS); uv.push(j / n2 * (ru || 1), r.s * 11); } }
+                    for (let i = 0; i < n1; i++) for (let j = 0; j < n2; j++) { const p = i * (n2 + 1) + j, z = p + n2 + 1; id.push(p, z, p + 1, p + 1, z, z + 1); } parts.push({ P: new Float32Array(P), uv, id, mt }); };
+                const rC = D.canon * kS;
+                let F0 = 0, H = 0;
+                if (tresse) { const Lo = D.ong[0], wo = D.ong[1] / 2, hB = D.boulet, sC = Lo * 0.82, sB = Lo * 0.82 + D.pat;   // couronne, boulet
+                    for (const sx of [-1, 1]) {   // les deux onglons : la muraille bombée dehors, plate dedans, la sole dessous, la pince arrondie, un peu ouverts
+                        loft(corne, 14, 20, t => { const e = Math.pow(Math.min(1, t / 0.6), 0.5), w = wo * (0.16 + 0.84 * e), hh = hB * (0.16 + 0.62 * Math.pow(t, 0.8)); return { s: t * Lo, x: sx * (wo * 0.05 + w * 0.29 + (1 - t) * D.ouv * wo), n: -hB * 0.55 + hh * 0.9, w: w * 0.55, h: hh, f: (c, sn) => [c * sx < 0 ? 0.55 : 1, sn < 0 ? 0.75 : 1] }; });
+                        loft(corne, 5, 14, t => { const w = wo * 0.5 * Math.sin(t * Math.PI / 2); return { s: 0.002 * (1 - Math.cos(t * Math.PI / 2)) - 0.002, x: sx * (wo * 0.05 + wo * 0.0464 + D.ouv * wo), n: -hB * 0.55 + hB * 0.144, w: w * 0.17, h: hB * 0.16 * Math.sin(t * Math.PI / 2) }; });
+                        loft(corne, 8, 12, t => { const e = Math.sin(Math.min(1, t * 1.25 + 0.12) * Math.PI / 2); return { s: sB - hB * 0.55 - D.garde * (1 - t), x: sx * hB * 0.62, n: -hB * (0.78 + 0.16 * (1 - t)), w: D.garde * 0.3 * e, h: D.garde * 0.26 * e }; }); }   // les gardes (les ergots), derrière le boulet
+                    // la peau : le paturon (deux doigts, un sillon entre eux), le boulet, l'attache du canon — elle recouvre la couronne
+                    loft(fur, 34, 28, t => { const x = sC - Lo * 0.06 + t * (sB - sC + hB * 1.5 + Lo * 0.06), u = (x - sC) / (sB - sC), b = Math.exp(-Math.pow((x - sB) / (hB * 0.95), 2)), top = st(x, sB + hB * 0.2, sB + hB * 1.5), w0 = wo * 1.12 * (1 - 0.3 * st(u, 0, 0.55)), w = w0 * (1 - top) * (1 - 0.1 * st(u, 0.4, 1)) + D.canon * 1.15 * top + hB * 0.16 * b, h = hB * (0.7 + 0.12 * (1 - st(u, 0, 0.6)) + 0.22 * b) * (1 - top) + D.canon * 0.8 * top, si = 0.24 * (1 - st(u, 0.3, 0.95));
+                        const bord = Math.min(1, 0.9 + t * 4); return { s: x, x: 0, n: hB * (-0.02 + 0.06 * (1 - u)) * (1 - top), w: w * bord, h: h * bord, f: (c, sn) => { const g = Math.exp(-c * c / 0.035); return [Math.pow(Math.abs(c), -0.16) > 1.2 ? 1.1 : 1, 1 - si * g]; } }; }, 1.4);
+                    F0 = (sB + hB * 1.3) * kS; H = D.garde2 * kS;
+                } else { const w = D.ong[1] / 2, Lp = D.ong[0], T = D.pat + Lp;   // la patte velue : quatre doigts serrés, leurs griffes, le poil fourni dessous, l'avant-bras qui s'évase
+                    const bosse = (cx, cs, cn, rx, rs, rn) => loft(fur, 10, 14, t => { const a = t * Math.PI; return { s: cs - Math.cos(a) * rs, x: cx, n: cn, w: Math.sin(a) * rx, h: Math.sin(a) * rn }; }, 0.6);
+                    for (const [x, av] of [[-0.68, 0.16], [-0.24, 0], [0.24, 0], [0.68, 0.16]]) { bosse(x * w, Lp * (0.28 + av), w * 0.02, w * 0.36, Lp * 0.3, w * 0.42);
+                        loft(corne, 6, 8, t => ({ s: Lp * (av - 0.02) - Lp * 0.11 * (1 - t), x: x * w * (1.06 - 0.06 * t), n: -w * 0.16 * (1 - t) + w * 0.05, w: w * 0.075 * Math.sqrt(t + 0.02), h: w * 0.1 * Math.sqrt(t + 0.02) })); }
+                    loft(fur, 34, 22, t => { const x = Lp * 0.3 + t * (T - Lp * 0.3), u = x / T, pied = 1 - st(x, Lp * 0.75, Lp * 1.5), ev = st(u, 0.55, 1), bout = t > 0.94 ? Math.sqrt(Math.max(0.0, 1 - Math.pow((t - 0.94) / 0.06, 2))) : Math.min(1, 0.55 + t * 5); return { s: x, x: 0, n: 0, w: (D.canon * (1 + 0.45 * ev) * (1 - pied) + w * 0.98 * pied) * bout, h: (D.canon * (0.92 + 0.5 * ev) * (1 - pied) + w * 0.62 * pied) * bout }; }, 1.3);
+                    for (const p of parts) for (let i = 0; i < p.P.length; i += 3) { const j = Math.sin(p.P[i] * 900 + p.P[i + 1] * 700) * Math.sin(p.P[i + 2] * 1100 + p.P[i + 1] * 300); if (p.mt === fur) { p.P[i] *= 1 + 0.03 * j; p.P[i + 2] *= 1 + 0.04 * j; } }
+                    F0 = T * kS; }
+                { let m = 1e9; for (const p of parts) for (let i = 1; i < p.P.length; i += 3) m = Math.min(m, p.P[i]); for (const p of parts) for (let i = 1; i < p.P.length; i += 3) p.P[i] -= m; F0 -= m; }
+                if (tresse) {   // la natte : trois brins plats de la peau du canon
+                    const Wd = rC * 0.95, hw = rC * 0.78, th = rC * 0.24, NS = 110, NR = 10, turns = Math.max(1.5, H / (rC * 5.2));
+                    const P = [], uv = [], id = [], at = (t, k) => { const a = 2 * Math.PI * (t * turns + k / 3), e = Math.min(1, t / 0.07, (1 - t) / 0.1); return [Wd * Math.sin(a) * (0.55 + 0.45 * e), F0 - rC * 0.5 + t * H, th * 1.5 * Math.sin(2 * a) * e]; };
+                    for (let k = 0; k < 3; k++) for (let i = 0; i <= NS; i++) { const t = i / NS, c = at(t, k), d1 = at(Math.min(1, t + 0.01), k), d0 = at(Math.max(0, t - 0.01), k); let tx = d1[0] - d0[0], ts = d1[1] - d0[1]; const tl = Math.hypot(tx, ts) || 1; tx /= tl; ts /= tl; const b0 = P.length / 3;
+                        for (let r = 0; r <= NR; r++) { const a = r / NR * 2 * Math.PI, u = Math.cos(a) * hw, w = Math.sin(a) * th * (1 + 0.5 * Math.cos(a) * Math.cos(a)); P.push(c[0] + ts * u, c[1] - tx * u, c[2] + w); uv.push(r / NR * 1.2 + k * 0.31, t * H / 0.09); }
+                        if (i < NS) for (let r = 0; r < NR; r++) { const p = b0 + r, z = p + NR + 1; id.push(p, z, p + 1, p + 1, z, z + 1); } }
+                    // en haut, la peau n'est pas fendue : une patte plate, coupée au genou
+                    { const b0 = P.length / 3, NL = 10, NC = 14; for (let i = 0; i <= NL; i++) { const t = i / NL, wd = (Wd + hw) * (0.72 + 0.2 * t) * (t > 0.8 ? Math.sqrt(Math.max(0.12, 1 - Math.pow((t - 0.8) / 0.2, 2) * 0.75)) : 1); for (let c = 0; c <= NC; c++) { const a = c / NC * 2 * Math.PI; P.push(Math.cos(a) * wd, F0 - rC * 0.5 + H * 0.93 + t * rC * 3, Math.sin(a) * th * 1.1); uv.push(c / NC * 1.6, t * 0.5); } }
+                      for (let i = 0; i < NL; i++) for (let c = 0; c < NC; c++) { const p = b0 + i * (NC + 1) + c, z = p + NC + 1; id.push(p, z, p + 1, p + 1, z, z + 1); } }
+                    parts.push({ P: new Float32Array(P), uv, id, mt: fur }); }
+                const g = new THREE.Group(); let L = 0; const NB = 24, bas = new Float32Array(NB).fill(1e9);
+                for (const p of parts) for (let i = 0; i < p.P.length; i += 3) L = Math.max(L, p.P[i + 1]);
+                for (const p of parts) for (let i = 0; i < p.P.length; i += 3) { const b = Math.max(0, Math.min(NB - 1, Math.floor(p.P[i + 1] / L * NB))); bas[b] = Math.min(bas[b], p.P[i + 2]); }
+                for (let i = 0; i < NB; i++) if (bas[i] > 1e8) bas[i] = i ? bas[i - 1] : 0;
+                for (let k = 0; k < 2; k++) for (let i = 1; i < NB - 1; i++) bas[i] = Math.min(bas[i], (bas[i - 1] + bas[i + 1]) / 2);
+                const basAt = s => { const f = Math.max(0, Math.min(NB - 1.001, s / L * NB - 0.5)), i = Math.floor(f); return bas[i] + (bas[i + 1] - bas[i]) * (f - i); };
+                for (const p of parts) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.P.length), 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); geo.setIndex(p.id); p.geo = geo; const m = new THREE.Mesh(geo, p.mt); m.frustumCulled = false; g.add(m); }
+                const PH = { g, L, F: F0, tresse, rC };
+                PH.poser = (Lg, s1, pose) => {   // s1 : où tombe le bout du sabot sur la ligne ; pose : posé dessus (le dessous touche), ou centré
+                    const v = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), n = Lg.pts.length;
+                    for (const p of parts) { const O = p.geo.attributes.position.array;
+                        for (let i = 0; i < p.P.length; i += 3) { const s = p.P[i + 1] + s1, h = p.P[i + 2] - (pose ? basAt(p.P[i + 1]) : 0); let k = 0; { let lo = 0, hi = n - 2; while (lo < hi) { const mi = (lo + hi + 1) >> 1; if (Lg.D[mi] <= s) lo = mi; else hi = mi - 1; } k = lo; }
+                            const f = (s - Lg.D[k]) / ((Lg.D[k + 1] - Lg.D[k]) || 1), fc = Math.max(0, Math.min(1, f)); v.copy(Lg.pts[k]).lerp(Lg.pts[k + 1], f); T.copy(Lg.T[k]).lerp(Lg.T[k + 1], fc).normalize(); N.copy(Lg.N[k]).lerp(Lg.N[k + 1], fc).normalize(); B.crossVectors(T, N);
+                            v.addScaledVector(B, p.P[i]).addScaledVector(N, h); O[i] = v.x; O[i + 1] = v.y; O[i + 2] = v.z; }
+                        p.geo.attributes.position.needsUpdate = true; p.geo.computeVertexNormals(); } };
+                PH.verts = () => parts.map(p => p.geo.attributes.position.array.slice()); PH.parts = parts;
+                return PH;
             } catch (e) { console.warn('le pied d’honneur', e); return null; }
         }
+        // sa propre coiffure (bombe de velours ou casquette de tweed), ôtée, telle qu'il la portait : le dessus en haut, la visière devant
+        function chapeauMain(pq) {
+            const L = []; pq.traverse(o => { if (o.isMesh && o.userData && o.userData.hat && o.userData.rest0) L.push(o); }); if (!L.length) return null;
+            const g = new THREE.Group(), R = new THREE.Matrix4().makeRotationY(-Math.PI / 2), bb = new THREE.Box3(), ws = L[0].getWorldScale(new THREE.Vector3()), rs = new THREE.Vector3().setFromMatrixScale(L[0].userData.rest0), k = ws.y / (rs.y || 1);
+            const ms = L.map(o => { const geo = o.geometry.clone(); geo.applyMatrix4(o.userData.rest0); geo.applyMatrix4(R); geo.scale(k, k, k); geo.computeBoundingBox(); const m = new THREE.Mesh(geo, [].concat(o.material)[0].clone()); m.material.side = THREE.DoubleSide; return m; });
+            bb.copy(ms[0].geometry.boundingBox); const c = bb.getCenter(new THREE.Vector3()); for (const m of ms) { m.geometry.translate(-c.x, -bb.min.y, -c.z); m.geometry.computeBoundingBox(); g.add(m); }
+            // le profil du dessus, dans l'axe, de la visière à la nuque : son enveloppe (un pied tendu de la visière à la calotte ne descend pas dans le creux)
+            const rc = new THREE.Raycaster(), pts = []; g.updateMatrixWorld(true); let z0 = 1e9, z1 = -1e9; for (const m of ms) { z0 = Math.min(z0, m.geometry.boundingBox.min.z); z1 = Math.max(z1, m.geometry.boundingBox.max.z); }
+            for (let i = 0; i <= 48; i++) { const z = z1 - 0.002 - (z1 - z0 - 0.004) * i / 48; rc.set(new THREE.Vector3(0.002, 1, z), new THREE.Vector3(0, -1, 0)); const h = rc.intersectObjects(ms, false)[0]; if (h) pts.push([-z, h.point.y]); }
+            const E = []; for (const p of pts) { while (E.length > 1) { const a = E[E.length - 2], b = E[E.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0) E.pop(); else break; } E.push(p); }
+            g.userData.prof = E.map(([x, y]) => new THREE.Vector3(0, y, -x)); g.userData.haut = Math.max(...E.map(e => e[1])); return g;
+        }
+        // le pied posé sur la coiffure : la ligne court sur le dessus, dépasse devant (le sabot, vers la personne honorée) et retombe derrière
+        function piedSurChapeau(PH, hat) {
+            const E = hat.userData.prof; if (!E || E.length < 3) return false; const V = THREE.Vector3, P = E.slice(), a = P[0], a1 = P[1], b = P[P.length - 1], b1 = P[P.length - 2];
+            const da = a.clone().sub(a1).normalize(), pre = []; { let d = da.clone(), p = a.clone(); for (let i = 0; i < 12; i++) { p = p.clone().addScaledVector(d, 0.015); pre.unshift(p); d.y += (Math.max(-0.35, da.y) - d.y) * 0.3; d.normalize(); } }
+            const post = []; { let d = b.clone().sub(b1).normalize(), p = b.clone(); for (let i = 0; i < 24; i++) { d.lerp(new V(0, -1, -0.04), 0.35).normalize(); p = p.clone().addScaledVector(d, 0.012); post.push(p); } }
+            const raw = new THREE.CatmullRomCurve3([...pre, ...P, ...post], false, 'centripetal'); let pts = raw.getSpacedPoints(160);
+            for (let k = 0; k < 4; k++) pts = pts.map((p, i) => i && i < 160 ? pts[i - 1].clone().add(pts[i + 1]).addScaledVector(p, 2).multiplyScalar(0.25) : p);   // la peau a une épaisseur : pas d'arête vive
+            const Lg = piedLigne(pts, i => { const p = pts[i], t = pts[Math.min(160, i + 1)].clone().sub(pts[Math.max(0, i - 1)]); return new V(0, -t.z, t.y); });   // le dessus : la normale vers l'extérieur
+            let sA = 0, sTop = 0, yM = -1e9; for (let i = 0; i < pts.length; i++) { if (pts[i].distanceTo(a) < 0.012 && !sA) sA = Lg.D[i]; if (pts[i].y > yM) { yM = pts[i].y; sTop = Lg.D[i]; } } const sB = (() => { let bd = 1e9, k = 0; pts.forEach((p, i) => { const d = p.distanceTo(b); if (d < bd) { bd = d; k = i; } }); return Lg.D[k]; })();
+            const Lh = sB - sA, s1 = PH.L < Lh ? Math.max(sA - 0.02, Math.min(sTop - PH.L * 0.55, sB - PH.L)) : Math.max(0.01, sA - Math.min(0.07, (PH.L - Lh) * 0.5)); PH.poser(Lg, s1, true); return true;
+        }
+        // le poing : son milieu et l'axe du manche qu'il serre (de l'auriculaire vers l'index), d'après les doigts
+        function poing(A, sd) {
+            const by = (A && A.by) || {}, p = n => by[n + '_' + sd] ? by[n + '_' + sd].getWorldPosition(new THREE.Vector3()) : null, L = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (const k of ['_01', '_02', '_03']) { const q = p(f + k); if (q) L.push(q); }
+            const i1 = p('index_01'), p1 = p('pinky_01'); if (L.length < 8 || !i1 || !p1) return null; const c = new THREE.Vector3(); for (const q of L) c.add(q); c.multiplyScalar(1 / L.length); return { c, ax: i1.sub(p1).normalize() };
+        }
+        // tenu d'une main : serré dans le poing, la natte dépasse un peu du dessus, le pied pend
+        function piedEnMain(PH, A, sd, face) {
+            const V = THREE.Vector3, P0 = poing(A, sd); if (!P0) return false; const up = P0.ax.clone(); if (up.y < 0) up.negate();
+            const g = PH.tresse ? 0.075 : Math.min(0.035, PH.L * 0.3), pts = [P0.c.clone()]; let d = up.clone(), p = P0.c.clone(); for (let s = 0; s < g + 0.03; s += 0.01) { if (s > 0.035) d.lerp(new V(face.x * -0.2, -0.9, face.z * -0.2), 0.3).normalize(); p = p.clone().addScaledVector(d, 0.01); pts.push(p); }
+            const haut = pts.length - 1; d = up.clone().negate(); p = P0.c.clone(); let bas = 0; for (let s = 0; s < PH.L + 0.03; s += 0.01) { if (s > 0.03) d.lerp(new V(0, -1, 0), 0.22).normalize(); p = p.clone().addScaledVector(d, 0.01); pts.unshift(p); bas++; }
+            const Lg = piedLigne(pts, new V(face.x, 0.0, face.z)); PH.poser(Lg, bas * 0.01 + g - PH.L, false); return true;
+        }
+        // la main tournée pour que l'axe du poing soit debout : la moitié du tour à l'avant-bras, l'autre au poignet
+        function mainDebout(A, sd, k) {
+            const la = A.b['lowerarm_' + sd], hn = A.b['hand_' + sd]; if (!la || !hn) return; const V = THREE.Vector3, Q = THREE.Quaternion;
+            for (const [bn, part] of [[la.b, 0.5], [hn.b, 1]]) { bn.updateMatrixWorld(true); hn.b.updateMatrixWorld(true); const f = poing(A, sd); if (!f) return; const d = hn.b.getWorldPosition(new V()).sub(la.b.getWorldPosition(new V())).normalize(), pr = v => v.clone().addScaledVector(d, -v.dot(d)).normalize(), u = pr(new V(0, 1, 0)), x = pr(f.ax);
+                let an = Math.atan2(d.dot(new V().crossVectors(x, u)), x.dot(u)); an = Math.max(-1.3, Math.min(1.3, an)) * part * k; const pq = bn.parent.getWorldQuaternion(new Q()), w = new Q().setFromAxisAngle(d, an); bn.quaternion.premultiply(pq.clone().invert().multiply(w).multiply(pq)); bn.updateMatrixWorld(true); }
+        }
         // --- la curée ---
-        // la tête, posée à l'avant de la nappe, face à la meute : le modèle de l'animal, coupé à l'encolure (comme une tête montée)
+        // la tête, à l'avant de la nappe, face à la meute : le modèle de l'animal, coupé au milieu du cou ; et par où la prendre : les bois, ou les oreilles
         function cureeTete() {
-            const sp = selectedAnimal, D = TETE_CUT[sp]; if (!D) return null;
+            const sp = selectedAnimal, d0 = TETE_COU[sp]; if (!d0) return null;
             try {
-                const look = state.profile && state.profile.look, q = buildQuadruped(sp, look), sc = look && look.scale ? look.scale : 1; if (sc !== 1) q.scale.setScalar(sc);
-                const G = q.userData && q.userData.gltf; if (G) { try { gltfGait(G, 0, 0.02); if (G.mixer) G.mixer.update(0.02); } catch (e) {} }
-                q.updateMatrixWorld(true);
-                let hb = null; q.traverse(o => { if (!hb && o.isBone && /^Head$/i.test(o.name)) hb = o; }); if (!hb) return null;
-                const hd = hb.getWorldPosition(new THREE.Vector3()), cut = new THREE.Vector3(hd.x, hd.y - D[1] * sc, hd.z - D[0] * sc);
-                const tilt = new THREE.Group(); tilt.rotation.x = -0.25; tilt.add(q); q.position.set(-cut.x, -cut.y, -cut.z);   // la tête dressée, le nez un peu relevé
-                const holder = new THREE.Group(); holder.add(tilt);
-                const P = [new THREE.Plane(), new THREE.Plane()], cl = mm => { const c = mm.clone(); c.clippingPlanes = P; c.side = THREE.DoubleSide; return c; };
+                const M = animalModel(), q = M.q, kS = q.scale.x || 1, hd = M.P('Head'), nk = M.P('Neck2') || M.P('Neck') || M.P('Neck1'); if (!hd || !nk) return null;
+                const n = new THREE.Vector3(0, hd.y - nk.y, hd.z - nk.z).normalize(); if (n.y < 0.15) { n.y = 0.15; n.normalize(); } const d = d0 * kS, cut = hd.clone().addScaledVector(n, -d), up = new THREE.Vector3(0, n.z, -n.y);   // up : le dessus du cou (la nuque)
+                const sks = [], rig = []; q.traverse(o => { if (o.isSkinnedMesh && o.visible) sks.push(o); else if (o.isMesh && o.visible) rig.push(o); });
+                const v = new THREE.Vector3(), V = []; for (const sk of sks) { const g = sk.geometry.attributes, nb = g.position.count; for (let i = 0; i < nb; i++) { skinnedWorld(sk, i, v); if (v.distanceTo(hd) < d * 2.6) V.push([v.clone(), sk.skeleton.bones[g.skinIndex.getX(i)]]); } }
+                // le tour du cou, à la coupe
+                let rx = 0, a0 = 1e9, a1 = -1e9; for (const [p] of V) { const w = p.clone().sub(cut); if (Math.abs(w.dot(n)) > d * 0.3) continue; const h = w.dot(up); if (Math.abs(w.x) > d * 0.8 || Math.abs(h) > d * 0.95) continue; rx = Math.max(rx, Math.abs(w.x)); a0 = Math.min(a0, h); a1 = Math.max(a1, h); }
+                if (!rx) { rx = d * 0.3; a0 = -rx; a1 = rx; }
+                // les prises
+                const pr = [], bois = rig.filter(o => /^bois[LR]$/.test(o.name)), pt = o => { const L = [], A = o.geometry.attributes.position, k = attrK(A); for (let i = 0; i < A.count; i++) L.push(new THREE.Vector3().fromBufferAttribute(A, i).multiplyScalar(k).applyMatrix4(o.matrixWorld)); return L; };
+                const moy = L => { const c = new THREE.Vector3(); for (const p of L) c.add(p); return c.multiplyScalar(1 / L.length); }; let quoi = 'les oreilles';
+                for (const sx of [1, -1]) { let c = null;
+                    if (sp === 'CERF' && bois.length) { const B = [].concat(...bois.map(pt)).filter(p => (p.x - hd.x) * sx > 0), b0 = M.P(sx > 0 ? 'AntlerL' : 'AntlerR') || hd, far = Math.max(...B.map(p => p.distanceTo(b0))), r = Math.min(0.2 * kS, far * 0.55), S = B.filter(p => Math.abs(p.distanceTo(b0) - r) < r * 0.16 && p.z < b0.z + r * 0.35); if (S.length) { c = moy(S); quoi = 'les bois'; } }
+                    if (!c && sp === 'CHEVREUIL') { const B = [].concat(...rig.map(pt)).filter(p => (p.x - hd.x) * sx > 0.008 && p.y > hd.y + 0.09 * kS); if (B.length > 20) { const y1 = Math.max(...B.map(p => p.y)), S = B.filter(p => p.y > hd.y + 0.09 * kS + (y1 - hd.y - 0.09 * kS) * 0.15 && p.y < hd.y + 0.09 * kS + (y1 - hd.y - 0.09 * kS) * 0.6); if (y1 > hd.y + 0.15 * kS && S.length) { c = moy(S); quoi = 'les bois'; } } }
+                    if (!c && M.B.EarL) { const e = M.B[sx > 0 ? 'EarL' : 'EarR'], S = V.filter(w => w[1] === e).map(w => w[0]); if (S.length) c = moy(S).lerp(e.getWorldPosition(new THREE.Vector3()), 0.25); }
+                    if (!c && sp === 'LOUP') { const B = [].concat(...rig.map(pt)).filter(p => (p.x - hd.x) * sx > 0.03 * kS && p.y > hd.y + 0.05 * kS && p.z < hd.z + 0.05 * kS); if (B.length) c = moy(B); }
+                    pr.push((c || new THREE.Vector3(hd.x + sx * d * 0.35, hd.y + d * 0.35, hd.z)).sub(cut)); }
+                const holder = new THREE.Group(); holder.add(q); q.position.sub(cut);   // l'origine : le milieu du cou, à la coupe
+                const P = [new THREE.Plane()], cl = mm => { const c = mm.clone(); c.clippingPlanes = P; c.side = THREE.DoubleSide; return c; };
                 q.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(cl) : cl(o.material); });
-                return { holder, tilt, P };
+                return { holder, P, n, up, d, rx, ry: (a1 - a0) / 2, h0: (a0 + a1) / 2, pr, quoi, bas: -Math.min(0, ...V.filter(w => w[0].clone().sub(cut).dot(n) > 0).map(w => w[0].y - cut.y)) };
             } catch (e) { console.warn('tête sur la nappe', e); return null; }
         }
-        function teteClip(T) {   // la découpe suit la tête : rien derrière l'encolure, rien sous la nappe
-            (T.root || T.holder).updateMatrixWorld(true);
-            T.P[0].set(new THREE.Vector3(0, 0, 1), 0).applyMatrix4(T.tilt.matrixWorld); T.P[1].set(new THREE.Vector3(0, 1, 0), 0.01).applyMatrix4(T.tilt.matrixWorld);
+        function teteClip(T) { T.holder.updateMatrixWorld(true); T.P[0].set(T.n.clone(), 0).applyMatrix4(T.holder.matrixWorld); }   // la découpe suit la tête : rien sous le cou
+        // un membre (bras ou jambe) plié pour que son bout vienne en T ; pole : de quel côté va le coude (ou le genou)
+        function membreIK(A, n1, n2, n3, T, pole) {
+            const V = THREE.Vector3, Q = THREE.Quaternion, a = A.b[n1], b = A.b[n2], c = A.b[n3]; if (!a || !b || !c) return; a.b.updateWorldMatrix(true, true); const S = a.b.getWorldPosition(new V()), E = b.b.getWorldPosition(new V()), H = c.b.getWorldPosition(new V()), l1 = S.distanceTo(E), l2 = E.distanceTo(H);
+            const u = T.clone().sub(S), d = Math.max(Math.abs(l1 - l2) + 0.01, Math.min(l1 + l2 - 0.004, u.length())); u.normalize(); const T2 = S.clone().addScaledVector(u, d), w = pole.clone().addScaledVector(u, -pole.dot(u)); if (w.lengthSq() < 1e-6) w.set(0, 1, 0); w.normalize(); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), E2 = S.clone().addScaledVector(u, x).addScaledVector(w, Math.sqrt(Math.max(0, l1 * l1 - x * x)));
+            const tour = (bn, f, t) => { const pq = bn.parent.getWorldQuaternion(new Q()), r = new Q().setFromUnitVectors(f.normalize(), t.normalize()); bn.quaternion.premultiply(pq.clone().invert().multiply(r).multiply(pq)); bn.updateMatrixWorld(true); };
+            tour(a.b, E.sub(S), E2.clone().sub(S)); const E3 = b.b.getWorldPosition(new V()), H3 = c.b.getWorldPosition(new V()); tour(b.b, H3.sub(E3), T2.sub(E3));
+        }
+        // le piqueux à la nappe : où il est, où sont ses mains, au temps τ depuis « Allez, mes beaux ! » (τ < 0 : il tient encore la tête devant la meute)
+        function cureePiq(dt) {
+            const H = HAL, C = H.cur, Z = C.piq, g = Z.g, A = g.userData.anim, V = THREE.Vector3, st = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, tau = C.liftT == null ? -1 : C.t - C.liftT, T = C.tete; if (!A || !T) return;
+            const k = st(tau, 0.35, 2.55), kp = Math.min(1, Math.max(0, tau - 0.35) / 2.2), v = tau > 0.35 && tau < 2.55 ? Z.dist / 2.2 * 1.5 * 4 * kp * (1 - kp) : 0, x = Z.p0.x + (Z.p1.x - Z.p0.x) * k, z = Z.p0.z + (Z.p1.z - Z.p0.z) * k, y = groundHeight(x, z);
+            // de biais devant la tête, puis tourné vers la curée : il recule en tirant, face à la meute
+            const kF = st(tau, 0.1, 1.3), fx = Z.f0.x + (Z.f1.x - Z.f0.x) * kF, fz = Z.f0.z + (Z.f1.z - Z.f0.z) * kF, fl = Math.hypot(fx, fz) || 1, F = new V(fx / fl, 0, fz / fl);
+            g.position.set(x, y, z); g.lookAt(x + F.x, y, z + F.z);
+            { const p0 = A.ph; humanAnim(g, v, dt); if (v > 0.05) { const ad = ((A.ph - p0) % 1 + 1) % 1; A.ph = ((p0 - ad) % 1 + 1) % 1; } }   // les pas à reculons
+            // la hauteur des mains : basse à la nappe (la tête présentée aux chiens), haute en tirant (le drap qu'on enlève), puis la tête posée à terre
+            const bas = tau > 0 ? st(tau, 3.1, 4.2) : 0, lache = st(tau, 4.3, 4.9), hy = (Z.h0 + (Z.h1 - Z.h0) * st(tau, 0, 0.6) + 0.1 * Math.sin(Math.PI * st(tau, 0.1, 1.1))) * (1 - bas) + Z.hs * bas;
+            const br = tau < 0 ? Math.max(0, Math.sin(C.t * 0.8)) * Math.sin(C.t * 5.2) : 0;   // il agite la tête devant les chiens
+            const kG = st(tau, 0.15, 0.95), G = Z.G0.clone().multiplyScalar(1 - kG).add(new V(x + F.x * Z.av, 0, z + F.z * Z.av).multiplyScalar(kG)); G.y = groundHeight(G.x, G.z) + hy + 0.03 * Math.abs(br);
+            // la tête : le nez vers la meute, puis dans l'axe des bras, un peu relevé quand on tire
+            const nx = C.dir.x * (1 - kG) + F.x * kG, nz = C.dir.z * (1 - kG) + F.z * kG, e = new THREE.Euler(-0.18 * (1 - kG) - 0.35 * kG * (1 - bas), Math.atan2(nx, nz) + 0.16 * br, 0.07 * br, 'YXZ'), hq = new THREE.Quaternion().setFromEuler(e);
+            if (lache < 1 || !Z.fige) { const m = T.pr[0].clone().add(T.pr[1]).multiplyScalar(0.5).applyQuaternion(hq); T.holder.quaternion.copy(hq); T.holder.position.copy(G).sub(m); const mn = groundHeight(T.holder.position.x, T.holder.position.z) + T.bas * 0.9; if (T.holder.position.y < mn) T.holder.position.y = mn; if (lache > 0) Z.fige = true; }
+            teteClip(T);
+            // le corps : penché, puis les genoux pliés, juste assez pour que les mains y soient
+            const pr = T.pr.map(p => p.clone().applyQuaternion(T.holder.quaternion).add(T.holder.position)), cy = (pr[0].y + pr[1].y) / 2 - y, on = 1 - lache, f = Math.max(0, Math.min(1, (1.12 - cy) / 0.6)) * on, tir = st(tau, 0.3, 0.8) * (1 - st(tau, 2.3, 2.9));
+            const pen = 0.95 * f - 0.16 * tir * (1 - f); hset(A, 'spine_01', -pen * 0.42, 0, 0); hset(A, 'spine_02', -pen * 0.33, 0, 0); hset(A, 'spine_03', -pen * 0.25, 0, 0); hset(A, 'neck_01', pen * 0.55, 0, 0); hset(A, 'head', pen * 0.2, 0, 0);
+            g.updateMatrixWorld(true); const Vp = n => A.b[n].b.getWorldPosition(new V()), fo = ['l', 'r'].map(sd => ({ p: Vp('foot_' + sd), q: A.b['foot_' + sd].b.getWorldQuaternion(new THREE.Quaternion()) }));
+            let cr = 0; ['l', 'r'].forEach((sd, i) => { const w = Vp('upperarm_' + sd), h = Math.hypot(w.x - pr[i].x, w.z - pr[i].z); cr = Math.max(cr, w.y - pr[i].y - Math.sqrt(Math.max(0.05, 0.27 - h * h))); }); cr = Math.max(0, Math.min(0.55, cr)) * on;
+            if (cr > 0.005) { g.position.y = y - cr; g.position.x -= F.x * cr * 0.3; g.position.z -= F.z * cr * 0.3; g.updateMatrixWorld(true);
+                ['l', 'r'].forEach((sd, i) => { const sx = sd === 'l' ? 1 : -1, sid = new V(F.z * sx, 0, -F.x * sx); membreIK(A, 'thigh_' + sd, 'calf_' + sd, 'foot_' + sd, fo[i].p.clone().addScaledVector(sid, cr * 0.12), F.clone().addScaledVector(sid, 0.45)); const b = A.b['foot_' + sd].b, pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(pq.invert().multiply(fo[i].q)); }); }
+            if (typeof humanSkirtTick === 'function') humanSkirtTick(A);
+            // les mains, fermées sur les bois ou les oreilles
+            if (on > 0.02) for (const [sd, sx] of [['l', 1], ['r', -1]]) { const sid = new V(F.z * sx, 0, -F.x * sx), p = pr[sx > 0 ? 0 : 1], pole = new V(0, -0.75, 0).addScaledVector(sid, 0.7).addScaledVector(F, -0.35); handCurl(A, sd, 1.4 * on);
+                const h0 = Vp('hand_' + sd), tg = h0.clone().lerp(p, on); membreIK(A, 'upperarm_' + sd, 'lowerarm_' + sd, 'hand_' + sd, tg, pole); for (let it = 0; it < 2; it++) { const po = poing(A, sd); if (!po) break; const er = tg.clone().sub(po.c); membreIK(A, 'upperarm_' + sd, 'lowerarm_' + sd, 'hand_' + sd, Vp('hand_' + sd).add(er), pole); } }
+            else for (const sd of ['l', 'r']) handCurl(A, sd, 0);
+            if (lache >= 1) Z.fini = true;
+        }
+        // le cou de la peau, cousu tout autour de celui de la tête
+        function cureeCou() {
+            const C = HAL.cur, D = C.drap, T = C.tete; if (!D || !T) return; const mw = T.holder.matrixWorld, R = (T.rx + T.ry) / 2; D.pin.clear();
+            for (let i = 0; i <= D.NX; i++) { const u = (i / D.NX - 0.5) * D.W, a = u / R; if (Math.abs(a) > 1.9) continue; const p = new THREE.Vector3(-Math.sin(a) * T.rx * 1.03, 0, 0).addScaledVector(T.up, T.h0 + Math.cos(a) * T.ry * 1.03).addScaledVector(T.n, T.d * 0.05); D.pin.set(i, p.applyMatrix4(mw)); }
+        }
+        // d'où l'on regarde la curée : de côté, du côté et sous l'angle le plus dégagé (ni tronc, ni buisson, ni sonneur)
+        function cureeCamR() { return Math.max(4.6, HAL.size * 1.1 + 3.6); }
+        function cureeCamA(Lp) {
+            const H = HAL, a = H.a, gy = groundHeight(a.x, a.z), P = { x: a.x + Math.cos(H.ang) * 0.6, y: gy + 0.9, z: a.z + Math.sin(H.ang) * 0.6 }, R = cureeCamR(); let best = null, bs = -1e9;
+            for (const sd of [1, -1]) for (const da of [0.3, 0.05, 0.55, -0.25, 0.8]) { const an = H.ang + sd * (Math.PI / 2 + da), W = { x: P.x + Math.cos(an) * R, z: P.z + Math.sin(an) * R }; W.y = Math.max(groundHeight(W.x, W.z), gy) + (H.camH > 5 ? 4.3 : 2); let sc = -Math.abs(da - 0.3) + (sd > 0 ? 0.2 : 0) - 8 * (1 - filmClear(P, W)) - (camFeuilles(W.x, W.y, W.z, P) ? 0 : 5); if (sc > bs) { bs = sc; best = an; } }
+            return best;
+        }
+        function cureeCamB(cot) {   // le plan de la fanfare : du côté de la meute, de biais ; s'il est bouché, on reste de côté
+            const H = HAL, a = H.a, gy = groundHeight(a.x, a.z), P = { x: a.x, y: gy + 0.9, z: a.z }, L = H.people.slice(1).map(g => ({ x: g.position.x, y: g.position.y + 1.4, z: g.position.z })), R = cureeCamR() + 1.3;
+            for (const da of [0.65, 0.8, 0.45]) { const an = H.ang + cot * (Math.PI / 2 - da), x = a.x + Math.cos(an) * R, z = a.z + Math.sin(an) * R, y = Math.max(groundHeight(x, z), gy) + (H.camH > 5 ? 4.3 : 2); if (filmClear(P, { x, y, z }) >= 1 && camFeuilles(x, y, z, P) && L.every(q => filmClear(q, { x, y, z }) >= 1)) return an; }
+            return null;
         }
         function startCuree() {
             const H = HAL; if (H.cur || !H.on) return;
@@ -29694,28 +29887,35 @@ void main() { vP = pcoord;
             const hr = Math.max(0.15, Math.min(0.7, BS.len * 0.32));   // la curée et le cercle des chiens : à la taille de l'animal
             animalGroup.visible = false;   // l'animal est fait : il ne reste que la curée, sous sa peau
             const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-            // la nappe : la peau de l'animal lui-même, étalée poil dessus, les pattes écartées, dans l'axe de la meute ; la tête y tient, à l'avant, face aux chiens
-            const hL = BS.len * 0.45, hW = BS.len * 0.2, yaw = Math.atan2(dir.x, dir.z);
-            const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 9), mat(0x4a221d, 0.75)); heap.scale.set(hW * 0.8, Math.min(0.18, hr * 0.3), hL * 0.7); heap.position.set(a.x, gy + 0.01, a.z); heap.rotation.y = yaw;   // sous la nappe, sans la percer
-            const nappe = new THREE.Group(); nappe.rotation.order = 'YXZ'; nappe.rotation.y = yaw; nappe.position.set(a.x, gy, a.z);
-            const PE = cureePeau(); let peauK = null;
-            if (PE) { PE.g.position.y = 0.04 + Math.min(0.18, hr * 0.3) * 0.6; nappe.add(PE.g); peauK = PE.K; }
-            else { const pm = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 10), mat(NAPPE_COL[selectedAnimal] || 0x6e4b31, 0.95)); pm.scale.set(hW, 0.04, hL); pm.position.y = 0.08; nappe.add(pm); }   // (à défaut)
-            H.group.add(heap); H.group.add(nappe); nappe.updateMatrixWorld(true);
-            if (peauK && peauK.P.length) clipUpdate(peauK);
-            const tete = cureeTete();
-            if (tete) { let p = new THREE.Vector3(0, 0.1, hL * 0.9);
-                if (PE && PE.K.cut) { PE.K.q.updateMatrixWorld(true); p = nappe.worldToLocal(PE.K.q.localToWorld(PE.K.cut.clone())); p.y = PE.g.position.y + 0.02; }   // la tête, posée dans l'encolure de la peau
-                tete.holder.position.copy(p); nappe.add(tete.holder); tete.root = nappe; teteClip(tete); }
+            // la nappe : la peau, étalée poil dessus sur la curée, dans l'axe de la meute ; la tête à l'avant, face aux chiens, tenue par le piqueux
+            const Lp = BS.len * (selectedAnimal === 'CERF' ? 1.18 : 1.3), hL = Lp * 0.36, hW = Lp * 0.2, hH = Math.min(0.24, Lp * 0.13), yaw = Math.atan2(dir.x, dir.z), lat = { x: Math.sin(H.ang), z: -Math.cos(H.ang) }, camA = cureeCamA(Lp), cot = Math.sin(camA - H.ang) > 0 ? 1 : -1;   // le piqueux se tient du côté opposé à la caméra (cot)
+            const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 22), mat(0x5a231d, 0.62)); { const pa = heap.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), b = 1 + 0.1 * Math.sin(x * 9 + z * 5) * Math.sin(z * 11 + y * 7) + 0.06 * Math.sin(x * 17 - z * 13 + y * 9); pa.setXYZ(i, x * b, y * b, z * b); } heap.geometry.computeVertexNormals(); }   // la curée : des morceaux, pas une boule lisse
+            heap.position.set(a.x, gy + 0.01, a.z); heap.rotation.y = yaw; heap.scale.set(hW * 0.7, hH * 0.86, hL * 0.7); H.group.add(heap);
             renderer.localClippingEnabled = true;
+            const tete = cureeTete(), pq = H.people[0]; let drap = null; const bosse = { x: a.x, z: a.z, y: gy, dx: dir.x, dz: dir.z, l: hL * 0.78, w: hW * 0.8, h: hH, k: 1 };
+            // le sol, relevé une fois autour de la curée (une grille de 12 cm : les raies d'un labour comptent) : le tissu le lit des centaines de fois par image
+            const N0 = 88, pas0 = 0.125, X0 = a.x - N0 * pas0 / 2, Z0 = a.z - N0 * pas0 / 2, GR = new Float32Array((N0 + 1) * (N0 + 1)); for (let j = 0; j <= N0; j++) for (let i = 0; i <= N0; i++) GR[j * (N0 + 1) + i] = groundHeight(X0 + i * pas0, Z0 + j * pas0);
+            const sol = (x, z) => { const u = Math.max(0, Math.min(N0 - 0.001, (x - X0) / pas0)), v = Math.max(0, Math.min(N0 - 0.001, (z - Z0) / pas0)), i = Math.floor(u), j = Math.floor(v), f = u - i, h = v - j, k = j * (N0 + 1) + i; return (GR[k] * (1 - f) + GR[k + 1] * f) * (1 - h) + (GR[k + N0 + 1] * (1 - f) + GR[k + N0 + 2] * f) * h; };
+            let piq = null;
+            if (tete) { H.group.add(tete.holder);
+                const at2 = (u, l) => ({ x: a.x + dir.x * u + lat.x * l * cot, z: a.z + dir.z * u + lat.z * l * cot }), gm = tete.pr[0].clone().add(tete.pr[1]).multiplyScalar(0.5), hr0 = gm.y + tete.bas * 0.9, ecart = 0.38, av = Math.max(0.36, Math.min(0.5, gm.z + 0.34));
+                const uG = Lp * 0.4 + tete.d * 0.3 + gm.z, G = at2(uG, 0), p0 = at2(uG - 0.16, ecart); let p1 = null, bs = -1e9;
+                for (const [u, l] of [[-(Lp * 0.5 + 1.5), 1.55], [-(Lp * 0.5 + 1.2), 1.9], [-(Lp * 0.5 + 1.8), 1.2], [-(Lp * 0.5 + 0.7), 2.3], [-(Lp * 0.5 + 0.9), 1.3]]) { const q = at2(u, l), sc = (obsFree(q.x, q.z, 0.5) ? 0 : -5) + (obsSegFree(p0.x, p0.z, q.x, q.z, 0.35) ? 0 : -4); if (sc > bs) { bs = sc; p1 = q; } }
+                const f0 = { x: G.x - p0.x, z: G.z - p0.z }, l0 = Math.hypot(f0.x, f0.z) || 1, f1 = { x: a.x + dir.x * Lp * 0.4 - p1.x, z: a.z + dir.z * Lp * 0.4 - p1.z }, l1 = Math.hypot(f1.x, f1.z) || 1;
+                piq = { g: pq, p0, p1, f0: { x: f0.x / l0, z: f0.z / l0 }, f1: { x: f1.x / l1, z: f1.z / l1 }, dist: Math.hypot(p1.x - p0.x, p1.z - p0.z), G0: new THREE.Vector3(G.x, 0, G.z), h0: Math.max(0.3, hr0 + 0.05), h1: Math.max(1.08, Math.min(1.25, hr0 + 0.45)), hs: hr0, av };
+                setHat(pq, true); }
+            H.cur = { t: 0, dir, tete, piq, drap: null, liftT: null };
+            if (tete) { cureePiq(1 / 30);
+                const y0 = gy + hH + 0.03; drap = peauDrap(selectedAnimal, Lp, (u, l, o) => o.set(a.x + dir.x * (Lp * 0.47 - l) - lat.x * u, y0 + 0.04 * Math.random(), a.z + dir.z * (Lp * 0.47 - l) - lat.z * u), { sol, bosse }, (tete.rx + tete.ry) / 2 * 2.3); drap.org.set(a.x, gy, a.z); H.group.add(drap.g); H.cur.drap = drap; cureeCou(); for (let i = 0; i < 130; i++) { drap.pas(1 / 90, 9); if (i < 90) for (let k = 0; k < drap.P.length; k++) if (k % 3 !== 1) drap.Q[k] += (drap.P[k] - drap.Q[k]) * 0.8; } drap.maj(); }
             // les chiens reviennent en ligne, tenus ; chacun son impatience : les jeunes et les moins sages poussent plus
             const at = (r, an) => ({ x: a.x + Math.cos(an) * r, z: a.z + Math.sin(an) * r });
             for (const o of H.hounds) { const h = o.h, sag = h.sag != null ? h.sag : 0.6;
                 o.push = Math.random() * 0.25; o.broke = false; o.reach = Math.max(0.9, o.r - hr - 0.55); o.eager = (0.12 + Math.random() * 0.14) * (1.5 - sag) * (h.young ? 1.25 : 1); }
-            H.cur = { st: 'TENIR', t: 0, hr, hL, hW, heap, nappe, tete, peauK, dir, fanEnd: null, cd: 0, whips: 0, vides: 0, voleurs: new Set(), volee: false, wait: 0, liftT: null, tip: null, textT: 0,
-                      v0: H.valet.position.clone(), ensAt: at(hr + 4.2, H.ang + Math.PI), napAt: at(hr + 1.3, H.ang + Math.PI + 0.9) };
+            H.cur = { st: 'TENIR', t: 0, hr, hL, hW, hH, heap, bosse, drap, tete, piq, dir, fanEnd: null, cd: 0, whips: 0, vides: 0, voleurs: new Set(), volee: false, wait: 0, liftT: null, tip: null, textT: 0,
+                      v0: null, camA, camB: cureeCamB(cot), ensAt: at(hr + 2.7, H.ang + Math.PI - 0.35 * cot) };
+            { const u = -(Lp * 0.5 + 1.15), q = { x: a.x + dir.x * u - lat.x * 0.5 * cot, z: a.z + dir.z * u - lat.z * 0.5 * cot }; if (obsFree(q.x, q.z, 0.35)) { H.valet.position.set(q.x, groundHeight(q.x, q.z), q.z); H.valet.lookAt(a.x + dir.x * 20, H.valet.position.y, a.z + dir.z * 20); } H.cur.v0 = H.valet.position.clone(); }   // le valet et son fouet, derrière la curée, hors du chemin de la nappe
             document.getElementById('assemblee-skip').textContent = 'Passer la curée ›';
-            cureeText(`La curée : le valet a fait l'animal ; la curée est étendue sous la nappe${tete ? ', la tête posée dessus' : ''}. Les trompes sonnent la Curée — tenez la meute ! ESPACE : « Derrière ! »`);
+            cureeText(`La curée : le valet a fait l'animal ; la curée est étendue sous la nappe${tete ? `, et le piqueux tient la tête par ${tete.quoi}, devant les chiens` : ''}. Les trompes sonnent la Curée — tenez la meute ! ESPACE : « Derrière ! »`);
         }
         // la flotte passe devant le nez du chien le plus avancé (et de ses voisins) : ils reculent ; un chien déjà sur la nappe est renvoyé
         function cureeFouet() {
@@ -29746,10 +29946,10 @@ void main() { vP = pcoord;
             // les places autour de la curée : en rond, au plus près ; ceux qui n'y tiennent pas font un second rang
             const n = H.hounds.length, slots = Math.max(6, Math.floor(2 * Math.PI * (C.hr + 0.5) / 0.34));
             H.hounds.slice().sort((u, v) => u.an - v.an).forEach((o, i) => { o.row = i < slots ? 0 : 1; o.ma = (i % slots) / Math.min(n, slots) * 2 * Math.PI + H.ang + (o.row ? 0.2 : 0); o.broke = false; });
-            const T = C.tete ? ' en la relevant par la tête' : '';
+            const T = C.tete ? ` par ${C.tete.quoi}` : '';
             cureeText(C.volee ? "La meute a forcé la nappe : elle vole sa curée ! ENTRÉE, la curée faite : « Ensemble ! »"
-                : byValet ? `Le valet, las d'attendre, découvre la curée${T} : « Allez, mes beaux ! » — la meute fait sa curée. ENTRÉE, la curée faite : « Ensemble ! »`
-                : `« Allez, mes beaux ! » Le valet découvre la curée${T} : la meute fait sa curée. ENTRÉE, la curée faite : « Ensemble ! »`);
+                : byValet ? `On n'attend plus : le piqueux prend la nappe${T} et la tire comme un drap. « Allez, mes beaux ! » — la meute fait sa curée. ENTRÉE, la curée faite : « Ensemble ! »`
+                : `« Allez, mes beaux ! » Le piqueux prend la nappe${T} et la tire à lui comme un drap : la meute fait sa curée. ENTRÉE, la curée faite : « Ensemble ! »`);
         }
         // la curée faite : « Ensemble ! » — le valet rappelle la meute autour de lui ; la Retraite prise
         function cureeEnsemble() {
@@ -29762,17 +29962,18 @@ void main() { vP = pcoord;
         function cureeStep(dt) {
             const H = HAL, C = H.cur, a = H.a, gy = groundHeight(a.x, a.z); C.t += dt; H.t += dt; C.cd -= dt;
             // la caméra : de côté (du côté où ne se tient personne : les sonneurs sont derrière la curée), la curée entre le valet et la meute
-            const ens = C.st === 'ENSEMBLE', fx = ens ? (a.x + C.ensAt.x) / 2 : a.x + Math.cos(H.ang) * 1.2, fz = ens ? (a.z + C.ensAt.z) / 2 : a.z + Math.sin(H.ang) * 1.2;
-            const ca = H.ang + Math.PI / 2 + 0.35 + 0.1 * Math.sin(C.t * 0.15), Rc = Math.max(5.5, H.size * 2 + 4.5), cx = fx + Math.cos(ca) * Rc, cz = fz + Math.sin(ca) * Rc;
-            camera.position.set(cx, Math.max(groundHeight(cx, cz), gy) + (H.camH > 5 ? 4.5 : 2.3), cz); camera.lookAt(fx, gy + 0.3, fz);
+            const ens = C.st === 'ENSEMBLE', av0 = C.camB == null ? 1 : C.liftT == null ? -0.9 : -0.9 + 1.4 * Math.min(1, (C.t - C.liftT) / 1.8), fx = ens ? (a.x + C.ensAt.x) / 2 : a.x + Math.cos(H.ang) * av0, fz = ens ? (a.z + C.ensAt.z) / 2 : a.z + Math.sin(H.ang) * av0;
+            const kv = C.camB == null ? 1 : C.liftT == null ? 0 : (q => q * q * (3 - 2 * q))(Math.min(1, (C.t - C.liftT) / 1.8)), ca = (C.camB == null ? C.camA : C.camB + (C.camA - C.camB) * kv) + 0.06 * Math.sin(C.t * 0.15), Rc = cureeCamR() + 1.3 * (1 - kv), cx = fx + Math.cos(ca) * Rc, cz = fz + Math.sin(ca) * Rc;   // pendant la fanfare : par-dessus la meute, la curée et le rang des sonneurs derrière ; puis on glisse de côté quand la nappe s'enlève
+            camera.position.set(cx, Math.max(groundHeight(cx, cz), gy) + (H.camH > 5 ? 4.3 : 2), cz); camera.lookAt(fx, gy + 0.45, fz);
+            if (C.fov0 == null) C.fov0 = camera.fov; if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }   // un plan plus serré (rendu à la fin : cureeFin)
+            for (const g of (H.spect || []).concat(H.candsG || [])) { const q = g.position, t = ((q.x - cx) * (fx - cx) + (q.z - cz) * (fz - cz)) / (Rc * Rc), k = Math.max(0, Math.min(1, t)); g.visible = !(t > -0.25 && Math.hypot(cx + (fx - cx) * k - q.x, cz + (fz - cz) * k - q.z) < 0.7 + 1.1 * (1 - k)); }   // personne devant l'objectif
             // le valet : la curée faite, il recule de quelques pas et rappelle la meute
             const V = H.valet.position;
             if (ens) { const p = C.ensAt, k = Math.min(1, (C.t - C.ensT) / 1.2); V.x = C.v0.x + (p.x - C.v0.x) * k; V.z = C.v0.z + (p.z - C.v0.z) * k; V.y = groundHeight(V.x, V.z); H.valet.lookAt(a.x, V.y, a.z); }
-            // la nappe : relevée (par la tête), emportée de côté par le valet ; la curée se réduit
-            if (C.liftT != null) { const k = Math.min(1, (C.t - C.liftT) / 1.2), n = C.nappe, p = C.napAt, up = Math.sin(k * Math.PI) * 1.1;   // le valet relève la peau par la tête et l'emporte de côté
-                n.position.set(a.x + (p.x - a.x) * k, gy + up, a.z + (p.z - a.z) * k); n.rotation.x = -Math.sin(k * Math.PI) * 0.75;
-                if (!C.teteDone) { if (C.tete) teteClip(C.tete); if (C.peauK && C.peauK.P.length) clipUpdate(C.peauK); if (k >= 1) C.teteDone = true; }
-                const hk = Math.max(0.25, 1 - (C.t - C.liftT) / 16); C.heap.scale.set(C.hW * 0.8 * hk, Math.min(0.18, C.hr * 0.3) * hk, C.hL * 0.7 * hk); }
+            // la nappe : le piqueux tient la tête, puis la tire à lui comme un drap, à reculons ; la curée découverte se réduit
+            { const hk = C.liftT == null ? 1 : Math.max(0.25, 1 - (C.t - C.liftT) / 16); if (C.liftT != null) C.heap.scale.set(C.hW * 0.7 * hk, C.hH * 0.86 * hk, C.hL * 0.7 * hk); C.bosse.k = hk;
+              if (C.piq && !C.piq.fini) cureePiq(dt);
+              if (C.drap && (C.liftT == null || C.t - C.liftT < 8)) { cureeCou(); C.drap.tick(dt); } }
             // le fouet : la flotte va devant le nez du chien visé, sinon elle traîne devant la ligne
             let tip;
             if (C.tip && C.tip.t > 0) { C.tip.t -= dt; const o = C.tip.o, r = o.r - o.push - 0.55; tip = new THREE.Vector3(a.x + Math.cos(o.an) * r, gy + 0.35 + 0.25 * Math.sin(C.tip.t * 12), a.z + Math.sin(o.an) * r); }
@@ -29800,11 +30001,11 @@ void main() { vP = pcoord;
             // les chiens
             for (const o of H.hounds) {
                 const m = o.h.mesh; let x, z, eat = false, look = { x: a.x, z: a.z }, sp = 0;
-                if (C.st === 'TENIR' && !o.broke) { const r = o.r - o.push; x = a.x + Math.cos(o.an) * r; z = a.z + Math.sin(o.an) * r; sp = Math.max(0, Math.min(3, (o.prevR != null ? o.prevR - r : 0) / Math.max(dt, 1e-3))); o.prevR = r; }
+                if ((C.st === 'TENIR' && !o.broke) || (C.st === 'MANGE' && !C.volee && C.t - C.liftT < 1.7 && !o.mg)) { const r = o.r - o.push; x = a.x + Math.cos(o.an) * r; z = a.z + Math.sin(o.an) * r; sp = Math.max(0, Math.min(3, (o.prevR != null ? o.prevR - r : 0) / Math.max(dt, 1e-3))); o.prevR = r; }
                 else if (ens) {   // « Ensemble ! » : ils quittent la curée et se pressent autour du valet, la tête levée vers lui
                     const p = C.ensAt, rr = 1.15 + (o.row || 0) * 0.6 + 0.1 * Math.sin(o.ph), an = (o.ma || o.an) + C.t * 0.04, tx = p.x + Math.cos(an) * rr, tz = p.z + Math.sin(an) * rr;
                     const P = m.position, d = Math.hypot(tx - P.x, tz - P.z), st = Math.min(d, 8 * dt); x = P.x + (tx - P.x) / (d || 1) * st; z = P.z + (tz - P.z) / (d || 1) * st; sp = st / dt; look = { x: V.x, z: V.z };
-                } else {   // sur la curée : en rond, la tête dedans
+                } else { if (C.st === 'MANGE') o.mg = true;   // sur la curée (le temps que la nappe s'enlève) : en rond, la tête dedans
                     const ma = o.broke && C.st === 'TENIR' ? o.an : o.ma, rr = C.hr + 0.48 + (o.row || 0) * 0.55, tx = a.x + Math.cos(ma) * rr, tz = a.z + Math.sin(ma) * rr;
                     const P = m.position, d = Math.hypot(tx - P.x, tz - P.z), st = Math.min(d, 8 * dt); x = P.x + (tx - P.x) / (d || 1) * st; z = P.z + (tz - P.z) / (d || 1) * st; sp = st / dt; eat = d < 0.35;
                 }
@@ -29837,7 +30038,7 @@ void main() { vP = pcoord;
         }
         // le bilan : à la nappe, la meute a-t-elle tenu ?
         function cureeFin(skip) {
-            const H = HAL, C = H.cur; if (!C) return;
+            const H = HAL, C = H.cur; if (!C) return; if (C.fov0 != null) { camera.fov = C.fov0; C.fov0 = null; camera.updateProjectionMatrix(); }
             if (skip && C.st === 'TENIR') return;   // passée avant de découvrir la curée : elle ne compte pas (ni bonne, ni mauvaise)
             const n = H.hounds.length, v = [...C.voleurs], nv = v.length;
             const note = C.volee ? 'VOLEE' : nv === 0 ? 'BELLE' : nv <= Math.max(2, Math.round(n * 0.12)) ? 'CORRECTE' : 'DESORDRE';
@@ -30475,8 +30676,13 @@ void main() { vP = pcoord;
                 const g = new THREE.Group(), m = mats(), fur = new THREE.MeshStandardMaterial({ color: FUR[t.sp] || 0x6b4a30, roughness: 0.95 });
                 const hare = t.sp === 'LIEVRE' || t.sp === 'LAPIN', paw = hare || t.sp === 'RENARD' || t.sp === 'LOUP';
                 const bigF = t.sp === 'CERF' || t.sp === 'SANGLIER' || t.sp === 'LOUP', bw = bigF ? 0.32 : 0.26, bh = bigF ? 0.5 : 0.38;
+                // (v10.13) le même pied que celui des honneurs : la natte, le boulet, les onglons (ou la patte velue), pendu contre la planchette par une bague de laiton
+                { const PH = piedHonneurModel(t.sp); if (PH) { const h2 = Math.max(bh, PH.L + 0.12), sh = shield(bw, h2); g.add(sh); const zP = new THREE.Box3().setFromObject(sh).max.z + 0.012; const pts = []; for (let i = 0; i <= 40; i++) pts.push(new THREE.Vector3(0, -PH.L / 2 + 0.01 + PH.L * i / 40, zP)); PH.poser(piedLigne(pts, new THREE.Vector3(0, 0, 1)), 0, true); g.add(PH.g);
+                    const yB = PH.L / 2 - PH.L * 0.09, bx = new THREE.Box3(), v = new THREE.Vector3(); PH.g.updateMatrixWorld(true); PH.g.traverse(o => { if (!o.isMesh) return; const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld); if (Math.abs(v.y - yB) < PH.L * 0.06) bx.expandByPoint(v); } });   // la bague fait le tour du pied tel qu'il est à cette hauteur
+                    if (!bx.isEmpty()) { const rx = (bx.max.x - bx.min.x) / 2 + 0.002, rz = (bx.max.z - bx.min.z) / 2 + 0.002, cx = (bx.max.x + bx.min.x) / 2, cz = (bx.max.z + bx.min.z) / 2; const rb = new THREE.Mesh(new THREE.TorusGeometry(rx, 0.004, 8, 30), m.brass); rb.rotation.x = Math.PI / 2; rb.scale.y = rz / rx; rb.position.set(cx, yB, cz); g.add(rb); const cl = new THREE.Mesh(new THREE.SphereGeometry(0.007, 10, 8), m.brass); cl.position.set(cx, yB, cz + rz + 0.002); g.add(cl); }
+                    const pq2 = plaque(plaqueLines(t), 0.3); pq2.position.set(0, -h2 * 0.5 - 0.07, 0.02); g.add(pq2); return g; } }
                 const sd = shield(bw, bh); g.add(sd);
-                const leg = new THREE.Group(); g.add(leg);   // le pied, droit, d'aplomb, posé contre la planchette, la sole vers le bas
+                const leg = new THREE.Group(); g.add(leg);   // (à défaut) le pied, droit, d'aplomb, posé contre la planchette, la sole vers le bas
                 const sc = { CERF: 1, CHEVREUIL: 0.72, SANGLIER: 0.8, LIEVRE: 0.55, LAPIN: 0.42, RENARD: 0.55, LOUP: 0.7 }[t.sp] || 0.7;
                 // le profil de la patte (rayon selon la hauteur) : le genou, le canon fin, le boulet, le paturon
                 const prof = paw ? [[0.0, 0.032], [0.02, 0.03], [0.12, 0.022], [0.22, 0.02], [0.3, 0.024], [0.36, 0.022]] : [[0.0, 0.034], [0.03, 0.036], [0.06, 0.028], [0.2, 0.019], [0.26, 0.021], [0.3, 0.027], [0.33, 0.026], [0.37, 0.022]];

@@ -47,7 +47,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
       if (C && C.st === 'TENIR' && MODE === 'bon') { const m = Math.max(...HAL.hounds.map(o => o.broke ? 9 : o.push / o.reach)); if (m > 0.55) cureeFouet(); }
       if (C && C.st === 'TENIR' && C.fanEnd != null && C.t > C.fanEnd + 0.5) cureeEntree();
       if (C && C.st === 'MANGE' && C.t - C.liftT > 8) cureeEntree();
-      simStep(1 / 30); } }; }, MODE);
+      simStep(1 / 30); if (C && C.piq && C.liftT != null && C.t - C.liftT < 3) { const M = window._mains || (window._mains = [0, 0]); ['l', 'r'].forEach((s, i) => { const q = poing(C.piq.g.userData.anim, s); if (q) M[i] = Math.max(M[i], q.c.distanceTo(C.tete.pr[i].clone().applyQuaternion(C.tete.holder.quaternion).add(C.tete.holder.position))); }); } } }; }, MODE);
   await p.evaluate(() => _bot(5)); await shot('cu_tenir.png');
   { const d = await p.evaluate(() => { const C = HAL.cur, a = HAL.a, gy = groundHeight(a.x, a.z), R = window._R, cam = new THREE.PerspectiveCamera(42, 900 / 560, 0.02, 300), an = HAL.ang + Math.PI / 2;   // la tête sur la nappe, de près
       cam.position.set(a.x + Math.cos(an) * 2.4, gy + 2.3, a.z + Math.sin(an) * 2.4); cam.lookAt(a.x + C.dir.x * 0.4, gy + 0.2, a.z + C.dir.z * 0.4); R.render(scene, cam); return R.domElement.toDataURL('image/png'); });
@@ -56,7 +56,9 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
   if (MODE === 'echap') { console.log(log.concat(await p.evaluate(() => `passée : HAL.on=${HAL.on}, curée=${JSON.stringify(state.curee)} ; rapport : ${(document.querySelector('#start-screen p') || {}).textContent}`)).join('\n')); console.log('erreurs', errs.slice(0, 5)); await b.close(); return; }
   log.push(await p.evaluate(() => { const C = HAL.cur; return `à la nappe (5 s) : ${C.st}, fanfare jusqu'à ${C.fanEnd && C.fanEnd.toFixed(1)} s, ${HAL.hounds.filter(o => o.broke).length} sur la nappe, ${C.whips} coups de fouet`; }));
   await p.evaluate(() => { for (let k = 0; k < 40 && HAL.cur && HAL.cur.st === 'TENIR'; k++) _bot(0.5); _bot(4); }); await shot('cu_mange.png');
-  log.push(await p.evaluate(() => { const C = HAL.cur; return `nappe levée à ${C.liftT && C.liftT.toFixed(1)} s (${C.byValet ? 'par le valet' : C.volee ? 'forcée par la meute' : 'par le piqueux'}) ; voleurs : ${[...C.voleurs].join(', ') || 'aucun'} ; ${C.whips} coups de fouet (${C.vides} à vide)`; }));
+  // (v10.13) la nappe : tirée par le piqueux ; la peau a quitté la curée, rien d'invalide dans le tissu ; ses mains sur les prises pendant qu'il tire (cf. window._tire)
+  log.push(await p.evaluate(() => { const C = HAL.cur, D = C.drap, Z = C.piq; if (!D || !Z) return 'PAS DE DRAP'; let bad = 0, d = 0; for (let i = 0; i < D.n * 3; i += 3) { if (!isFinite(D.P[i]) || !isFinite(D.P[i + 1])) bad++; d += Math.hypot(D.P[i] - HAL.a.x, D.P[i + 2] - HAL.a.z) / D.n; } return `la peau : tenue par ${C.tete.quoi}, à ${d.toFixed(1)} m de la curée, ${bad} point invalide ; mains à ${(window._mains || [9]).map(x => (x * 100).toFixed(0)).join('/')} cm des prises au plus`; }));
+  log.push(await p.evaluate(() => { const C = HAL.cur; return `nappe levée à ${C.liftT && C.liftT.toFixed(1)} s (${C.byValet ? 'sans attendre l’ordre' : C.volee ? 'forcée par la meute' : 'par le piqueux'}) ; voleurs : ${[...C.voleurs].join(', ') || 'aucun'} ; ${C.whips} coups de fouet (${C.vides} à vide)`; }));
   await p.evaluate(() => { for (let k = 0; k < 40 && HAL.cur && HAL.cur.st === 'MANGE'; k++) _bot(0.5); _bot(2); }); await shot('cu_ensemble.png');
   log.push(await p.evaluate(() => { _bot(40); return `fin : HAL.on=${HAL.on}, curée=${JSON.stringify(state.curee)}`; }));
   log.push(await p.evaluate(() => 'rapport : ' + (document.querySelector('#start-screen p') || {}).textContent));
