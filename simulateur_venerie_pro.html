@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.34</title>
+    <title>Simulateur Vénerie Pro — v10.35</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4570,7 +4570,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.34</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.35</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4649,7 +4649,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.34)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.35)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4784,18 +4784,18 @@
     <!-- ENVOYER UN RETOUR (v10.26) -->
     <div id="retour" class="overlay-screen" style="display:none; z-index:10000; width:min(720px, calc(100vw - 32px))" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" onkeydown="retourKey(event)" onkeyup="event.stopPropagation()">
         <h2 style="color:#ffaa00; margin:0 0 6px">✉️ Envoyer un retour</h2>
-        <p style="font-size:0.88rem; color:#ccc; margin:4px 0 10px">Écrivez votre remarque ; le jeu y ajoute la version, l'ordinateur et la chasse en cours. Copiez le tout, puis collez-le dans un message (WhatsApp, e-mail…) à la personne qui vous a donné le jeu.</p>
+        <p style="font-size:0.88rem; color:#ccc; margin:4px 0 10px">Écrivez votre remarque ; le jeu y ajoute la version, l'ordinateur et la chasse en cours. <b>📨 Envoyer le retour</b> ouvre la page des retours du jeu, sur GitHub (page publique), déjà remplie : collez l'image si elle aide (Ctrl+V), puis validez avec le bouton vert « Create ». Il faut un compte GitHub ; sans compte, copiez le retour et collez-le dans un message (WhatsApp, e-mail…) à la personne qui vous a donné le jeu.</p>
         <div style="text-align:left">
             <div id="rt-genre" class="btn-row" style="justify-content:flex-start; margin:0 0 8px"></div>
             <textarea id="rt-texte" rows="5" maxlength="4000" oninput="retourMaj()" placeholder="Qu'avez-vous vu ? Que faisiez-vous juste avant ? Qu'attendiez-vous ?" style="width:100%; box-sizing:border-box; background:#111a; color:#eee; border:1px solid #765; border-radius:6px; padding:8px; font:inherit; font-size:0.95rem; resize:vertical"></textarea>
             <div style="display:flex; gap:12px; margin-top:8px; align-items:flex-start; flex-wrap:wrap">
                 <div id="rt-photo" style="display:none; font-size:0.8rem; color:#aaa"><img id="rt-img" alt="L'écran au moment du retour" style="width:220px; display:block; border-radius:4px; border:1px solid #654; margin-bottom:4px"><span id="rt-leg" style="display:block; max-width:220px"></span></div>
-                <details style="flex:1; min-width:240px; font-size:0.85rem"><summary style="cursor:pointer; color:#ffcc66">Voir tout ce qui sera copié</summary><pre id="rt-apercu" style="white-space:pre-wrap; overflow-wrap:anywhere; max-height:30vh; overflow-y:auto; font-size:0.78rem; color:#cde; background:#0006; padding:8px; border-radius:4px; user-select:text"></pre></details>
+                <details style="flex:1; min-width:240px; font-size:0.85rem"><summary style="cursor:pointer; color:#ffcc66">Voir le détail ajouté par le jeu</summary><pre id="rt-apercu" style="white-space:pre-wrap; overflow-wrap:anywhere; max-height:30vh; overflow-y:auto; font-size:0.78rem; color:#cde; background:#0006; padding:8px; border-radius:4px; user-select:text"></pre></details>
             </div>
         </div>
         <div id="rt-msg" role="status" style="font-size:0.9rem; color:#ffcc66; min-height:1.4em; margin:6px 0"></div>
-        <div class="btn-row"><button class="btn btn-small" onclick="retourCopier()">📋 Copier le retour</button><button class="btn btn-small" id="rt-photo-b" onclick="retourImage()">📷 Enregistrer l'image</button><button class="btn btn-small" onclick="closeRetour()">Fermer (Échap)</button></div>
-        <p style="font-size:0.78rem; color:#999; margin:6px 0 0">Le jeu n'envoie rien tout seul. Sur un territoire réel, le nom du lieu choisi est retiré, mais la carte de l'image et les messages peuvent montrer des hameaux ou des rues : regardez avant d'envoyer. En chasse : touche F9.</p>
+        <div class="btn-row"><button class="btn" id="rt-envoi" onclick="retourEnvoyer()">📨 Envoyer le retour</button><button class="btn btn-small" onclick="retourCopier()">📋 Copier le retour</button><button class="btn btn-small" id="rt-photo-b" onclick="retourImage()">📷 Enregistrer l'image</button><button class="btn btn-small" onclick="closeRetour()">Fermer (Échap)</button></div>
+        <p style="font-size:0.78rem; color:#999; margin:6px 0 0">Rien ne part avant que vous validiez. <b>La page des retours est publique</b> : tout le monde peut y lire votre remarque, avec votre nom de compte GitHub. Sur un territoire réel, l'envoi laisse de côté les messages de la chasse, et l'image préparée n'a ni textes ni carte. Le texte copié et l'image enregistrée, eux, peuvent montrer des hameaux ou des rues : regardez avant de les donner. En chasse : touche F9.</p>
     </div>
     <div id="feed-log" class="overlay-screen" style="display:none; z-index:58; width:min(680px, calc(100vw - 40px))" onclick="event.stopPropagation()">
         <h2 style="color:#ffaa00; margin:0 0 6px">📜 Le fil de la chasse</h2>
@@ -4804,7 +4804,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.34</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.35</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -6891,8 +6891,8 @@ void main() { vP = pcoord;
             if (!state.feedLog) return; state.feedLog = false;
             document.getElementById('feed-log').style.display = 'none'; requestLock();
         }
-        // --- (v10.26) ENVOYER UN RETOUR : la remarque du joueur et ce qu'il faut pour la comprendre (version, ordinateur, chasse en cours, derniers messages), à copier ; rien ne part tout seul ---
-        const RT_GENRES = { BUG: '🐞 Un bug', VRAI: '🦌 Pas réaliste', DUR: '🤔 Pas compris', IDEE: '💡 Une idée', BIEN: '👍 Ça me plaît' }, RT = { on: false, genre: 'BUG', img: null, fige: null };
+        // --- (v10.26) ENVOYER UN RETOUR : la remarque du joueur et ce qu'il faut pour la comprendre (version, ordinateur, chasse en cours, derniers messages), à envoyer (v10.35) ou à copier ; rien ne part tout seul ---
+        const RT_GENRES = { BUG: '🐞 Un bug', VRAI: '🦌 Pas réaliste', DUR: '🤔 Pas compris', IDEE: '💡 Une idée', BIEN: '👍 Ça me plaît' }, RT = { on: false, genre: 'BUG', img: null, fige: null, reel: () => MAP_KEY === 'REEL' };
         function navigateur() { const u = navigator.userAgent, b = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'navigateur inconnu', v = (u.match(/(?:Edg|OPR|Firefox|Chrome|Version)\/(\d+)/) || [])[1] || '?';
             return `${b} ${v} sous ${/Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'macOS' : /Android/.test(u) ? 'Android' : /Linux/.test(u) ? 'Linux' : 'système inconnu'}`; }
         function retourTechnique() {   // chaque ligne à part : si l'une ne peut pas se lire, les autres restent
@@ -6902,7 +6902,7 @@ void main() { vP = pcoord;
             add(() => `Écran : ${innerWidth}×${innerHeight} · graphismes ${GFX_LEVELS[GFX_KEY].name}${DYNRES.fps ? ` · ${Math.round(DYNRES.fps)} images/s` : ''}${DYNRES.lv ? ` · image allégée (${DYNRES.lv})` : ''}`);
             if (state.gameStarted || FEED_ALL.length) {
                 add(() => `Chasse : ${GAME_TYPES[selectedAnimal].name} · ${LVL().name} · ${BOOT && BOOT.career ? 'carrière' : 'chasse libre'} · ${isHorseHunt() ? (state.onFoot ? 'à cheval, pied à terre' : 'à cheval') : 'à pied'}`);
-                add(() => MAP_KEY === 'REEL' ? 'Territoire : réel (lieu non indiqué)' : `Territoire : ${MAP.name} · terrain n° ${SEED}`);
+                add(() => RT.reel() ? 'Territoire : réel (lieu non indiqué)' : `Territoire : ${MAP.name} · terrain n° ${SEED}`);
                 add(() => state.weather && `Temps : ${state.weather.name || state.weather.key}`);
                 add(() => `Moment : ${fmtClock(state.elapsed)} de chasse · ${FILM.on ? 'film de la chasse' : state.phase ? 'phase ' + state.phase.toLowerCase() : state.inAbois ? 'aux abois' : state.hasLaunched ? 'animal lancé' : 'pas encore lancé'} · joueur en ${Math.round(camera.position.x)}, ${Math.round(camera.position.z)}`);
                 add(() => { const n = {}; for (const h of pack) n[h.mode] = (n[h.mode] || 0) + 1; return pack.length && `Meute : ${pack.length} chiens (${Object.entries(n).map(([k, v]) => `${v} ${String(k).toLowerCase()}`).join(', ')})`; });
@@ -6939,12 +6939,12 @@ void main() { vP = pcoord;
             const t = document.createElement('canvas'); t.width = o.width; t.height = o.height; const x = t.getContext('2d'); x.drawImage(o, 0, 0); x.drawImage(i, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.88);
         }
         function openRetour() {
-            if (RT.on || START_BUSY) return; RT.on = true; const vue = retourVue(), passe = RT.passe = {}; RT.img = vue && vue.toDataURL('image/jpeg', 0.88); RT.pret = null;
+            if (RT.on || START_BUSY) return; RT.on = true; const vue = retourVue(), passe = RT.passe = {}; RT.img = RT.nue = vue && vue.toDataURL('image/jpeg', 0.88); RT.pret = RT.png = null;
             if (vue) { let svg = ''; try { svg = retourCalque(); } catch (e) { panneNote(e); } if (svg) RT.pret = retourEcran(vue, svg).then(u => { if (RT.passe === passe) { RT.img = u; document.getElementById('rt-img').src = u; } }, () => { if (RT.passe === passe) document.getElementById('rt-leg').textContent = 'La vue au moment du retour (sans les textes : ce navigateur ne sait pas les copier)'; }); }
             document.getElementById('rt-leg').textContent = 'L\'écran au moment du retour'; RT.tech = retourTechnique(); RT.fige = state.gameStarted ? state.isPaused : null; if (state.gameStarted) { state.isPaused = true; resetKeys(); }
             const T = document.getElementById('rt-texte'); if (!T.value) try { T.value = localStorage.getItem('venerie-retour') || ''; } catch (e) {}
             document.getElementById('rt-photo').style.display = RT.img ? '' : 'none'; document.getElementById('rt-photo-b').style.display = RT.img ? '' : 'none'; if (RT.img) document.getElementById('rt-img').src = RT.img;
-            retourGenre(RT.genre); document.getElementById('retour').style.display = 'block'; document.getElementById('pause-screen').style.display = 'none';
+            if (RT.img) { RT.png = retourPng(); RT.png.catch(() => {}); } retourGenre(RT.genre); document.getElementById('retour').style.display = 'block'; document.getElementById('pause-screen').style.display = 'none';
             if (document.pointerLockElement) document.exitPointerLock(); setTimeout(() => T.focus(), 30);
         }
         function closeRetour() {
@@ -6960,6 +6960,26 @@ void main() { vP = pcoord;
             if (ok) { try { localStorage.removeItem('venerie-retour'); } catch (e) {} }
             else document.querySelector('#retour details').open = true;
             retourMsg(ok ? `✔ Copié. Collez-le dans un message (Ctrl+V)${RT.img ? ', et joignez l\'image si elle aide à comprendre' : ''}.` : '✘ Le navigateur refuse la copie : sélectionnez le texte ci-dessus et copiez-le avec Ctrl+C.');
+        }
+        // (v10.35) ENVOYER : la page « nouveau message » du dépôt du jeu, déjà remplie ; l'image attend dans le presse-papiers (GitHub ne la prend pas par l'adresse). Rien ne part avant que le joueur valide.
+        // La page est publique : sur un territoire réel, ni les messages (hameaux, rues), ni les textes et la carte de l'image. GitHub oublie le texte à la connexion au-delà de 5 500 caractères d'adresse environ, et refuse au-delà de 8 000.
+        const RT_PAGE = 'https://github.com/Damien1786/venerie/issues/new';
+        function retourAdresse() {
+            const dit = document.getElementById('rt-texte').value.trim(), g = RT_GENRES[RT.genre], titre = `${g} : ${(dit.split('\n')[0] || 'sans remarque écrite').slice(0, 70)}`, tech = n => { const L = String(RT.tech || '').split('\n'), i = L.indexOf('Derniers messages :'); if (i < 0) return L.join('\n'); let j = i + 1; while (j < L.length && L[j].startsWith('  ')) j++; const m = n ? L.slice(i + 1, j).slice(-n) : []; return [...L.slice(0, i), ...(m.length ? [L[i], ...m] : []), ...L.slice(j)].join('\n'); };
+            const url = (d, n) => `${RT_PAGE}?title=${encodeURIComponent(titre)}&body=${encodeURIComponent(`${d}\n\n**Pour comprendre**\n\`\`\`\n${tech(n).replace(/`/g, "'")}\n\`\`\`\n`)}`;
+            for (const n of RT.reel() ? [0] : [10, 6, 3, 0]) { const u = url(dit || '(pas de remarque écrite)', n); if (u.length < 5200) return { u, tout: true }; }
+            const u = url(dit, 0); return u.length < 7600 ? { u, tout: true } : { u: url('(collez ici votre remarque : Ctrl+V)', 0), tout: false };   // une très longue remarque : c'est elle qui va dans le presse-papiers
+        }
+        async function retourPng() {   // l'image au format que le presse-papiers accepte
+            if (!RT.img) return null; if (!RT.reel() && RT.pret) await RT.pret; const i = new Image(); i.src = RT.reel() ? RT.nue : RT.img; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); return new Promise(r => c.toBlob(r, 'image/png'));
+        }
+        async function retourEnvoyer() {
+            const A = retourAdresse(), court = (p, ms) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error('trop long')), ms))]); let img = false, txt = false;
+            if (!document.getElementById('rt-texte').value.trim()) { retourMsg('Écrivez d\'abord votre remarque, même en quelques mots.'); document.getElementById('rt-texte').focus(); return; }
+            retourMsg('Ouverture de la page des retours…');
+            try { if (!A.tout) { await court(navigator.clipboard.writeText(document.getElementById('rt-texte').value.trim()), 1500); txt = true; } else if (RT.img) { const b = await court(RT.png || (RT.png = retourPng()), 2500); await court(navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]), 1500); img = true; } } catch (e) {}
+            const a = document.createElement('a'); a.href = A.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; document.body.appendChild(a); a.click(); a.remove();
+            retourMsg(`✔ La page des retours s'ouvre dans un autre onglet. ${!A.tout ? (txt ? 'Votre remarque est longue : collez-la dans le texte (Ctrl+V), puis' : 'Votre remarque est trop longue pour y être mise d\'avance : copiez-la d\'ici, puis') : img ? 'Cliquez dans le texte et collez l\'image (Ctrl+V), puis' : RT.img ? 'Pour joindre l\'image, enregistrez-la ci-dessous et glissez-la dans la page. Ensuite,' : 'Il reste à'}${!A.tout || RT.img ? ' validez' : ' valider'} avec le bouton vert « Create ».`);
         }
         async function retourImage() {
             if (!RT.img) return; if (RT.pret) await RT.pret; const a = document.createElement('a'); a.href = RT.img; a.download = 'retour_venerie.jpg'; document.body.appendChild(a); a.click(); a.remove(); retourMsg('✔ Image « retour_venerie.jpg » enregistrée dans vos téléchargements : joignez-la à votre message.');
@@ -7020,7 +7040,7 @@ void main() { vP = pcoord;
                 <tr><td>◎ blanc</td><td>L'endroit du <b>lancer</b>.</td></tr>
                 <tr><td>🎺 et son cercle</td><td>Un <b>valet</b> : cercle jaune, il est à son poste ; gris, il s'y rend. Il sonne la vue s'il voit passer l'animal et arrête les chiens qui chassent le change.</td></tr>
                 <tr><td>🌿</td><td>Vos <b>brisées</b>.</td></tr></table>`],
-            ecran: ['🖥️ Écran', () => `<table><tr><td style="white-space:nowrap;padding-right:12px"><b>F9</b></td><td>✉️ Envoyer un retour : un bug, une remarque ; la chasse s'arrête et le jeu prépare le message à copier.</td></tr>
+            ecran: ['🖥️ Écran', () => `<table><tr><td style="white-space:nowrap;padding-right:12px"><b>F9</b></td><td>✉️ Envoyer un retour : un bug, une remarque ; la chasse s'arrête, le jeu prépare le message ; « 📨 Envoyer le retour » ouvre la page des retours, déjà remplie.</td></tr>
                 <tr><td>En haut à gauche</td><td><b>L'animal</b> : son comportement, son énergie de fuite et son fond (ce qui lui reste). Dessous, <b>la meute</b> : une pastille par chien, aux couleurs de la carte.</td></tr>
                 <tr><td>En haut à droite</td><td><b>L'environnement</b> : le sol (et la qualité de la voie), le <b>vent</b> (la flèche montre où il va, les barres sa force ; le son et le sentiment portent sous le vent), le relief, la météo.</td></tr>
                 <tr><td>En haut au milieu</td><td>L'heure du jour : quand le jour baisse, il faut prendre ou sonner la retraite.</td></tr>
