@@ -31088,7 +31088,8 @@ void main() { vP = pcoord;
             atEl('vues').innerHTML = Object.keys(AT_VUES).map(k => `<button class="at-b" data-k="${k}" onclick="atVue('${k}')">${AT_VUES[k][0]}</button>`).join('');
             atScene(); atChoix(AT.key); atVue('G'); atLent(AT.k); atMode(AT.mode); AT.last = performance.now(); cancelAnimationFrame(AT.raf); atBoucle();
         }
-        function closeAtelier() { document.getElementById('atelier').style.display = 'none'; AT.on = false; window.ATELIER_ON = false; cancelAnimationFrame(AT.raf); atMedia(null); }
+        function closeAtelier() {
+            atPelageRendu(); document.getElementById('atelier').style.display = 'none'; AT.on = false; window.ATELIER_ON = false; cancelAnimationFrame(AT.raf); atMedia(null); }
         function atScene() {
             if (AT.S) return; const cv = atEl('cv'); AT.rd = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); AT.rd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
             const S = AT.S = new THREE.Scene(); S.background = new THREE.Color(0xc8d0d4); S.add(new THREE.HemisphereLight(0xd2dee6, 0x4a4a32, 0.6), new THREE.AmbientLight(0xffffff, 0.22), AT.sol = new THREE.DirectionalLight(0xffe9c8, 0.95));   // la lumière d'un matin d'automne en chasse ; le soleil suit la vue, pour voir les deux flancs aussi bien
@@ -31116,7 +31117,7 @@ void main() { vP = pcoord;
             AT.vr = L.length ? (k === 'CERF' ? 'DC' : k === 'CHEVREUIL' ? 'BROC6' : k === 'SANGLIER' ? 'TIERS' : L[0][0]) : ''; s.value = AT.vr; AT.fat = 0; atEl('fat').value = 0; atEl('fat-n').textContent = '0 %'; atEl('fat').disabled = !(HOTTE[k] || k === 'CERF' || k === 'CHEVREUIL'); atConstruit(); }
         function atVariante(v) { AT.vr = v; atConstruit(); }
         function atConstruit() {
-            if (AT.m3) { AT.S.remove(AT.m3); if (AT.key !== 'CHIEN') AT.m3.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.userData && m.userData.at0) m.dispose(); }); }
+            if (AT.m3) { AT.S.remove(AT.m3); atPelageRendu(); }
             const k = AT.key, g = AT.m3 = new THREE.Group(); let q;
             if (k === 'CHIEN') { const d = /^mr:/.test(AT.vr) && MR.dogs.find(x => 'mr:' + x.id === AT.vr); if (d) { const { coat, key } = mrDogCoat(d); q = buildHoundMesh({ breed: d.breed || MR.breed, coat, coatKey: key }); } else q = buildHoundMesh({ breed: AT.vr || 'ANGLO_TRI' }); g.add(q); }
             else if (k === 'CHEVAL') { const B = HORSE_BREEDS[AT.vr] || HORSE_BREEDS.SF; q = buildHorseFull(B.robes[0][0], { breed: AT.vr || 'SF', plain: true }); g.add(q); }
@@ -31163,6 +31164,8 @@ void main() { vP = pcoord;
             for (const [s, c] of [[1, 'L'], [-1, 'R']]) { r('Thigh' + c, AX_Z, s * R('ear')); r('Foot' + c, AX_Z, -s * R('ear')); r('UpperArm' + c, AX_Z, s * R('eav')); r('Paw' + c, AX_Z, -s * R('eav')); }
             r('Neck', AX_X, -R('enc')); r('Head', AX_X, R('enc') - R('tete')); r('Tail1', AX_X, R('queue'));
         }
+        // des matières servent aussi aux chiens et aux animaux de la chasse : leur couleur d'origine est rendue
+        function atPelageRendu() { if (AT.q) AT.q.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.color && m.userData.at0) { m.color.copy(m.userData.at0); delete m.userData.at0; } }); AT.pel = AT.pelQ = null; }
         function atPelage() { const c = AT.avant ? 1 : atReg('clair') / 100, w = AT.avant ? 0 : atReg('roux') / 100, s = c + '|' + w; if (AT.pel === s && AT.pelQ === AT.q) return; AT.pel = s; AT.pelQ = AT.q;
             AT.q.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.color && m.userData.at0) m.color.setRGB(m.userData.at0.r * c * (1 + w * 0.6), m.userData.at0.g * c, m.userData.at0.b * c * (1 - w * 0.6)); }); }
         // la pose des pieds sur une foulée : un pied est à l'appui quand il est au plus bas et qu'il recule sous le corps
