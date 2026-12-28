@@ -31183,6 +31183,7 @@ void main() { vP = pcoord;
             AT.q.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.color && m.userData.at0) m.color.setRGB(m.userData.at0.r * c * (1 + w * 0.6), m.userData.at0.g * c, m.userData.at0.b * c * (1 - w * 0.6)); }); }
         // la pose des pieds sur une foulée : un pied est à l'appui quand il est au plus bas et qu'il recule sous le corps
         const AT_PIEDS = [['PawL', 'avant gauche'], ['PawR', 'avant droit'], ['FootL', 'arrière gauche'], ['FootR', 'arrière droit']];
+        // (au galop, le pied du lièvre et du lapin se déroule : la pointe se lève pendant l'appui, d'où un seuil plus large dans atPieds)
         // (v10.29) le vrai dessous du pied : le bas de la peau portée par le dernier os du membre (chez le cerf et le chevreuil, ce dernier os commence au genou et au jarret : le suivre, lui, donnait la moitié de la vitesse du sabot)
         function atSemelles() {
             const G = atG(); if (!G || !G.swB) return []; AT.q.updateMatrixWorld(true); const o = new THREE.Vector3(), q = new THREE.Vector3(), b0 = new THREE.Vector3(), M = new THREE.Matrix4();
@@ -31197,7 +31198,7 @@ void main() { vP = pcoord;
             const G = atG(), C = atCycle(); if (!C || C.nage || !G.swB || G.xf) return null; const N = 48, t0 = C.A.time, d = C.A.getClip().duration, P = AT_PIEDS.map(() => []), v = new THREE.Vector3(), sv = AT.v;
             for (let i = 0; i < N; i++) { C.A.time = i / N * d; atAnime(1e-6); AT.q.updateMatrixWorld(true); AT.sem.forEach((s, k) => { if (!s) { P[k].push([0, 0]); return; } s.e.localToWorld(v.copy(s.p)); P[k].push([v.y, v.z]); }); }
             C.A.time = t0; atAnime(1e-6);
-            return { N, cur: G.cur, L: P.map(p => { const y = p.map(q => q[0]), a = Math.min(...y), b = Math.max(...y), h = Math.max(1e-6, b - a); return p.map((q, i) => { const n = p[(i + 1) % N], m = p[(i + N - 1) % N]; return q[0] < a + Math.max(0.15 * h, 0.05 * AT.haut) && n[1] < m[1] ? 1 : 0; }); }), z: P.map(p => p.map(q => q[1])) }; }
+            return { N, cur: G.cur, L: P.map(p => { const y = p.map(q => q[0]), a = Math.min(...y), b = Math.max(...y), h = Math.max(1e-6, b - a); return p.map((q, i) => { const n = p[(i + 1) % N], m = p[(i + N - 1) % N]; return q[0] < a + Math.max(0.15 * h, (/LIEVRE|LAPIN/.test(AT.key) ? 0.2 : 0.05) * AT.haut) && n[1] < m[1] ? 1 : 0; }); }), z: P.map(p => p.map(q => q[1])) }; }
         function atPiedsDessin() {
             const cv = atEl('pieds'), x = cv.getContext('2d'), C = AT.cyc; cv.style.display = C ? '' : 'none'; if (!C) return; x.clearRect(0, 0, 600, 184); x.font = '20px sans-serif'; x.textBaseline = 'middle';
             x.fillStyle = '#cdd6dd'; x.fillText('Les pieds à l\'appui', 14, 18); const X = 170, W = 416;
