@@ -147,6 +147,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `retour.js` | (v10.26) « Envoyer un retour » : au menu, par F9 en chasse, en pause et en fin de chasse ; texte copié, image, erreurs du jeu, touches sans effet sur la chasse ; aucune feuille ouverte d'avance au lancement. | ~2 min |
 | `atelier.js` | (v10.28) l'atelier des animaux : fermé au lancement ; neuf animaux dans toutes leurs allures ; réglages posés sans s'accumuler, puis ôtés ; vidéo mesurée et calée sur la foulée, photo, fichier illisible ; texte et image à envoyer ; relief et eau du pays rendus. Affiche le recul du pied à l'appui par rapport au sol (100 % = il ne glisse pas). | ~3 min |
 | `couche_sol.js` | (v10.29) couchés sur le sol, pas dedans : toutes les races de chiens, le loup, le renard, en sphinx, sur le flanc, endormis, en rond ; mesuré sur la peau (corps, tronc, queue) ; rien ne dérive, et relevé il retrouve sa hauteur. | 1 min |
+| `lievre_allures.js` | (v10.30) le lièvre et le lapin, sur la peau : au gîte à plat et rien sous terre ; oreilles couchées sans jour au-dessus du dos ; extension en l'air ; postérieurs posés devant les antérieurs ; le pied posé tient le sol ; une seule oreille couchée, rare. | 1 min |
 | `retour_ecran.js` | (v10.27) l'image du retour comparée à une vraie capture : minicarte, textes, grande carte. `REEL=1` : territoire réel et fond IGN (réseau), le nom du lieu n'y est pas. | ~1 à 2 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.29</title>
+    <title>Simulateur Vénerie Pro — v10.30</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4570,7 +4570,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.29</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.30</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4649,7 +4649,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.29)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.30)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4677,6 +4677,7 @@
             <h3>L'allure</h3><div id="at-poses"></div>
             <label class="at-s"><span>Vitesse</span><input type="range" id="at-v" min="0" max="24" step="0.1" oninput="atVitesse(+this.value)"><span id="at-v-n"></span></label>
             <label class="at-s"><span>Fatigue</span><input type="range" id="at-fat" min="0" max="1" step="0.05" value="0" oninput="atFatigue(+this.value)"><span id="at-fat-n">0 %</span></label>
+            <label class="at-s" id="at-or-l" style="display:none"><span>Oreilles</span><select id="at-or" onchange="atOreilles(this.value)"><option value="">au naturel</option><option value="DROITES">droites</option><option value="COUCHEES">couchées sur le dos</option><option value="UNE">une seule couchée</option></select><span></span></label>
             <h3>Le temps</h3>
             <div><button class="at-b" id="at-play" onclick="atPause()" title="Barre d'espace">⏸ Arrêter</button><button class="at-b" onclick="atPas(-1)" title="Flèche gauche">◀ Image</button><button class="at-b" onclick="atPas(1)" title="Flèche droite">Image ▶</button></div>
             <div id="at-len"></div>
@@ -4803,7 +4804,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.29</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.30</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -11044,7 +11045,7 @@ void main() { vP = pcoord;
                 F.sink = selectedAnimal === 'CHEVREUIL' ? 0.03 : rr && rr.h >= 0.15 ? 0.08 : 0.06;   // la forme grattée (plus creuse dans la terre meuble du labour)
                 if (!rr || rr.h < 0.1) { formeBuild(a.x, a.z, headingOf(animalGroup), t); F.ring = FORME_GRASSY(t) ? 0.2 : 0.12; }
             }
-            state.forme = F; state.formeSink = F.sink;
+            state.forme = F; state.formeSink = /LIEVRE|LAPIN/.test(selectedAnimal) && F.sink ? 0.01 : F.sink;   // (v10.30) le lièvre, le lapin : posés à plat, les pattes de devant sur le sol et non dedans (F.sink ne sert plus, pour eux, qu'à ce qu'on en voit)
         }
         // ce qu'on voit de l'animal tapi depuis (ox, oy, oz) : sa hauteur visible au-dessus des billons ou des mottes, rapportée à la distance (en radians)
         function formeVis(ox, oy, oz) {
@@ -11978,6 +11979,76 @@ void main() { vP = pcoord;
             for (const [o, q, p] of rest) { o.quaternion.copy(q); o.position.copy(p); } g.scene.updateMatrixWorld(true);
         }
         // fin lieTuck
+        // (v10.30) LE LIÈVRE (et le lapin, même modèle) : le galop et le gîte refaits, pied par pied.
+        // Le galop, en trois foulées de même rythme, courte (C), moyenne (A, galop de chasse), à pleine extension (B, à fond) ; le jeu passe de l'une à l'autre selon la vitesse (hareStretch).
+        // Il touche terre des antérieurs, l'un après l'autre ; le dos se voûte, les postérieurs passent en dehors et se posent devant la trace des antérieurs ; ils poussent, et il s'envole
+        // de tout son long : les antérieurs tendus devant, les postérieurs tendus derrière, le dos droit. À l'appui, le pied recule exactement à la vitesse du sol (S : la foulée, en m, à l'échelle du modèle).
+        // Angles en degrés, positifs : le nez vers le bas, le pied vers l'arrière. Temps : fraction de foulée, 0 au poser du premier antérieur.
+        const HARE_RUN = { dF: 0.11, dH: 0.12, off: { fL: 0, fR: 0.075, hL: 0.3, hR: 0.325 }, C: {
+                S: 1.35, up: [[0, 0.268], [0.27, 0.262], [0.42, 0.266], [0.68, 0.28], [0.88, 0.275]], dz: [[0.05, 0], [0.28, 0.02], [0.5, 0], [0.72, -0.005]], pit: [[0.03, 4], [0.22, 0], [0.4, -4], [0.66, -1], [0.85, 3]],
+                hip: [[0.05, -8], [0.27, -18], [0.46, -8], [0.7, -2]], sp: [[0.05, 0], [0.27, 2], [0.48, 0], [0.7, 0]], ch: [[0.05, 7], [0.27, 12], [0.48, 8], [0.7, 5]], nk: [[0.05, 18], [0.27, 18], [0.5, 22], [0.72, 20]], hd: [[0.05, 0], [0.3, 1], [0.5, 3], [0.72, 1]],
+                fz: 0.21, f: [[0.17, 0.02, 0.06, 84], [0.3, 0.03, 0.085, 86], [0.45, 0.1, 0.09, 48], [0.6, 0.18, 0.085, 12], [0.74, 0.23, 0.075, 0], [0.9, 0.23, 0.04, -6]], hz: -0.06, h: [[0.18, -0.27, 0.06, 88], [0.32, -0.31, 0.095, 98], [0.46, -0.28, 0.105, 86], [0.6, -0.2, 0.085, 50], [0.75, -0.1, 0.055, 14], [0.9, -0.05, 0.035, -2]] }, A: {
+                S: 2.2, up: [[0, 0.262], [0.14, 0.258], [0.27, 0.262], [0.42, 0.262], [0.68, 0.29], [0.88, 0.277]], dz: [[0.05, 0.005], [0.28, 0.04], [0.5, 0], [0.72, -0.01]], pit: [[0.03, 5], [0.22, 0], [0.4, -6], [0.66, -2], [0.85, 4]],
+                hip: [[0.05, -6], [0.27, -26], [0.46, -6], [0.7, 4]], sp: [[0.05, 0], [0.27, 3], [0.48, 0], [0.7, -1]], ch: [[0.05, 10], [0.27, 18], [0.48, 11], [0.7, 8]], nk: [[0.05, 32], [0.27, 34], [0.5, 37], [0.72, 35]], hd: [[0.05, -4], [0.3, -2], [0.5, 1], [0.72, -2]],
+                fz: 0.265, f: [[0.19, -0.08, 0.08, 95], [0.32, -0.02, 0.115, 100], [0.45, 0.12, 0.13, 55], [0.6, 0.28, 0.125, 12], [0.74, 0.34, 0.105, 0], [0.88, 0.325, 0.05, -8]], hz: 0, h: [[0.2, -0.4, 0.09, 105], [0.33, -0.47, 0.15, 125], [0.46, -0.44, 0.16, 118], [0.6, -0.3, 0.11, 70], [0.74, -0.12, 0.045, 14], [0.89, 0.01, 0.03, -6]] }, B: {
+                S: 3.4, up: [[0, 0.262], [0.14, 0.25], [0.27, 0.252], [0.42, 0.262], [0.68, 0.325], [0.88, 0.292]], dz: [[0.05, 0.005], [0.28, 0.06], [0.5, 0], [0.72, -0.02]], pit: [[0.03, 6], [0.22, 0], [0.4, -9], [0.66, -1], [0.85, 6]],
+                hip: [[0.05, -6], [0.27, -38], [0.46, -4], [0.7, 10]], sp: [[0.05, 0], [0.27, 4], [0.48, -2], [0.7, -3]], ch: [[0.05, 12], [0.27, 25], [0.48, 13], [0.7, 8]], nk: [[0.05, 38], [0.27, 42], [0.5, 46], [0.72, 43]], hd: [[0.05, -5], [0.3, -3], [0.5, 1], [0.72, -4]],
+                fz: 0.335, f: [[0.19, -0.13, 0.085, 100], [0.32, -0.05, 0.12, 105], [0.45, 0.14, 0.16, 45], [0.58, 0.37, 0.22, -10], [0.72, 0.43, 0.215, -22], [0.88, 0.415, 0.09, -18]], hz: 0.03, h: [[0.2, -0.54, 0.12, 118], [0.33, -0.6, 0.21, 138], [0.46, -0.58, 0.225, 136], [0.6, -0.38, 0.15, 84], [0.74, -0.12, 0.05, 16], [0.89, 0.05, 0.035, -8]] } };
+        const HARE_LIE = { up: 0.087, dz: 0, hip: -5, sp: 5, ch: 30, nk: 75, hd: -8, tl: 12, sc: 14, f: [0.285, 0.008, 2], h: [-0.07, 0.022, -22] };   // au gîte : le corps à plat sur le sol, le menton à terre, les avant-bras à plat, les pieds sous lui
+        function hareClips(g) {
+            const D = Math.PI / 180, V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1, 0, 0), B = {}, R = {}, keep = []; g.scene.updateMatrixWorld(true);
+            g.scene.traverse(o => { if (o.isBone) { B[o.name] = o; keep.push([o, o.quaternion.clone(), o.position.clone()]); R[o.name] = { p: o.getWorldPosition(V()), q: o.getWorldQuaternion(Q()) }; } });
+            const tip = {}; for (const n of ['PawL', 'PawR', 'FootL', 'FootR']) tip[n] = tplPoints({ scene: g.scene }, new RegExp('^' + n + '$')).reduce((a, p) => p.y < 0.012 && p.z > a.z ? p : a, V(0, 1, -9)).clone();   // le bout du pied, à plat
+            const rot = (n, a) => { const b = B[n]; b.quaternion.copy(b.parent.getWorldQuaternion(Q()).invert().multiply(Q().setFromAxisAngle(X, a * D)).multiply(R[n].q)).normalize(); b.updateMatrixWorld(true); };
+            const pos = n => B[n].getWorldPosition(V()), ang = (y, z) => Math.atan2(-y, z) / D, seg = (a, b) => ({ l: Math.hypot(R[b].p.y - R[a].p.y, R[b].p.z - R[a].p.z), a: ang(R[b].p.y - R[a].p.y, R[b].p.z - R[a].p.z) });
+            // deux os, de la hanche (ou de la pointe de l'épaule) au point voulu ; side : le pli, 1 vers l'avant (grasset), -1 vers l'arrière (coude)
+            const limb = (b0, b1, b2, y, z, side) => { const p = pos(b0), s0 = seg(b0, b1), s1 = seg(b1, b2), dy = y - p.y, dz = z - p.z, d = Math.max(Math.abs(s0.l - s1.l) * 1.03, Math.min((s0.l + s1.l) * 0.995, Math.hypot(dy, dz))), a = ang(dy, dz), c = Math.acos(Math.max(-1, Math.min(1, (s0.l * s0.l + d * d - s1.l * s1.l) / (2 * s0.l * d)))) / D, a0 = a - side * c;
+                const ky = -Math.sin(a0 * D) * s0.l, kz = Math.cos(a0 * D) * s0.l, a1 = ang(-Math.sin(a * D) * d - ky, Math.cos(a * D) * d - kz); rot(b0, a0 - s0.a); rot(b1, a1 - s1.a); };
+            const foot = (n, y, z, a) => { const o = tip[n].clone().sub(R[n].p).applyAxisAngle(X, a * D); return [y - o.y, z - o.z]; };
+            const trunk = P => { for (const [b, q, p] of keep) { b.quaternion.copy(q); b.position.copy(p); } g.scene.updateMatrixWorld(true); const h = B.Hips; h.position.copy(h.parent.worldToLocal(V(R.Hips.p.x, P.up, R.Hips.p.z + P.dz))); rot('Hips', P.hip); rot('Spine', P.sp); rot('Chest', P.ch); rot('Neck', P.nk); rot('Head', P.hd); if (B.Tail1) rot('Tail1', P.tl); };
+            const fore = (s, y, z, a, sc) => { rot('Shoulder' + s, sc); const w = foot('Paw' + s, y, z, a); limb('UpperArm' + s, 'Forearm' + s, 'Paw' + s, w[0], w[1], -1); rot('Paw' + s, a); }, hind = (s, y, z, a) => { const w = foot('Foot' + s, y, z, a); limb('Thigh' + s, 'Shin' + s, 'Foot' + s, w[0], w[1], 1); rot('Foot' + s, a); };
+            // une courbe qui passe par ses points, d'une foulée à la suivante sans à-coup
+            const cur = (K, t) => { const n = K.length; let i = 0; while (i < n && K[i][0] <= t) i++; const k = j => { const m = ((j % n) + n) % n; return [K[m][0] + Math.floor(j / n), K[m][1]]; }, a = k(i - 1), b = k(i), p = k(i - 2), q = k(i + 1), h = b[0] - a[0], u = (t - a[0]) / h, m0 = (b[1] - p[1]) / (b[0] - p[0]) * h, m1 = (q[1] - a[1]) / (q[0] - a[0]) * h;
+                return a[1] + u * m0 + u * u * (3 * (b[1] - a[1]) - 2 * m0 - m1) + u * u * u * (2 * (a[1] - b[1]) + m0 + m1); };
+            const step = (K, z0, d, S, u, a0, a1) => { u = ((u % 1) + 1) % 1; if (u <= d) return [0.007, z0 - S * u, a0 + (a1 - a0) * (u / d) ** 1.5];   // à l'appui : le bout du pied est à terre et recule avec le sol, le talon se lève
+                const L = [[d, z0 - S * d, 0.007, a1], ...K, [1, z0, 0.007, a0]], n = L.length; let i = 1; while (L[i][0] < u) i++; const a = L[i - 1], b = L[i], p = L[i - 2], q = L[i + 1], h = b[0] - a[0], w = (u - a[0]) / h, o = [];
+                for (const j of [2, 1, 3]) { const m0 = p ? (b[j] - p[j]) / (b[0] - p[0]) * h : j === 1 ? -S * 0.45 * h : j === 2 ? (b[j] - a[j]) * 0.6 : (b[j] - a[j]), m1 = q ? (q[j] - a[j]) / (q[0] - a[0]) * h : j === 1 ? -S * 0.45 * h : (b[j] - a[j]); o.push(a[j] + w * m0 + w * w * (3 * (b[j] - a[j]) - 2 * m0 - m1) + w * w * w * (2 * (a[j] - b[j]) + m0 + m1)); } return [Math.max(0.007, o[0]), o[1], o[2]]; };
+            const N = 40, names = Object.keys(B).filter(n => !/^Ear/.test(n)), bake = P => { const T = { pos: [] }; for (const n of names) T[n] = [];
+                for (let i = 0; i <= N; i++) { const t = (i % N) / N, c = k => cur(P[k], t), pt = c('pit'); trunk({ up: c('up'), dz: c('dz'), hip: c('hip') + pt, sp: c('sp') + pt, ch: c('ch') + pt, nk: c('nk'), hd: c('hd'), tl: -28 + 8 * Math.sin(2 * Math.PI * t) });
+                    for (const s of ['L', 'R']) { const f = step(P.f, P.fz, HARE_RUN.dF, P.S, t - HARE_RUN.off['f' + s], -8, 62), h = step(P.h, P.hz, HARE_RUN.dH, P.S, t - HARE_RUN.off['h' + s], -4, 78); fore(s, f[0], f[1], f[2], pt - Math.max(-22, Math.min(26, (f[1] - 0.1) * 80))); hind(s, h[0], h[1], h[2]); }
+                    B.Hips.position.toArray(T.pos, i * 3); for (const n of names) B[n].quaternion.toArray(T[n], i * 4); }
+                for (const n of names) for (let i = 4, v = T[n]; i < v.length; i += 4) if (v[i] * v[i - 4] + v[i + 1] * v[i - 3] + v[i + 2] * v[i - 2] + v[i + 3] * v[i - 1] < 0) for (let j = 0; j < 4; j++) v[i + j] *= -1;
+                return T; };
+            const old = g.animations.find(a => a.name === 'Run'), d = old ? old.duration : 0.2, A = bake(HARE_RUN.A), E = [bake(HARE_RUN.C), bake(HARE_RUN.B)], tm = Array.from({ length: N + 1 }, (_, i) => i / N * d), ear = old ? old.tracks.filter(t => /^Ear[LR]\.quaternion$/.test(t.name)) : [];
+            const mk = (nm, tm, T) => new THREE.AnimationClip(nm, tm[tm.length - 1], [new THREE.VectorKeyframeTrack('Hips.position', tm, T.pos), ...names.map(n => new THREE.QuaternionKeyframeTrack(n + '.quaternion', tm, T[n])), ...ear]);
+            const L = HARE_LIE, T = { pos: [] }; for (const n of names) T[n] = [];
+            for (let i = 0; i < 9; i++) { const br = i % 2; trunk({ ...L, up: L.up + br * 0.0015, sp: L.sp - br * 0.8 }); for (const s of ['L', 'R']) { fore(s, L.f[1], L.f[0], L.f[2], L.sc); hind(s, L.h[1], L.h[0], L.h[2]); } B.Hips.position.toArray(T.pos, i * 3); for (const n of names) B[n].quaternion.toArray(T[n], i * 4); }   // il respire
+            const lie = mk('Lie', Array.from({ length: 9 }, (_, i) => i * 0.75), T);
+            for (const [b, q, p] of keep) { b.quaternion.copy(q); b.position.copy(p); } g.scene.updateMatrixWorld(true);
+            g.animations = g.animations.filter(a => a.name !== 'Run' && a.name !== 'Lie').concat(mk('Run', tm, A), lie);
+            // le dessus de l'encolure, du garrot et du dos : les oreilles couchées s'y posent
+            const back = []; for (const n of ['Neck', 'Chest', 'Spine']) { const P = tplPoints({ scene: g.scene }, new RegExp('^' + n + '$')).filter(p => Math.abs(p.x) > 0.012 && Math.abs(p.x) < 0.045); for (let z = -0.14; z < 0.13; z += 0.025) { const s = P.filter(p => p.z >= z && p.z < z + 0.025); if (!s.length) continue; const h = s.reduce((a, p) => p.y > a.y ? p : a); if (h.y > 0.38) back.push([n, B[n].worldToLocal(g.scene.localToWorld(h.clone()))]); } }
+            const ears = ['L', 'R'].map(s => { const P = tplPoints({ scene: g.scene }, new RegExp('^Ear' + s + '$')), t = P.reduce((a, p) => p.y > a.y ? p : a); return B['Ear' + s].worldToLocal(g.scene.localToWorld(t.clone())); });
+            g.hare = { N, ext: E, names, back, ears };
+        }
+        // de la foulée courte à la pleine extension, selon la vitesse ; G.hz.k : -1 à 1
+        const _hzA = new THREE.Quaternion(), _hzB = new THREE.Quaternion(), _hzP = new THREE.Vector3();
+        function hareStretch(G) {
+            const H = G.hz, a = G.acts.gallop, w = a && a.isRunning() ? Math.min(1, a.getEffectiveWeight()) : 0, k = Math.abs(H.k) * w, e = H.k < 0 ? 0 : 1; if (k < 0.004) return;
+            const x = (a.time / a.getClip().duration % 1 + 1) % 1 * H.N, i = Math.min(H.N - 1, Math.floor(x)), u = x - i;
+            for (const [b, V] of H.B[e]) { _hzA.fromArray(V, i * 4).slerp(_hzB.fromArray(V, i * 4 + 4), u); b.quaternion.slerp(_hzA, k); }
+            const V = H.ext[e].pos; for (let j = 0; j < 3; j++) _hzP.setComponent(j, V[i * 3 + j] * (1 - u) + V[i * 3 + 3 + j] * u); H.hips.position.lerp(_hzP, k);
+        }
+        // les oreilles couchées : dans le prolongement de la tête, posées sur la nuque et le dos (l'angle le plus bas qui n'y entre pas). f : [gauche, droite], 0 droite, 1 couchée
+        const _heO = new THREE.Vector3(), _heT = new THREE.Vector3(), _heP = new THREE.Vector3(), HE_EP = 0.008, HE_BAS = 0.03;   // (la base de l'oreille s'aplatit aussi contre la nuque)
+        function hareEars(G, f) {
+            const H = G.hz, m = G.mesh; if (f[0] < 0.01 && f[1] < 0.01) { for (let i = 0; i < 2; i++) H.earB[i].position.copy(H.earP[i]); return; } m.updateMatrixWorld(true);
+            for (let i = 0; i < 2; i++) { const b = H.earB[i]; b.position.copy(H.earP[i]); if (f[i] < 0.01) continue; b.updateWorldMatrix(false, false); m.worldToLocal(b.getWorldPosition(_heO)); { const c = HE_BAS * f[i] * (G.cur === 'lie' ? 0.35 : 1); _heO.y -= c; _heO.z -= c * 0.4; } b.position.copy(b.parent.worldToLocal(m.localToWorld(_heP.copy(_heO)))); b.updateMatrixWorld(true); m.worldToLocal(b.localToWorld(_heT.copy(H.ears[i]))).sub(_heO); const l = _heT.length(); if (l < 1e-3) continue;
+                let e = -1.2; for (const [o, p] of H.back) { m.worldToLocal(o.localToWorld(_heP.copy(p))); const dz = _heO.z - _heP.z; if (dz < 0.02 || dz > l) continue; e = Math.max(e, Math.atan2(_heP.y + HE_EP - _heO.y, dz)); }
+                const sd = i ? -1 : 1; _heP.set(sd * 0.1, Math.sin(e), -Math.cos(e)).normalize(); _heT.divideScalar(l);
+                // dans le repère de l'animal, puis de l'os
+                _hzA.setFromUnitVectors(_heT, _heP); m.getWorldQuaternion(_hzB); b.parent.getWorldQuaternion(_gq2); _gq2.invert().multiply(_hzB); _hzA.premultiply(_gq2).multiply(_gq2.invert()).multiply(b.quaternion).normalize(); b.quaternion.slerp(_hzA, f[i]); b.updateMatrixWorld(true); }
+        }
         async function loadEmbeddedModels() {
             let data = null; try { data = JSON.parse(document.getElementById('glb-data').textContent); } catch (e) { return; }
             for (const n in EMBED) {
@@ -11988,8 +12059,9 @@ void main() { vP = pcoord;
                     if (HEAD_YAW[dn]) headStraight(g, HEAD_YAW[dn]);
                     if (dn === 'Dog' || dn === 'FoxT') { loopSeam(g, 'Gallop'); canidBody(g, dn); canidStraight(g); }
                     try { lieTuck(g, LIE_TUCK[n]); } catch (e) { console.warn('couché', n, e); }
+                    if (n === 'Hare') try { hareClips(g); } catch (e) { console.warn('galop du lièvre', e); }
                     const E = EMBED[n], S = MODEL_SLOTS[E.slot];
-                    const tpl = { scene: g.scene, clips: clipsOf(g.animations), k: E.k, rotY: E.rotY || 0, S, embed: n, cfg: E };
+                    const tpl = { hare: g.hare, scene: g.scene, clips: clipsOf(g.animations), k: E.k, rotY: E.rotY || 0, S, embed: n, cfg: E };
                     if (E.wm) for (const nm of ['canter', 'sprint']) tpl.clips[nm] = g.animations.find(a => a.name === nm) || null;
                     if (n === 'RedDeerStag' && !MODELS.BICHE) MODELS.BICHE = Object.assign({}, tpl, { k: 0.95 });   // la biche : le même cervidé, sans bois, plus léger
                     if (n === 'RoeHind') MODELS.BICHE = Object.assign({}, tpl, { k: 1.1, embed: 'Hind', cfg: Object.assign({}, E, { roe: false, antler: null }) });   // la vraie biche, à 1,13 m au garrot
@@ -12020,7 +12092,8 @@ void main() { vP = pcoord;
             { const G = wrap.userData.gltf; G.mesh = wrap; G.root = root; G.sk = tpl === MODELS.BICHE && tpl.embed === 'Hind' ? 'CERF' : (tpl.cfg && tpl.cfg.slot) || 'CHIEN'; G.sw = 0; swimRig(G, root); if (!G.mc) G.al = GAME_GAIT[tpl.embed] || null; if (tpl.embed === 'Hind') { G.tr = 2.4; G.gal = 5; } }   // v9.46 : la nage ; v10.19 : les allures du gibier
             if (CV_REACH[tpl.embed] && acts.gallop) try { cervidRig(wrap.userData.gltf, root, tpl); } catch (e) { console.warn('galop des antérieurs', e); }   // v9.56 : les antérieurs au galop (v9.57 : aussi renard, loup, sanglier)
             if (CR_MAX[tpl.embed] && acts.gallop) canidRig(wrap.userData.gltf, root, tpl, wrap);
-            if (tpl.embed === 'Hare' && wrap.userData.gltf.cr && acts.idle) { const G = wrap.userData.gltf; G.hr = { sp: boneOf(root, /^Spine$/), nk: boneOf(root, /^Neck$/), w: 0 }; }   // (v9.71) le lièvre, le lapin arrêtés : l'avant relevé, les antérieurs droits
+            if (tpl.embed === 'Hare' && wrap.userData.gltf.cr && acts.idle) { const G = wrap.userData.gltf; G.hr = { sp: boneOf(root, /^Spine$/), nk: boneOf(root, /^Neck$/), w: 0 };
+                if (tpl.hare) { const H = tpl.hare, b = n => boneOf(root, new RegExp('^' + n + '$')); G.hz = { k: 0, N: H.N, ext: H.ext, B: H.ext.map(T => H.names.map(n => [b(n), T[n]])), hips: b('Hips'), earB: [b('EarL'), b('EarR')], ears: H.ears, ear0: [b('EarL').quaternion.clone(), b('EarR').quaternion.clone()], earP: [b('EarL').position.clone(), b('EarR').position.clone()], back: H.back.map(([n, p]) => [b(n), p]) }; } }   // (v9.71) le lièvre, le lapin arrêtés : l'avant relevé, les antérieurs droits
             if (acts.rise) { acts.rise.setLoop(THREE.LoopOnce); acts.rise.clampWhenFinished = true; }
             if (acts.death) { acts.death.setLoop(THREE.LoopOnce); acts.death.clampWhenFinished = true; }   // mis bas : il s'effondre une fois, et reste à terre   // se relever : une fois, de l'arrière d'abord (cervidés), de l'avant (sanglier)
             return { wrap, root };
@@ -12050,9 +12123,11 @@ void main() { vP = pcoord;
         // la cadence : celle du cheval au galop (2 par seconde vers 9,5 m/s), ramenée au poids de l'animal (masse puissance -0,15) ; la foulée s'allonge avec la vitesse pour le reste.
         const GAME_GAIT = { RedDeerStag: { walk: [1.3, 1], trot: [3.65, 1], gallop: [11.5, 2.4, 10], up: 0.03 }, Hind: { walk: [1.24, 1.1], trot: [3.52, 1.05], gallop: [11.8, 2.5, 10], up: 0.015 },
             RoeHind: { walk: [0.79, 1.25], trot: [2.24, 1.15], gallop: [7.5, 3.2, 10], up: 0.01 },
-            WildBoar: { walk: [0.84, 1.35], trot: [2.5, 1.15], gallop: [8.0, 2.7, 8], up: 0.03 }, Hare: { walk: [0.42, 1.3], gallop: [9.2, 4.4, 10, 0.8], up: 0.02 } };   // up : le corps remonté d'autant au galop, le sabot ne s'enfonce plus à mi-appui ; 4e nombre : la foulée la plus courte
+            WildBoar: { walk: [0.84, 1.35], trot: [2.5, 1.15], gallop: [8.0, 2.7, 8], up: 0.03 }, Hare: { walk: [0.42, 1.3], gallop: [9.2, 4.4, 10, 0.8], up: 0 } };   // up : le corps remonté d'autant au galop, le sabot ne s'enfonce plus à mi-appui ; 4e nombre : la foulée la plus courte
         function gameGait(G, vs) { const L = G.al[G.cur], sz = G.mesh.scale.z || 1; if (!L) return null;
             if (G.cur !== 'gallop') return { amp: L[1], ts: Math.max(0.45, Math.min(3.2, vs / (L[0] * L[1] * sz))) };
+            if (G.hz) { const cad = L[1] * sz ** -0.45 * (Math.max(1, vs) / (L[2] * Math.sqrt(sz))) ** 0.4, f = G.hotteK && G.fat > 0 ? G.fat : 0, S = vs / cad / sz / (1 + 0.3 * f), c = HARE_RUN.C.S, a = HARE_RUN.A.S, b = HARE_RUN.B.S, k = G.hz.k = S < a ? Math.max(-1, (S - a) / (a - c)) : Math.min((G.sk === 'LAPIN' ? 0.6 : 1) * (1 - f), (S - a) / (b - a));
+                const amp = Math.max(0.7, Math.min(1, S / c)); return { amp, ts: Math.max(0.3, Math.min(2.4, vs * G.acts.gallop.getClip().duration / ((a + (k < 0 ? a - c : b - a) * k) * amp * sz))) }; }   // (v10.30) le lièvre, le lapin : plus il va vite, plus il s'étend
             const v0 = L[0] * sz, t = L[1] * sz ** -0.45 * G.acts.gallop.getClip().duration * (Math.max(1, vs) / (L[2] * Math.sqrt(sz))) ** 0.4, cr = G.hotteK && G.fat > 0 ? 1 + 0.3 * G.fat : 1, amp = Math.max(L[3] || 0.6, Math.min(1.3, vs / (v0 * t))) / cr;   // (cr : sur ses fins, le lièvre, le lapin font des bonds plus courts et plus pressés, à la même vitesse)
             return { amp, ts: Math.max(0.35, Math.min(2.2, vs / (v0 * amp))) }; }
         // (v10.18) le passage d'une allure à l'autre part du mélange où l'on en est : avant, un chien qui changeait d'avis en cours de route (du nez à terre au trot, et retour)
@@ -12118,11 +12193,13 @@ void main() { vP = pcoord;
             if (G.xf) fadeStep(G, dt);
             mixerRewrite(G.mixer); G.mixer.update(dt); G.dt = dt;
             if (amp !== 1) strideAmp(G, G.cur, amp, A ? A.getEffectiveWeight() : 1);
+            if (G.hz) hareStretch(G);
             if (G.post) G.post(); if (G.mc) lieSol(G); if (G.life && !G.limp) G.life(dt);
             if (G.cv) { G.cv.w += ((G.cur === 'gallop' && !G.swimT ? 1 : 0) - G.cv.w) * Math.min(1, dt * 6); if (G.cv.w > 0.02) cervidForelegs(G); }
-            if (G.cr && !G.swimT) { const A = G.acts.gallop, w = A && A.isRunning() ? A.getEffectiveWeight() : 0; if (w > 0.02) canidReach(G, Math.min(1, w)); }   // (v9.81) tant que le galop pèse dans le fondu (avant : coupée net au changement d'allure, l'antérieur sautait)
+            if (G.cr && !G.hz && !G.swimT) { const A = G.acts.gallop, w = A && A.isRunning() ? A.getEffectiveWeight() : 0; if (w > 0.02) canidReach(G, Math.min(1, w)); }   // (v9.81) tant que le galop pèse dans le fondu (avant : coupée net au changement d'allure, l'antérieur sautait)
             if (G.hr && !G.swimT) hareRest(G);
             if (G.fat > 0.01 && G.hotteK && !G.swimT && !G.limp) hottePose(G); if (G.low && !G.swimT && !G.limp) { if ((G.lowT -= dt) < 0) { G.low = Math.max(0, G.low - dt * 1.5); G.lowS.w = G.low; } lowHead(G, G.low); }   // (v10.14) les signes de fatigue
+            if (G.hz) hareEars(G, G.earF || [0, 0]);
             if (G.pg && !G.mc) { G.pg.w += ((G.cur === 'gallop' ? 1 : 0) - G.pg.w) * Math.min(1, dt * 5); if (G.pg.w > 0.02) { const r = gallopOverlay(G, vs, dt); dipApply(G); return r; } }
             if (G.sw > 0.01 && G.swB) { swimOverlay(G, vs, dt); return 0; }
             else if (G.swOn) { G.swOn = false; if (G.root) G.root.rotation.x = 0; }
@@ -12272,6 +12349,22 @@ void main() { vP = pcoord;
         }
         // la vie au repos : la tête qui se tourne, le nez au vent, les oreilles qui bougent ; vers la menace quand il est inquiet
         const EAR_ECOUTE = -1.15, EAR_TAPI = -2.4, TAPI_CH = 0.2, TAPI_DY = 0.075, EAR_LIE_UP = 1.1;   // (v9.84) EAR_LIE_UP : couché au gîte, le clip plaque déjà les oreilles ; à l'écoute, il les relève d'autant
+        // (v10.30) les oreilles du lièvre et du lapin. En course : droites, il écoute ce qui le suit ; ou couchées, posées sur le dos, d'autant plus souvent qu'il file ou qu'il est serré de près.
+        // Une seule couchée : rare, le plus souvent quand il est déboussolé (il vient de tourner court, ou plusieurs fois de suite). Au gîte : couchées, sauf quand il les redresse pour écouter.
+        function earsHare(G, L, dt, tapi, ears, wrap) {
+            const v = G.vs || 0, run = !tapi && v > 2.5 && !G.limp, q = wrap.getWorldDirection(_heO), yw = Math.atan2(q.x, q.z), dy = L.yw == null ? 0 : Math.abs(((yw - L.yw) % 6.2832 + 9.4248) % 6.2832 - 3.1416); L.yw = yw;
+            L.tour = Math.min(6, (L.tour || 0) + Math.min(1, dy)) * Math.exp(-dt / 2.5); const perdu = run && L.tour > 1.4; L.f = L.f || [0, 0]; L.rt = (L.rt || 0) - dt;
+            if (perdu && !L.perdu && Math.random() < 0.5) L.rt = 0; L.perdu = perdu;
+            if (G.earSet) L.tf = { DROITES: [0, 0], COUCHEES: [1, 1], UNE: [1, 0] }[G.earSet];
+            else if (tapi || v < 0.5 && G.cur === 'lie') { L.tf = G.ecoute || !tapi ? [0, 0] : [1, 1]; L.rt = 0; }
+            else if (G.depart && v > 1) { L.tf = [1, 1]; L.rt = 0.5; }
+            else if (!run) { L.tf = [0, 0]; L.rt = 0; }
+            else if (L.rt <= 0 || !L.tf) { const un = Math.random() < (perdu ? 0.45 : 0.03), pd = Math.min(0.9, 0.3 + (v > 12 ? 0.35 : v > 7 ? 0.2 : 0) + (G.presse ? 0.25 : 0)), s = Math.random() < 0.5 ? 1 : 0;
+                L.tf = un ? [s, 1 - s] : Math.random() < pd ? [1, 1] : [0, 0]; L.rt = un ? 1.5 + Math.random() * 2.5 : 3 + Math.random() * 6; }
+            L.et -= dt; if (G.limp) L.te = [0, 0]; else if (run) L.te = [0, 1].map(i => -0.12 + Math.sin(state.elapsed * 3 + i) * 0.05); else if (tapi) L.te = [-0.5, -0.38]; else if (L.et <= 0) { L.et = 0.3 + Math.random() * 2.2; L.te = L.te.map(() => (Math.random() - 0.5) * 0.9); }
+            for (let i = 0; i < 2; i++) { const b = G.hz.earB[i]; L.e[i] += ((L.te[i] || 0) - L.e[i]) * Math.min(1, dt * 8); L.f[i] += (L.tf[i] - L.f[i]) * Math.min(1, dt * 7); b.quaternion.copy(G.hz.ear0[i]); rotModelAxis(wrap, b, AX_X, L.e[i] * (1 - L.f[i])); }
+            G.earF = G.limp ? null : L.f;   // posées après tout le reste (tête, dos rond) : voir gltfGait
+        }
         function addLife(wrap, root, opt) {
             const G = wrap.userData.gltf; if (!G) return;
             const bn = re => boneOf(root, re), neck = bn(/^Neck2?$/) || bn(/^Neck1$/), head = bn(/^Head$/), hips = bn(/^Hips$/) || bn(/^Pelvis$/i);
@@ -12281,8 +12374,8 @@ void main() { vP = pcoord;
                 const still = (G.vs || 0) < 0.5;
                 L.t -= dt;
                 const tapi = opt.dresse && G.tapi && !G.dresse;   // au gîte, plaqué : la tête basse, immobile, les oreilles couchées sur le dos
-                L.tap = (L.tap || 0) + ((tapi ? 1 : 0) - (L.tap || 0)) * Math.min(1, dt * 2.5); if (L.tap > 0.002 || root.scale.y !== root.scale.x) { const pz = G.lieK ? 0.35 : 1; root.scale.y = root.scale.x * (1 - 0.25 * pz * L.tap); root.position.y = ry0 - TAPI_DY * pz * L.tap; }   // le ventre au sol, le dos à fleur de terre (la pose couchée en fait déjà l'essentiel)
-                if (G.formeTilt) { root.rotation.x = -G.formeTilt * L.tap; if (L.tap < 0.01 && !tapi) { G.formeTilt = 0; root.rotation.x = 0; } }   // (v9.84) dans sa forme, plus creuse à l'arrière : la croupe enfoncée, le menton au ras du sol
+                L.tap = (L.tap || 0) + ((tapi ? 1 : 0) - (L.tap || 0)) * Math.min(1, dt * 2.5); if (L.tap > 0.002 || root.scale.y !== root.scale.x) { const pz = G.lieK ? 0.35 : 1; root.scale.y = root.scale.x * (1 - 0.25 * pz * L.tap); root.position.y = ry0 - (G.hz ? 0 : TAPI_DY * pz * L.tap); }   // le ventre au sol, le dos à fleur de terre (la pose couchée en fait déjà l'essentiel)
+                if (G.hz) G.formeTilt = 0; if (G.formeTilt) { root.rotation.x = -G.formeTilt * L.tap; if (L.tap < 0.01 && !tapi) { G.formeTilt = 0; root.rotation.x = 0; } }   // (v9.84) dans sa forme, plus creuse à l'arrière : la croupe enfoncée, le menton au ras du sol
                 if (tapi) { L.ty = 0; L.tp = G.cur === 'lie' ? 0 : 0.18; L.t = 1; }   // (v9.84) couché, la tête est déjà allongée au sol par la pose
                 else if (G.lookAt) { const w = new THREE.Vector3(); wrap.getWorldPosition(w); const q = new THREE.Quaternion(); wrap.getWorldQuaternion(q); const d = new THREE.Vector3(G.lookAt.x - w.x, 0, G.lookAt.z - w.z).applyQuaternion(q.invert());
                     L.ty = Math.max(-1.1, Math.min(1.1, Math.atan2(d.x, d.z))); L.tp = -0.12; }
@@ -12293,6 +12386,7 @@ void main() { vP = pcoord;
                 if (head) rotAbsMulti(G, 'lhd', wrap, head, [[AX_Y, L.yaw * 0.5 * k], [AX_X, L.pitch * k]]);
                 // en course, le lièvre porte les oreilles droites (il écoute ce qui le suit), ou couchées sur le dos quand il file à fond, serré de près ;
                 // il garde la même façon quelques secondes, puis change ; l'une se rabat parfois à demi
+                if (G.hz) earsHare(G, L, dt, tapi, ears, wrap); else {
                 L.rt = (L.rt || 0) - dt;
                 if (L.wasLie && G.cur !== 'lie') L.e = L.e.map(() => EAR_TAPI * 0.9); L.wasLie = G.cur === 'lie';   // (v9.84) il quitte le gîte les oreilles sur le dos (le clip les y avait)
                 if (opt.dresse && G.depart && !tapi && (G.vs || 0) > 1) { L.re = EAR_TAPI * 0.9; L.rt = 0.3; L.rd = 0; }   // (v9.84) le déboulé : les premières foulées, ramassé, les oreilles plaquées
@@ -12302,13 +12396,13 @@ void main() { vP = pcoord;
                     L.te = L.te.map((_, i) => L.re + (i === L.rs && L.re > -1 ? -L.rd : 0) + Math.sin(state.elapsed * 3 + i) * 0.04); L.et = 0.4; }
                 else L.re = undefined;
                 L.et -= dt; if (tapi) L.te = L.te.map((_, i) => G.cur === 'lie' ? (G.ecoute ? EAR_LIE_UP + (i ? 0.1 : -0.06) : 0) : G.ecoute ? EAR_ECOUTE + (i ? 0.12 : -0.08) : EAR_TAPI); else if (L.re !== undefined) {} else if (L.et <= 0) { L.et = 0.3 + Math.random() * 2.2; L.te = L.te.map(() => (Math.random() - 0.5) * 0.9); }
-                ears.forEach((b, i) => { L.e[i] += (L.te[i] - L.e[i]) * Math.min(1, dt * 8); rotAbsMulti(G, 'le' + i, wrap, b, [[AX_X, L.e[i]]]); });
+                ears.forEach((b, i) => { L.e[i] += (L.te[i] - L.e[i]) * Math.min(1, dt * 8); rotAbsMulti(G, 'le' + i, wrap, b, [[AX_X, L.e[i]]]); }); }
                 // le lièvre inquiet se dresse
                 if (opt.dresse && G.dresse) { L.sw += (1 - L.sw) * Math.min(1, dt * 3); } else L.sw += (0 - L.sw) * Math.min(1, dt * 3);
                 if (opt.dresse && L.sw > 0.02) { const sp = bn(/^Spine$/), ch = bn(/^Chest$/); rotAbsMulti(G, 'lsp', wrap, sp, [[AX_X, -0.35 * L.sw]]); rotAbsMulti(G, 'lch', wrap, ch, [[AX_X, -0.3 * L.sw]]); }
-                else if (L.tap > 0.02) { const ch = bn(/^Chest$/); if (ch) rotAbsMulti(G, 'tch', wrap, ch, [[AX_X, TAPI_CH * L.tap]]); }   // plaqué : l'avant-main au ras du sol
+                else if (L.tap > 0.02 && !G.hz) { const ch = bn(/^Chest$/); if (ch) rotAbsMulti(G, 'tch', wrap, ch, [[AX_X, TAPI_CH * L.tap]]); }   // plaqué : l'avant-main au ras du sol
                 // le balancier du galop (comme le cheval) : tout le corps bascule au rythme de la foulée, d'autant plus qu'il va vite
-                const act = G.acts && G.acts[G.cur], fast = act && !G.mc && (G.vs || 0) > 3 && /gallop|sprint|canter|run/i.test(G.cur || '');   // la capture a déjà son balancier
+                const act = G.acts && G.acts[G.cur], fast = act && !G.mc && !G.hz && (G.vs || 0) > 3 && /gallop|sprint|canter|run/i.test(G.cur || '');   // la capture a déjà son balancier
                 if (hips && (fast || L.rk)) { const f = fast ? act.time / Math.max(0.05, act.getClip().duration) : 0; L.rk = fast ? Math.min(0.11, 0.03 + (G.vs || 0) * 0.005) : 0;
                     rotAbsMulti(G, 'rock', wrap, hips, [[AX_X, L.rk * Math.cos(Math.PI * 2 * (f - 0.5))]]); }
             };
@@ -24528,7 +24622,7 @@ void main() { vP = pcoord;
                     if (aj > 0 || jl > 0) { a.y = g0 + lift + jl + aj; W.m = 0; }   // en l'air, au-dessus de l'eau
                     else a.y = wetY(a.x, a.z, g0, animObj.mesh.userData.baseY || 0.5, W) + (W.m === 2 ? Math.sin(state.elapsed * 5) * 0.025 : W.m === 1 ? lift * 0.5 : lift);   // (v9.44) à sec, pieds dans l'eau, ou à la nage
                     if (animObj.mesh) bankTick(animObj, animalGroup, animObj.mesh.children[0], dt); }   // penché dans les crochets
-                else a.y = groundHeight(a.x, a.z) + lift * 0.4 - (state.animalState === 'HIDE' ? (state.formeSink || 0) * (/LIEVRE|LAPIN/.test(selectedAnimal) && state.forme ? 0.5 : 1) : 0);   // plaqué dans sa forme (v9.84 : le lièvre, le lapin à moitié, le reste par la bascule de la croupe)
+                else a.y = groundHeight(a.x, a.z) + lift * 0.4 - (state.animalState === 'HIDE' ? (state.formeSink || 0) : 0);   // plaqué dans sa forme
                 if (animObj.mesh && !/LIEVRE|LAPIN/.test(selectedAnimal)) layTilt(animObj, animalGroup, animObj.mesh.children[0], pose === 'LIE' && !tw.water, dt);   // (le lièvre, le lapin : leur forme s'en charge)
                 if (pose === 'LIE' && tw.water) a.y = Math.max(groundHeight(a.x, a.z), waterLevel(a.x, a.z) - animObj.mesh.userData.baseY * 0.85); // caché dans l'eau, le nez dehors
             }
@@ -31129,6 +31223,7 @@ void main() { vP = pcoord;
             AT.key = k; atEl('key').value = k; const L = atVariantes(), s = atEl('var'); s.innerHTML = L.map(([a, b]) => `<option value="${esc(a)}">${esc(b)}</option>`).join(''); s.style.display = L.length ? '' : 'none';
             AT.vr = L.length ? (k === 'CERF' ? 'DC' : k === 'CHEVREUIL' ? 'BROC6' : k === 'SANGLIER' ? 'TIERS' : L[0][0]) : ''; s.value = AT.vr; AT.fat = 0; atEl('fat').value = 0; atEl('fat-n').textContent = '0 %'; atEl('fat').disabled = !(HOTTE[k] || k === 'CERF' || k === 'CHEVREUIL'); atConstruit(); }
         function atVariante(v) { AT.vr = v; atConstruit(); }
+        function atOreilles(v) { AT.or = v; const G = atG(); if (G && G.hz) G.earSet = v || null; AT.cyc = null; AT.cycT = 0.9; if (!AT.play) for (let i = 0; i < 30; i++) atAnime(1e-4 + (atCycle() ? 0 : 0.03)); }
         function atConstruit() {
             if (AT.m3) { AT.S.remove(AT.m3); atPelageRendu(); }
             const k = AT.key, g = AT.m3 = new THREE.Group(); let q;
@@ -31141,6 +31236,7 @@ void main() { vP = pcoord;
             q.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.color && !m.userData.at0) m.userData.at0 = m.color.clone(); });
             atEl('poses').innerHTML = atPoses().map(([a, b]) => `<button class="at-b" data-k="${a}" onclick="atAllure('${a}')">${b}</button>`).join('');
             const osOk = !!(atG() && atG().swB); atEl('regs').innerHTML = AT_REGS.filter(r => !r[7] || osOk).map(r => `<label class="at-s"><span>${r[1]}</span><input type="range" data-r="${r[0]}" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${atReg(r[0])}" oninput="atRegle('${r[0]}', +this.value)"><span id="at-r-${r[0]}"></span></label>`).join('');
+            { const G = atG(), h = !!(G && G.hz); atEl('or-l').style.display = h ? '' : 'none'; if (h) G.earSet = AT.or || null; }
             atRegsMaj(); atAllure(atPoses().some(p => p[0] === AT.pose) ? AT.pose : 'MENEE');
         }
         function atAllure(p) {
@@ -31183,7 +31279,6 @@ void main() { vP = pcoord;
             AT.q.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.color && m.userData.at0) m.color.setRGB(m.userData.at0.r * c * (1 + w * 0.6), m.userData.at0.g * c, m.userData.at0.b * c * (1 - w * 0.6)); }); }
         // la pose des pieds sur une foulée : un pied est à l'appui quand il est au plus bas et qu'il recule sous le corps
         const AT_PIEDS = [['PawL', 'avant gauche'], ['PawR', 'avant droit'], ['FootL', 'arrière gauche'], ['FootR', 'arrière droit']];
-        // (au galop, le pied du lièvre et du lapin se déroule : la pointe se lève pendant l'appui, d'où un seuil plus large dans atPieds)
         // (v10.29) le vrai dessous du pied : le bas de la peau portée par le dernier os du membre (chez le cerf et le chevreuil, ce dernier os commence au genou et au jarret : le suivre, lui, donnait la moitié de la vitesse du sabot)
         function atSemelles() {
             const G = atG(); if (!G || !G.swB) return []; AT.q.updateMatrixWorld(true); const o = new THREE.Vector3(), q = new THREE.Vector3(), b0 = new THREE.Vector3(), M = new THREE.Matrix4();
@@ -31192,13 +31287,14 @@ void main() { vP = pcoord;
                     const ar = p.array || p.data.array, u = p.normalized ? 1 / (ar instanceof Int16Array ? 32767 : ar instanceof Uint16Array ? 65535 : ar instanceof Int8Array ? 127 : 255) : 1;
                     for (let i = 0; i < p.count; i++) { const w = [W.getX(i), W.getY(i), W.getZ(i), W.getW(i)], k = [I.getX(i), I.getY(i), I.getZ(i), I.getW(i)]; if (k[w.indexOf(Math.max(...w))] !== j) continue;
                         b0.fromBufferAttribute(p, i).multiplyScalar(u).applyMatrix4(m.bindMatrix); M.multiplyMatrices(e.matrixWorld, m.skeleton.boneInverses[j]); P.push(q.copy(b0).applyMatrix4(M).applyMatrix4(m.bindMatrixInverse).applyMatrix4(m.matrixWorld).clone()); } });
-                if (!P.length) return { e, p: new THREE.Vector3() }; P.sort((a, b) => a.y - b.y); const L = P.slice(0, Math.max(3, Math.ceil(P.length * 0.1))); o.set(0, 0, 0); for (const v of L) o.add(v); o.multiplyScalar(1 / L.length); o.y = L[0].y; return { e, p: e.worldToLocal(o.clone()) }; });
+                if (!P.length) return { e, p: new THREE.Vector3() }; P.sort((a, b) => a.y - b.y); let L = P.slice(0, Math.max(3, Math.ceil(P.length * 0.1))); if (G.hz) L = P.filter(a => a.y < P[0].y + 0.05 * AT.haut).sort((a, b) => b.z - a.z).slice(0, 3);   // (le lièvre, le lapin : le bout du pied, sur lequel il se déroule)
+                 o.set(0, 0, 0); for (const v of L) o.add(v); o.multiplyScalar(1 / L.length); o.y = L[0].y; return { e, p: e.worldToLocal(o.clone()) }; });
         }
         function atPieds() {
             const G = atG(), C = atCycle(); if (!C || C.nage || !G.swB || G.xf) return null; const N = 48, t0 = C.A.time, d = C.A.getClip().duration, P = AT_PIEDS.map(() => []), v = new THREE.Vector3(), sv = AT.v;
             for (let i = 0; i < N; i++) { C.A.time = i / N * d; atAnime(1e-6); AT.q.updateMatrixWorld(true); AT.sem.forEach((s, k) => { if (!s) { P[k].push([0, 0]); return; } s.e.localToWorld(v.copy(s.p)); P[k].push([v.y, v.z]); }); }
             C.A.time = t0; atAnime(1e-6);
-            return { N, cur: G.cur, L: P.map(p => { const y = p.map(q => q[0]), a = Math.min(...y), b = Math.max(...y), h = Math.max(1e-6, b - a); return p.map((q, i) => { const n = p[(i + 1) % N], m = p[(i + N - 1) % N]; return q[0] < a + Math.max(0.15 * h, (/LIEVRE|LAPIN/.test(AT.key) ? 0.2 : 0.05) * AT.haut) && n[1] < m[1] ? 1 : 0; }); }), z: P.map(p => p.map(q => q[1])) }; }
+            return { N, cur: G.cur, L: P.map(p => { const y = p.map(q => q[0]), a = Math.min(...y), b = Math.max(...y), h = Math.max(1e-6, b - a); return p.map((q, i) => { const n = p[(i + 1) % N], m = p[(i + N - 1) % N]; return q[0] < a + (G.hz && G.cur === 'gallop' ? 0.024 * AT.haut : Math.max(0.15 * h, 0.05 * AT.haut)) && n[1] < m[1] ? 1 : 0; }); }), z: P.map(p => p.map(q => q[1])) }; }
         function atPiedsDessin() {
             const cv = atEl('pieds'), x = cv.getContext('2d'), C = AT.cyc; cv.style.display = C ? '' : 'none'; if (!C) return; x.clearRect(0, 0, 600, 184); x.font = '20px sans-serif'; x.textBaseline = 'middle';
             x.fillStyle = '#cdd6dd'; x.fillText('Les pieds à l\'appui', 14, 18); const X = 170, W = 416;
