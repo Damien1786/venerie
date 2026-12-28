@@ -9,6 +9,7 @@ fs.mkdirSync(T, { recursive: true });
   const etat = p => p.evaluate(async () => { const o = {}; for (const q of ['meute', 'sons']) for (const [k, v] of await ptLire(q)) { let t; if (v instanceof Blob || v instanceof ArrayBuffer) { const u = new Uint8Array(v instanceof Blob ? await v.arrayBuffer() : v); let h = 7; for (const x of u) h = (h * 31 + x) >>> 0; t = (v instanceof Blob ? 'blob ' + v.type : 'octets') + ' ' + u.length + ' ' + h; } else t = JSON.stringify(v).replace(/,"roles":\[\]/g, ''); o[q + '|' + k] = t; } return o; });
   const [A, B] = await Promise.all([page(), page()]);
   // chez moi
+  ok(await A.evaluate(() => getComputedStyle(document.getElementById('partage')).display === 'none'), 'au lancement du jeu, la feuille est fermée');
   const lu = p => p.waitForFunction(() => /^—/.test(document.getElementById('pt-sons-n').textContent) && !/lecture/.test(document.getElementById('pt-sons-n').textContent), null, { timeout: 30000 }); await A.evaluate(() => openPartage()); await lu(A); await A.waitForTimeout(100); ok(await A.evaluate(() => document.getElementById('pt-go').disabled), 'sans meute ni son, rien à créer');
   await A.evaluate(() => { document.getElementById('partage').style.display = 'none'; openMeute(); }); const inp = [0, 1, 2].map(i => A.locator('#meute-lib input[type=file]').nth(i)), msg = () => A.evaluate(() => document.getElementById('meute-msg').textContent);
   await inp[0].setInputFiles(D + 'carnet_export.json'); await A.waitForFunction(() => MR.dogs.length > 0, null, { timeout: 20000 }); await A.waitForTimeout(400);

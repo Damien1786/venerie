@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.25</title>
+    <title>Simulateur Vénerie Pro — v10.26</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4553,7 +4553,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.25</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.26</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4586,7 +4586,7 @@
 
         <div class="btn-row"><button class="btn" onclick="goClick(this, startGame)">ENTRER DANS LE BOIS (chasse libre)</button>
         <button class="btn" onclick="openCareer()">🏰 MODE CARRIÈRE</button></div>
-        <div class="btn-row" style="margin-top:-4px"><button class="btn btn-small" onclick="openCarnet()">📖 Carnet de chasse</button><button class="btn btn-small" onclick="openHelp()">❓ Aide</button><button class="btn btn-small" onclick="openKeys()">⌨️ Touches</button>
+        <div class="btn-row" style="margin-top:-4px"><button class="btn btn-small" onclick="openCarnet()">📖 Carnet de chasse</button><button class="btn btn-small" onclick="openHelp()">❓ Aide</button><button class="btn btn-small" onclick="openKeys()">⌨️ Touches</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button>
             <label class="btn btn-small" style="cursor:pointer"><input type="checkbox" id="tutor-toggle" onchange="setTutor(this.checked)" style="vertical-align:middle"> 🎓 Conseils du vieux piqueux</label></div>
         <div class="vol-row" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()">
             <label>🔊 Général <input class="vol-slider" data-k="master" type="range" min="0" max="100" oninput="setVolume('master', this.value)"></label>
@@ -4602,7 +4602,7 @@
     </div>
 
     <!-- PARTAGER SES DONNÉES (v10.25) -->
-    <div id="partage" class="overlay-screen">
+    <div id="partage" class="overlay-screen" style="display:none">
         <h2 style="color:#ffaa00; margin-top:0;">📦 Partager ma meute et mes sons</h2>
         <p style="font-size:0.9rem; color:#ccc;">Pour qu'un ami chasse avec vos chiens et vos fanfares : <b>1.</b> créez le fichier ci-dessous ; <b>2.</b> envoyez-le-lui avec le jeu ; <b>3.</b> chez lui, sur ce même écran, il clique sur « Ouvrir un fichier reçu ».</p>
         <div style="border:1px solid #654; border-radius:6px; padding:10px; margin:10px 0;"><b>Envoyer</b><div style="margin:8px 0">
@@ -4632,7 +4632,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.25)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.26)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4721,6 +4721,22 @@
         <div id="help-body" style="text-align:left; font-size:0.88rem; line-height:1.45; max-height:64vh; overflow-y:auto; padding-right:6px"></div>
         <div class="btn-row" style="margin-top:10px"><button class="btn btn-small" onclick="event.stopPropagation(); closeHelp()">Fermer (Échap)</button></div>
     </div>
+    <!-- ENVOYER UN RETOUR (v10.26) -->
+    <div id="retour" class="overlay-screen" style="display:none; z-index:10000; width:min(720px, calc(100vw - 32px))" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" onkeydown="retourKey(event)" onkeyup="event.stopPropagation()">
+        <h2 style="color:#ffaa00; margin:0 0 6px">✉️ Envoyer un retour</h2>
+        <p style="font-size:0.88rem; color:#ccc; margin:4px 0 10px">Écrivez votre remarque ; le jeu y ajoute la version, l'ordinateur et la chasse en cours. Copiez le tout, puis collez-le dans un message (WhatsApp, e-mail…) à la personne qui vous a donné le jeu.</p>
+        <div style="text-align:left">
+            <div id="rt-genre" class="btn-row" style="justify-content:flex-start; margin:0 0 8px"></div>
+            <textarea id="rt-texte" rows="5" maxlength="4000" oninput="retourMaj()" placeholder="Qu'avez-vous vu ? Que faisiez-vous juste avant ? Qu'attendiez-vous ?" style="width:100%; box-sizing:border-box; background:#111a; color:#eee; border:1px solid #765; border-radius:6px; padding:8px; font:inherit; font-size:0.95rem; resize:vertical"></textarea>
+            <div style="display:flex; gap:12px; margin-top:8px; align-items:flex-start; flex-wrap:wrap">
+                <div id="rt-photo" style="display:none; font-size:0.8rem; color:#aaa"><img id="rt-img" alt="La vue au moment du retour" style="width:220px; display:block; border-radius:4px; border:1px solid #654; margin-bottom:4px">La vue au moment du retour</div>
+                <details style="flex:1; min-width:240px; font-size:0.85rem"><summary style="cursor:pointer; color:#ffcc66">Voir tout ce qui sera copié</summary><pre id="rt-apercu" style="white-space:pre-wrap; overflow-wrap:anywhere; max-height:30vh; overflow-y:auto; font-size:0.78rem; color:#cde; background:#0006; padding:8px; border-radius:4px; user-select:text"></pre></details>
+            </div>
+        </div>
+        <div id="rt-msg" role="status" style="font-size:0.9rem; color:#ffcc66; min-height:1.4em; margin:6px 0"></div>
+        <div class="btn-row"><button class="btn btn-small" onclick="retourCopier()">📋 Copier le retour</button><button class="btn btn-small" id="rt-photo-b" onclick="retourImage()">📷 Enregistrer l'image</button><button class="btn btn-small" onclick="closeRetour()">Fermer (Échap)</button></div>
+        <p style="font-size:0.78rem; color:#999; margin:6px 0 0">Le jeu n'envoie rien tout seul. Sur un territoire réel, le nom du lieu n'est pas indiqué, mais un message de la chasse peut citer un hameau : relisez avant d'envoyer. En chasse : touche F9.</p>
+    </div>
     <div id="feed-log" class="overlay-screen" style="display:none; z-index:58; width:min(680px, calc(100vw - 40px))" onclick="event.stopPropagation()">
         <h2 style="color:#ffaa00; margin:0 0 6px">📜 Le fil de la chasse</h2>
         <div class="car-note" style="margin-bottom:6px">Tous les messages de la chasse, en entier — le plus récent en haut.</div>
@@ -4728,10 +4744,10 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.25</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.26</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
-        <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
+        <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
         <div id="hunt-pause"><button class="btn btn-small" onclick="event.stopPropagation(); endGame(false, 'Vous avez sonné la retraite : la chasse est abandonnée.')">Sonner la retraite (abandonner la chasse)</button></div>
         <div class="vol-row" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()">
             <label>🔊 Général <input class="vol-slider" data-k="master" type="range" min="0" max="100" oninput="setVolume('master', this.value)"></label>
@@ -4743,6 +4759,12 @@
     </div>
 
     <script>
+        // (v10.26) les erreurs du jeu, gardées pour le retour du joueur (« ✉️ Envoyer un retour ») : les dix premières, avec leur nombre
+        const PANNES = [];
+        function panneNote(e) { try { const m = String(e && e.message || e || '?').slice(0, 200), l = (/:(\d+):\d+\)?\s*$/m.exec(e && e.stack || '') || [])[1], t = m + (l ? ` (ligne ${l})` : ''), P = PANNES.find(x => x.t === t); if (P) P.n++; else if (PANNES.length < 10) PANNES.push({ t, n: 1 }); } catch (x) {} }
+        addEventListener('error', e => { if (e.error || e.message) panneNote(e.error || e.message); });
+        addEventListener('unhandledrejection', e => panneNote(e.reason));
+        { const ce = console.error; console.error = function (...a) { const e = a.find(x => x instanceof Error); if (e) panneNote(e); return ce.apply(console, a); }; }
         // =====================================================================
         // --- LECTURE DES FICHIERS M4A / MP4 : conteneur + décodeur ALAC (Apple Lossless) ---
         // Les navigateurs (Chrome, Edge, Firefox) lisent l'AAC, mais pas l'ALAC d'iTunes ou de l'iPhone :
@@ -5365,11 +5387,9 @@
         let soundDiag = null;
         async function soundSelfTest() {
             if (soundDiag) return soundDiag;
-            const ua = navigator.userAgent, br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'navigateur inconnu';
-            const ver = (ua.match(/(?:Edg|OPR|Firefox|Chrome|Version)\/(\d+)/) || [])[1] || '?', os = /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Android/.test(ua) ? 'Android' : /Linux/.test(ua) ? 'Linux' : '?';
             const a = document.createElement('audio'), cp = a.canPlayType('audio/mp4; codecs="mp4a.40.2"') || 'non';
             const ab = Uint8Array.from(atob(PROBE_M4A), c => c.charCodeAt(0)).buffer, b = await decode(ab);
-            soundDiag = { txt: `${br} ${ver} sous ${os} · lecture AAC : ${b ? 'oui ✔' : 'NON ✘ (' + lastDecodeErr + ')'} · lecteur : ${cp} · moteur audio : ${audioCtx.state}, ${audioCtx.sampleRate} Hz`, aac: !!b };
+            soundDiag = { txt: `${navigateur()} · lecture AAC : ${b ? 'oui ✔' : 'NON ✘ (' + lastDecodeErr + ')'} · lecteur : ${cp} · moteur audio : ${audioCtx.state}, ${audioCtx.sampleRate} Hz`, aac: !!b };
             return soundDiag;
         }
         function fileDiag(f, ab) {
@@ -6811,6 +6831,57 @@ void main() { vP = pcoord;
             if (!state.feedLog) return; state.feedLog = false;
             document.getElementById('feed-log').style.display = 'none'; requestLock();
         }
+        // --- (v10.26) ENVOYER UN RETOUR : la remarque du joueur et ce qu'il faut pour la comprendre (version, ordinateur, chasse en cours, derniers messages), à copier ; rien ne part tout seul ---
+        const RT_GENRES = { BUG: '🐞 Un bug', VRAI: '🦌 Pas réaliste', DUR: '🤔 Pas compris', IDEE: '💡 Une idée', BIEN: '👍 Ça me plaît' }, RT = { on: false, genre: 'BUG', img: null, fige: null };
+        function navigateur() { const u = navigator.userAgent, b = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'navigateur inconnu', v = (u.match(/(?:Edg|OPR|Firefox|Chrome|Version)\/(\d+)/) || [])[1] || '?';
+            return `${b} ${v} sous ${/Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'macOS' : /Android/.test(u) ? 'Android' : /Linux/.test(u) ? 'Linux' : 'système inconnu'}`; }
+        function retourTechnique() {   // chaque ligne à part : si l'une ne peut pas se lire, les autres restent
+            const L = [], add = f => { try { const t = f(); if (t) L.push(t); } catch (e) {} };
+            add(() => `Jeu : ${document.title.split('—').pop().trim()} · ${navigateur()}`);
+            add(() => { const g = renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return `Carte graphique : ${String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)).slice(0, 120)}`; });
+            add(() => `Écran : ${innerWidth}×${innerHeight} · graphismes ${GFX_LEVELS[GFX_KEY].name}${DYNRES.fps ? ` · ${Math.round(DYNRES.fps)} images/s` : ''}${DYNRES.lv ? ` · image allégée (${DYNRES.lv})` : ''}`);
+            if (state.gameStarted || FEED_ALL.length) {
+                add(() => `Chasse : ${GAME_TYPES[selectedAnimal].name} · ${LVL().name} · ${BOOT && BOOT.career ? 'carrière' : 'chasse libre'} · ${isHorseHunt() ? (state.onFoot ? 'à cheval, pied à terre' : 'à cheval') : 'à pied'}`);
+                add(() => MAP_KEY === 'REEL' ? 'Territoire : réel (lieu non indiqué)' : `Territoire : ${MAP.name} · terrain n° ${SEED}`);
+                add(() => state.weather && `Temps : ${state.weather.name || state.weather.key}`);
+                add(() => `Moment : ${fmtClock(state.elapsed)} de chasse · ${FILM.on ? 'film de la chasse' : state.phase ? 'phase ' + state.phase.toLowerCase() : state.inAbois ? 'aux abois' : state.hasLaunched ? 'animal lancé' : 'pas encore lancé'} · joueur en ${Math.round(camera.position.x)}, ${Math.round(camera.position.z)}`);
+                add(() => { const n = {}; for (const h of pack) n[h.mode] = (n[h.mode] || 0) + 1; return pack.length && `Meute : ${pack.length} chiens (${Object.entries(n).map(([k, v]) => `${v} ${String(k).toLowerCase()}`).join(', ')})`; });
+                add(() => FEED_ALL.length && 'Derniers messages :\n' + FEED_ALL.slice(-10).map(e => `  ${fmtClock(e.t)} ${e.txt}`).join('\n'));
+            }
+            add(() => PANNES.length && 'Erreurs du jeu :\n' + PANNES.map(e => `  ${e.t}${e.n > 1 ? ` ×${e.n}` : ''}`).join('\n'));
+            return L.join('\n');
+        }
+        const retourTexte = () => `RETOUR — Simulateur Vénerie Pro\n${RT_GENRES[RT.genre]}\n\n${document.getElementById('rt-texte').value.trim() || '(pas de remarque écrite)'}\n\n--- pour comprendre ---\n${RT.tech || ''}`;
+        const retourMsg = t => { document.getElementById('rt-msg').textContent = t || ''; };
+        function retourMaj() { document.getElementById('rt-apercu').textContent = retourTexte(); retourMsg(''); try { localStorage.setItem('venerie-retour', document.getElementById('rt-texte').value); } catch (e) {} }   // la remarque survit à un rechargement
+        function retourGenre(k) { RT.genre = k; document.getElementById('rt-genre').innerHTML = Object.keys(RT_GENRES).map(g => `<button class="btn lvl ${g === k ? 'sel' : ''}" aria-pressed="${g === k}" onclick="retourGenre('${g}')">${RT_GENRES[g]}</button>`).join(''); retourMaj(); }
+        function retourVue() {   // la vue telle qu'on l'a : redessinée puis copiée aussitôt (la carte graphique efface l'image après l'affichage)
+            try { if (!state.gameStarted) return null; renderWorld(); const c = renderer.domElement, k = Math.min(1, 1280 / c.width), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', 0.85); } catch (e) { return null; }
+        }
+        function openRetour() {
+            if (RT.on || START_BUSY) return; RT.on = true; RT.img = retourVue(); RT.tech = retourTechnique(); RT.fige = state.gameStarted ? state.isPaused : null; if (state.gameStarted) { state.isPaused = true; resetKeys(); }
+            const T = document.getElementById('rt-texte'); if (!T.value) try { T.value = localStorage.getItem('venerie-retour') || ''; } catch (e) {}
+            document.getElementById('rt-photo').style.display = RT.img ? '' : 'none'; document.getElementById('rt-photo-b').style.display = RT.img ? '' : 'none'; if (RT.img) document.getElementById('rt-img').src = RT.img;
+            retourGenre(RT.genre); document.getElementById('retour').style.display = 'block'; document.getElementById('pause-screen').style.display = 'none';
+            if (document.pointerLockElement) document.exitPointerLock(); setTimeout(() => T.focus(), 30);
+        }
+        function closeRetour() {
+            if (!RT.on) return; RT.on = false; document.getElementById('retour').style.display = 'none'; if (document.activeElement) document.activeElement.blur(); if (!state.gameStarted) return;
+            if (!FILM.on && (!state.phase || state.phase === 'BOIS')) setPaused(document.pointerLockElement !== document.body); else state.isPaused = !!RT.fige;   // en chasse : l'écran de pause, un clic pour reprendre ; au film, au rapport, à l'hallali : comme c'était
+        }
+        function retourKey(e) { e.stopPropagation(); if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); closeRetour(); } }
+        addEventListener('keydown', e => { if (e.code !== 'F9' || e.repeat) return; e.preventDefault(); e.stopPropagation(); RT.on ? closeRetour() : openRetour(); }, true);
+        addEventListener('keydown', e => { if (!RT.on || document.getElementById('retour').contains(e.target)) return; e.stopPropagation(); if (e.code === 'Escape') { e.preventDefault(); closeRetour(); } }, true);   // la feuille ouverte : aucune touche n'agit sur la chasse
+        async function retourCopier() {
+            const t = retourTexte(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
+            if (!ok) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; document.getElementById('retour').appendChild(a); a.select(); try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); }
+            if (ok) { try { localStorage.removeItem('venerie-retour'); } catch (e) {} }
+            else document.querySelector('#retour details').open = true;
+            retourMsg(ok ? `✔ Copié. Collez-le dans un message (Ctrl+V)${RT.img ? ', et joignez l\'image si elle aide à comprendre' : ''}.` : '✘ Le navigateur refuse la copie : sélectionnez le texte ci-dessus et copiez-le avec Ctrl+C.');
+        }
+        function retourImage() {
+            if (!RT.img) return; const a = document.createElement('a'); a.href = RT.img; a.download = 'retour_venerie.jpg'; document.body.appendChild(a); a.click(); a.remove(); retourMsg('✔ Image « retour_venerie.jpg » enregistrée dans vos téléchargements : joignez-la à votre message.');
+        }
         // --- L'AIDE : les touches, la légende des cartes, l'écran, les niveaux ---
         const HELP = { tab: 'cartes' };
         const hk = c => `<kbd>${keyLabel(KEYMAP[c] || c)}</kbd>`, hdot = (c, w) => `<span class="hl-dot" style="background:${c}${w ? ';border-color:#fff' : ''}"></span>`, hsq = c => `<span class="hl-sq" style="background:${c}"></span>`;
@@ -6867,7 +6938,7 @@ void main() { vP = pcoord;
                 <tr><td>◎ blanc</td><td>L'endroit du <b>lancer</b>.</td></tr>
                 <tr><td>🎺 et son cercle</td><td>Un <b>valet</b> : cercle jaune, il est à son poste ; gris, il s'y rend. Il sonne la vue s'il voit passer l'animal et arrête les chiens qui chassent le change.</td></tr>
                 <tr><td>🌿</td><td>Vos <b>brisées</b>.</td></tr></table>`],
-            ecran: ['🖥️ Écran', () => `<table>
+            ecran: ['🖥️ Écran', () => `<table><tr><td style="white-space:nowrap;padding-right:12px"><b>F9</b></td><td>✉️ Envoyer un retour : un bug, une remarque ; la chasse s'arrête et le jeu prépare le message à copier.</td></tr>
                 <tr><td>En haut à gauche</td><td><b>L'animal</b> : son comportement, son énergie de fuite et son fond (ce qui lui reste). Dessous, <b>la meute</b> : une pastille par chien, aux couleurs de la carte.</td></tr>
                 <tr><td>En haut à droite</td><td><b>L'environnement</b> : le sol (et la qualité de la voie), le <b>vent</b> (la flèche montre où il va, les barres sa force ; le son et le sentiment portent sous le vent), le relief, la météo.</td></tr>
                 <tr><td>En haut au milieu</td><td>L'heure du jour : quand le jour baisse, il faut prendre ou sonner la retraite.</td></tr>
@@ -15409,7 +15480,7 @@ void main() { vP = pcoord;
         }
         function setPaused(paused) {
             state.isPaused = paused;
-            document.getElementById('pause-screen').style.display = (paused && state.gameStarted && !state.truckMapOpen && !state.loupe && !state.trompeMenu && !state.feedLog && !state.packMapOpen && !state.helpOpen && !state.refugeOpen) ? 'block' : 'none';
+            document.getElementById('pause-screen').style.display = (paused && state.gameStarted && !state.truckMapOpen && !state.loupe && !state.trompeMenu && !state.feedLog && !state.packMapOpen && !state.helpOpen && !state.refugeOpen && !RT.on) ? 'block' : 'none';
             document.getElementById('bois-pause').style.display = state.phase === 'BOIS' ? '' : 'none';
             document.getElementById('hunt-pause').style.display = state.phase === 'BOIS' ? 'none' : '';
             if (paused) resetKeys();
@@ -30492,7 +30563,8 @@ void main() { vP = pcoord;
                 <p style="color:#aaa; font-size:0.9rem;">${type.name} — ${LVL().name} — chasse de ${mins} min ${secs<10?'0':''}${secs} s — ${(state.hareDist * DIST_K / 1000).toFixed(1)} km de voie${state.rejoins ? ` — vous avez dû rejoindre la chasse ${state.rejoins} fois` : ''}</p>
                 ${huntStoryHTML()}
                 <div class="btn-row"><button class="btn" onclick="restartGame(true)">REJOUER (${type.name})</button>
-                <button class="btn" onclick="restartGame(false)">CHANGER D'ANIMAL / DE NIVEAU</button></div>`;
+                <button class="btn" onclick="restartGame(false)">CHANGER D'ANIMAL / DE NIVEAU</button></div>
+                <div class="btn-row"><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>`;
             if (!win || state.refugeServed) playFanfare('RETRAITE'); else if (!HAL.done) playFanfare('HALLALI_TERRE');
             setTimeout(drawHuntStory, 30);
         }
