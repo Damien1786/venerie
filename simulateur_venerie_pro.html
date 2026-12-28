@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.32</title>
+    <title>Simulateur Vénerie Pro — v10.33</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4570,7 +4570,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.32</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.33</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4649,7 +4649,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.32)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.33)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4804,7 +4804,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.32</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.33</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -12430,6 +12430,10 @@ void main() { vP = pcoord;
                 let n = 0; for (const h of pack) { if (n >= 10) break; const mo = h.mesh.userData.mouth; if (!mo || !h.mesh.visible || h.mesh.position.distanceTo(c) > 35) continue; if (Math.random() < (h.stamina < 60 || h.mode === 'VOIE' ? 0.6 : 0.25)) { mo.getWorldPosition(w); emit(w, 0.18); n++; } }
                 const mo = animObj.mesh && animObj.mesh.userData.mouth; if (mo && animalGroup.visible && animalGroup.position.distanceTo(c) < 70 && Math.random() < 0.5) { mo.getWorldPosition(w); emit(w, 0.3); }
                 if (isMounted() && HV.head && Math.random() < 0.55) { HV.head.getWorldPosition(w); w.y -= 0.15; emit(w.add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(0.5)), 0.35); } }
+            // (v10.33) le cheval en sueur fume, par temps froid
+            BREATH.tv = (BREATH.tv || 0) - dt;
+            if (BREATH.tv <= 0) { BREATH.tv = 0.3; const w = new THREE.Vector3(), L = []; if (parkedHorse.visible && !isMounted()) L.push(parkedHorse); if (VIEW.tp && isMounted() && VIEW.horseG && VIEW.horseG.visible) L.push(VIEW.horseG.children[0]); for (const f of followers) if (f.horse && f.mesh.visible) L.push(f.horse);
+                for (const o of L) { const C = o && o.userData.gltf && o.userData.gltf.cf; if (!C || C.s < 0.4 || Math.random() > C.s) continue; o.getWorldPosition(w); if (w.distanceTo(camera.position) > 45) continue; o.localToWorld(w.set((Math.random() - 0.5) * 0.4, 1.5, -0.75 + Math.random() * 1.3)); emit(w, 0.5); } }
             for (const p of BREATH.pool) { if (!p.s.visible) continue; p.t += dt; const L = 1.6; if (p.t > L) { p.s.visible = false; continue; }
                 p.s.position.addScaledVector(p.v, dt); const f = p.t / L; p.s.scale.setScalar(p.k * (0.4 + 1.6 * f)); p.s.material.opacity = 0.32 * (1 - f) * Math.min(1, p.t * 6); }
         }
@@ -13256,13 +13260,13 @@ void main() { vP = pcoord;
         // la robe peinte sur le cheval réaliste : la couleur sur le grain du pelage, les crins et extrémités (bai), balzanes, liste, robe pie
         function wmCoatMat(m, hex, pts, marks, pie) {
             const c = new THREE.Color(hex); m.color.copy(c).multiplyScalar(1.12);
-            const U = { uPts: { value: new THREE.Color(pts) }, uPtsH: { value: pts === hex ? 0 : 62 }, uSock: { value: new THREE.Vector4(0, 0, 0, 0) }, uBlaze: { value: 0 }, uPie: { value: pie ? 1 : 0 }, uPieC: { value: new THREE.Color(pie || 0) }, uSeed: { value: Math.random() * 50 } };
+            const U = { uPts: { value: new THREE.Color(pts) }, uPtsH: { value: pts === hex ? 0 : 62 }, uSock: { value: new THREE.Vector4(0, 0, 0, 0) }, uBlaze: { value: 0 }, uPie: { value: pie ? 1 : 0 }, uPieC: { value: new THREE.Color(pie || 0) }, uSeed: { value: Math.random() * 50 }, uSue: { value: 0 }, uEcu: { value: 0 }, uFla: { value: 0 } };   // (v10.33) la sueur, l'écume, les flancs qui battent
             if (marks) { const H = [16, 26, 40]; for (let k = 0; k < 4; k++) if ((marks >> k) & 1) U.uSock.value.setComponent(k, H[(marks >> (k + 1)) % 3] + Math.random() * 8); U.uBlaze.value = (marks >> 4) & 1 ? 1 : (marks & 3) === 3 ? 0.5 : 0; }
             m.userData.coat = U;
             m.onBeforeCompile = sh => {
                 Object.assign(sh.uniforms, m.userData.coat);
-                sh.vertexShader = 'varying vec3 vBP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBP = position;');
-                sh.fragmentShader = 'uniform vec3 uPts, uPieC; uniform float uPtsH, uBlaze, uPie, uSeed; uniform vec4 uSock; varying vec3 vBP;\nfloat ch(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\nfloat cn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(ch(i), ch(i + vec3(1,0,0)), f.x), mix(ch(i + vec3(0,1,0)), ch(i + vec3(1,1,0)), f.x), f.y), mix(mix(ch(i + vec3(0,0,1)), ch(i + vec3(1,0,1)), f.x), mix(ch(i + vec3(0,1,1)), ch(i + vec3(1,1,1)), f.x), f.y), f.z); }\n'
+                sh.vertexShader = 'varying vec3 vBP; uniform float uFla;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBP = position; { vec2 fq = vec2((position.x + 50.0) / 21.0, (position.y - 130.0) / 19.0); transformed += objectNormal * uFla * exp(-dot(fq, fq)) * smoothstep(5.0, 18.0, abs(position.z)); }');
+                sh.fragmentShader = 'uniform float uSue, uEcu; float hzW = 0.0, hzE = 0.0; float hzG(vec2 d) { return exp(-dot(d, d)); }\nuniform vec3 uPts, uPieC; uniform float uPtsH, uBlaze, uPie, uSeed; uniform vec4 uSock; varying vec3 vBP;\nfloat ch(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\nfloat cn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(ch(i), ch(i + vec3(1,0,0)), f.x), mix(ch(i + vec3(0,1,0)), ch(i + vec3(1,1,0)), f.x), f.y), mix(mix(ch(i + vec3(0,0,1)), ch(i + vec3(1,0,1)), f.x), mix(ch(i + vec3(0,1,1)), ch(i + vec3(1,1,1)), f.x), f.y), f.z); }\n'
                     + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
                     { vec3 bp = vBP; float lum = dot(texelColor.rgb, vec3(0.333));
                       float leg = bp.y < 115.0 && (bp.x > 10.0 || bp.x < -55.0) ? 1.0 : 0.0;
@@ -13272,9 +13276,61 @@ void main() { vP = pcoord;
                       float white = leg * step(bp.y, sh);
                       if (uBlaze > 0.0 && bp.x > 104.0 && bp.y > 150.0) white = max(white, 1.0 - smoothstep(2.2 * uBlaze, 3.6 * uBlaze, abs(bp.z - 2.5)));
                       if (uPie > 0.0) { float n = cn(bp * 0.022 + uSeed) * 0.65 + cn(bp * 0.06 + uSeed) * 0.35; diffuseColor.rgb = mix(texelColor.rgb * uPieC * 1.15, diffuseColor.rgb, smoothstep(0.5, 0.56, n + (bp.y < 70.0 ? 0.3 : 0.0))); }
-                      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.91, 0.87) * max(lum, 0.55) * 1.08, white); }`);
+                      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.91, 0.87) * max(lum, 0.55) * 1.08, white);
+                      if (uSue > 0.005) { float az = abs(bp.z), n1 = cn(bp * 0.09 + uSeed), n2 = cn(bp * 0.42 + uSeed) * 0.6 + cn(bp * 1.1) * 0.4;
+                        float inn = 1.0 - smoothstep(7.0, 17.0, az);
+                        float pr = max(0.1, max(0.95 * hzG((bp.xy - vec2(64.0, 152.0)) / vec2(32.0, 30.0)), hzG((bp.xy - vec2(50.0, 116.0)) / vec2(26.0, 32.0))));
+                        pr = max(pr, max(0.95 * hzG((bp.xy - vec2(-46.0, 146.0)) / vec2(14.0, 34.0)), 0.85 * hzG((bp.xy - vec2(-8.0, 114.0)) / vec2(42.0, 16.0))));
+                        pr = max(pr, max(0.8 * hzG((bp.xy - vec2(-58.0, 124.0)) / vec2(24.0, 24.0)), (0.55 + 0.45 * inn) * hzG((bp.xy - vec2(-80.0, 104.0)) / vec2(22.0, 32.0))));
+                        pr = max(pr, max(0.45 * hzG((bp.xy - vec2(-80.0, 155.0)) / vec2(36.0, 26.0)), 0.45 * hzG((bp.xy - vec2(112.0, 186.0)) / vec2(30.0, 26.0))));
+                        hzW = smoothstep(0.0, 0.32, uSue * 1.25 - (1.0 - pr) * 1.2 + (n1 - 0.5) * 0.28);
+                        diffuseColor.rgb *= 1.0 - 0.45 * hzW;
+                        float ba = 0.0;
+                        if (bp.x > 42.0) ba = hzG(vec2((bp.y - 150.0 - (bp.x - 60.0) * 0.16) / 5.5, max(0.0, abs(bp.x - 70.0) - 20.0) / 6.0));
+                        { vec2 a = vec2(42.0, 140.0), d = vec2(25.0, -22.0); float k = clamp(dot(bp.xy - a, d) / dot(d, d), 0.0, 1.0); ba = max(ba, 0.95 * hzG((bp.xy - a - d * k) / 5.0)); }
+                        ba = max(ba, hzG((bp.xy - vec2(58.0, 97.0)) / vec2(15.0, 10.0)));
+                        ba = max(ba, 0.9 * hzG(vec2((bp.x + 46.5) / 3.4, max(0.0, abs(bp.y - 146.0) - 12.0) / 7.0)));
+                        ba = max(ba, 0.75 * hzG(vec2((abs(bp.x + 3.0) - 17.0) / 5.0, (bp.y - 110.0) / 11.0)));
+                        if (bp.x < -58.0) ba = max(ba, inn * hzG(vec2((bp.x + 84.0) / 16.0, (bp.y - 98.0) / 22.0)));
+                        float n3 = cn(bp * 0.17 + uSeed * 1.7);
+                        hzE = smoothstep(0.22, 0.95, ba * uEcu * (0.35 + 1.0 * n2) * (0.3 + 1.35 * n3));
+                        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.78, 0.71) * (0.7 + 0.4 * n2), hzE * 0.8); } }`)
+                      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor * (1.0 - 0.42 * hzW), 0.95, hzE);');
             };
-            m.customProgramCacheKey = () => 'wmcoat'; m.needsUpdate = true;
+            m.customProgramCacheKey = () => 'wmcoat33'; m.needsUpdate = true;
+        }
+        // (v10.33) LA FATIGUE DU CHEVAL, visible : trois choses qui ne vont pas ensemble.
+        //  - la SUEUR (sue) monte avec le travail et sèche lentement : le poitrail, l'épaule, l'encolure, le bord du tapis d'abord, la croupe et la tête ensuite ;
+        //    là où ça frotte (rênes, bricole, tapis, entre les cuisses), elle se bat en écume blanche ;
+        //  - le SOUFFLE (souf) : les flancs qui battent, les naseaux ouverts ; il suit le cœur, et revient d'autant plus lentement que le cheval est usé ;
+        //  - l'USURE (le fond qui baisse) : l'encolure s'abaisse, la tête pend à l'arrêt, le balancier de l'encolure s'accentue.
+        const chevalUse = b => Math.max(0, Math.min(1, (70 - b.fond) / 60));
+        function horseSouffle(b, dt) {
+            const h = Math.max(0, Math.min(1, (b.hr - 42) / 46)), s = b.souf || 0;
+            b.souf = s + (h - s) * Math.min(1, dt / (h > s ? 10 : 35 + 75 * chevalUse(b)));
+            b.sue = b.hr > 52 ? Math.min(1, (b.sue || 0) + dt * Math.pow((b.hr - 50) / 40, 1.3) / 600) : Math.max(0, (b.sue || 0) - dt / 1200);
+        }
+        // le cheval d'un suiveur, d'un valet : le même cœur, réduit à sa vitesse
+        function horseWear(b, v, dt) {
+            const e = v < 0.3 ? 17 : v < 2.5 ? 45 : v < 6 ? 60 : Math.min(90, 65 + (v - 6) * 2.2);
+            b.hr += (e - b.hr) * Math.min(1, dt / (e > b.hr ? 6 : 14)); const x = Math.max(0, (b.hr - 40) / 60);
+            b.fond = Math.max(20, Math.min(100, b.fond - dt / 12 * Math.pow(x, 2.5) + (b.hr < 48 ? dt * 0.04 : 0))); horseSouffle(b, dt);
+        }
+        const chevalNeuf = () => ({ hr: 17, fond: 100, sue: 0, souf: 0 });
+        // l'état d'un cheval (b : fond, sue, souf), montré par ce modèle
+        function chevalVu(G, b) { if (!G || !b) return; const C = G.cf || (G.cf = { f: 0, s: 0, h: 0, ph: 0 }), U = G.coatU; C.f = chevalUse(b); C.s = b.sue || 0; C.h = b.souf || 0;
+            if (U) { U.uSue.value = C.s; U.uEcu.value = Math.max(0, Math.min(1, (C.s - 0.3) / 0.7)); } }
+        function horseFatigue(G, wrap, B) {
+            const C = G.cf; if (!C) return; const dt = Math.min(0.1, G.dt || 0.016), U = G.coatU;
+            C.ph = (C.ph + dt * (0.2 + 1.45 * C.h)) % 1000; const br = Math.sin(C.ph * Math.PI * 2);   // au repos 12 mouvements par minute ; à bout de souffle, une centaine
+            if (U) U.uFla.value = (0.35 + 2.5 * C.h) * br;
+            for (const b of B.nas) { if (!b.userData.s0) b.userData.s0 = b.scale.clone(); b.scale.copy(b.userData.s0).multiplyScalar(1 + C.h * (0.55 + 0.12 * br)); }
+            const w = (1 - (G.sw || 0)) * (1 - Math.min(1, G.jw || 0)), v = G.vs || 0, pos = 0.8 + (0.24 - 0.8) * Math.min(1, v / 6);   // à l'arrêt la tête pend ; au galop il garde son équilibre
+            if (!B.nk1 || !B.hd) return;
+            B.nk1.getWorldPosition(_hlV); const y0 = _hlV.y, x0 = _hlV.x, z0 = _hlV.z; B.hd.getWorldPosition(_hlV);
+            const el = Math.atan2(_hlV.y - y0, Math.hypot(_hlV.x - x0, _hlV.z - z0)); C.el = C.el == null ? el : C.el + (el - C.el) * Math.min(1, dt * 1.5);
+            const nod = v > 0.4 ? Math.max(-0.12, Math.min(0.12, (C.el - el) * 0.7 * C.f)) : 0, a = w * (pos * C.f + nod + 0.02 * C.h * br * (1 - Math.min(1, v / 3)));
+            if (Math.abs(a) > 0.002) { rotAbsMulti(G, 'ft1', wrap, B.nk1, [[AX_X, a * 0.7]]); rotAbsMulti(G, 'ft3', wrap, B.nk3, [[AX_X, a * 0.45]]); rotAbsMulti(G, 'fth', wrap, B.hd, [[AX_X, -a * 0.62]]); }
         }
         const LEG_PLUMB = 0.85, LEG_L = 1.0;   // la part de la pente que les jambes rattrapent ; la longueur de jambe, de l'épaule au sabot (m, pour un cheval de 1,62 m au garrot), qui règle la descente du corps
         // (v10.11) le sabot le plus bas ne descend pas sous le sol (un creux, une bosse, un demi-tour en pente : le corps suit la pente avec un temps de retard) ; le corps se hausse d'autant, 25 cm au plus
@@ -13307,7 +13363,8 @@ void main() { vP = pcoord;
             const segTo = (mesh, p, q) => { const lp = wrap.worldToLocal(p.clone()), lq = wrap.worldToLocal(q.clone()); _d.subVectors(lq, lp); const L = _d.length(); mesh.position.copy(lp); mesh.quaternion.setFromUnitVectors(UPV, _d.multiplyScalar(1 / (L || 1))); mesh.scale.set(1, L, 1); mesh.visible = true; };
             const JB = {}; for (const [k, re] of [['fuL', /^upperarm_l_/], ['fuR', /^upperarm_r_/], ['flL', /^lowerarm_l_/], ['flR', /^lowerarm_r_/], ['fhL', /^hand_l_/], ['fhR', /^hand_r_/],
                 ['huL', /^upperleg_l_/], ['huR', /^upperleg_r_/], ['hlL', /^lowerleg_l_/], ['hlR', /^lowerleg_r_/], ['hfL', /^foot_l_/], ['hfR', /^foot_r_/], ['nk1', /^neck_01_/], ['nk3', /^neck_03_/], ['hd', /^head_016$/], ['sp', /^spine_03_/]]) JB[k] = boneOf(root, re);
-            const G = wrap.userData.gltf; G.ladder = [['walk', 0, 1.27 * sc], ['trot', 2.6, 3.0 * sc], ['canter', 4.6, 4.83 * sc], ['gallop', 8.3, 7.2 * sc], ['sprint', 11.3, 10.4 * sc]];
+            JB.nas = []; root.traverse(o => { if (o.isBone && /^(inner|outer)nostril_[lr]_0/.test(o.name)) JB.nas.push(o); });
+            const G = wrap.userData.gltf; G.coatU = meshes.Body && meshes.Body.material.userData.coat; G.ladder = [['walk', 0, 1.27 * sc], ['trot', 2.6, 3.0 * sc], ['canter', 4.6, 4.83 * sc], ['gallop', 8.3, 7.2 * sc], ['sprint', 11.3, 10.4 * sc]];
             // de loin, les crins, les yeux et le harnachement fin ne se voient plus : on les laisse tomber (beaucoup de sommets)
             const fine = [meshes.Hair, meshes.material, meshes.Saddle_2].filter(Boolean), wp = new THREE.Vector3(), fw = new THREE.Vector3();
             wrap.rotation.order = 'YXZ';
@@ -13321,6 +13378,7 @@ void main() { vP = pcoord;
                     const sx = fw.z * 0.3 / (0.8 * HB.H / 1.62), sz = -fw.x * 0.3 / (0.8 * HB.H / 1.62), rl = Math.atan2(groundHeight(wp.x + sx, wp.z + sz) - groundHeight(wp.x - sx, wp.z - sz), 0.6);
                     G.roll = snap || G.roll == null ? rl : G.roll + (rl - G.roll) * Math.min(1, (G.dt || 0.016) * 8); wrap.rotation.z = Math.max(-0.35, Math.min(0.35, G.roll)); } }
                 if (G.jumpK != null || (G.jw || 0) > 0.01) horseJumpPose(G, wrap, JB); else if (!far) horseIdlePose(G, wrap, JB);
+                if (!far) horseFatigue(G, wrap, JB);
                 // les membres d'aplomb : le corps suit la pente, mais les jambes tombent droit sous l'épaule et la hanche (comme un vrai cheval dans un dévers) ;
                 // le corps descend d'autant (une jambe verticale atteint moins bas qu'une jambe perpendiculaire à la pente)
                 // (v10.11) l'ajustement se fait DANS le modèle (root), jamais sur wrap : la hauteur de wrap, c'est l'endroit où est le cheval. Avant, le cheval laissé à terre reprenait, à la descente, l'altitude du premier endroit où on l'avait posé : des mètres sous terre, ou en l'air
@@ -15907,8 +15965,17 @@ void main() { vP = pcoord;
             const glove = MS(0xd8c8a8).clone(), sleeve = MS(0x8e1a17).clone(), cuff = MS(0x15100e).clone(); HV.glove = glove; HV.sleeve = sleeve; HV.cuff = cuff;
             ell(horseView, coat, 0, -1.22, -0.22, 0.32, 0.22, 0.48);                    // le garrot
             ell(horseView, tack, 0, -0.98, -0.04, 0.16, 0.06, 0.09);                    // le pommeau de la selle
+            // (v10.33) l'encolure mouillée, l'écume sous les rênes
+            const SU = HV.su = { uSue: { value: 0 }, uEcu: { value: 0 } }, sueur = (m, bande) => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SU);
+                sh.vertexShader = 'varying vec3 vHP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHP = position;');
+                sh.fragmentShader = 'uniform float uSue, uEcu; varying vec3 vHP; float hzW = 0.0, hzE = 0.0;\nfloat ch(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\nfloat cn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(ch(i), ch(i + vec3(1,0,0)), f.x), mix(ch(i + vec3(0,1,0)), ch(i + vec3(1,1,0)), f.x), f.y), mix(mix(ch(i + vec3(0,0,1)), ch(i + vec3(1,0,1)), f.x), mix(ch(i + vec3(0,1,1)), ch(i + vec3(1,1,1)), f.x), f.y), f.z); }\n'
+                    + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (uSue > 0.005) { hzW = smoothstep(0.0, 0.4, uSue * 1.2 - 0.3 + (cn(vHP * 9.0) - 0.5) * 0.35); diffuseColor.rgb *= 1.0 - 0.45 * hzW;'
+                        + (bande ? ' float n2 = cn(vHP * 42.0) * 0.6 + cn(vHP * 110.0) * 0.4, q = (abs(vHP.x) - 0.128) / 0.022, e = max(0.0, abs(vHP.z + 0.36) - 0.2) / 0.08; hzE = smoothstep(0.22, 0.95, exp(-q * q - e * e) * uEcu * (0.35 + n2) * (0.3 + 1.35 * cn(vHP * 17.0))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.78, 0.71) * (0.7 + 0.4 * n2), hzE * 0.8);' : '') + ' }')
+                    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor * (1.0 - 0.42 * hzW), 0.95, hzE);'); };
+                m.customProgramCacheKey = () => 'hvsueur' + (bande ? 1 : 0); m.needsUpdate = true; };
+            const coatN = coat.clone(); HV.coatN = coatN; sueur(coat, false); sueur(coatL, false); sueur(coatN, true);
             const neck = new THREE.Group(); neck.position.set(0, -1.05, -0.5); horseView.add(neck); HV.neck = neck;
-            tube(neck, coat, [[0, -0.1, 0.12], [0, 0.12, -0.3], [0, 0.36, -0.62], [0, 0.52, -0.86]], 0.26, 0.13, 14, 10);   // l'encolure galbée
+            tube(neck, coatN, [[0, -0.1, 0.12], [0, 0.12, -0.3], [0, 0.36, -0.62], [0, 0.52, -0.86]], 0.26, 0.13, 14, 10);   // l'encolure galbée
             const mane = tube(neck, dark, [[0.03, 0.1, 0.1], [0.05, 0.3, -0.3], [0.06, 0.49, -0.62], [0.06, 0.62, -0.84]], 0.055, 0.035, 8, 10); mane.scale.x = 0.55;   // la crinière, tombant à droite
             const head = new THREE.Group(); head.position.set(0, 0.55, -0.9); neck.add(head); HV.head = head;
             tube(head, coatL, [[0, 0.02, 0.02], [0, -0.2, -0.13], [0, -0.42, -0.3]], 0.1, 0.065, 9, 6);   // la tête, chanfrein vers le sol
@@ -15942,7 +16009,7 @@ void main() { vP = pcoord;
             breed = breed || playerBreed;
             if (hex === playerCoat && breed === playerBreed && parkedHorse.userData.horseBreed) return;
             playerCoat = hex; playerBreed = breed;
-            HV.coat.color.setHex(hex); HV.coatL.color.setHex(hex); HV.coatL.color.offsetHSL(0, 0, 0.04); HV.mane.color.setHex((HORSE_COATS[hex] || { pts: 0x15100c }).pts);
+            HV.coat.color.setHex(hex); HV.coatN.color.setHex(hex); HV.coatL.color.setHex(hex); HV.coatL.color.offsetHSL(0, 0, 0.04); HV.mane.color.setHex((HORSE_COATS[hex] || { pts: 0x15100c }).pts);
             const vis = parkedHorse.visible, pos = parkedHorse.position.clone(), rot = parkedHorse.rotation.y;
             scene.remove(parkedHorse); parkedHorse = buildHorseFull(hex, { breed }); parkedHorse.visible = vis; parkedHorse.position.copy(pos); parkedHorse.rotation.y = rot; scene.add(parkedHorse);
         }
@@ -16089,7 +16156,7 @@ void main() { vP = pcoord;
             if (state.fallAnim || state.inBoat || state.inAbois || !state.gameStarted) { state.mountAnim = null; return false; }
             M.t += M.t < M.walkT ? dt : dt * (M.spd || 1); const c = camera.position, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
             horseView.visible = false; state.playerSpeed = 0;
-            if (!M.up && parkedHorse.userData.legs) { horseAnim.mesh = parkedHorse; animateGait(horseAnim, 0, dt, null); }   // le cheval arrêté, à l'aise, pendant qu'on descend
+            if (!M.up && parkedHorse.userData.legs) { horseAnim.mesh = parkedHorse; chevalVu(parkedHorse.userData.gltf, state.body.horse); animateGait(horseAnim, 0, dt, null); }   // le cheval arrêté, à l'aise, pendant qu'on descend
             const tpYaw = M.hYaw + wrapAngle(M.sYaw - M.hYaw) * 0.5;   // vu de derrière, la caméra prend le cavalier de trois quarts, côté montoir
             if (M.up && M.t < M.walkT) {   // on va au cheval, à l'épaule, en se tournant vers la croupe
                 const k = M.t / M.walkT, e = sm(0, 1, k); c.x = M.x0 + (M.tx - M.x0) * e; c.z = M.z0 + (M.tz - M.z0) * e;
@@ -16420,6 +16487,7 @@ void main() { vP = pcoord;
             const target = sprint ? 100 : Math.max(restPct, effortNow);
             const tau = target > b.hr ? 6 : 14;                        // le cœur monte vite, redescend lentement
             b.hr += (target - b.hr) * Math.min(1, dt / tau);
+            if (b.kind === 'horse') horseSouffle(b, dt);   // (v10.33) la sueur, le souffle
             // énergie de fond
             const x = Math.max(0, (b.hr - 40) / 60);
             let dFond = -dt * (100 / C.fondT100) * Math.pow(x, 2.5);
@@ -16992,7 +17060,7 @@ void main() { vP = pcoord;
                 else if (state.horseCall) { state.horseCall = false; showAlert("VOTRE CHEVAL NE PEUT PAS PASSER : ALLEZ VERS LUI"); }
                 else state.horseMove = null;
             }
-            horseAnim.mesh = parkedHorse;
+            horseAnim.mesh = parkedHorse; chevalVu(parkedHorse.userData.gltf, state.body.horse);
             p.y = wetY(p.x, p.z, groundHeight(p.x, p.z), 1.3) + (parkedHorse.userData.legs ? animateGait(horseAnim, v, dt, null) * 0.5 : 0);
         }
         // =====================================================================
@@ -17213,7 +17281,7 @@ void main() { vP = pcoord;
                 const want = jk != null ? 0.4 * Math.min(1.2, state.jumpH / 1.0) * Math.sin(Math.PI * (jk - 0.5)) : 0;   // nez en l'air à l'abord, nez en bas à la réception
                 VIEW.pitch += (want - VIEW.pitch) * Math.min(1, dt * (jk != null ? 14 : 6)); const pc = VIEW.pitch, PY = 1.15;
                 H.rotation.set(pc, 0, mounted ? (state.lean || 0) : 0); H.position.set(0, PY - PY * Math.cos(pc), -PY * Math.sin(pc)); }
-            if (mounted && VIEW.gl) { VIEW.gl.jumpK = jk; try { gltfGait(VIEW.gl, v, dt); } catch (e) {} }
+            if (mounted && VIEW.gl) { VIEW.gl.jumpK = jk; chevalVu(VIEW.gl, state.body.horse); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} }
             // la caméra : derrière et un peu au-dessus, selon le regard (souris) ; elle se rapproche si un arbre la gêne
             const yaw = camera.rotation.y, pitch = Math.max(-0.55, Math.min(0.4, camera.rotation.x)), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
             const cK = MA ? MA.camK : mounted ? 1 : 0; let dist = 3.8 + 2.6 * cK; const th = 1.55 + 0.75 * cK;
@@ -17404,11 +17472,13 @@ void main() { vP = pcoord;
                 horseView.rotation.set(0, camera.rotation.y, 0);
                 if (state.jumpT > 0) horseView.rotateX(fx * 1.3);   // le cheval s'enlève, puis plonge à la réception
                 const nod = v < 0.3 ? Math.sin(state.elapsed * 0.7) * 0.02 : v < 4 ? Math.sin(TWO * ph * 2) * 0.06 : v < 12 ? Math.sin(TWO * ph * 2) * 0.025 : Math.sin(TWO * ph) * 0.14;
-                HV.neck.rotation.x = nod + (state.jumpT > 0 ? (1 - state.jumpT / state.jumpDur < 0.4 ? -0.35 : 0.25) : 0);
+                const HB3 = state.body.horse, us = chevalUse(HB3), bas = 0.24 * us * (v < 2.5 ? 1 : 0.7); HV.su.uSue.value = HB3.sue || 0; HV.su.uEcu.value = Math.max(0, Math.min(1, ((HB3.sue || 0) - 0.3) / 0.7));   // (v10.33) de la selle : l'encolure s'abaisse, il souffle, l'écume vient sous les rênes
+                HV.sph = ((HV.sph || 0) + dt * (0.2 + 1.45 * (HB3.souf || 0))) % 1000;
+                HV.neck.rotation.x = nod * (1 + 0.6 * us) - bas + (v < 3 ? Math.sin(HV.sph * TWO) * 0.018 * (HB3.souf || 0) : 0) + (state.jumpT > 0 ? (1 - state.jumpT / state.jumpDur < 0.4 ? -0.35 : 0.25) : 0);
                 HV.head.rotation.x = -nod * 0.6 + (v > 12 ? 0.1 : 0);
                 if (HV.arms) {   // les mains accompagnent la bouche : elles avancent quand l'encolure s'allonge, reviennent quand elle se relève — le coude souple
-                    const give = HV.neck.rotation.x, tz = -give * 0.42 - (v > 12 ? 0.06 : 0), ty = -give * 0.12 - (v > 12 ? 0.03 : 0);
-                    HV.arms.position.z += (tz - HV.arms.position.z) * Math.min(1, dt * 12); HV.arms.position.y += (ty - HV.arms.position.y) * Math.min(1, dt * 12);
+                    const give = HV.neck.rotation.x + bas, tz = -give * 0.42 - (v > 12 ? 0.06 : 0), ty = -give * 0.12 - (v > 12 ? 0.03 : 0);
+                    HV.arms.position.z += (tz - HV.arms.position.z) * Math.min(1, dt * 12); HV.arms.position.y += (ty - HV.arms.position.y) * Math.min(1, dt * 12); HV.arms.rotation.x = -bas * 0.15;
                 }
                 // oreilles : en avant au galop, qui bougent au repos
                 state.earT = (state.earT || 0) - dt;
@@ -22950,7 +23020,7 @@ void main() { vP = pcoord;
                 const P = FREE_HORSE[selectedAnimal] || { v: 1, s: 1, f: 1, a: 1 }, HC = CONFIG.phys.horse;
                 state.body.horse.C = Object.assign({}, HC, { speeds: HC.speeds.map(([p, v]) => [p, v * (P.v || 1) * B.vit]), sprint: HC.sprint * (P.s || 1) * B.sprint, fondT100: HC.fondT100 * (P.f || 1) * B.fond, anaerDur: HC.anaerDur * (P.a || 1) * B.anaer, fougue: B.fougue });
                 state.horseBois = B.bois; state.horseApt = { pied: B.pied || 1, lourd: B.lourd || 1, solide: B.solide || 1, mani: B.mani || 1 }; }
-            const hb = state.body.horse; state.mainHorseFond = hb.fond; hb.fond = 100; hb.anaer = 100; hb.hr = 45; hb.bout = false; state.thirst = 0; state.horseSwapped = true;
+            const hb = state.body.horse; state.mainHorseFond = hb.fond; hb.fond = 100; hb.anaer = 100; hb.hr = 45; hb.sue = 0; hb.souf = 0; hb.bout = false; state.thirst = 0; state.horseSwapped = true;
             setPlayerHorseCoat(color, breed);
             showAlert(`🐎 CHEVAL DE RELAIS : VOUS PRENEZ ${name.toUpperCase()}, ${HORSE_BREEDS[breed].short.toUpperCase()}, TOUT FRAIS`);
             chron('cheval', `Vous changez de cheval au camion : ${name}, frais`, c.x, c.z);
@@ -25824,7 +25894,8 @@ void main() { vP = pcoord;
                 const fjy = f.mounted ? npcJumpStep(f, f.horse, dt) : footJumpStep(f, f.mesh.children[0], dt);
                 f.mesh.position.set(f.x, (fjy > 0.01 ? groundHeight(f.x, f.z) : wetY(f.x, f.z, groundHeight(f.x, f.z), f.mounted ? 1.3 : 1.25)) + fjy, f.z);   // (v9.44) dans l'eau : patauge ou nage
                 f.mesh.visible = Math.hypot(f.x - c.x, f.z - c.z) < 260;
-                if (f.horse && f.mesh.visible) {
+                if (f.horse) horseWear(f.hb || (f.hb = chevalNeuf()), f.moving ? f.speed : 0, dt);
+                if (f.horse && f.mesh.visible) { chevalVu(f.horse.userData.gltf, f.hb);
                     f.anim = f.anim || { mesh: f.horse, phase: 0 }; animateGait(f.anim, f.moving ? f.speed : 0, dt, null);
                 }
                 if (f.mesh.visible && Math.hypot(f.x - c.x, f.z - c.z) < 110) {
@@ -27355,6 +27426,7 @@ void main() { vP = pcoord;
             }
             for (const v of state.valets || []) {
                 if (v.gone) continue;
+                horseWear(v.hb || (v.hb = chevalNeuf()), v.ride ? 6.5 : 0, dt); chevalVu(v.hz.userData.gltf, v.hb);
                 if (v.ride) {   // il rejoint son poste au galop, en sautant les haies, les barrières et les fossés
                     const R = v.ride, dx = v.x - R.x, dz = v.z - R.z, d = Math.hypot(dx, dz), t = getTerrainData(R.x, R.z), sp = t.water && !(R.jump && R.jump.t >= 0) ? wadeV(R.x, R.z, 1.3, 6.5, SWIM_V.CHEVAL, 14) : 6.5 * Math.max(0.35, t.horse || 0.35);   // (v9.45 : dans l'eau, selon la profondeur)
                     let mv = 0;
@@ -29452,7 +29524,7 @@ void main() { vP = pcoord;
               for (let i = 0; i < n; i++) { const r = size * 0.5 + 10 + (i % 2) * 2.2 + Math.random(); let an = ang + Math.PI + 0.55 + (i - (n - 1) / 2) * 0.34;
                 for (let t = 0; t < 10; t++) { const q = at(r, an); if (obsFree(q.x, q.z, i < nM ? 1.2 : 0.5)) break; an += (t % 2 ? -1 : 1) * 0.1 * (t + 1); }
                 const p = at(r, an), g = new THREE.Group(); g.position.set(p.x, p.y, p.z);
-                if (i < nM) { const hz = buildHorseFull(0, { random: true }); g.add(hz); mountRider(hz, buildPerson(Math.random() < 0.4 ? 'TENUE' : COAT_COLORS[i % COAT_COLORS.length], true), g); }
+                if (i < nM) { const hz = buildHorseFull(0, { random: true }), fh = followers.filter(f => f.hb)[i]; chevalVu(hz.userData.gltf, fh ? fh.hb : { fond: 60, sue: 0.6, souf: 0.3 }); g.add(hz); mountRider(hz, buildPerson(Math.random() < 0.4 ? 'TENUE' : COAT_COLORS[i % COAT_COLORS.length], true), g); }
                 else g.add(buildPerson(COAT_COLORS[(i * 3) % COAT_COLORS.length], false));
                 g.lookAt(a.x, p.y, a.z); HAL.group.add(g); HAL.spect.push(g); } }
             // la meute, en demi-cercle serré devant l'animal, qui pousse pour l'approcher
@@ -29601,7 +29673,7 @@ void main() { vP = pcoord;
         //     Le récit de la chasse, au rapport, permet de le revoir.
         // =====================================================================
         const FILM = { on: false, done: false, noAuto: false, rec: null, last: null };
-        const FILM_NH = 32, FILM_HD = 20, FILM_ST = Object.keys(STATE_LABELS);
+        const FILM_NH = 32, FILM_HD = 23, FILM_ST = Object.keys(STATE_LABELS);
         const FILM_SZ = { LAPIN: 0.4, LIEVRE: 0.6, RENARD: 0.9, CHEVREUIL: 1.2, SANGLIER: 1.4, LOUP: 1.4, CERF: 2.2 };   // la longueur de l'animal : chaque plan est cadré à sa taille
         // l'enregistrement : [t, animal x z dy cap vitesse vu état, piqueux x z monté vitesse cap, crépuscule, pose de l'animal, bascule, chute, cheval laissé x z cap] puis, par chien, [x z dy cap drapeaux]
         function filmRec() {
@@ -29620,6 +29692,7 @@ void main() { vP = pcoord;
             s[13] = 1 - state.timeRemaining / (state.dayTotal || 1); s[14] = state.prise ? (['COIFFE', 'TENU'].includes(state.prise.stage) ? 0 : ['BAS', 'RELEVER'].includes(state.prise.stage) ? 4 + (state.prise.layK || 0) : 3) : state.animPose === 'LIE' ? 1 : state.animPose === 'SIT' ? 2 : 0;
             { const P = state.prise, on = P && P.q0 && P.fallK != null && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage); s[15] = on ? P.roll || 0 : 0; s[16] = on ? P.hgt * 0.55 : 0; }   // (v9.82) mis bas : la bascule sur le flanc
             if (parkedHorse.visible && !isMounted()) { const hh = headingOf(parkedHorse); s[17] = parkedHorse.position.x; s[18] = parkedHorse.position.z; s[19] = Math.atan2(hh.x, hh.z); } else s[17] = s[18] = s[19] = NaN;   // (v10.02) le cheval laissé à terre, où il était à cet instant
+            { const hb = state.body.horse; s[20] = hb.fond; s[21] = hb.sue || 0; s[22] = hb.souf || 0; }   // (v10.33) l'état du cheval à cet instant
             for (let i = 0; i < H.length; i++) { const h = H[i], o = FILM_HD + i * 5, p = h.mesh && h.mesh.position;
                 if (!p || h.mode === 'CAMION' || (!h.mesh.visible && Math.hypot(p.x - c.x, p.z - c.z) < 200)) { s[o] = NaN; continue; }   // loin du piqueux, le chien est caché mais il court
                 const hd = headingOf(h.mesh); s[o] = p.x; s[o + 1] = p.z; s[o + 2] = h.mesh.visible ? p.y - groundHeight(p.x, p.z) : 0; s[o + 3] = Math.atan2(hd.x, hd.z);
@@ -29933,9 +30006,9 @@ void main() { vP = pcoord;
             if (pm < 2) { viewAvatar(pm === 1); const x = fL(F, 8), z = fL(F, 9), v = fL(F, 11);
                 VIEW.g.position.set(x, groundHeight(x, z), z); VIEW.g.rotation.set(0, fAng(F, 12) + Math.PI, 0);
                 if (VIEW.horseG) { VIEW.horseG.rotation.set(0, 0, 0); VIEW.horseG.position.set(0, 0, 0); }
-                if (pm === 1 && VIEW.gl) { VIEW.gl.jumpK = null; try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) humanAnim(VIEW.footG, ep > 0 ? FARM.vp || 0 : v, dt); }
+                if (pm === 1 && VIEW.gl) { VIEW.gl.jumpK = null; chevalVu(VIEW.gl, { fond: A[20], sue: A[21], souf: A[22] }); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) humanAnim(VIEW.footG, ep > 0 ? FARM.vp || 0 : v, dt); }
             { const ok = !isNaN(F.A[17]) && !isNaN(F.B[17]); parkedHorse.visible = ok || !isNaN(A[17]);   // (v10.02) le cheval à terre, là où il était à cet instant (avant : là où on l'avait laissé à la fin, déjà à la prise quand les chiens coiffaient)
-              if (parkedHorse.visible) { const x = ok ? fL(F, 17) : A[17], z = ok ? fL(F, 18) : A[18]; parkedHorse.position.set(x, groundHeight(x, z), z); parkedHorse.rotation.set(0, ok ? fAng(F, 19) : A[19], 0); } }
+              if (parkedHorse.visible) { chevalVu(parkedHorse.userData.gltf, { fond: A[20], sue: A[21], souf: A[22] }); const x = ok ? fL(F, 17) : A[17], z = ok ? fL(F, 18) : A[18]; parkedHorse.position.set(x, groundHeight(x, z), z); parkedHorse.rotation.set(0, ok ? fAng(F, 19) : A[19], 0); } }
             try { filmArme(F, A, ep, dt); } catch (e) { if (!FARM.err) { FARM.err = true; console.warn('film : arme', e); } }
             return F;
         }
@@ -31234,7 +31307,7 @@ void main() { vP = pcoord;
         // Les réglages se posent par-dessus l'animation, ici seulement ; ils se copient en texte. La vidéo n'est lue que par ce navigateur : ni envoyée, ni gardée.
         const AT = { on: false, key: 'LIEVRE', vr: '', pose: 'MENEE', v: 0, fat: 0, k: 1, play: true, cam: { az: Math.PI / 2, el: 0.08, d: 1 }, R: {}, dec: 0, mode: 'duo', vk: 1, m: { x: 0, y: 0, z: 1, mir: false, op: 0.5 } };
         const AT_NOMS = { LIEVRE: 'Lièvre', LAPIN: 'Lapin', RENARD: 'Renard', CHEVREUIL: 'Chevreuil', SANGLIER: 'Sanglier', CERF: 'Cerf', LOUP: 'Loup', CHIEN: 'Chien courant', CHEVAL: 'Cheval' };
-        const AT_FAT = { LIEVRE: 'Le dos rond, il porte la hotte.', LAPIN: 'Le dos rond, de petits bonds lourds.', RENARD: 'La queue traîne, la foulée se raccourcit.', CHEVREUIL: 'La tête se baisse, la bouche s\'ouvre, la langue pend.', CERF: 'La tête se baisse, la bouche s\'ouvre, la langue pend.', SANGLIER: 'L\'écume aux lèvres, la foulée courte et lourde.', LOUP: 'La queue pend, le dos se voûte, la foulée se raccourcit.', CHIEN: 'La langue pend à partir de 55 %, comme en chasse.', CHEVAL: 'Le jeu ne montre pas la fatigue du cheval sur son corps.' };   // (v10.32) ce que le curseur change
+        const AT_FAT = { LIEVRE: 'Le dos rond, il porte la hotte.', LAPIN: 'Le dos rond, de petits bonds lourds.', RENARD: 'La queue traîne, la foulée se raccourcit.', CHEVREUIL: 'La tête se baisse, la bouche s\'ouvre, la langue pend.', CERF: 'La tête se baisse, la bouche s\'ouvre, la langue pend.', SANGLIER: 'L\'écume aux lèvres, la foulée courte et lourde.', LOUP: 'La queue pend, le dos se voûte, la foulée se raccourcit.', CHIEN: 'La langue pend à partir de 55 %, comme en chasse.', CHEVAL: 'La sueur, l\'écume sous les rênes et au poitrail, les flancs qui battent, l\'encolure qui s\'abaisse.' };   // (v10.32) ce que le curseur change
         const AT_CUR = { idle: 'arrêté', walk: 'pas', sniff: 'pas, le nez à terre', trot: 'trot', canter: 'petit galop', gallop: 'galop', sprint: 'galop de course', lie: 'couché', lieSide: 'couché sur le flanc', lieRest: 'endormi', low: 'au gîte', sit: 'assis', wind: 'le nez au vent', hang: 'pris, tenu par les pattes', death: 'mis bas', rise: 'se relève' };
         const AT_VUES = { G: ['Côté gauche', Math.PI / 2, 0.08], D: ['Côté droit', -Math.PI / 2, 0.08], F: ['De face', 0, 0.08], A: ['De dos', Math.PI, 0.08], T: ['Trois quarts', 0.75, 0.22], H: ['De dessus', Math.PI / 2, 1.5] };
         // [clé, nom, minimum, maximum, pas, neutre, unité, il faut les os ?]
@@ -31288,7 +31361,7 @@ void main() { vP = pcoord;
             if (AT.key === 'CHEVAL') return Object.keys(HORSE_BREEDS).map(k => [k, HORSE_BREEDS[k].name]); return []; }
         function atChoix(k) {
             AT.key = k; atEl('key').value = k; const L = atVariantes(), s = atEl('var'); s.innerHTML = L.map(([a, b]) => `<option value="${esc(a)}">${esc(b)}</option>`).join(''); s.style.display = L.length ? '' : 'none';
-            AT.vr = L.length ? (k === 'CERF' ? 'DC' : k === 'CHEVREUIL' ? 'BROC6' : k === 'SANGLIER' ? 'TIERS' : L[0][0]) : ''; s.value = AT.vr; AT.fat = 0; atEl('fat').value = 0; atEl('fat-n').textContent = '0 %'; { const ok = k !== 'CHEVAL'; atEl('fat').disabled = !ok; atEl('fat-t').textContent = AT_FAT[k] || ''; } atConstruit(); }
+            AT.vr = L.length ? (k === 'CERF' ? 'DC' : k === 'CHEVREUIL' ? 'BROC6' : k === 'SANGLIER' ? 'TIERS' : L[0][0]) : ''; s.value = AT.vr; AT.fat = 0; atEl('fat').value = 0; atEl('fat-n').textContent = '0 %'; atEl('fat-t').textContent = AT_FAT[k] || ''; atConstruit(); }
         function atVariante(v) { AT.vr = v; atConstruit(); }
         function atOreilles(v) { AT.or = v; const G = atG(); if (G && G.hz) G.earSet = v || null; AT.cyc = null; AT.cycT = 0.9; if (!AT.play) for (let i = 0; i < 30; i++) atAnime(1e-4 + (atCycle() ? 0 : 0.03)); }
         function atConstruit() {
@@ -31328,7 +31401,7 @@ void main() { vP = pcoord;
         function atAnime(dt) {
             const q = AT.q, G = atG(); if (!q) return; if (AT.sv) { for (const [b, o] of AT.sv) b.quaternion.copy(o); AT.sv = null; }   // les réglages de l'image d'avant sont ôtés : ils ne s'ajoutent jamais à eux-mêmes
             const t = AT.avant ? 1 : atReg('taille') / 100, l = AT.avant ? 1 : atReg('large') / 100; q.scale.set(AT.s0.x * t * l, AT.s0.y * t, AT.s0.z * t);
-            atMoteur(() => { if (G && !atEl('fat').disabled) { epreuveTick(q, AT.key, AT.fat, dt, { on: !atPoseMoteur() && AT.pose !== 'NAGE', bay: false, lie: atPoseMoteur() === 'LIE' }); G.fat = AT.fat; if (AT.key === 'CHIEN') { const mo = q.userData.mouth; if (mo && mo.userData.tongue) mo.userData.tongue.visible = AT.fat > 0.55; } }
+            atMoteur(() => { if (G && AT.key === 'CHEVAL') chevalVu(G, { fond: 70 - 60 * AT.fat, sue: Math.min(1, AT.fat * 1.2), souf: AT.fat }); else if (G) { epreuveTick(q, AT.key, AT.fat, dt, { on: !atPoseMoteur() && AT.pose !== 'NAGE', bay: false, lie: atPoseMoteur() === 'LIE' }); G.fat = AT.fat; if (AT.key === 'CHIEN') { const mo = q.userData.mouth; if (mo && mo.userData.tongue) mo.userData.tongue.visible = AT.fat > 0.55; } }
                 const y = animateGait(AT.obj, AT.v, dt * atReg2('cad'), atPoseMoteur()); q.position.y = Number.isFinite(y) ? y : 0; });
             const pd = AT.pose === 'TENU' && G && G.cur === 'hang' ? 1 : 0; AT.m3.rotation.x = pd * Math.PI / 2; AT.m3.position.y = pd * AT.long * 0.75;   // pendu par les pattes de derrière, la tête en bas
             if (G && G.swB && !AT.avant) atRegles(G, q); atPelage(); AT.pv = atPh();

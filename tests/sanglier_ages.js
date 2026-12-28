@@ -2,7 +2,7 @@
 //  - plus aucune défense sculptée dans la peau du modèle ; ni la laie, ni la bête rousse, ni le marcassin n'ont d'armes ;
 //  - ragot < tiers-an < quartanier < vieux solitaire : la défense hors de la lèvre, le grès, l'épaule grandissent ; la défense dépasse le grès ; elle sort de la lèvre, pas du boutoir ;
 //  - la hure de la laie plus étroite et plus longue, son garrot moins haut que celui des mâles, pas de pinceau sous le ventre ;
-//  - l'atelier montre le même animal que la chasse, et son curseur de fatigue n'est bloqué qu'au cheval, avec une phrase qui dit ce qu'il change.
+//  - l'atelier montre le même animal que la chasse, et son curseur de fatigue est libre pour tous (v10.33 : le cheval aussi), avec une phrase qui dit ce qu'il change.
 // Lancer : node tests/sanglier_ages.js   (image : captures/sanglier_ages.png ; FILE=… pour une version gardée)
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
 (async () => {
@@ -25,7 +25,7 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
     const W = 420, H = 300, cv = document.createElement('canvas'); cv.width = 3 * W; cv.height = 2 * H; const x = cv.getContext('2d'); AT.rd.setPixelRatio(1); AT.rd.setSize(W, H, false); const c = new THREE.PerspectiveCamera(20, W / H, 0.05, 60);
     CLASSES.SANGLIER.forEach((k, i) => { atVariante(k.key); const m = mesure(AT.q); ok(m.armes === T[k.key].armes && m.epaule === T[k.key].epaule && m.saillie === T[k.key].saillie, k.key + ' : l’atelier ne montre pas l’animal de la chasse'); atAllure('ARRET'); for (let j = 0; j < 20; j++) atAnime(0.03);
       const h = boneOf(AT.q, /^Head$/).getWorldPosition(new THREE.Vector3()); c.position.set(h.x + 1.9, h.y, h.z + 1.3); c.lookAt(h.x, h.y - 0.1, h.z + 0.1); AT.rd.render(AT.S, c); x.drawImage(AT.rd.domElement, (i % 3) * W, (i / 3 | 0) * H); x.font = '20px sans-serif'; x.fillText(k.name, (i % 3) * W + 8, (i / 3 | 0) * H + 24); });
-    for (const k of Object.keys(AT_NOMS)) { atChoix(k); const f = document.getElementById('at-fat'), t = document.getElementById('at-fat-t').textContent; ok(f.disabled === (k === 'CHEVAL'), k + ' : curseur de fatigue ' + (f.disabled ? 'bloqué' : 'libre')); ok(t.length > 10, k + ' : le curseur ne dit pas ce qu’il change'); }
+    for (const k of Object.keys(AT_NOMS)) { atChoix(k); const f = document.getElementById('at-fat'), t = document.getElementById('at-fat-t').textContent; ok(!f.disabled, k + ' : curseur de fatigue ' + (f.disabled ? 'bloqué' : 'libre')); ok(t.length > 10, k + ' : le curseur ne dit pas ce qu’il change'); }
     atChoix('CHIEN'); const tg = () => AT.q.userData.mouth.userData.tongue.visible; atFatigue(0.3); atAnime(0.02); ok(!tg(), 'chien peu fatigué : langue'); atFatigue(0.9); atAnime(0.02); ok(tg(), 'chien fatigué : la langue doit pendre');
     closeAtelier(); return [ko, out, cv.toDataURL('image/png')]; });
   fs.mkdirSync(path.resolve(__dirname, '../captures'), { recursive: true }); fs.writeFileSync(path.resolve(__dirname, '../captures/sanglier_ages.png'), Buffer.from(r[2].split(',')[1], 'base64'));
