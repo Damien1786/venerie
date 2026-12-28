@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.31</title>
+    <title>Simulateur Vénerie Pro — v10.32</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4570,7 +4570,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.31</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.32</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4649,7 +4649,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.31)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.32)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4676,7 +4676,7 @@
             <select id="at-key" onchange="atChoix(this.value)" aria-label="L'animal"></select> <select id="at-var" onchange="atVariante(this.value)" aria-label="Lequel"></select>
             <h3>L'allure</h3><div id="at-poses"></div>
             <label class="at-s"><span>Vitesse</span><input type="range" id="at-v" min="0" max="24" step="0.1" oninput="atVitesse(+this.value)"><span id="at-v-n"></span></label>
-            <label class="at-s"><span>Fatigue</span><input type="range" id="at-fat" min="0" max="1" step="0.05" value="0" oninput="atFatigue(+this.value)"><span id="at-fat-n">0 %</span></label>
+            <label class="at-s"><span>Fatigue</span><input type="range" id="at-fat" min="0" max="1" step="0.05" value="0" oninput="atFatigue(+this.value)"><span id="at-fat-n">0 %</span></label><div id="at-fat-t" style="font-size:0.74rem;color:#bbb;margin:0 0 6px"></div>
             <label class="at-s" id="at-or-l" style="display:none"><span>Oreilles</span><select id="at-or" onchange="atOreilles(this.value)"><option value="">au naturel</option><option value="DROITES">droites</option><option value="COUCHEES">couchées sur le dos</option><option value="UNE">une seule couchée</option></select><span></span></label>
             <h3>Le temps</h3>
             <div><button class="at-b" id="at-play" onclick="atPause()" title="Barre d'espace">⏸ Arrêter</button><button class="at-b" onclick="atPas(-1)" title="Flèche gauche">◀ Image</button><button class="at-b" onclick="atPas(1)" title="Flèche droite">Image ▶</button></div>
@@ -4804,7 +4804,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.31</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.32</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -12099,7 +12099,7 @@ void main() { vP = pcoord;
             else if (acts.lie) { const G = wrap.userData.gltf; G.lieK = 'lie'; G.quickUp = !acts.rise; }   // couchés, d'une pose faite à la main : les cervidés à la reposée, le lièvre au gîte (qui déboule d'un coup), le sanglier à la bauge
             { const G = wrap.userData.gltf; G.mesh = wrap; G.root = root; G.sk = tpl === MODELS.BICHE && tpl.embed === 'Hind' ? 'CERF' : (tpl.cfg && tpl.cfg.slot) || 'CHIEN'; G.sw = 0; swimRig(G, root); if (!G.mc) G.al = GAME_GAIT[tpl.embed] || null; if (tpl.embed === 'Hind') { G.tr = 2.4; G.gal = 5; } }   // v9.46 : la nage ; v10.19 : les allures du gibier
             if (CV_REACH[tpl.embed] && acts.gallop) try { cervidRig(wrap.userData.gltf, root, tpl); } catch (e) { console.warn('galop des antérieurs', e); }   // v9.56 : les antérieurs au galop (v9.57 : aussi renard, loup, sanglier)
-            if (CR_MAX[tpl.embed] && acts.gallop) canidRig(wrap.userData.gltf, root, tpl, wrap);
+            if ((CR_MAX[tpl.embed] || tpl.embed === 'WildBoar') && acts.gallop) { const G = wrap.userData.gltf; canidRig(G, root, tpl, wrap); if (G.cr && !CR_MAX[tpl.embed]) G.cr.nr = true; }   // (v10.32) nr : le sanglier n'a besoin du repère que pour ses signes de fatigue
             if (tpl.embed === 'Hare' && wrap.userData.gltf.cr && acts.idle) { const G = wrap.userData.gltf; G.hr = { sp: boneOf(root, /^Spine$/), nk: boneOf(root, /^Neck$/), w: 0 };
                 if (tpl.hare) { const H = tpl.hare, b = n => boneOf(root, new RegExp('^' + n + '$')); G.hz = { k: 0, f: 0, ph: 0, det: 0.5, dec: Math.random() * 6.28, nk: b('Neck'), th: [b('ThighL'), b('ThighR')], N: H.N, ext: H.ext, B: H.ext.map(T => H.names.map(n => [b(n), T[n]])), hips: b('Hips'), earB: [b('EarL'), b('EarR')], ears: H.ears, ear0: [b('EarL').quaternion.clone(), b('EarR').quaternion.clone()], earP: [b('EarL').position.clone(), b('EarR').position.clone()], back: H.back.map(([n, p]) => [b(n), p]) }; } }   // (v9.71) le lièvre, le lapin arrêtés : l'avant relevé, les antérieurs droits
             if (acts.rise) { acts.rise.setLoop(THREE.LoopOnce); acts.rise.clampWhenFinished = true; }
@@ -12204,7 +12204,7 @@ void main() { vP = pcoord;
             if (amp !== 1) strideAmp(G, G.cur, amp, A ? A.getEffectiveWeight() : 1);
             if (G.post) G.post(); if (G.mc) lieSol(G); if (G.life && !G.limp) G.life(dt);
             if (G.cv) { G.cv.w += ((G.cur === 'gallop' && !G.swimT ? 1 : 0) - G.cv.w) * Math.min(1, dt * 6); if (G.cv.w > 0.02) cervidForelegs(G); }
-            if (G.cr && !G.hz && !G.swimT) { const A = G.acts.gallop, w = A && A.isRunning() ? A.getEffectiveWeight() : 0; if (w > 0.02) canidReach(G, Math.min(1, w)); }   // (v9.81) tant que le galop pèse dans le fondu (avant : coupée net au changement d'allure, l'antérieur sautait)
+            if (G.cr && !G.cr.nr && !G.hz && !G.swimT) { const A = G.acts.gallop, w = A && A.isRunning() ? A.getEffectiveWeight() : 0; if (w > 0.02) canidReach(G, Math.min(1, w)); }   // (v9.81) tant que le galop pèse dans le fondu (avant : coupée net au changement d'allure, l'antérieur sautait)
             if (G.hr && !G.swimT) hareRest(G);
             if (G.fat > 0.01 && G.hotteK && !G.swimT && !G.limp) hottePose(G); if (G.low && !G.swimT && !G.limp) { if ((G.lowT -= dt) < 0) { G.low = Math.max(0, G.low - dt * 1.5); G.lowS.w = G.low; } lowHead(G, G.low); }   // (v10.14) les signes de fatigue
             if (G.hz) hareEars(G, G.earF || [0, 0]);
@@ -12563,7 +12563,8 @@ void main() { vP = pcoord;
         // (v10.14) LES SIGNES DE FATIGUE DE L'ANIMAL DE CHASSE. G.fat (0 : frais ; 1 : sur ses fins) est posé par epreuveTick, sur l'animal chassé seulement.
         // Le cerf, le chevreuil : la tête s'abaisse, de plus en plus souvent, jusqu'à être portée presque à l'horizontale (G.low). Le lièvre « porte la hotte » : le dos rond,
         // les postérieurs qui ne passent plus devant les antérieurs. Le lapin, le renard : la foulée raccourcie, le rein un peu voûté ; ni l'un ni l'autre ne tire la langue.
-        const HOTTE = { LIEVRE: { arc: 0.4, reach: -6, up: 0.05, fl: -0.02 }, LAPIN: { arc: 0.22, reach: 0, up: 0.025, fl: -0.02 }, RENARD: { arc: 0.14, reach: 8, up: 0, fl: 0, tail: 0.35 } };   // arc : le dos rond (rad) ; reach : jusqu'où le postérieur se porte en avant (°, de la hanche au bout du pied) ; up : le dos qui remonte (m) ; fl : le sol, sous le pied
+        const HOTTE = { LIEVRE: { arc: 0.4, reach: -6, up: 0.05, fl: -0.02 }, LAPIN: { arc: 0.22, reach: 0, up: 0.025, fl: -0.02 }, RENARD: { arc: 0.14, reach: 8, up: 0, fl: 0, tail: 0.35 }, LOUP: { arc: 0.13, reach: 8, up: 0, fl: 0 }, SANGLIER: { arc: 0.1, reach: -4, up: 0, fl: 0, tail: 0.3 } };   // arc : le dos rond (rad) ; reach : jusqu'où le postérieur se porte en avant (°, de la hanche au bout du pied) ; up : le dos qui remonte (m) ; fl : le sol, sous le pied
+        // (v10.32) Le loup : la queue pend entre les jarrets même au galop, le dos se voûte. Le sanglier : plus court et plus lourd, l'arrière-main ne passe plus sous lui, et l'écume lui vient aux lèvres.
         const _htT = new THREE.Vector3();
         function hottePose(G) {
             G.htUp = 0;
@@ -12590,6 +12591,7 @@ void main() { vP = pcoord;
             const ud = mesh && mesh.userData, G = ud && ud.gltf, m = ud && ud.mouth; if (!G) return;
             const cerv = key === 'CERF' || key === 'CHEVREUIL'; G.hotteK = HOTTE[key] ? key : null;
             if (G.fat == null) G.fat = fat; else G.fat += (fat - G.fat) * Math.min(1, dt / (fat > G.fat ? 8 : 30)); const f = G.fat;   // les signes viennent vite, s'effacent lentement
+            { const E = ud.ecume; if (E) { const q = o.lie ? 0 : Math.max(0, Math.min(1, (f - 0.3) / 0.6)); E.visible = q > 0.03; if (E.visible) boarFoam(E, q); } }   // (v10.32) l'écume, du coin de la gueule vers le menton
             if (!cerv) { G.low = 0; if (m && m.userData.tongue) m.userData.tongue.visible = false; return; }
             if (!G.lowB) G.lowB = [boneOf(mesh, /^Neck1$/) || boneOf(mesh, /^Neck$/), boneOf(mesh, /^Neck2$/), boneOf(mesh, /^Head$/)];
             const L = G.lowS || (G.lowS = { t: 0, on: false, w: 0, o: 0, l: 0, ph: 0 }), duty = lowDuty(f);
@@ -12959,6 +12961,60 @@ void main() { vP = pcoord;
                 else for (const m of [].concat(o.material)) if (/^Main_(Light|Dark)$/.test(m.name)) m.color.setHex(spot); });
         }
         function ptsBox(P, f) { const b = new THREE.Box3(); for (const p of P) if (!f || f(p)) b.expandByPoint(p); return b; }
+        // (v10.32) LE SANGLIER SELON L'ÂGE ET LE SEXE. Le modèle est un mâle, les défenses et les grès sculptés dans la peau : la laie, la bête rousse et le marcassin les portaient aussi.
+        // On les efface à tous, les mâles reçoivent les leurs, à leur taille ; et le corps change : hw, hh, hl : la hure (largeur, épaisseur, longueur en plus) ; wid : le coffre ; fw : l'épaule ; hump : le garrot ;
+        // bel : le ventre relevé ; pin : le pinceau (le fourreau du mâle). def, gr : la défense et le grès hors de la lèvre (m), dd, dg : leur épaisseur
+        const BOAR_K = {
+            ROUSSE: { hw: 0.86, hh: 0.92, hl: 0, wid: 0.84, fw: 0.96, hump: -0.055, bel: 0.035, pin: 0 },
+            LAIE:   { hw: 0.88, hh: 0.92, hl: 0.03, wid: 0.98, fw: 0.93, hump: -0.05, bel: -0.012, pin: 0 },
+            RAGOT:  { hw: 0.94, hh: 0.96, hl: 0, wid: 0.92, fw: 0.98, hump: -0.022, bel: 0.018, pin: 0.6, def: 0.026, dd: 0.009, gr: 0.012, dg: 0.011 },
+            TIERS:  { hw: 1, hh: 1, hl: 0, wid: 1, fw: 1, hump: 0, bel: 0, pin: 1, def: 0.043, dd: 0.013, gr: 0.02, dg: 0.015 },
+            QUART:  { hw: 1.05, hh: 1.03, hl: 0, wid: 1.03, fw: 1.05, hump: 0.02, bel: -0.008, pin: 1, def: 0.058, dd: 0.016, gr: 0.027, dg: 0.018 },
+            SOLI:   { hw: 1.11, hh: 1.07, hl: 0.01, wid: 1.05, fw: 1.11, hump: 0.045, bel: -0.016, pin: 1.1, def: 0.078, dd: 0.02, gr: 0.036, dg: 0.022 } };
+        const boarKind = look => { const t = look && look.tusk || 0; return !look ? 'TIERS' : look.rousse || look.livree ? 'ROUSSE' : t < 0.4 ? 'LAIE' : t < 0.7 ? 'RAGOT' : t < 0.9 ? 'TIERS' : t < 1.2 ? 'QUART' : 'SOLI'; };
+        // les sommets des défenses et des grès sculptés, dans le repère du maillage ; et où ils rentrent, sous la lèvre
+        const boarArme = (x, y, z) => { const a = Math.abs(x); return a > 0.0885 && z > 0.8 && z < 0.856 && y > -0.045 && y < 0.03 ? 1 : a > 0.105 && z > 0.75 && z < 0.77 && y > 0 && y < 0.02 ? 2 : 0; };
+        const BOAR_LEV = [0.0735, -0.03, 0.818], BOAR_GRES = [0.079, 0.006, 0.774];
+        function boarMesh(tpl) { let m = null; tpl.scene.traverse(o => { if (!m && o.isSkinnedMesh) m = o; }); return m; }
+        const boarNk = a => !a.normalized ? 1 : a.array instanceof Int16Array ? 32767 : a.array instanceof Uint16Array ? 65535 : a.array instanceof Int8Array ? 127 : a.array instanceof Uint8Array ? 255 : 1;
+        function boarGeo(tpl, kind) {
+            const C = tpl._boar || (tpl._boar = {}); if (C[kind]) return C[kind];
+            const mesh = boarMesh(tpl), K = BOAR_K[kind], g = mesh.geometry.clone(), P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, nm = mesh.skeleton.bones.map(b => b.name), k = boarNk(P), wk = boarNk(SW), f = new Float32Array(P.count * 3);
+            const ss = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+            for (let i = 0; i < P.count; i++) {
+                let x = P.getX(i) / k, y = P.getY(i) / k, z = P.getZ(i) / k, wt = 0, wh = 0, we = 0; const ar = boarArme(x, y, z), sg = Math.sign(x);
+                for (const q of ['getX', 'getY', 'getZ', 'getW']) { const w = SW[q](i) / wk, n = nm[SI[q](i)]; if (!w) continue; if (/^(Hips|Spine|Chest|Neck|Shoulder)/.test(n)) wt += w; else if (/^Head/.test(n)) wh += w; else if (/^Ear/.test(n)) we += w; else if (/^Thigh|^UpperArm/.test(n)) wt += 0.4 * w; }
+                if (ar) { const B = ar === 1 ? BOAR_LEV : BOAR_GRES; x = sg * B[0]; y = B[1]; z = B[2]; }
+                const z0 = z, y0 = y;
+                if (!ar && Math.abs(x) < 0.05 && z > -0.37 && z < -0.2 && y < -0.13) y = -0.13 + (y + 0.13) * K.pin;   // le pinceau
+                const fw = ss(z0, -0.35, 0.2), nk = 1 - ss(z0, 0.4, 0.75);
+                x *= 1 + ((K.wid - 1) * (1 - fw) + (K.fw * K.wid - 1) * fw) * Math.min(1, wt) * nk;
+                y += K.hump * Math.exp(-(((z0 - 0.16) / 0.3) ** 2)) * ss(y0, 0.05, 0.42) * Math.min(1, wt + 0.5 * (wh + we));
+                y += K.bel * (1 - ss(y0, -0.14, 0.12)) * ss(z0, -0.6, -0.3) * (1 - ss(z0, 0.25, 0.5)) * Math.min(1, wt);
+                const h = Math.min(1, wh + we); if (h > 0) { const t = ss(z0, 0.45, 0.62) * h, yc = 0.19 - 0.42 * (z0 - 0.5); x *= 1 + (K.hw - 1) * t; if (!we) y += (yc - y) * (1 - K.hh) * t; z += K.hl * Math.max(0, z0 - 0.62) / 0.38 * t; }
+                f[i * 3] = x; f[i * 3 + 1] = y; f[i * 3 + 2] = z; }
+            g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); return (C[kind] = g);
+        }
+        // l'ivoire peint dans la robe, à la place des défenses effacées : le coin de la lèvre, sombre (une fois pour toutes, sur l'image du modèle)
+        function boarTex(tpl) {
+            if (tpl._boarTex !== undefined) return tpl._boarTex; const mesh = boarMesh(tpl), mat = mesh && [].concat(mesh.material)[0], img = mat && mat.map && mat.map.image; if (!img || !img.width) return (tpl._boarTex = null);
+            const g = mesh.geometry, P = g.attributes.position, U = g.attributes.uv, I = g.index, k = boarNk(P), uk = boarNk(U), W = img.width, H = img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+            const x = cv.getContext('2d'); x.drawImage(img, 0, 0, W, H); x.lineJoin = 'round'; x.lineWidth = 5; x.fillStyle = x.strokeStyle = 'rgb(50,44,39)';
+            for (let t = 0; t < I.count; t += 3) { const V = [0, 1, 2].map(j => I.getX(t + j)); if (!V.some(i => boarArme(P.getX(i) / k, P.getY(i) / k, P.getZ(i) / k))) continue;
+                x.beginPath(); V.forEach((i, j) => x[j ? 'lineTo' : 'moveTo'](U.getX(i) / uk * W, U.getY(i) / uk * H)); x.closePath(); x.fill(); x.stroke(); }
+            const tex = new THREE.CanvasTexture(cv); tex.flipY = mat.map.flipY; tex.encoding = mat.map.encoding; tex.wrapS = mat.map.wrapS; tex.wrapT = mat.map.wrapT; mat.map = tex; return (tpl._boarTex = tex);
+        }
+        // un point du maillage au repos, porté par la tête, dans le repère du modèle (là où se posent les marques)
+        function boarPt(tpl, p) { const m = boarMesh(tpl), sk = m.skeleton, i = sk.bones.findIndex(b => b.name === 'Head'); tpl.scene.updateMatrixWorld(true);
+            return new THREE.Vector3(...p).applyMatrix4(m.bindMatrix).applyMatrix4(sk.boneInverses[i]).applyMatrix4(sk.bones[i].matrixWorld).applyMatrix4(m.bindMatrixInverse).applyMatrix4(m.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(tpl.scene.matrixWorld).invert()); }
+        // l'écume : une mousse de bulles serrées le long de la lèvre, du coin de la gueule vers l'avant ; faite la première fois qu'il en faut
+        function boarFoam(E, q) {
+            if (!E.userData.m) { const L = [[0.0755, -0.008, 0.785], [0.0745, -0.024, 0.81], [0.071, -0.04, 0.838], [0.067, -0.054, 0.865], [0.0625, -0.066, 0.895], [0.057, -0.073, 0.925]], N = 26, g0 = new THREE.IcosahedronGeometry(1, 1), n0 = g0.attributes.position.count, P = new Float32Array(N * 2 * n0 * 3); let w = 0;
+                for (let i = 0; i < N; i++) for (const sx of [1, -1]) { const t = i / (N - 1) * (L.length - 1), a = Math.min(L.length - 2, Math.floor(t)), f = t - a, h = k => hsh3(i, sx, k), c = [0, 1, 2].map(k => L[a][k] * (1 - f) + L[a + 1][k] * f), v = E.userData.pt(sx, c[0] + 0.0015 * h(1), c[1] - 0.012 * h(2) * h(2), c[2]), r = 0.0026 + 0.0034 * h(3) * (1 - 0.4 * i / N);
+                    for (let j = 0; j < n0; j++) { P[w++] = v.x + g0.attributes.position.getX(j) * r * 0.7; P[w++] = v.y + g0.attributes.position.getY(j) * r; P[w++] = v.z + g0.attributes.position.getZ(j) * r * 1.5; } }
+                const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); const m = E.userData.m = new THREE.Mesh(g, MS(0xe9e6da, { roughness: 0.9 })); m.userData.n = [N, n0]; E.add(m); }
+            const [N, n0] = E.userData.m.userData.n; E.userData.m.geometry.setDrawRange(0, Math.max(1, Math.round(N * q)) * 2 * n0);
+        }
         // la biche : pas de bois, pas de crinière, l'encolure fine, les oreilles plus grandes
         function bicheGeo(tpl) {
             if (tpl._biche !== undefined) return tpl._biche;
@@ -13065,8 +13121,8 @@ void main() { vP = pcoord;
                 const tl = [bn(/^Tail1$/), bn(/^Tail2$/), bn(/^Tail3$/)].filter(Boolean), p0 = G.post;
                 // (v9.59) la queue du loup pend, droite, jusqu'aux jarrets (pas en faucille comme celle du chien) ; au galop, elle se porte dans le prolongement du dos
                 G.post = () => { if (p0) p0(); if (hd) hd.scale.setScalar(1.14); for (const b of tl) b.scale.set(1.35, 1, 1.35);
-                    const gw = G.acts && G.acts.gallop && G.acts.gallop.isRunning() ? G.acts.gallop.getEffectiveWeight() : 0, dn = WOLF_TAIL[0] * (1 - 0.65 * gw);
-                    if (tl[0]) rotAbsMulti(G, 'wt1', wrap, tl[0], [[AX_X, dn]]); if (tl[1]) rotAbsMulti(G, 'wt2', wrap, tl[1], [[AX_X, WOLF_TAIL[1] * (1 - 0.5 * gw)]]); }; G.post();
+                    const gw = G.acts && G.acts.gallop && G.acts.gallop.isRunning() ? G.acts.gallop.getEffectiveWeight() : 0, ft = G.hotteK ? G.fat || 0 : 0, dn = WOLF_TAIL[0] * (1 - 0.65 * gw * (1 - ft)) - 0.16 * ft;
+                    if (tl[0]) rotAbsMulti(G, 'wt1', wrap, tl[0], [[AX_X, dn]]); if (tl[1]) rotAbsMulti(G, 'wt2', wrap, tl[1], [[AX_X, WOLF_TAIL[1] * (1 - 0.5 * gw * (1 - ft))]]); }; G.post();
             }
             if (tpl.embed === 'Wolf') {
                 // le bout de la queue noir (la robe gris-beige et le masque clair sont dans les couleurs du modèle)
@@ -13075,18 +13131,23 @@ void main() { vP = pcoord;
             }
             if (tpl.embed === 'WildBoar') {
                 // le poil noir-brun (la bête rousse, roux), les défenses du mâle, qui croissent avec l'âge
-                const rs = look && look.rousse, lv = look && look.livree, tint = lv ? [0.78, 0.6, 0.45] : rs ? [1.05, 0.66, 0.42] : [0.6, 0.53, 0.48];
+                const rs = look && look.rousse, lv = look && look.livree, kd = boarKind(look), K = BOAR_K[kd], base = boarTex(tpl), ivory = M(0xe9dfc4, { roughness: 0.4 }), grey = M(0xcbbd9c, { roughness: 0.55 }), tint = lv ? [0.78, 0.6, 0.45] : rs ? [1.05, 0.66, 0.42] : [0.6, 0.53, 0.48];
                 root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) m.color.setRGB(tint[0], tint[1], tint[2]); });
                 // le marcassin porte la livrée (des bandes claires le long du corps) ; l'adulte sort souvent de la souille, crotté jusqu'au ventre
                 let tex = null;
                 if (lv) tex = paintTplTexture(tpl, 'LIVREE', (X, Y, Z) => { const b = Y * 18 + Math.abs(X - 0.5) * 9; return Y > 0.4 && Z > 0.1 && Z < 0.84 && (b % 3) < 0.9 ? 'rgba(232,212,168,0.85)' : null; });
-                else if (Math.random() < 0.6) tex = paintTplTexture(tpl, 'SOUILLE', (X, Y, Z, t) => Y < 0.33 + 0.08 * hsh3(Math.floor(X * 8), Math.floor(Z * 10), 1) ? `rgba(${128 + (t % 9)},${106 + (t % 7)},${76},${0.6 + 0.3 * hsh3(t, 2, 3)})` : (Y < 0.62 && hsh3(Math.floor(X * 14), Math.floor(Y * 14), Math.floor(Z * 14)) > 0.84 ? 'rgba(132,110,80,0.7)' : null));   // la boue séchée de la souille, ocre clair
-                if (tex) root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.map) { m.map = tex; m.needsUpdate = true; } });
-                const ts = look && look.tusk || 0;
-                if (ts >= 0.5) { const H = tplPoints(tpl, /^Head$/), hb = ptsBox(H), L = hb.max.z - hb.min.z, F = ptsBox(H, p => p.z > hb.max.z - 0.22 * L), hB = bn(/^Head$/), ivory = M(0xefe8d6, { roughness: 0.45 });
-                    if (hB && !F.isEmpty()) for (const sx of [1, -1]) { const g = new THREE.Group(), k = 0.5 + 0.5 * ts;
-                        tube(g, ivory, [[0, 0, 0], [0.012 * sx * k, 0.014 * k, 0.022 * k], [0.02 * sx * k, 0.04 * k, 0.014 * k], [0.018 * sx * k, 0.055 * k, -0.004 * k]], 0.008 * k, 0.002, 6, 8);
-                        put(hB, new THREE.Vector3(sx * (F.max.x - F.min.x) * 0.32, F.min.y + 0.3 * (F.max.y - F.min.y), F.max.z - 0.3 * (F.max.z - F.min.z)), g); } }
+                else if (Math.random() < 0.6) tex = paintTplTexture(tpl, 'SOUILLE', (X, Y, Z, t) => Y < 0.33 + 0.08 * hsh3(Math.floor(X * 8), Math.floor(Z * 10), 1) ? `rgba(${128 + (t % 9)},${106 + (t % 7)},${76},${0.6 + 0.3 * hsh3(t, 2, 3)})` : (Y < 0.62 && hsh3(Math.floor(X * 14), Math.floor(Y * 14), Math.floor(Z * 14)) > 0.84 ? 'rgba(132,110,80,0.7)' : null), { seam: true });   // la boue séchée de la souille, ocre clair
+                tex = tex || base; if (tex) root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.map) { m.map = tex; m.needsUpdate = true; } });
+                // (v10.32) les armes : la défense sort de la lèvre du bas et se recourbe vers l'arrière, contre le grès, plus court et plus gros, qui retrousse la lèvre du haut
+                const hB = bn(/^Head$/), sc = look && look.scale || 1; root.traverse(o => { if (o.isSkinnedMesh) o.geometry = boarGeo(tpl, kd); });
+                if (K.def && hB) for (const sx of [1, -1]) for (const [B, L, d, r, av, hx] of [[BOAR_LEV, K.def, K.dd, 0.062, 0.3, ivory], [BOAR_GRES, K.gr, K.dg, 0.03, 0.1, grey]]) {
+                    const g = new THREE.Group(), T = [], l = L / sc + 0.014, n = 7;   // 14 mm restent sous la lèvre
+                    for (let i = 0; i <= n; i++) { const a = i / n * l / r, up = r * Math.sin(a), bk = r * (1 - Math.cos(a)); T.push([sx * (up * 0.62 - bk * 0.15), up * 0.78 - bk * 0.05 - 0.004, up * av - bk]); }
+                    tube(g, hx, T, d / 2 / sc, 0.0012, 12, 8); const p = boarPt(tpl, [sx * B[0] * K.hw * 0.97, B[1] * K.hh, B[2]]); put(hB, p, g); (wrap.userData.armes = wrap.userData.armes || []).push({ g, L, sx }); }
+                // l'écume aux lèvres d'un sanglier sur ses fins (epreuveTick la montre)
+                if (hB && !lv) { const E = new THREE.Group(), o0 = boarPt(tpl, [0, -0.04, 0.86]); E.visible = false; put(hB, o0, E);
+                    E.userData.pt = (sx, x, y, z) => boarPt(tpl, [sx * x * K.hw, y, z]).sub(o0).multiplyScalar(u);
+                    wrap.userData.ecume = E; }
             }
             if (tplKey === 'BICHE' && tpl.embed !== 'Hind') { const G = wrap.userData.gltf, ears = []; root.traverse(o => { if (o.isBone && /^Ear[LR]$/.test(o.name)) ears.push(o); });
                 const p0 = G.post; G.post = () => { if (p0) p0(); for (const b of ears) b.scale.setScalar(1.22); }; }   // les grandes oreilles de la biche
@@ -25575,8 +25636,8 @@ void main() { vP = pcoord;
             P.forEach((g, i) => lifeTick(g, dt, { look, root: i === 0 && still && !f.mounted ? f.mesh : null, breathe: still && !f.mounted, cont: i === 0 ? cont : null, arms: !still || f.mounted }));
         }
         // (v10.14) CE QUI SE VOIT de la fatigue de l'animal de chasse. Au cerf, au chevreuil : la tête et la langue ; au petit gibier : l'allure. Un animal frais (le change) ne le montre pas.
-        const SIGNE_FIN = { CERF: 'la tête basse, la bouche ouverte et la langue pendante', CHEVREUIL: 'la tête basse, la bouche ouverte et la langue pendante', LIEVRE: 'le dos rond, les pattes de derrière qui ne passaient plus devant : il portait la hotte', LAPIN: 'le dos rond, à petits bonds lourds', RENARD: 'la queue traînante, la foulée courte et lourde' };
-        const SIGNE_DEB = { CERF: 'la bouche entrouverte, et il baissait la tête par moments', CHEVREUIL: 'la bouche entrouverte, et il baissait la tête par moments', LIEVRE: "le dos qui commençait à s'arrondir" };
+        const SIGNE_FIN = { CERF: 'la tête basse, la bouche ouverte et la langue pendante', CHEVREUIL: 'la tête basse, la bouche ouverte et la langue pendante', LIEVRE: 'le dos rond, les pattes de derrière qui ne passaient plus devant : il portait la hotte', LAPIN: 'le dos rond, à petits bonds lourds', RENARD: 'la queue traînante, la foulée courte et lourde', SANGLIER: "l'écume aux lèvres, la foulée courte et lourde", LOUP: 'la queue pendante entre les jarrets, le dos voûté, la foulée courte' };
+        const SIGNE_DEB = { CERF: 'la bouche entrouverte, et il baissait la tête par moments', CHEVREUIL: 'la bouche entrouverte, et il baissait la tête par moments', LIEVRE: "le dos qui commençait à s'arrondir", SANGLIER: "un peu d'écume aux lèvres" };
         function signeFatigue(sp, f) { return f > 0.7 ? SIGNE_FIN[sp] || null : f > 0.25 ? SIGNE_DEB[sp] || null : null; }
         function followerSignal(f, x, z, truth, w) {
             const type = GAME_TYPES[selectedAnimal];
@@ -31173,6 +31234,7 @@ void main() { vP = pcoord;
         // Les réglages se posent par-dessus l'animation, ici seulement ; ils se copient en texte. La vidéo n'est lue que par ce navigateur : ni envoyée, ni gardée.
         const AT = { on: false, key: 'LIEVRE', vr: '', pose: 'MENEE', v: 0, fat: 0, k: 1, play: true, cam: { az: Math.PI / 2, el: 0.08, d: 1 }, R: {}, dec: 0, mode: 'duo', vk: 1, m: { x: 0, y: 0, z: 1, mir: false, op: 0.5 } };
         const AT_NOMS = { LIEVRE: 'Lièvre', LAPIN: 'Lapin', RENARD: 'Renard', CHEVREUIL: 'Chevreuil', SANGLIER: 'Sanglier', CERF: 'Cerf', LOUP: 'Loup', CHIEN: 'Chien courant', CHEVAL: 'Cheval' };
+        const AT_FAT = { LIEVRE: 'Le dos rond, il porte la hotte.', LAPIN: 'Le dos rond, de petits bonds lourds.', RENARD: 'La queue traîne, la foulée se raccourcit.', CHEVREUIL: 'La tête se baisse, la bouche s\'ouvre, la langue pend.', CERF: 'La tête se baisse, la bouche s\'ouvre, la langue pend.', SANGLIER: 'L\'écume aux lèvres, la foulée courte et lourde.', LOUP: 'La queue pend, le dos se voûte, la foulée se raccourcit.', CHIEN: 'La langue pend à partir de 55 %, comme en chasse.', CHEVAL: 'Le jeu ne montre pas la fatigue du cheval sur son corps.' };   // (v10.32) ce que le curseur change
         const AT_CUR = { idle: 'arrêté', walk: 'pas', sniff: 'pas, le nez à terre', trot: 'trot', canter: 'petit galop', gallop: 'galop', sprint: 'galop de course', lie: 'couché', lieSide: 'couché sur le flanc', lieRest: 'endormi', low: 'au gîte', sit: 'assis', wind: 'le nez au vent', hang: 'pris, tenu par les pattes', death: 'mis bas', rise: 'se relève' };
         const AT_VUES = { G: ['Côté gauche', Math.PI / 2, 0.08], D: ['Côté droit', -Math.PI / 2, 0.08], F: ['De face', 0, 0.08], A: ['De dos', Math.PI, 0.08], T: ['Trois quarts', 0.75, 0.22], H: ['De dessus', Math.PI / 2, 1.5] };
         // [clé, nom, minimum, maximum, pas, neutre, unité, il faut les os ?]
@@ -31226,7 +31288,7 @@ void main() { vP = pcoord;
             if (AT.key === 'CHEVAL') return Object.keys(HORSE_BREEDS).map(k => [k, HORSE_BREEDS[k].name]); return []; }
         function atChoix(k) {
             AT.key = k; atEl('key').value = k; const L = atVariantes(), s = atEl('var'); s.innerHTML = L.map(([a, b]) => `<option value="${esc(a)}">${esc(b)}</option>`).join(''); s.style.display = L.length ? '' : 'none';
-            AT.vr = L.length ? (k === 'CERF' ? 'DC' : k === 'CHEVREUIL' ? 'BROC6' : k === 'SANGLIER' ? 'TIERS' : L[0][0]) : ''; s.value = AT.vr; AT.fat = 0; atEl('fat').value = 0; atEl('fat-n').textContent = '0 %'; atEl('fat').disabled = !(HOTTE[k] || k === 'CERF' || k === 'CHEVREUIL'); atConstruit(); }
+            AT.vr = L.length ? (k === 'CERF' ? 'DC' : k === 'CHEVREUIL' ? 'BROC6' : k === 'SANGLIER' ? 'TIERS' : L[0][0]) : ''; s.value = AT.vr; AT.fat = 0; atEl('fat').value = 0; atEl('fat-n').textContent = '0 %'; { const ok = k !== 'CHEVAL'; atEl('fat').disabled = !ok; atEl('fat-t').textContent = AT_FAT[k] || ''; } atConstruit(); }
         function atVariante(v) { AT.vr = v; atConstruit(); }
         function atOreilles(v) { AT.or = v; const G = atG(); if (G && G.hz) G.earSet = v || null; AT.cyc = null; AT.cycT = 0.9; if (!AT.play) for (let i = 0; i < 30; i++) atAnime(1e-4 + (atCycle() ? 0 : 0.03)); }
         function atConstruit() {
@@ -31266,7 +31328,7 @@ void main() { vP = pcoord;
         function atAnime(dt) {
             const q = AT.q, G = atG(); if (!q) return; if (AT.sv) { for (const [b, o] of AT.sv) b.quaternion.copy(o); AT.sv = null; }   // les réglages de l'image d'avant sont ôtés : ils ne s'ajoutent jamais à eux-mêmes
             const t = AT.avant ? 1 : atReg('taille') / 100, l = AT.avant ? 1 : atReg('large') / 100; q.scale.set(AT.s0.x * t * l, AT.s0.y * t, AT.s0.z * t);
-            atMoteur(() => { if (G && !atEl('fat').disabled) { epreuveTick(q, AT.key, AT.fat, dt, { on: !atPoseMoteur() && AT.pose !== 'NAGE', bay: false, lie: atPoseMoteur() === 'LIE' }); G.fat = AT.fat; }
+            atMoteur(() => { if (G && !atEl('fat').disabled) { epreuveTick(q, AT.key, AT.fat, dt, { on: !atPoseMoteur() && AT.pose !== 'NAGE', bay: false, lie: atPoseMoteur() === 'LIE' }); G.fat = AT.fat; if (AT.key === 'CHIEN') { const mo = q.userData.mouth; if (mo && mo.userData.tongue) mo.userData.tongue.visible = AT.fat > 0.55; } }
                 const y = animateGait(AT.obj, AT.v, dt * atReg2('cad'), atPoseMoteur()); q.position.y = Number.isFinite(y) ? y : 0; });
             const pd = AT.pose === 'TENU' && G && G.cur === 'hang' ? 1 : 0; AT.m3.rotation.x = pd * Math.PI / 2; AT.m3.position.y = pd * AT.long * 0.75;   // pendu par les pattes de derrière, la tête en bas
             if (G && G.swB && !AT.avant) atRegles(G, q); atPelage(); AT.pv = atPh();
