@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.26</title>
+    <title>Simulateur Vénerie Pro — v10.27</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4553,7 +4553,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.26</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.27</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4632,7 +4632,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.26)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.27)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4729,13 +4729,13 @@
             <div id="rt-genre" class="btn-row" style="justify-content:flex-start; margin:0 0 8px"></div>
             <textarea id="rt-texte" rows="5" maxlength="4000" oninput="retourMaj()" placeholder="Qu'avez-vous vu ? Que faisiez-vous juste avant ? Qu'attendiez-vous ?" style="width:100%; box-sizing:border-box; background:#111a; color:#eee; border:1px solid #765; border-radius:6px; padding:8px; font:inherit; font-size:0.95rem; resize:vertical"></textarea>
             <div style="display:flex; gap:12px; margin-top:8px; align-items:flex-start; flex-wrap:wrap">
-                <div id="rt-photo" style="display:none; font-size:0.8rem; color:#aaa"><img id="rt-img" alt="La vue au moment du retour" style="width:220px; display:block; border-radius:4px; border:1px solid #654; margin-bottom:4px">La vue au moment du retour</div>
+                <div id="rt-photo" style="display:none; font-size:0.8rem; color:#aaa"><img id="rt-img" alt="L'écran au moment du retour" style="width:220px; display:block; border-radius:4px; border:1px solid #654; margin-bottom:4px"><span id="rt-leg" style="display:block; max-width:220px"></span></div>
                 <details style="flex:1; min-width:240px; font-size:0.85rem"><summary style="cursor:pointer; color:#ffcc66">Voir tout ce qui sera copié</summary><pre id="rt-apercu" style="white-space:pre-wrap; overflow-wrap:anywhere; max-height:30vh; overflow-y:auto; font-size:0.78rem; color:#cde; background:#0006; padding:8px; border-radius:4px; user-select:text"></pre></details>
             </div>
         </div>
         <div id="rt-msg" role="status" style="font-size:0.9rem; color:#ffcc66; min-height:1.4em; margin:6px 0"></div>
         <div class="btn-row"><button class="btn btn-small" onclick="retourCopier()">📋 Copier le retour</button><button class="btn btn-small" id="rt-photo-b" onclick="retourImage()">📷 Enregistrer l'image</button><button class="btn btn-small" onclick="closeRetour()">Fermer (Échap)</button></div>
-        <p style="font-size:0.78rem; color:#999; margin:6px 0 0">Le jeu n'envoie rien tout seul. Sur un territoire réel, le nom du lieu n'est pas indiqué, mais un message de la chasse peut citer un hameau : relisez avant d'envoyer. En chasse : touche F9.</p>
+        <p style="font-size:0.78rem; color:#999; margin:6px 0 0">Le jeu n'envoie rien tout seul. Sur un territoire réel, le nom du lieu choisi est retiré, mais la carte de l'image et les messages peuvent montrer des hameaux ou des rues : regardez avant d'envoyer. En chasse : touche F9.</p>
     </div>
     <div id="feed-log" class="overlay-screen" style="display:none; z-index:58; width:min(680px, calc(100vw - 40px))" onclick="event.stopPropagation()">
         <h2 style="color:#ffaa00; margin:0 0 6px">📜 Le fil de la chasse</h2>
@@ -4744,7 +4744,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.26</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.27</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -6856,10 +6856,32 @@ void main() { vP = pcoord;
         function retourMaj() { document.getElementById('rt-apercu').textContent = retourTexte(); retourMsg(''); try { localStorage.setItem('venerie-retour', document.getElementById('rt-texte').value); } catch (e) {} }   // la remarque survit à un rechargement
         function retourGenre(k) { RT.genre = k; document.getElementById('rt-genre').innerHTML = Object.keys(RT_GENRES).map(g => `<button class="btn lvl ${g === k ? 'sel' : ''}" aria-pressed="${g === k}" onclick="retourGenre('${g}')">${RT_GENRES[g]}</button>`).join(''); retourMaj(); }
         function retourVue() {   // la vue telle qu'on l'a : redessinée puis copiée aussitôt (la carte graphique efface l'image après l'affichage)
-            try { if (!state.gameStarted) return null; renderWorld(); const c = renderer.domElement, k = Math.min(1, 1280 / c.width), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', 0.85); } catch (e) { return null; }
+            try { if (!state.gameStarted) return null; renderWorld(); const c = renderer.domElement, L = Math.min(1920, Math.round(innerWidth * Math.min(2, devicePixelRatio || 1))), o = document.createElement('canvas'); o.width = L; o.height = Math.round(L * innerHeight / innerWidth); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o; } catch (e) { return null; }
+        }
+        // (v10.27) ce qui est écrit par-dessus la vue (textes, jauges, carte, boussole, dialogues) : on recopie les éléments visibles tels qu'ils sont à cet instant, les dessins (carte…) en images, et le navigateur
+        // les redessine dans une image SVG. L'écran de pause et la feuille du retour n'y sont pas ; sur un territoire réel, le nom du lieu est remplacé.
+        function retourCalque() {
+            const lieu = MAP_KEY === 'REEL' ? String(MAP.name || '') : '', net = t => { t = t.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ''); if (lieu) for (const n of [lieu, lieu.toUpperCase()]) t = t.split(n).join('territoire réel'); return t; };
+            const copie = e => { if (e.nodeType === 3) return document.createTextNode(net(e.data)); if (e.nodeType !== 1 || /^(SCRIPT|STYLE|IFRAME|VIDEO|AUDIO)$/.test(e.tagName) || e === renderer.domElement) return null;
+                const cs = getComputedStyle(e); if (cs.display === 'none') return null; let c;
+                if (e.tagName === 'CANVAS' || e.tagName === 'IMG') { c = document.createElement('img'); for (const a of ['id', 'class', 'style']) if (e.hasAttribute(a)) c.setAttribute(a, e.getAttribute(a)); c.style.width = cs.width; c.style.height = cs.height;
+                    try { let u = e; if (e.tagName === 'IMG') { u = document.createElement('canvas'); u.width = Math.min(640, e.naturalWidth || 1); u.height = Math.max(1, Math.round(u.width * (e.naturalHeight || 1) / (e.naturalWidth || 1))); u.getContext('2d').drawImage(e, 0, 0, u.width, u.height); } c.src = u.toDataURL(); } catch (x) {} }
+                else { c = e.cloneNode(false); for (const a of [...c.attributes]) if (/^on|^title$/.test(a.name)) c.removeAttribute(a.name); if (e.tagName === 'INPUT') { c.setAttribute('value', e.value); e.checked ? c.setAttribute('checked', '') : c.removeAttribute('checked'); }
+                    for (const n of e.childNodes) { const k = copie(n); if (k) c.appendChild(k); } if (e.scrollTop > 0 && c.firstElementChild) c.firstElementChild.style.marginTop = -e.scrollTop + 'px'; }
+                if (c.style) { c.style.opacity = cs.opacity; if (/auto|scroll/.test(cs.overflowY + cs.overflowX) && e.offsetWidth - e.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth) < 1) c.style.scrollbarWidth = 'none'; if (cs.transform !== 'none' && e.getAnimations && e.getAnimations().length) c.style.transform = cs.transform; } return c; };
+            const B = document.createElement('body'); B.style.cssText = `width:${innerWidth}px;height:${innerHeight}px;position:relative;background:none;overflow:hidden`; B.className = document.body.className;
+            for (const e of document.body.children) if (!['canvas-container', 'pause-screen', 'retour', 'prep-msg'].includes(e.id)) { const c = copie(e); if (c) B.appendChild(c); }
+            const st = document.createElement('style'); st.textContent = [...document.querySelectorAll('style')].map(e => e.textContent).join('\n') + '\n*{animation:none!important;transition:none!important}'; B.prepend(st);
+            return `<svg xmlns="http://www.w3.org/2000/svg" width="${innerWidth}" height="${innerHeight}"><foreignObject x="0" y="0" width="100%" height="100%">${new XMLSerializer().serializeToString(B)}</foreignObject></svg>`;
+        }
+        async function retourEcran(o, svg) {   // la vue et, par-dessus, les textes et la carte ; si le navigateur ne sait pas faire, la vue seule
+            const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await Promise.race([i.decode(), new Promise((_, ko) => setTimeout(() => ko(new Error('trop long')), 15000))]);
+            const t = document.createElement('canvas'); t.width = o.width; t.height = o.height; const x = t.getContext('2d'); x.drawImage(o, 0, 0); x.drawImage(i, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.88);
         }
         function openRetour() {
-            if (RT.on || START_BUSY) return; RT.on = true; RT.img = retourVue(); RT.tech = retourTechnique(); RT.fige = state.gameStarted ? state.isPaused : null; if (state.gameStarted) { state.isPaused = true; resetKeys(); }
+            if (RT.on || START_BUSY) return; RT.on = true; const vue = retourVue(), passe = RT.passe = {}; RT.img = vue && vue.toDataURL('image/jpeg', 0.88); RT.pret = null;
+            if (vue) { let svg = ''; try { svg = retourCalque(); } catch (e) { panneNote(e); } if (svg) RT.pret = retourEcran(vue, svg).then(u => { if (RT.passe === passe) { RT.img = u; document.getElementById('rt-img').src = u; } }, () => { if (RT.passe === passe) document.getElementById('rt-leg').textContent = 'La vue au moment du retour (sans les textes : ce navigateur ne sait pas les copier)'; }); }
+            document.getElementById('rt-leg').textContent = 'L\'écran au moment du retour'; RT.tech = retourTechnique(); RT.fige = state.gameStarted ? state.isPaused : null; if (state.gameStarted) { state.isPaused = true; resetKeys(); }
             const T = document.getElementById('rt-texte'); if (!T.value) try { T.value = localStorage.getItem('venerie-retour') || ''; } catch (e) {}
             document.getElementById('rt-photo').style.display = RT.img ? '' : 'none'; document.getElementById('rt-photo-b').style.display = RT.img ? '' : 'none'; if (RT.img) document.getElementById('rt-img').src = RT.img;
             retourGenre(RT.genre); document.getElementById('retour').style.display = 'block'; document.getElementById('pause-screen').style.display = 'none';
@@ -6879,8 +6901,8 @@ void main() { vP = pcoord;
             else document.querySelector('#retour details').open = true;
             retourMsg(ok ? `✔ Copié. Collez-le dans un message (Ctrl+V)${RT.img ? ', et joignez l\'image si elle aide à comprendre' : ''}.` : '✘ Le navigateur refuse la copie : sélectionnez le texte ci-dessus et copiez-le avec Ctrl+C.');
         }
-        function retourImage() {
-            if (!RT.img) return; const a = document.createElement('a'); a.href = RT.img; a.download = 'retour_venerie.jpg'; document.body.appendChild(a); a.click(); a.remove(); retourMsg('✔ Image « retour_venerie.jpg » enregistrée dans vos téléchargements : joignez-la à votre message.');
+        async function retourImage() {
+            if (!RT.img) return; if (RT.pret) await RT.pret; const a = document.createElement('a'); a.href = RT.img; a.download = 'retour_venerie.jpg'; document.body.appendChild(a); a.click(); a.remove(); retourMsg('✔ Image « retour_venerie.jpg » enregistrée dans vos téléchargements : joignez-la à votre message.');
         }
         // --- L'AIDE : les touches, la légende des cartes, l'écran, les niveaux ---
         const HELP = { tab: 'cartes' };
