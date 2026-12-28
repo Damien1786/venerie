@@ -143,5 +143,6 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `renard_couche.js` | (v10.22) le renard couché en sphinx : les pieds de derrière chacun de son côté, hors du ventre (au plus à demi dans le poil), posés à terre ; puis il se relève et part au galop. `CHIENS=1` mesure aussi le chien et le loup, sans juger ; `FILE=` une version d'avant | 20 s |
 | `couche_serre.js` | (v10.23) tous les animaux couchés : la jambe et le pied de derrière contre la croupe et le flanc, le pied et le ventre à terre, pas de saut au premier instant du lever ; le sanglier sur le ventre, la hure au sol (v10.24). `ESP=CERF,LOUP` pour choisir, `FILE=` une version d'avant | 30 s |
 | `couche_pente.js` | (v10.24) en jeu, l'animal de chasse couché en pente épouse le terrain, puis se redresse quand il part. `ANIMAL=CERF`, `FILE=` une version d'avant | 40 s |
+| `partage.js` | (v10.25) partager sa meute et ses sons : un fichier fait dans un navigateur, ouvert dans un autre tout neuf ; tout y est, le lieu des photos est retiré, un fichier abîmé ou piégé ne change rien. | ~4 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.

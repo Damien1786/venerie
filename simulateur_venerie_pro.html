@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.24</title>
+    <title>Simulateur Vénerie Pro — v10.25</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4553,7 +4553,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.24</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.25</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4597,8 +4597,23 @@
         </div>
         <div class="mount-row" onclick="event.stopPropagation()">🖥️ Graphismes : <button class="btn lvl gfx-btn" data-g="TRES_BAS" onclick="setGfx('TRES_BAS')" title="Pour les petits portables">Très bas</button><button class="btn lvl gfx-btn" data-g="BAS" onclick="setGfx('BAS')">Bas</button><button class="btn lvl gfx-btn" data-g="MOYEN" onclick="setGfx('MOYEN')">Moyen</button><button class="btn lvl gfx-btn" data-g="ELEVE" onclick="setGfx('ELEVE')">Élevé</button> <span id="gfx-note" style="font-size:0.75rem;color:#aaa"></span></div>
         <div class="mount-row" onclick="event.stopPropagation()" title="La neige tient parfois l'hiver : la voie y est mauvaise, mais le pied se lit partout.">❄️ Neige : <button class="btn lvl neige-btn" data-n="HASARD" onclick="setNeige('HASARD')">Au hasard (l'hiver)</button><button class="btn lvl neige-btn" data-n="TOUJOURS" onclick="setNeige('TOUJOURS')">Toujours</button><button class="btn lvl neige-btn" data-n="JAMAIS" onclick="setNeige('JAMAIS')">Jamais</button></div>
-        <div><button class="btn btn-small" onclick="openSoundLib()">🎵 Sons réels (fanfares, récris, pibole)…</button> <button class="btn btn-small" onclick="openModelsLib()">🦌 Modèles 3D…</button> <button class="btn btn-small" onclick="openMeute()">🐕 Ma meute (carnet)…</button></div>
+        <div><button class="btn btn-small" onclick="openSoundLib()">🎵 Sons réels (fanfares, récris, pibole)…</button> <button class="btn btn-small" onclick="openModelsLib()">🦌 Modèles 3D…</button> <button class="btn btn-small" onclick="openMeute()">🐕 Ma meute (carnet)…</button> <button class="btn btn-small" onclick="openPartage()">📦 Partager ma meute et mes sons…</button></div>
         <p style="font-size:0.8rem; color:#777; margin-top: 10px;">Portez un casque pour l'immersion audio.</p>
+    </div>
+
+    <!-- PARTAGER SES DONNÉES (v10.25) -->
+    <div id="partage" class="overlay-screen">
+        <h2 style="color:#ffaa00; margin-top:0;">📦 Partager ma meute et mes sons</h2>
+        <p style="font-size:0.9rem; color:#ccc;">Pour qu'un ami chasse avec vos chiens et vos fanfares : <b>1.</b> créez le fichier ci-dessous ; <b>2.</b> envoyez-le-lui avec le jeu ; <b>3.</b> chez lui, sur ce même écran, il clique sur « Ouvrir un fichier reçu ».</p>
+        <div style="border:1px solid #654; border-radius:6px; padding:10px; margin:10px 0;"><b>Envoyer</b><div style="margin:8px 0">
+            <label style="cursor:pointer"><input type="checkbox" id="pt-meute" checked onchange="partageInfo()"> 🐕 Ma meute : chiens, jugements, photos, robes et voix</label> <span id="pt-meute-n" style="color:#9ab"></span><br>
+            <label style="cursor:pointer"><input type="checkbox" id="pt-sons" checked onchange="partageInfo()"> 🎵 Mes sons importés (fanfares, récris, pibole)</label> <span id="pt-sons-n" style="color:#9ab"></span></div>
+            <button class="btn btn-small" id="pt-go" onclick="partageCreer()">💾 Créer le fichier à envoyer</button></div>
+        <div style="border:1px solid #654; border-radius:6px; padding:10px; margin:10px 0;"><b>Recevoir</b><div style="margin:8px 0; color:#ccc; font-size:0.85rem">Ce que contient le fichier remplace la meute ou les sons déjà importés ici. Les carrières ne sont pas touchées.</div>
+            <label class="btn btn-small" style="cursor:pointer; display:inline-block">📂 Ouvrir un fichier reçu<input id="pt-file" type="file" accept=".venerie" style="display:none" onchange="partageOuvrir(this.files[0]); this.value=''"></label></div>
+        <div id="partage-msg" style="font-size:0.9rem; color:#ffcc66; min-height:1.4em; margin:6px 0; user-select:text; white-space:pre-wrap;"></div>
+        <p style="font-size:0.78rem; color:#aaa;">Rien n'est envoyé par le jeu : le fichier est écrit sur votre ordinateur, vous choisissez à qui le donner. Vos carrières et votre carnet de chasse n'y sont pas ; le lieu et la date inscrits par le téléphone dans les photos JPEG sont retirés.</p>
+        <div class="btn-row"><button class="btn btn-small" onclick="document.getElementById('partage').style.display='none'">Fermer</button></div>
     </div>
 
     <!-- BIBLIOTHÈQUE DE SONS RÉELS -->
@@ -4617,7 +4632,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.24)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.25)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4713,7 +4728,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.24</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.25</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -5617,6 +5632,70 @@
             const J = { format: 'meute-venerie-1', race: BREEDS[MR.breed] ? BREEDS[MR.breed].name : MR.breed, chiens: MR.dogs.map(d => ({ nom: d.name, sexe: d.sex === 'F' ? 'F' : d.sex === 'M' ? 'M' : '', naissance: d.born || d.year || '', robe: d.robe || '', pere: d.sire || '', mere: d.dam || '', lignee: d.lignee || '', origine: d.origine || '',
                 nez: mrN5(d.j.nez), sagesse: mrN5(d.j.sag), creance: mrN5(d.j.cre), voix: mrN5(d.j.voix), train: mrN5(d.j.vit), fond: mrN5(d.j.fond), eau: mrN5(d.j.eau), routes: mrN5(d.j.route), cotes: mrN5(d.j.cote), lancer: mrN5(d.j.lance), intelligence: mrN5(d.j.intel), experience: mrN5(d.j.exp), role: mrRolesOf(d).map(k => MR_ROLES[k]).join(', '), defauts: (d.def || []).map(k => MR_DEFS[k]).join(', ') })) };
             const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(J, null, 1)], { type: 'application/json' })); a.download = 'ma_meute.json'; a.click();
+        }
+        // --- (v10.25) PARTAGER SA MEUTE ET SES SONS : un seul fichier. « VENERIE1 », la longueur de l'en-tête (4 octets), l'en-tête en JSON (la liste des pièces : base, clé, type, taille), puis les pièces bout à bout ---
+        const PT_MAGIC = 'VENERIE1', PT_LS = { meute: ['venerie-meute', 'venerie-liste'], sons: ['venerie-sons-gain'] };
+        const ptMsg = t => { const e = document.getElementById('partage-msg'); if (e) e.textContent = t || ''; }, ptMo = n => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' Ko' : (n / 1e6).toFixed(1).replace('.', ',') + ' Mo';
+        const ptBase = async b => b === 'meute' ? [await mrOpen(), 'm'] : [soundDB || await openDB(), 'sons'];
+        async function ptLire(b) {   // tout le contenu d'une base : [clé, valeur]
+            const [db, st] = await ptBase(b); if (!db) return []; const o = db.transaction(st, 'readonly').objectStore(st), kq = o.getAllKeys(), vq = o.getAll();
+            await new Promise((ok, ko) => { vq.onsuccess = ok; vq.onerror = () => ko(vq.error); }); return kq.result.map((k, i) => [String(k), vq.result[i]]);
+        }
+        const ptTaille = v => v instanceof Blob ? v.size : v && v.byteLength || 0;
+        async function partageInfo() {
+            try { const M = await ptLire('meute'), S = await ptLire('sons'), D = M.find(e => e[0] === 'data'), n = D && D[1].dogs ? D[1].dogs.length : 0, ph = M.filter(e => /^pv?:/.test(e[0])).length, vx = M.filter(e => e[0].startsWith('v:')).length, tot = L => L.reduce((t, e) => t + ptTaille(e[1]), 0);
+                document.getElementById('pt-meute-n').textContent = n ? `— ${n} chien${n > 1 ? 's' : ''}, ${ph} photo${ph > 1 ? 's' : ''}, ${vx} voix (${ptMo(tot(M))})` : '— aucune meute importée ici';
+                document.getElementById('pt-sons-n').textContent = S.length ? `— ${S.length} enregistrement${S.length > 1 ? 's' : ''} (${ptMo(tot(S))})` : '— aucun son importé ici';
+                document.getElementById('pt-go').disabled = !(n && document.getElementById('pt-meute').checked || S.length && document.getElementById('pt-sons').checked); }
+            catch (e) { ptMsg('Lecture impossible : ' + (e && e.message || e)); }
+        }
+        function openPartage() { document.getElementById('partage').style.display = 'block'; ptMsg(''); document.getElementById('pt-go').disabled = true; for (const b of ['meute', 'sons']) document.getElementById(`pt-${b}-n`).textContent = '— lecture…'; partageInfo(); }
+        async function ptPhoto(b) {   // une photo de téléphone porte le lieu (GPS), la date, l'appareil : on ne donne que l'image et son sens (droite, couchée) ; l'image n'est pas recompressée
+            const u = new Uint8Array(await b.arrayBuffer()); if (u[0] !== 0xFF || u[1] !== 0xD8) return b; const V = new DataView(u.buffer), G = [u.subarray(0, 2)]; let i = 2, sens = 0;
+            while (i + 4 <= u.length && u[i] === 0xFF && u[i + 1] !== 0xDA) { const m = u[i + 1], n = V.getUint16(i + 2) + 2; if (i + n > u.length) return b;
+                if (m === 0xE1 && n > 18 && u[i + 4] === 0x45 && u[i + 5] === 0x78 && u[i + 6] === 0x69 && u[i + 7] === 0x66) try { const T = i + 10, le = u[T] === 0x49, d = T + V.getUint32(T + 4, le), N = V.getUint16(d, le); for (let k = 0; k < N; k++) if (V.getUint16(d + 2 + k * 12, le) === 0x112) sens = V.getUint16(d + 10 + k * 12, le); } catch (e) {}
+                const icc = m === 0xE2 && u[i + 4] === 0x49 && u[i + 5] === 0x43 && u[i + 6] === 0x43; if (!(m === 0xFE || m >= 0xE1 && m <= 0xEF && m !== 0xEE && !icc)) G.push(u.subarray(i, i + n)); i += n; }
+            if (sens > 1 && sens < 9) G.splice(1, 0, new Uint8Array([0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4D, 0x4D, 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, sens, 0, 0, 0, 0, 0, 0]));
+            return new Blob([...G, u.subarray(i)], { type: b.type });
+        }
+        async function partageBlob(quoi) {
+            const H = { format: 'venerie-partage-1', contient: [], pieces: [], reglages: {} }, corps = [];
+            for (const b of quoi) { const L = await ptLire(b); if (!L.length) continue; H.contient.push(b);
+                for (const [k, v0] of L) { const v = v0 instanceof Blob && /^pv?:/.test(k) ? await ptPhoto(v0) : v0, bin = v instanceof Blob || v instanceof ArrayBuffer || ArrayBuffer.isView(v), x = bin ? v : new TextEncoder().encode(JSON.stringify(v)); H.pieces.push({ b, k, t: v instanceof Blob ? 'blob' : bin ? 'octets' : 'json', m: v instanceof Blob ? v.type : '', n: ptTaille(x) }); corps.push(x); }
+                for (const k of PT_LS[b]) { const v = localStorage.getItem(k); if (v) H.reglages[k] = v; } }
+            const h = new TextEncoder().encode(JSON.stringify(H)), n = new Uint8Array(4); new DataView(n.buffer).setUint32(0, h.length, false);
+            return { H, blob: new Blob([PT_MAGIC, n, h, ...corps], { type: 'application/octet-stream' }) };
+        }
+        async function partageCreer() {
+            try { ptMsg('Préparation du fichier…'); const { H, blob } = await partageBlob(['meute', 'sons'].filter(b => document.getElementById('pt-' + b).checked)); if (!H.contient.length) return ptMsg('Rien à envoyer : importez d\'abord une meute ou des sons.');
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ma_meute_et_mes_sons.venerie'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+                ptMsg(`✔ Fichier « ma_meute_et_mes_sons.venerie » créé (${ptMo(blob.size)}), dans vos téléchargements.\nEnvoyez-le avec le jeu.`); }
+            catch (e) { ptMsg('✘ Le fichier n\'a pas pu être créé : ' + (e && e.message || e)); }
+        }
+        const ptNet = v => typeof v === 'string' ? v.replace(/[<>"`]/g, '') : Array.isArray(v) ? v.map(ptNet) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [ptNet(k), ptNet(x)])) : v;   // un fichier reçu : aucun texte ne peut porter de balise
+        const PT_CLE = { meute: /^(data|p:[\w.-]+|pv:[\w.-]+:\w+|v:[\w.-]+:\w+:[\w.-]+)$/, sons: /^[\w.-]+$/ };
+        async function partageLire(f) {   // tout est lu et vérifié avant de toucher à quoi que ce soit
+            const non = 'ce n\'est pas un fichier de partage du jeu, ou il est abîmé (téléchargement incomplet ?)', tout = await f.arrayBuffer(), txt = (i, j) => new TextDecoder().decode(new Uint8Array(tout, i, j - i)); if (tout.byteLength < 12 || txt(0, 8) !== PT_MAGIC) throw new Error(non);
+            const hn = new DataView(tout).getUint32(8, false); if (12 + hn > f.size) throw new Error(non); let H; try { H = JSON.parse(txt(12, 12 + hn)); } catch (e) { throw new Error(non); }
+            if (H.format !== 'venerie-partage-1' || !Array.isArray(H.pieces)) throw new Error('ce fichier vient d\'une version plus récente du jeu : demandez aussi le jeu à jour'); let o = 12 + hn; const E = { meute: [], sons: [] };
+            for (const q of H.pieces) { if (!E[q.b] || !(q.n >= 0) || !PT_CLE[q.b].test(q.k) || o + q.n > f.size) throw new Error(non); const i = o; o += q.n;
+                if (q.t === 'json') { if (q.k !== 'data') throw new Error(non); const D = ptNet(JSON.parse(txt(i, o))); if (!Array.isArray(D.dogs) || D.dogs.some(d => !d || !/^[\w.-]+$/.test(d.id) || typeof d.name !== 'string')) throw new Error(non); E.meute.push([q.k, D]); }
+                else { const ab = tout.slice(i, o); E[q.b].push([q.k, q.t === 'blob' ? new Blob([ab], { type: /^(image|audio)\/[\w.+-]+$/.test(q.m) ? q.m : '' }) : ab]); } }
+            if (o !== f.size) throw new Error(non); const R = {}; for (const b of ['meute', 'sons']) if (E[b].length) for (const k of PT_LS[b]) if (H.reglages && typeof H.reglages[k] === 'string') try { R[k] = JSON.stringify(ptNet(JSON.parse(H.reglages[k]))); } catch (e) {}
+            return { E, R };
+        }
+        async function partageRanger({ E, R }) {
+            for (const b of ['meute', 'sons']) { if (!E[b].length) continue; const [db, st] = await ptBase(b); if (!db) throw new Error('ce navigateur refuse d\'enregistrer (navigation privée ?)');
+                await new Promise((ok, ko) => { const t = db.transaction(st, 'readwrite'), s = t.objectStore(st); t.oncomplete = ok; t.onerror = t.onabort = () => ko(t.error || new Error('plus assez de place')); s.clear(); for (const [k, v] of E[b]) s.put(v, k); }); }   // tout ou rien : si l'écriture échoue, l'ancienne meute reste
+            for (const k in R) try { localStorage.setItem(k, R[k]); } catch (e) {}
+        }
+        async function partageOuvrir(f) {
+            if (!f) return; try { ptMsg('Lecture du fichier…'); const P = await partageLire(f), D = P.E.meute.find(e => e[0] === 'data'), quoi = [D && `${D[1].dogs.length} chiens`, P.E.sons.length && `${P.E.sons.length} enregistrements`].filter(Boolean).join(' et ');
+                if (!quoi) return ptMsg('Ce fichier est vide.');
+                const deja = [P.E.meute.length && (await ptLire('meute')).length && 'votre meute', P.E.sons.length && (await ptLire('sons')).length && 'vos sons importés'].filter(Boolean).join(' et ');
+                if (deja && !confirm(`Ce fichier contient ${quoi}.\nIl va remplacer ${deja}. Continuer ?`)) return ptMsg('Rien n\'a été changé.');
+                await partageRanger(P); ptMsg(`✔ Reçu : ${quoi}. Le jeu se recharge…`); setTimeout(() => location.reload(), 1200); }
+            catch (e) { ptMsg('✘ Rien n\'a été changé : ' + (e && e.message || e)); }
         }
         function mrTemplate() {
             const H = 'nom;sexe;naissance;robe;pere;mere;lignee;origine;nez;sagesse;creance;voix;train;fond;eau;routes;cotes;lancer;intelligence;experience;role;defauts\n', ex = 'Exemple;M;2021-03-12;blanc et noir, tête noire, feu pâle aux joues;Pere;Mere;lignée de …;équipage de …;4;5;4;3;4;4;3;4;5;3;4;5;chien de tête;\n';
