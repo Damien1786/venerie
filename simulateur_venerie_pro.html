@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.21</title>
+    <title>Simulateur Vénerie Pro — v10.22</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4553,7 +4553,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.21</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.22</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4617,7 +4617,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.21)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.22)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4713,7 +4713,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.21</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.22</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -11697,6 +11697,32 @@ void main() { vP = pcoord;
                     const W = Q().setFromAxisAngle(X, -M[2] * Math.PI / 180).multiply(b.getWorldQuaternion(Q())), D = W.clone().invert().multiply(Q().setFromAxisAngle(Y, deg * Math.PI / 180)).multiply(W), V = t.values;
                     for (let i = 0; i + 3 < V.length; i += 4) { q.fromArray(V, i).multiply(D).normalize(); q.toArray(V, i); } } }
         }
+        // (v10.22) couché en sphinx : la capture d'un chien au bassin basculé, posée sur le renard, repliait le postérieur droit dans le ventre (le pied ressortait par le flanc) et laissait le gauche en l'air.
+        // Le bassin est remis d'aplomb et chaque postérieur replié de son côté : le grasset en avant, le jarret et le pied à terre contre la cuisse. Les longueurs sont en fraction de la cuisse.
+        const LIE_HIND = { roll: 1, side: 0.4, back: 0.12, hock: 0.38, toe: 0.3, out: 0.2, pole: [0.22, 0.6, 1] };
+        function canidLie(g) {
+            const a = g.animations.find(q => q.name === 'Lie'); if (!a || a._sphinx) return; a._sphinx = true;
+            const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), K = LIE_HIND, B = {}, T = {}, rest = []; g.scene.updateMatrixWorld(true);
+            g.scene.traverse(o => { if (o.isBone) { B[o.name] = o; rest.push([o, o.quaternion.clone(), o.position.clone()]); } });
+            const wp = b => b.getWorldPosition(V()), frame = (d, n) => { const z = d.clone().normalize(), x = n.clone().addScaledVector(z, -n.dot(z)).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(z, x), z)); };
+            // au repos (debout) : la direction de chaque os et son plan de flexion, la pointe du pied, le sol
+            const R = {}; let gy = 1e9; for (const s of ['L', 'R']) { const h = wp(B['Thigh' + s]), k = wp(B['Shin' + s]), f = wp(B['Foot' + s]); let e = f, m = 0; for (const p of tplPoints({ scene: g.scene }, new RegExp('^Foot' + s + '$'))) { const q = g.scene.localToWorld(p.clone()), d = q.distanceTo(f); if (d > m) { m = d; e = q; } gy = Math.min(gy, q.y); }
+                const n = V(1, 0, 0), w = b => b.getWorldQuaternion(Q()); R[s] = { a: k.distanceTo(h), b: f.distanceTo(k), c: m, th: frame(k.clone().sub(h), n).invert().multiply(w(B['Thigh' + s])), sh: frame(f.clone().sub(k), n).invert().multiply(w(B['Shin' + s])), ft: frame(e.clone().sub(f), n).invert().multiply(w(B['Foot' + s])) }; }
+            for (const t of a.tracks) { const m = /^(.*)\.(quaternion|position)$/.exec(t.name); if (m && B[m[1]]) T[t.name] = [B[m[1]], m[2], t]; }
+            const set = (b, w, i) => { b.quaternion.copy(b.parent.getWorldQuaternion(Q()).invert().multiply(w)).normalize(); const t = T[b.name + '.quaternion']; b.quaternion.toArray(t[2].values, i * 4); b.updateMatrixWorld(true); };
+            const n = T['Hips.quaternion'][2].times.length; if (['Spine', 'ThighL', 'ThighR', 'ShinL', 'ShinR', 'FootL', 'FootR'].some(k => T[k + '.quaternion'][2].times.length !== n)) return;
+            for (let i = 0; i < n; i++) { for (const k in T) { const [b, p, t] = T[k]; if (t.times.length === n) b[p].fromArray(t.values, i * (p === 'position' ? 3 : 4)); } g.scene.updateMatrixWorld(true);
+                const sp = B.Spine.getWorldQuaternion(Q()), l = wp(B.ThighL).sub(wp(B.ThighR)).normalize(), flat = V(l.x, l.y * (1 - K.roll), l.z).normalize();
+                set(B.Hips, Q().setFromUnitVectors(l, flat).multiply(B.Hips.getWorldQuaternion(Q())), i); set(B.Spine, sp, i);
+                for (const s of ['L', 'R']) { const q = R[s], u = s === 'L' ? 1 : -1, h = wp(B['Thigh' + s]), A = V(h.x + u * K.side * q.a, gy + K.hock * q.a, h.z - K.back * q.a), d = A.clone().sub(h); const L = Math.min(d.length(), (q.a + q.b) * 0.98); d.normalize(); A.copy(h).addScaledVector(d, L);
+                    const c = (q.a * q.a + L * L - q.b * q.b) / (2 * L), r = Math.sqrt(Math.max(0, q.a * q.a - c * c)), P = V(u * K.pole[0], K.pole[1], K.pole[2]); P.addScaledVector(d, -P.dot(d)).normalize(); const k = h.clone().addScaledVector(d, c).addScaledVector(P, r);
+                    // la charnière du membre plié, dans le même sens que debout
+                    const N = V().crossVectors(k.clone().sub(h), A.clone().sub(k)).normalize(); if (N.x < 0) N.negate(); const dy = (K.toe - K.hock) * q.a, e = V(u * K.out, 0, 1).normalize().multiplyScalar(Math.sqrt(Math.max(0, q.c * q.c - dy * dy))); e.y = dy;
+                    set(B['Thigh' + s], frame(k.clone().sub(h), N).multiply(q.th), i); set(B['Shin' + s], frame(A.clone().sub(k), N).multiply(q.sh), i); set(B['Foot' + s], frame(e, V(1, 0, 0)).multiply(q.ft), i); }
+            }
+            for (const [o, q, p] of rest) { o.quaternion.copy(q); o.position.copy(p); } g.scene.updateMatrixWorld(true);
+        }
+        // fin canidLie
         async function loadEmbeddedModels() {
             let data = null; try { data = JSON.parse(document.getElementById('glb-data').textContent); } catch (e) { return; }
             for (const n in EMBED) {
@@ -11705,7 +11731,7 @@ void main() { vP = pcoord;
                     const g = await parseGlb(b64buf(data[dn])); fixMaterials(g.scene);
                     try { skinLimbFix(g.scene); if (LIMB_SKIN[n]) limbSkin(g.scene, LIMB_SKIN[n]); } catch (e) { console.warn('peau des membres', n, e); }
                     if (HEAD_YAW[dn]) headStraight(g, HEAD_YAW[dn]);
-                    if (dn === 'Dog' || dn === 'FoxT') { loopSeam(g, 'Gallop'); canidBody(g, dn); canidStraight(g); }
+                    if (dn === 'Dog' || dn === 'FoxT') { loopSeam(g, 'Gallop'); canidBody(g, dn); canidStraight(g); if (dn === 'FoxT') canidLie(g); }
                     const E = EMBED[n], S = MODEL_SLOTS[E.slot];
                     const tpl = { scene: g.scene, clips: clipsOf(g.animations), k: E.k, rotY: E.rotY || 0, S, embed: n, cfg: E };
                     if (E.wm) for (const nm of ['canter', 'sprint']) tpl.clips[nm] = g.animations.find(a => a.name === nm) || null;
