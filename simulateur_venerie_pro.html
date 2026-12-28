@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.19</title>
+    <title>Simulateur Vénerie Pro — v10.20</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4553,7 +4553,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.19</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.20</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4617,7 +4617,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.19)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.20)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4713,7 +4713,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.19</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.20</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -11608,6 +11608,44 @@ void main() { vP = pcoord;
                 W.needsUpdate = true; });
             return nfix;
         }
+        // (v10.20) L'ATTACHE DES MEMBRES du cerf, de la biche, du chevreuil, du sanglier, du lièvre. Sur ces modèles, toute la moitié avant de l'avant-bras tenait à la poitrine, le devant de la jambe
+        //  au bassin, à 100 % : quand le membre se pliait, la peau restait en arrière et faisait un pan anguleux (des arêtes étirées jusqu'à 36 fois). `skinLimbFix` ne voyait pas ces sommets-là, sans aucun
+        //  lien avec le membre. Au-dessous du sternum (de l'aine derrière), il n'y a que du membre : plus rien n'y tient au tronc, le poids passe à l'os du membre selon la hauteur (bras, avant-bras, canon) ;
+        //  au-dessus, le lien au tronc revient peu à peu ; puis les poids sont lissés de proche en proche. Fait une fois, sur le gabarit. [hauteur du raccord devant, derrière, en fraction de la longueur du tronc ; ce que le flanc retient du grasset]
+        const LIMB_SKIN = { RedDeerStag: [0.2, 0.22, 0], RoeHind: [0.2, 0.34, 0.4], WildBoar: [0.24, 0.26, 0], Hare: [0.16, 0.34, 0] };
+        function limbSkin(scene, H) {
+            scene.updateMatrixWorld(true);
+            scene.traverse(o => { if (!o.isSkinnedMesh || !o.skeleton || !o.geometry.index) return;
+                const g = o.geometry.attributes, S = o.skeleton, W = g.skinWeight, J = g.skinIndex, P = g.position, ix = o.geometry.index, N = P.count, NB = S.bones.length, m4 = new THREE.Matrix4(), v = new THREE.Vector3();
+                const nk = a => !a.normalized ? 1 : a.array instanceof Int16Array ? 1 / 32767 : a.array instanceof Uint16Array ? 1 / 65535 : a.array instanceof Int8Array ? 1 / 127 : a.array instanceof Uint8Array ? 1 / 255 : 1;
+                const names = S.bones.map(b => b.name), kp = nk(P), kw = nk(W), flt = W.array instanceof Float32Array, axial = names.map(n => !/[LR]$/.test(n)), jt = n => { const i = names.indexOf(n); return i < 0 ? null : new THREE.Vector3().setFromMatrixPosition(m4.copy(S.boneInverses[i]).invert()); };
+                if (!jt('ForearmL') || !jt('ShinL') || !jt('PawL') || !jt('FootL')) return; const D = Math.abs(jt('UpperArmL').z - jt('ThighL').z), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+                // les sommets confondus (coutures de la texture) ne font qu'un
+                const wd = new Int32Array(N), Q = [], map = new Map(), rep = []; for (let i = 0; i < N; i++) { v.fromBufferAttribute(P, i).multiplyScalar(kp).applyMatrix4(o.bindMatrix); const k = Math.round(v.x / D * 4e3) + '_' + Math.round(v.y / D * 4e3) + '_' + Math.round(v.z / D * 4e3); let j = map.get(k); if (j === undefined) { j = Q.length; map.set(k, j); Q.push(v.clone()); rep.push(i); } wd[i] = j; }
+                const n = Q.length, w = new Float32Array(n * NB), nb = Array.from({ length: n }, () => new Set()), hot = new Float32Array(n);
+                for (let j = 0; j < n; j++) { const i = rep[j]; w[j * NB + J.getX(i)] += W.getX(i) * kw; w[j * NB + J.getY(i)] += W.getY(i) * kw; w[j * NB + J.getZ(i)] += W.getZ(i) * kw; w[j * NB + J.getW(i)] += W.getW(i) * kw; }
+                for (let i = 0; i < ix.count; i += 3) { const a = wd[ix.getX(i)], b = wd[ix.getX(i + 1)], c = wd[ix.getX(i + 2)]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+                const RD = [0.15, 0.25], _d = new THREE.Vector3(), _r = new THREE.Vector3(), sg = (q, a, b) => { _d.subVectors(b, a); _r.subVectors(q, a); return _r.addScaledVector(_d, -Math.max(0, Math.min(1, _r.dot(_d) / _d.lengthSq()))).length(); };   // la distance à un os
+                const zm = (jt('ForearmL').z + jt('ShinL').z) / 2;
+                for (const [U, F, C, h] of [['UpperArm', 'Forearm', 'Paw', H[0] * D], ['Thigh', 'Shin', 'Foot', H[1] * D]]) {
+                    const av = U === 'UpperArm', e0 = jt(F + 'L'), zr = av ? e0.z : (e0.z + jt(U + 'L').z) / 2; let ys = 1e9;   // le dessous du tronc, sur la ligne médiane, au droit du membre
+                    for (const q of Q) if (Math.abs(q.x) < 0.3 * Math.abs(e0.x) && Math.abs(q.z - zr) < 0.12 * D) ys = Math.min(ys, q.y);
+                    if (ys > 1e8) continue;
+                    for (const s of ['L', 'R']) { const iu = names.indexOf(U + s), ifa = names.indexOf(F + s), ic = names.indexOf(C + s), a = jt(F + s), au = jt(U + s), ac = jt(C + s), d = ac.clone().sub(a), L2 = d.lengthSq(), sx = Math.sign(a.x), ax0 = Math.abs(a.x);
+                        for (let j = 0; j < n; j++) { const q = Q[j]; if ((q.z > zm) !== av || q.x * sx <= 0 || q.y > ys + h) continue;
+                            // (le ventre et la queue pendent plus bas que l'aine : ne compte que ce qui est de côté, et contre les os du membre)
+                            const t = v.copy(q).sub(a).dot(d) / L2, du = Math.min(sg(q, au, a), sg(q, a, ac)), u = (av ? 1 : 1 - H[2] * (1 - ss(0, 0.45, t))) * (q.y <= ys ? ss(0.12 * ax0, 0.5 * ax0, Math.abs(q.x)) : (1 - ss(ys, ys + h, q.y)) * ss(0.3 * ax0, 0.85 * ax0, Math.abs(q.x))) * (1 - ss(RD[0] * D, RD[1] * D, du)); if (u < 0.01) continue;
+                            let ax = 0; for (let b = 0; b < NB; b++) if (axial[b]) ax += w[j * NB + b]; hot[j] = Math.max(hot[j], u); if (ax < 0.004) continue;
+                            const wu = 1 - ss(-0.22, 0.22, t), wc = ss(0.82, 1.12, t), mv = ax * u; for (let b = 0; b < NB; b++) if (axial[b]) w[j * NB + b] *= 1 - u;
+                            w[j * NB + iu] += mv * wu; w[j * NB + ifa] += mv * (1 - wu) * (1 - wc); w[j * NB + ic] += mv * (1 - wu) * wc; } } }
+                // le lissage : chaque sommet prend un peu des poids de ses voisins (le tronc, loin du membre, ne bouge pas)
+                for (let k = 0; k < 2; k++) for (let j = 0; j < n; j++) if (!hot[j]) for (const b of nb[j]) if (hot[b] > 0.02) { hot[j] = 0.02 - k * 0.01; break; }
+                for (let it = 0; it < 12; it++) { const w2 = w.slice(); for (let j = 0; j < n; j++) { if (!hot[j] || !nb[j].size) continue; const c = 0.5 / nb[j].size; for (let b = 0; b < NB; b++) { let t = 0; for (const q of nb[j]) t += w[q * NB + b]; w2[j * NB + b] = 0.5 * w[j * NB + b] + c * t; } } w.set(w2); }
+                for (let i = 0; i < N; i++) { const j = wd[i]; if (!hot[j]) continue; const B = []; for (let b = 0; b < NB; b++) if (w[j * NB + b] > 1e-3) B.push([w[j * NB + b], b]); B.sort((x, y) => y[0] - x[0]); B.length = Math.min(4, B.length); while (B.length < 4) B.push([0, 0]); const sm = B.reduce((t, q) => t + q[0], 0); if (!(sm > 1e-4)) continue;
+                    const r = B.map(q => flt ? q[0] / sm : Math.round(q[0] / sm / kw)); if (!flt) r[0] += Math.round(1 / kw) - r[0] - r[1] - r[2] - r[3];
+                    J.setXYZW(i, B[0][1], B[1][1], B[2][1], B[3][1]); W.setXYZW(i, r[0], r[1], r[2], r[3]); }
+                W.needsUpdate = J.needsUpdate = true; });
+        }
         // (v10.14) la biche (dont on fait le chevreuil) et le cerf étaient sculptés la tête tournée vers leur droite, de 34° et de 7° : ils couraient la tête de côté, et la
         // bouche, les bois du chevreuil étaient posés à côté du museau. On redresse la tête à la source : au repos et dans toutes les animations, autour de son propre axe.
         const HEAD_YAW = { RedDeerHind: 34.1, RedDeerStag: 7.3 };
@@ -11665,7 +11703,7 @@ void main() { vP = pcoord;
                 const dn = EMBED[n].file || n; if (!data[dn]) continue;
                 try {
                     const g = await parseGlb(b64buf(data[dn])); fixMaterials(g.scene);
-                    try { skinLimbFix(g.scene); } catch (e) { console.warn('peau des membres', n, e); }
+                    try { skinLimbFix(g.scene); if (LIMB_SKIN[n]) limbSkin(g.scene, LIMB_SKIN[n]); } catch (e) { console.warn('peau des membres', n, e); }
                     if (HEAD_YAW[dn]) headStraight(g, HEAD_YAW[dn]);
                     if (dn === 'Dog' || dn === 'FoxT') { loopSeam(g, 'Gallop'); canidBody(g, dn); canidStraight(g); }
                     const E = EMBED[n], S = MODEL_SLOTS[E.slot];
