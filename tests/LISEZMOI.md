@@ -145,6 +145,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `couche_pente.js` | (v10.24) en jeu, l'animal de chasse couché en pente épouse le terrain, puis se redresse quand il part. `ANIMAL=CERF`, `FILE=` une version d'avant | 40 s |
 | `partage.js` | (v10.25) partager sa meute et ses sons : un fichier fait dans un navigateur, ouvert dans un autre tout neuf ; tout y est, le lieu des photos est retiré, un fichier abîmé ou piégé ne change rien. | ~4 min |
 | `retour.js` | (v10.26) « Envoyer un retour » : au menu, par F9 en chasse, en pause et en fin de chasse ; texte copié, image, erreurs du jeu, touches sans effet sur la chasse ; aucune feuille ouverte d'avance au lancement. | ~2 min |
+| `atelier.js` | (v10.28) l'atelier des animaux : fermé au lancement ; neuf animaux dans toutes leurs allures ; réglages posés sans s'accumuler, puis ôtés ; vidéo mesurée et calée sur la foulée, photo, fichier illisible ; texte et image à envoyer ; relief et eau du pays rendus. Affiche le recul du pied à l'appui par rapport au sol (100 % = il ne glisse pas). | ~3 min |
 | `retour_ecran.js` | (v10.27) l'image du retour comparée à une vraie capture : minicarte, textes, grande carte. `REEL=1` : territoire réel et fond IGN (réseau), le nom du lieu n'y est pas. | ~1 à 2 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.
