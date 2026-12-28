@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.35</title>
+    <title>Simulateur Vénerie Pro — v10.36</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4570,7 +4570,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.35</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.36</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4649,7 +4649,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.35)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.36)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4804,7 +4804,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.35</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.36</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -12340,7 +12340,7 @@ void main() { vP = pcoord;
             if (!on && !D.geo || Math.abs(open - D.o) < 0.04 && !(open === 0 && D.o)) return;
             if (!D.geo) { const C = deerJawCut(D.tpl, D.J); D.C = C; D.root.traverse(o => { if (D.mesh || !o.isSkinnedMesh || o.geometry !== C.src) return; D.mesh = o; }); if (!D.mesh) { D.o = open; return; }
                 const g = new THREE.BufferGeometry(); for (const [k, A, z, nz] of C.geo.att) g.setAttribute(k, new THREE.BufferAttribute(k === 'position' ? A.slice() : A, z, nz)); g.setIndex(C.geo.index); g.addGroup(0, C.geo.nT, 0); g.addGroup(C.geo.nT, C.geo.nI, 1);
-                g.boundingSphere = C.src.boundingSphere; g.boundingBox = C.src.boundingBox; D.geo = g; D.mesh.geometry = g; const m0 = [].concat(D.mesh.material)[0], mi = m0.clone(); mi.map = null; mi.color.setHex(0x2a0c0e); mi.side = THREE.DoubleSide; mi.roughness = 0.6; D.mesh.material = [m0, mi]; }
+                g.boundingSphere = C.src.boundingSphere; g.boundingBox = C.src.boundingBox; D.geo = g; if (!g.attributes.aMP) mouilAttr(g, (() => { let q = null; D.tpl.scene.traverse(o => { if (!q && o.isSkinnedMesh) q = o; }); return q; })(), D.tpl); D.mesh.geometry = g; const m0 = [].concat(D.mesh.material)[0], mi = m0.clone(); mi.map = null; mi.color.setHex(0x2a0c0e); mi.side = THREE.DoubleSide; mi.roughness = 0.6; D.mesh.material = [m0, mi]; }
             D.o = open; const J = D.J, A = D.geo.attributes.position, v = _dmV, a = open * J.a;
             for (const [i, x, y, z, w, t1, P0] of D.C.jaw) { const t = a * w, c = Math.cos(t), s = Math.sin(t), dy = y - J.hy, dz = z - J.hz; v.set(x, J.hy + dy * c - dz * s, J.hz + dy * s + dz * c); if (P0) v.set(P0[0] + (v.x - P0[0]) * t1, P0[1] + (v.y - P0[1]) * t1, P0[2] + (v.z - P0[2]) * t1); v.applyMatrix4(D.C.Mi); A.setXYZ(i, Math.round(v.x * D.C.pk), Math.round(v.y * D.C.pk), Math.round(v.z * D.C.pk)); }
             A.needsUpdate = true;
@@ -12457,9 +12457,67 @@ void main() { vP = pcoord;
             for (const p of BREATH.pool) { if (!p.s.visible) continue; p.t += dt; const L = 1.6; if (p.t > L) { p.s.visible = false; continue; }
                 p.s.position.addScaledVector(p.v, dt); const f = p.t / L; p.s.scale.setScalar(p.k * (0.4 + 1.6 * f)); p.s.material.opacity = 0.32 * (1 - f) * Math.min(1, p.t * 6); }
         }
+        // (v10.36) L'ANIMAL MOUILLÉ : à l'épreuve, le poil fonce et se colle par mèches — un signe de chasse et de fatigue. Le cerf et le chevreuil, eux, peuvent aussi écumer par moments
+        // (au coin des lèvres, à l'épaule, au pli du coude, entre les cuisses). La même peau sert quand il sort de l'eau.
+        // aMP : la place du point sur le corps au repos, calculée une fois par peau (la biche et le chevreuil ont la même : l'échelle, uK, est à part) ; ud.mouil : { U : uniformes, ep : à l'épreuve, eau : sorti de l'eau, ec : l'écume }
+        function mouilAttr(g, sk, tpl) {
+            if (g.attributes.aMP) return; const P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count, out = new Float32Array(n * 3); tpl.scene.updateMatrixWorld(true);
+            const pk = attrK(P), inv = new THREE.Matrix4().copy(tpl.scene.matrixWorld).invert(), v = new THREE.Vector3(), t = new THREE.Vector3();
+            const Ms = sk.skeleton.bones.map((b, k) => new THREE.Matrix4().copy(inv).multiply(sk.matrixWorld).multiply(sk.bindMatrixInverse).multiply(b.matrixWorld).multiply(sk.skeleton.boneInverses[k]).multiply(sk.bindMatrix));
+            for (let i = 0; i < n; i++) { const w = [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)], b = [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)]; let ws = 0; t.set(0, 0, 0);
+                for (let k = 0; k < 4; k++) if (w[k] > 0) { v.set(P.getX(i) * pk, P.getY(i) * pk, P.getZ(i) * pk).applyMatrix4(Ms[b[k]]); t.addScaledVector(v, w[k]); ws += w[k]; }
+                if (ws > 0) t.divideScalar(ws); out[i * 3] = t.x; out[i * 3 + 1] = t.y; out[i * 3 + 2] = t.z; }
+            g.setAttribute('aMP', new THREE.BufferAttribute(out, 3));
+        }
+        function mouilPeau(tpl, wrap, root, key, h) {
+            const T = []; tpl.scene.updateMatrixWorld(true); tpl.scene.traverse(o => { if (o.isSkinnedMesh) T.push(o); }); if (!T.length) return;
+            const cerv = key === 'CERF' || key === 'CHEVREUIL', inv = new THREE.Matrix4().copy(tpl.scene.matrixWorld).invert(), pos = re => { const b = boneOf(tpl.scene, re); return b ? b.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv).multiplyScalar(tpl.k) : new THREE.Vector3(0, -9, 0); };
+            const far = () => new THREE.Vector3(0, -9, 0), U = { uK: { value: tpl.k }, uMou: { value: 0 }, uEcu: { value: 0 }, uTai: { value: h }, uHd: { value: pos(/^Head$/) }, uGr: { value: Math.random() * 30 }, uEp: { value: far() }, uCo: { value: far() }, uAi: { value: far() }, uL0: { value: far() }, uL1: { value: far() } };
+            if (cerv) { U.uEp.value = pos(/^UpperArm\.?L$/); U.uCo.value = pos(/^Forearm\.?L$/); U.uAi.value = pos(/^Shin\.?L$/).lerp(pos(/^Thigh\.?L$/), 0.45);
+                const D = wrap.userData.mouth && wrap.userData.mouth.userData.cervid; if (D) { const J = D.J, c = pos(/^Head$/), z1 = J.lip[J.lip.length - 1][0] - 0.015; U.uL0.value.set(0, jawLip(J, J.zc), J.zc).multiplyScalar(tpl.k).add(c); U.uL1.value.set(0, jawLip(J, z1), z1).multiplyScalar(tpl.k).add(c); } }
+            const mats = new Set(); root.traverse(o => { if (!o.isSkinnedMesh || !o.geometry.attributes.skinIndex) return; const sk = T.find(q => q.name === o.name) || T[0]; mouilAttr(o.geometry, sk, tpl); for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) mats.add(m); });
+            for (const m of mats) { const prev = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null; m.onBeforeCompile = (sh, rr) => { if (prev) prev.call(m, sh, rr); mouilShader(sh, U); }; m.customProgramCacheKey = () => 'mouil' + (prev ? prev.toString().length : ''); m.needsUpdate = true; }
+            const orl = []; if (key === 'LOUP') wrap.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || !o.userData.oreille) return; o.material = [].concat(o.material).map(m => { const q = m.clone(); orl.push([q, q.color.clone()]); return q; }); if (o.material.length === 1) o.material = o.material[0]; });   // ses oreilles rapportées foncent avec le reste
+            wrap.userData.mouil = { U, orl, mats: [...mats], tpl, sk: T[0], ep: 0, eau: 0, ec: 0, t: 0, on: 0 };
+        }
+        function mouilShader(sh, U) {
+            Object.assign(sh.uniforms, U);
+            sh.vertexShader = 'attribute vec3 aMP; uniform float uK; varying vec3 vMP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMP = aMP * uK;');
+            sh.fragmentShader = `uniform float uMou, uEcu, uTai, uGr; uniform vec3 uHd, uEp, uCo, uAi, uL0, uL1; varying vec3 vMP; float moW = 0.0, moE = 0.0; vec3 moN = vec3(0.0);
+                float moH(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+                float moB(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(moH(i), moH(i + vec3(1, 0, 0)), f.x), mix(moH(i + vec3(0, 1, 0)), moH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(moH(i + vec3(0, 0, 1)), moH(i + vec3(1, 0, 1)), f.x), mix(moH(i + vec3(0, 1, 1)), moH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+                float moG(vec3 d) { return exp(-dot(d, d)); }
+            ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                if (uMou > 0.004 || uEcu > 0.004) { vec3 p = vMP; float s = uTai, dist = length(vViewPosition), n1 = moB(p * 7.0 / s + uGr);
+                  moW = uMou * smoothstep(0.0, 0.45, uMou * 1.5 - n1 * 0.7); float tete = smoothstep(0.0, 0.09, (p.z - uHd.z) / s) * smoothstep(-0.22, -0.1, (p.y - uHd.y) / s);
+                  float pas = 0.0065 * (0.45 + 0.75 * s), pr = 1.0 - smoothstep(6.0, 16.0, dist * 0.0065 / pas);
+                  vec3 q = vec3(p.x, p.y + 0.55 * p.z, 0.0) / pas; q.z = (p.z - 0.55 * p.y) / (pas * 11.0); q.xy += (moB(p / (pas * 6.0)) - 0.5) * 2.4;
+                  float me = moB(q), m2 = moB(q * vec3(2.3, 2.3, 1.4) + 7.0), ra = smoothstep(0.12, 0.8, me * 0.68 + m2 * 0.32); pr *= 1.0 - 0.75 * tete;
+                  diffuseColor.rgb *= mix(1.0, mix(0.55, mix(0.4, 0.68, ra), pr), moW);
+                  moN = (vec3(me, m2, moB(q + 19.0)) - 0.5) * 0.4 * pr * moW;
+                  if (uEcu > 0.004) { vec3 a = vec3(abs(p.x), p.y, p.z), b = p; float ba = 0.0;
+                    vec3 e1 = a - uEp - vec3(0.0, 0.04, 0.05) * s; e1.z -= e1.y * 0.35; ba = 0.8 * moG(e1 / (vec3(0.3, 0.17, 0.035) * s));
+                    ba = max(ba, 0.95 * moG((a - uCo - vec3(0.0, 0.02, -0.045) * s) / (vec3(0.3, 0.035, 0.06) * s)));
+                    ba = max(ba, moG((a - uAi) / (vec3(0.2, 0.12, 0.06) * s)) * (1.0 - smoothstep(0.5, 1.1, a.x / max(uAi.x, 0.001))));
+                    vec3 c = b; c.x = 0.0; vec3 l = uL1 - uL0; float k = clamp(dot(c - uL0, l) / max(dot(l, l), 1e-6), 0.0, 1.0); float le = moG((c - uL0 - l * k + vec3(0.0, 0.008 * s, 0.0)) / (0.011 * s * (1.3 - 0.6 * k)));
+                    float n2 = moB(p * 95.0 / s) * 0.55 + moB(p * 230.0 / s) * 0.45, n3 = moB(p * 34.0 / s + uGr * 1.7);
+                    moE = 0.8 * smoothstep(0.2, 0.95, ba * uEcu * (0.2 + 1.3 * n2) * (0.45 + 1.0 * n3)); moE = max(moE, smoothstep(0.3, 0.75, le * uEcu * (0.55 + 0.9 * n2)));
+                    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.8, 0.73) * (0.68 + 0.45 * n2), moE * 0.85); } }`)
+              .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor * (1.0 - 0.45 * moW), 0.95, moE);')
+              .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + moN);');
+        }
+        // image par image. vite : l'état tout de suite (le film, l'atelier) ; sinon il se mouille en une demi-minute et sèche en quelques minutes ; ecu : l'écume continue (l'atelier)
+        function mouilOr(M, w) { if (M.orl.length && Math.abs((M.orw || 0) - w) > 0.02) { M.orw = w; for (const [m, c] of M.orl) m.color.copy(c).multiplyScalar(1 - 0.45 * w); } }
+        function mouilTick(ud, key, f, dt, vite, ecu) {
+            const M = ud.mouil; if (!M) return; const x = Math.max(0, Math.min(1, (f - 0.1) / 0.62)), but = x * x * (3 - 2 * x); M.ep = vite ? but : M.ep + (but - M.ep) * Math.min(1, dt / (but > M.ep ? 18 : 240));
+            if (key === 'CERF' || key === 'CHEVREUIL') { const e = Math.max(0, Math.min(1, (f - 0.4) / 0.4)); M.t -= dt; if (M.t <= 0) { M.on = Math.random() < 0.08 + 0.3 * e ? 0.6 + 0.4 * Math.random() : 0; M.t = 25 + 50 * Math.random(); }   // l'écume : par moments
+                const b = e * (ecu ? 1 : M.on); M.ec = ecu ? b : M.ec + (b - M.ec) * Math.min(1, dt / (b > M.ec ? 6 : 25)); }
+            mouilOr(M, Math.max(M.ep, M.eau)); M.U.uMou.value = Math.max(M.ep, M.eau); M.U.uEcu.value = M.ec * (1 - M.eau);   // (l'eau l'emporte)
+        }
         // le pelage mouillé : plus sombre et luisant, il sèche peu à peu
         function wetLook(mesh, w) {
-            const ud = mesh.userData; if (!w && !ud.wetOn) return;
+            const ud = mesh.userData; if (ud.mouil) { const M = ud.mouil; if (M.eau !== w) { M.eau = w; M.U.uMou.value = Math.max(M.ep, w); mouilOr(M, M.U.uMou.value); if (w > 0.5) M.ec = 0; M.U.uEcu.value = M.ec * (1 - w); } return; }
+            if (!w && !ud.wetOn) return;
             if (!ud.wetMats) { ud.wetMats = []; mesh.traverse(o => { if (o.isMesh && o.material && !o.parent?.userData?.tongue) for (const m of [].concat(o.material)) if (m.color && !ud.wetMats.includes(m)) { ud.wetMats.push(m); if (!m.userData.c0) { m.userData.c0 = m.color.clone(); m.userData.r0 = m.roughness ?? 0.8; } } }); }   // (v9.81) la couleur sèche n'est prise qu'une fois : sur une matière partagée (oreilles), chaque chien mouillé reprenait la couleur déjà assombrie par le précédent
             const q = Math.round(w * 20) / 20; if (q === ud.wetQ) return; ud.wetQ = q; ud.wetOn = q > 0;
             for (const m of ud.wetMats) { m.color.copy(m.userData.c0).multiplyScalar(1 - 0.38 * q); if (m.roughness != null) m.roughness = m.userData.r0 * (1 - 0.5 * q); }
@@ -12615,6 +12673,7 @@ void main() { vP = pcoord;
             const ud = mesh && mesh.userData, G = ud && ud.gltf, m = ud && ud.mouth; if (!G) return;
             const cerv = key === 'CERF' || key === 'CHEVREUIL'; G.hotteK = HOTTE[key] ? key : null;
             if (G.fat == null) G.fat = fat; else G.fat += (fat - G.fat) * Math.min(1, dt / (fat > G.fat ? 8 : 30)); const f = G.fat;   // les signes viennent vite, s'effacent lentement
+            mouilTick(ud, key, o.vite ? fat : f, dt, o.vite, o.ecu);
             { const E = ud.ecume; if (E) { const q = o.lie ? 0 : Math.max(0, Math.min(1, (f - 0.3) / 0.6)); E.visible = q > 0.03; if (E.visible) boarFoam(E, q); } }   // (v10.32) l'écume, du coin de la gueule vers le menton
             if (!cerv) { G.low = 0; if (m && m.userData.tongue) m.userData.tongue.visible = false; return; }
             if (!G.lowB) G.lowB = [boneOf(mesh, /^Neck1$/) || boneOf(mesh, /^Neck$/), boneOf(mesh, /^Neck2$/), boneOf(mesh, /^Head$/)];
@@ -13132,7 +13191,7 @@ void main() { vP = pcoord;
                     const inner = M(0x9c9284), rim = M(0x4a3c30);   // l'oreille du loup : droite, assez courte, le dos fauve bordé de sombre, l'intérieur garni de poils clairs (v9.59, d'après photos)
                     for (const sx of [1, -1]) { const e = new THREE.Group(), o = new THREE.Mesh(new THREE.ConeGeometry(0.047, 0.074, 10), fur); o.scale.set(1, 1, 0.5); o.position.y = 0.024; e.add(o);
                         const r = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.076, 10), rim); r.scale.set(1, 1, 0.4); r.position.set(0, 0.023, 0.001); e.add(r);
-                        const i = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.05, 10), inner); i.scale.set(1, 1, 0.3); i.position.set(0, 0.016, 0.013); e.add(i);
+                        const i = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.05, 10), inner); i.scale.set(1, 1, 0.3); i.position.set(0, 0.016, 0.013); e.add(i); for (const q of [o, r, i]) q.userData.oreille = true;
                         e.rotation.set(-0.2, 0, -sx * 0.28);
                         put(hd, new THREE.Vector3((hb.min.x + hb.max.x) / 2 + sx * w * 0.22, hb.max.y - 0.03 / u, hb.min.z + 0.3 * L), e); } }   // la base de l'oreille dans le crâne
                 if (hd && !hb.isEmpty() && WOLF_EARGEO && WOLF_EARGEO.userData.nose) { const N = WOLF_EARGEO.userData.nose, L = hb.max.z - hb.min.z;   // (v9.57) la truffe, noire, au bout du museau allongé
@@ -13226,6 +13285,7 @@ void main() { vP = pcoord;
             }
             try { addLife(wrap, root, { noseUp: /CERF|CHEVREUIL|LOUP/.test(key), dresse: key === 'LIEVRE' || key === 'LAPIN' }); addMouth(tpl, wrap, root, { LAPIN: 0.025, LIEVRE: 0.025, RENARD: 0.035, CHEVREUIL: 0.04, SANGLIER: 0.06, CERF: 0.07, LOUP: 0.05 }[key] || 0.04); } catch (e) { console.warn('vie', e); }
             wrap.userData.baseY = (tplKey === 'BICHE' ? 1.1 : S.h) * 0.85;
+            try { mouilPeau(tpl, wrap, root, key, tplKey === 'BICHE' ? 1.1 : S.h); } catch (e) { console.warn('mouillé', e); }
             return wrap;
         }
         // le cheval : la robe, la selle, le tapis et les étriers sur le dos ; le cavalier s'assied dans la selle et suit le mouvement
@@ -25726,8 +25786,8 @@ void main() { vP = pcoord;
             P.forEach((g, i) => lifeTick(g, dt, { look, root: i === 0 && still && !f.mounted ? f.mesh : null, breathe: still && !f.mounted, cont: i === 0 ? cont : null, arms: !still || f.mounted }));
         }
         // (v10.14) CE QUI SE VOIT de la fatigue de l'animal de chasse. Au cerf, au chevreuil : la tête et la langue ; au petit gibier : l'allure. Un animal frais (le change) ne le montre pas.
-        const SIGNE_FIN = { CERF: 'la tête basse, la bouche ouverte et la langue pendante', CHEVREUIL: 'la tête basse, la bouche ouverte et la langue pendante', LIEVRE: 'le dos rond, les pattes de derrière qui ne passaient plus devant : il portait la hotte', LAPIN: 'le dos rond, à petits bonds lourds', RENARD: 'la queue traînante, la foulée courte et lourde', SANGLIER: "l'écume aux lèvres, la foulée courte et lourde", LOUP: 'la queue pendante entre les jarrets, le dos voûté, la foulée courte' };
-        const SIGNE_DEB = { CERF: 'la bouche entrouverte, et il baissait la tête par moments', CHEVREUIL: 'la bouche entrouverte, et il baissait la tête par moments', LIEVRE: "le dos qui commençait à s'arrondir", SANGLIER: "un peu d'écume aux lèvres" };
+        const SIGNE_FIN = { CERF: 'le poil mouillé, foncé et collé, la tête basse, la bouche ouverte et la langue pendante', CHEVREUIL: 'le poil mouillé, foncé et collé, la tête basse, la bouche ouverte et la langue pendante', LIEVRE: 'le poil mouillé, foncé et collé, le dos rond, les pattes de derrière qui ne passaient plus devant : il portait la hotte', LAPIN: 'le poil mouillé, foncé et collé, le dos rond, à petits bonds lourds', RENARD: 'le poil mouillé, foncé et collé, la queue traînante, la foulée courte et lourde', SANGLIER: "le poil mouillé, foncé et collé, l'écume aux lèvres, la foulée courte et lourde", LOUP: 'le poil mouillé, foncé et collé, la queue pendante entre les jarrets, le dos voûté, la foulée courte' };
+        const SIGNE_DEB = { CERF: 'le poil déjà mouillé par places, la bouche entrouverte, et il baissait la tête par moments', CHEVREUIL: 'le poil déjà mouillé par places, la bouche entrouverte, et il baissait la tête par moments', LIEVRE: "le poil déjà mouillé par places, le dos qui commençait à s'arrondir", SANGLIER: "le poil déjà mouillé par places, un peu d'écume aux lèvres", LAPIN: 'le poil déjà mouillé par places', RENARD: 'le poil déjà mouillé par places', LOUP: 'le poil déjà mouillé par places' };
         function signeFatigue(sp, f) { return f > 0.7 ? SIGNE_FIN[sp] || null : f > 0.25 ? SIGNE_DEB[sp] || null : null; }
         function followerSignal(f, x, z, truth, w) {
             const type = GAME_TYPES[selectedAnimal];
@@ -29120,7 +29180,7 @@ void main() { vP = pcoord;
             _lgN.set(-(u * fx + v * fz), 1, -(u * fz - v * fx)).normalize(); _lgQ.setFromUnitVectors(AX_Y0, _lgN); animalGroup.quaternion.premultiply(_lgQI.identity().slerp(_lgQ, k)); }
         const AX_Y0 = new THREE.Vector3(0, 1, 0), _lgN = new THREE.Vector3(), _lgQ = new THREE.Quaternion(), _lgQI = new THREE.Quaternion();
         // le chien qui mord se tient dans la pente, lui aussi : le nez vers le bas, il atteint l'animal couché plus bas que ses pieds
-        function dogSlope(h, k) { const f = headingOf(h.mesh), l = Math.hypot(f.x, f.z) || 1, p = h.mesh.position, x = f.x / l * 0.3, z = f.z / l * 0.3, t = (groundHeight(p.x + x, p.z + z) - groundHeight(p.x - x, p.z - z)) / 0.6; h.mesh.rotateX(-Math.atan(Math.max(-0.5, Math.min(0.5, t))) * k); }
+        function dogSlope(h, k) { if (waterDepth(h.mesh.position.x, h.mesh.position.z) > 0.1) return; const f = headingOf(h.mesh), l = Math.hypot(f.x, f.z) || 1, p = h.mesh.position, x = f.x / l * 0.3, z = f.z / l * 0.3, t = (groundHeight(p.x + x, p.z + z) - groundHeight(p.x - x, p.z - z)) / 0.6; h.mesh.rotateX(-Math.atan(Math.max(-0.5, Math.min(0.5, t))) * k); }
         // la hauteur la plus basse où un chien pose la gueule, sur du plat (la tête au plus bas, l'avant-main fléchi) ; mesurée une fois
         function dogLow(h) { const u = h.mesh.userData, G = u.gltf; if (u.low != null) return u.low; if (!G || !G.dipB) return 0.12; const d0 = G.dip || 0; G.dip = 1.7; dipUndo(G); dipApply(G); const m = biteW(h), p = h.mesh.position; G.dip = d0; dipUndo(G); dipApply(G); if (!m) return 0.12;
             return u.low = Math.max(0.05, Math.min(0.35, m.y - p.y - 0.25 * Math.hypot(m.x - p.x, m.z - p.z))); }
@@ -29150,6 +29210,53 @@ void main() { vP = pcoord;
         function priseBodyPt(P, an) { const a = animalGroup.position, dx = Math.sin(an), dz = Math.cos(an), Dx = Math.sin(P.ang), Dz = Math.cos(P.ang);
             const u = dx * Dx + dz * Dz, v = dx * Dz - dz * Dx, rad = 0.85 / Math.sqrt(Math.pow(u / (P.len / 2), 2) + Math.pow(v / (P.wid / 2 + 0.04), 2));
             return { x: a.x + dx * rad, y: groundHeight(a.x, a.z) + Math.max(0.12, P.wid * 0.95 + 0.01), z: a.z + dz * rad, dx, dz }; }   // (le haut du flanc)
+        // (v10.36) LA PRISE DANS L'EAU. Avant : tout était posé sur le fond (les chiens et l'animal sous l'eau), et le piqueux, à pied, n'entre pas dans l'eau profonde : l'animal restait là.
+        // Maintenant chacun nage à la surface ; l'animal mort, le chien de tête le ramène à la berge, la meute nageant autour ; c'est là, au sec, qu'on le relève.
+        const priseY = (x, z, bh) => wetY(x, z, groundHeight(x, z), bh), chienH = h => h.mesh.userData.baseY || 0.5, gibierH = () => (animObj.mesh && animObj.mesh.userData.baseY) || 0.5;
+        function priseBlk(x, z) { return LT[getLandId(x, z)].water === 2 ? Math.abs(x) > CONFIG.pathLimit || Math.abs(z) > CONFIG.pathLimit : isBlocked(x, z, 0.3, false, false, true); }   // un chien entre dans l'eau profonde
+        // la hauteur où repose l'animal couché : le sol, ou l'eau qui le porte (il flotte aux deux tiers immergé)
+        function priseLit(x, z, wid) { const g = groundHeight(x, z), wd = waterDepth(x, z, g); if (wd <= 0.02) return g; const wl = waterLevel(x, z); return Math.max(Math.min(g, wl - wd), wl - wid * 0.68); }
+        // la berge : le point sec le plus proche où le piqueux peut aller à pied (pas un îlot), plutôt de son côté ; un peu en retrait du bord
+        function priseBerge(x, z, vers, lim) {
+            const sec = (u, v) => Math.abs(u) < CONFIG.pathLimit && Math.abs(v) < CONFIG.pathLimit && !LT[getLandId(u, v)].water && !isBlocked(u, v, PLAYER_R2, false, false), L = []; let bs = 1e9;
+            for (let r = 1; r <= lim && r < bs; r += r < 40 ? 1 : 2) for (let i = 0, n = Math.max(16, Math.round(r * 1.6)); i < n; i++) { const an = i / n * Math.PI * 2, c = Math.cos(an), d = Math.sin(an), u = x + c * r, v = z + d * r;
+                if (!sec(u, v) || !sec(u + c * 1.8, v + d * 1.8) || !sec(u + c * 3, v + d * 3)) continue; const q = { x: u + c * 1.6, z: v + d * 1.6, r, s: r + (vers ? 0.35 * Math.min(200, Math.hypot(u - vers.x, v - vers.z)) : 0) }; bs = Math.min(bs, q.s); L.push(q); }
+            const grand = q => { const seen = new Set(), st = [[Math.round(q.x), Math.round(q.z)]]; while (st.length && seen.size < 500) { const [i, j] = st.pop(), k = i * 65536 + j; if (seen.has(k) || !sec(i, j)) continue; seen.add(k); st.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); } return seen.size >= 500; };
+            L.sort((a, b) => a.s - b.s); for (let i = 0, n = 0; i < L.length && n < 14; i += Math.max(1, Math.floor(L.length / 40)), n++) if (grand(L[i])) return L[i];
+            return null;
+        }
+        function priseRamene(P) {
+            const a = animalGroup.position, L = P.lead, wd = waterDepth(a.x, a.z); if (wd <= 0.1) return false;
+            const B = priseBerge(a.x, a.z, camera.position, wd > 0.3 ? 160 : 30); if (!B) return false;
+            const Gm = animObj.mesh && animObj.mesh.userData.gltf, f = headingOf(L.mesh), le = GAME_TYPES[selectedAnimal].le;
+            P.stage = 'RAMENE'; P.rt = 0; P.berge = B; P.d0 = Math.hypot(B.x - a.x, B.z - a.z); P.ry = Math.atan2(f.x, f.z); P.limp = !!(Gm && Gm.acts.death && Gm.acts.hang && ['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal)); state.animSpeed = 0;
+            state.guideMark = { x: B.x, z: B.z, f: null }; showAlert(`PRIS À L'EAU ! ${L.name.toUpperCase()} RAMÈNE ${le.toUpperCase()} À LA BERGE`);
+            showBanner(`🐕 ${L.name} nage vers la berge, ${le} dans la gueule ; la meute l'escorte. Attendez-les au bord${isMounted() ? ', pied à terre (P)' : ''}.`, 6); return true;
+        }
+        function priseRame(P, dt) {
+            const a = animalGroup.position, L = P.lead, hp = L.mesh.position, B = P.berge, small = P.limp, sd = P.sd || 1; P.rt += dt;
+            if (P.rt > P.d0 / 1.1 + 25) { hp.x = B.x; hp.z = B.z; }   // garde-fou : il arrive
+            // le chien de tête : il nage vers la berge, puis prend pied et le tire au sec
+            const d = Math.hypot(B.x - hp.x, B.z - hp.z), nage = waterDepth(hp.x, hp.z) > chienH(L), v0 = Math.min(nage ? Math.max(1.2, Math.min(2.2, P.d0 / 40)) : 1.7, d * 2 + 0.25) * Math.min(1, 0.25 + P.rt * 0.5);
+            const wd = x => Math.atan2(Math.sin(x), Math.cos(x)), ox = hp.x, oz = hp.z, u = obsMove(P.rm || (P.rm = {}), hp, B.x, B.z, Math.min(d, v0 * dt), PR_DOG), k = wd(Math.atan2(u.x, u.z) - P.ry); if (d > 0.3) P.ry += Math.max(-1.8 * dt, Math.min(1.8 * dt, k));
+            if (Math.abs(k) > 0.9) { hp.x = ox + Math.sin(P.ry) * v0 * 0.5 * dt; hp.z = oz + Math.cos(P.ry) * v0 * 0.5 * dt; }   // il tourne d'abord
+            L.mesh.lookAt(hp.x + Math.sin(P.ry), hp.y, hp.z + Math.cos(P.ry)); { const G = L.mesh.userData.gltf; L.nose = 0; if (G) { G.nose = 0; if (small) G.dip = (G.dip || 0) + (0.3 - (G.dip || 0)) * Math.min(1, dt * 3); } }
+            animateGait(L, v0, dt, null); hp.y = priseY(hp.x, hp.z, chienH(L)) + (nage ? Math.sin(P.t * 6) * 0.015 : 0); L.wet = 1; wetLook(L.mesh, 1); L.mesh.updateMatrixWorld(true);
+            // l'animal en travers de sa gueule, porté par l'eau (le chevreuil, trop grand, nage encore contre lui, tenu au flanc)
+            P.ang += Math.max(-1.6 * dt, Math.min(1.6 * dt, wd(P.ry + sd * (small ? 1.35 : 0.5) - P.ang)));
+            lookFlat(animalGroup, a.x + Math.sin(P.ang), a.z + Math.cos(P.ang)); state.animWet = 1; wetLook(animObj.mesh, 1);
+            if (small) { animateGait(animObj, 0, dt, 'DEAD'); a.y = priseLit(a.x, a.z, P.wid); } else a.y = priseY(a.x, a.z, gibierH()) + (animateGait(animObj, v0, dt, null) || 0) * 0.3;
+            animalGroup.updateMatrixWorld(true); const A = skinPt(P.vi), m = A && (small ? biteW(L) : biteSnap(L, A, 1, true)); if (m) { a.x += m.x - A.x; a.z += m.z - A.z; a.y += small ? Math.max(-0.05, m.y - A.y) : Math.max(waterDepth(a.x, a.z) > 0.1 ? -0.28 : -0.05, Math.min(0.16, m.y - A.y));   // le petit animal, le chien le porte, la tête haute
+                animalGroup.updateMatrixWorld(true); }
+            const grip = Math.max(0.38, Math.min(0.7, 0.2 + P.wid * 1.5)); L.pr.jaw += (grip - L.pr.jaw) * Math.min(1, dt * 12); setJaw(L, L.pr.jaw); L.pr.vi = P.vi;
+            // la meute l'escorte à la nage, sur ses côtés et derrière, la tête haute, en se récriant
+            const fx = Math.sin(P.ry), fz = Math.cos(P.ry);
+            P.ring.forEach((h, i) => { const o = h.pr; o.ph += dt; const r1 = hsh3(i, 1, 7) - 0.5, r2 = hsh3(i, 2, 7) - 0.5, rg = i < 4 ? 0 : 1 + Math.floor((i - 4) / 5), lt = rg ? ((i - 4) % 5 - 2) * 0.72 + r1 * 0.4 : [1, -1, 1.75, -1.75][i], av = rg ? -0.5 - rg * 1.15 + r2 * 0.5 : [0.1, 0, -0.5, -0.6][i];
+                const x = a.x + fx * av - fz * lt, z = a.z + fz * av + fx * lt, q = priseMove(h, x, z, h.mesh.position.x + fx, h.mesh.position.z + fz, dt, 4, null); if (waterDepth(h.mesh.position.x, h.mesh.position.z) > 0.1) { h.wet = 1; wetLook(h.mesh, 1); }
+                o.jaw += ((q < 6 ? 0.1 + 0.45 * Math.max(0, Math.sin(o.ph * 5)) : 0) - o.jaw) * Math.min(1, dt * 8); setJaw(h, o.jaw); liftHead(h, dt); });
+            const auSec = waterDepth(a.x, a.z) <= 0.02 && !isBlocked(a.x, a.z, PLAYER_R2, false, false);
+            if (d < 0.35 && waterDepth(a.x, a.z) <= 0.06 || !small && auSec) priseBas();   // (le chevreuil : à peine sorti de l'eau, la meute le met bas)
+        }
         function startPrise(h, msg) {
             if (state.prise) return;
             if (window.NO_HALLALI_SCENE || window.NO_PRISE) { endGame(true, msg); return; }
@@ -29188,7 +29295,7 @@ void main() { vP = pcoord;
             if (!(mem.gh > 0)) obsPush(p, PR_DOG);
             if (d > 1.2) h.mesh.lookAt(p.x + dx, p.y, p.z + dz); else lookFlat(h.mesh, lookX, lookZ);
             const off = animateGait(h, d > 0.12 ? v : 0, dt, d < 0.4 ? pose : null) || 0;
-            p.y = groundHeight(p.x, p.z) + (d < 0.4 && pose === 'LIE' ? 0 : off);
+            p.y = priseY(p.x, p.z, chienH(h)) + (d < 0.4 && pose === 'LIE' ? 0 : off);
             return d;
         }
         function priseStep(dt) {
@@ -29202,6 +29309,7 @@ void main() { vP = pcoord;
                 if (h.mesh.position.distanceTo(a) < (P.stage === 'COIFFE' ? 25 : 60)) priseJoin(h);
             }
             P.barkT -= dt; if (P.barkT <= 0) { P.barkT = 0.25 + Math.random() * 0.5; const q = P.ring.concat(L)[Math.floor(Math.random() * (P.ring.length + 1))]; if (q && q.voice) playHoundVoice(q.mesh.position, q.voice, 0.85, false, false, P.stage === 'COIFFE' ? 'VUE' : 'HURLE'); }
+            if (P.stage === 'RAMENE') { priseRame(P, dt); return; }
             if (P.stage === 'COIFFE' || P.stage === 'TENU') {
                 // l'animal : il court encore, tente un dernier crochet ; le chien de tête le rejoint, le longe, lui passe la tête par-dessus le dos
                 // et referme les mâchoires de part et d'autre des flancs : l'animal est stoppé net, puis le chien le secoue et l'achève
@@ -29209,29 +29317,30 @@ void main() { vP = pcoord;
                 const sm = (x, e0, e1) => { const u = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return u * u * (3 - 2 * u); };
                 let v; if (P.t < TB) { const k = P.t / T1; v = P.v * (1 - 0.3 * k); P.ang += (P.t > 0.8 && P.t < 1.5 ? Math.sin((P.t - 0.8) / 0.7 * Math.PI) * 1.6 : 0) * dt; P.vb = v; }
                 else v = (P.vb || P.v * 0.7) * Math.max(0, 1 - (P.t - TB) / (deer ? 1.4 : 0.8));   // saisi : il est stoppé en moins d'une seconde (le chevreuil traîne un peu le chien)
+                v = wadeV(a.x, a.z, gibierH(), v, SWIM_V[selectedAnimal] || 1, v);   // (v10.36) dans l'eau, il patauge ou nage
                 if (v > 0.3) {   // un tronc devant : il le contourne (tourne d'au plus 3 rad/s)
                     const d0 = dir(), u = obsSteer(P.av || (P.av = {}), a.x, a.z, d0.x, d0.z, 2.2, 0.25), want = Math.atan2(u.x, u.z);
                     let da = want - P.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); P.ang += Math.max(-3 * dt, Math.min(3 * dt, da)); }
                 const D = dir(), nx = a.x + D.x * v * dt, nz = a.z + D.z * v * dt;
                 if (P.t >= TB) {}   // saisi : c'est la gueule du chien qui le mène (plus bas)
-                else if (!isBlocked(nx, nz, 0.3, false, false, true) && Math.abs(nx) < CONFIG.pathLimit && Math.abs(nz) < CONFIG.pathLimit) { a.x = nx; a.z = nz; obsPush(a, 0.25); } else if (v > 0.3) P.ang += 1.5 * dt;
+                else if (!priseBlk(nx, nz) && Math.abs(nx) < CONFIG.pathLimit && Math.abs(nz) < CONFIG.pathLimit) { a.x = nx; a.z = nz; obsPush(a, 0.25); } else if (v > 0.3) P.ang += 1.5 * dt;
                 const va = P.t >= TB && small ? Math.max(v, 5.5 - 2 * (P.t - TB)) : v;   // (v10.09) saisi, il rue encore dans la gueule (avant : il se redressait, les oreilles droites, comme à l'écoute)
-                lookFlat(animalGroup, a.x + D.x, a.z + D.z); a.y = groundHeight(a.x, a.z) + (animateGait(animObj, va, dt, null) || 0); state.animSpeed = va;
+                lookFlat(animalGroup, a.x + D.x, a.z + D.z); a.y = priseY(a.x, a.z, gibierH()) + (animateGait(animObj, va, dt, null) || 0); state.animSpeed = va;
                 // le chien de tête : derrière l'animal, il le manque au crochet ; puis il vient le long de son flanc, à sa hauteur et à sa vitesse ;
                 // il lui passe la tête par-dessus le dos et le saisit en travers des reins, une mâchoire de chaque côté
                 const sd = P.sd || (P.sd = Math.random() < 0.5 ? 1 : -1), Rv = { x: D.z * sd, z: -D.x * sd };   // le côté par où il le longe
                 const kA = sm(P.t, 0, 1.5), kB = sm(P.t, 1.5, 2.0), kC = sm(P.t, 2.0, TB), hold = P.t >= TB;
                 const lon = (-(P.len * 0.5 + 0.1 + 0.6 * (1 - kA))) * (1 - kB) + (P.len * 0.12) * kB * (1 - kC) + (-P.len * 0.06) * kC;   // le long de l'animal (+ : vers sa tête)
                 const lat = (0.22 * kA * (1 - kB) + (P.wid * 0.5 + 0.1) * kB) * (1 - kC) + (deer ? P.wid * 0.45 : 0.02) * kC + (P.stage === 'COIFFE' && P.t < 1.5 ? 0.12 * Math.sin(P.t * 3) : 0);   // à côté de lui, puis la gueule au-dessus de l'échine
-                const gy = groundHeight(a.x, a.z), ty = gy + P.hgt * (0.7 + 0.15 * kB) * (1 - kC) + (deer ? P.hgt * 0.72 : P.hgt * (hold ? 0.93 : 1) + (hold ? 0 : 0.03)) * kC;   // (le chevreuil, trop haut pour qu'il lui passe la tête par-dessus : il le saisit au flanc, sous l'échine)
+                const gy = priseY(a.x, a.z, gibierH()), ty = gy + P.hgt * (0.7 + 0.15 * kB) * (1 - kC) + (deer ? P.hgt * 0.72 : P.hgt * (hold ? 0.93 : 1) + (hold ? 0 : 0.03)) * kC;   // (le chevreuil, trop haut pour qu'il lui passe la tête par-dessus : il le saisit au flanc, sous l'échine)
                 const T = { x: a.x + D.x * lon + Rv.x * lat, y: ty, z: a.z + D.z * lon + Rv.z * lat }, hp = L.mesh.position;
                 const BD = preyBody(), vi = P.vi != null ? P.vi : (P.vi = BD ? (deer ? BD.fl[sd * (Rv.x * D.z - Rv.z * D.x > 0 ? sd : -sd)] : BD.loin) : null); animalGroup.updateMatrixWorld(true); const pk = skinPt(vi);
                 if (pk) { T.x += (pk.x - T.x) * kC; if (!deer) T.y += (pk.y + 0.06 - T.y) * kB; T.y += (pk.y - T.y) * kC; T.z += (pk.z - T.z) * kC; }   // (v10.09) à la saisie, le vrai point de l'échine
                 const phi = 0.55 * kC + (hold ? 0.6 * sm(P.t, TB, TB + 0.8) : 0), fd = { x: D.x * Math.cos(phi) - Rv.x * Math.sin(phi), z: D.z * Math.cos(phi) - Rv.z * Math.sin(phi) };   // le corps parallèle à l'animal, la tête tournée vers lui
                 if (!hold) { hp.x = T.x - fd.x * L.pr.ml + (L.pr.ox || 0); hp.z = T.z - fd.z * L.pr.ml + (L.pr.oz || 0); obsPush(hp, 0.2); P.fd = fd; }
-                else { const ux = D.x * v * dt, uz = D.z * v * dt; if (!isBlocked(hp.x + ux, hp.z + uz, 0.3, false, false, true)) { hp.x += ux; hp.z += uz; } }   // il le tient : il freine, emporté encore un peu par l'élan, puis plante
+                else { const ux = D.x * v * dt, uz = D.z * v * dt; if (!priseBlk(hp.x + ux, hp.z + uz)) { hp.x += ux; hp.z += uz; } }   // il le tient : il freine, emporté encore un peu par l'élan, puis plante
                 L.mesh.lookAt(hp.x + fd.x, hp.y, hp.z + fd.z);
-                { const G = L.mesh.userData.gltf; L.nose = 0; if (G) G.nose = 0; } animateGait(L, Math.max(v, hold ? 0 : 0.5), dt, null); hp.y = groundHeight(hp.x, hp.z);   // (v10.09) la tête haute : il ne quête plus
+                { const G = L.mesh.userData.gltf; L.nose = 0; if (G) G.nose = 0; } animateGait(L, Math.max(v, hold ? 0 : 0.5), dt, null); hp.y = priseY(hp.x, hp.z, chienH(L));   // (v10.09) la tête haute : il ne quête plus
                 if (!hold) { reachTo(L, L.pr, T, dt); if (kC > 0) biteSnap(L, T, kC); }
                 // la gueule : il se récrie en le rattrapant, l'ouvre grande en passant la tête par-dessus, puis la referme sur les deux flancs (elle reste entrouverte : le corps est dedans)
                 const grip = Math.max(0.38, Math.min(0.7, 0.2 + P.wid * 1.5)), bite = hold ? grip + 0.05 * Math.max(0, Math.sin(P.t * 9)) : P.t > 2.0 ? 1 : P.t > 1.5 ? 0.6 : Math.pow(Math.max(0, Math.sin(P.t * 7)), 0.6);
@@ -29246,12 +29355,12 @@ void main() { vP = pcoord;
                     animalGroup.updateMatrixWorld(true); const A = skinPt(vi);
                     if (A) { let ty = A.y;
                         if (small) { const G = L.mesh.userData.gltf, d0 = G ? G.dip || 0 : 0; if (G) { G.dip = 0; dipUndo(G); } const n = biteW(L); if (G) { G.dip = d0; dipApply(G); }   // n : la gueule, tête au repos ; il mord par-dessus l'échine, la tête un peu basse, puis la relève à peine
-                            const up = sm(P.t, TB + 0.25, TB + 0.7) * (1 - sm(P.t, T2 - 0.45, T2 - 0.05)), g = groundHeight(a.x, a.z); if (n) ty = Math.max(A.y + g - 0.03 - a.y, Math.min(A.y + 0.04 + 0.16 * up, n.y - 0.09 + 0.08 * up)); }
+                            const up = sm(P.t, TB + 0.25, TB + 0.7) * (1 - sm(P.t, T2 - 0.45, T2 - 0.05)), g = priseY(a.x, a.z, gibierH()); if (n) ty = Math.max(A.y + g - 0.03 - a.y, Math.min(A.y + 0.04 + 0.16 * up, n.y - 0.09 + 0.08 * up)); }
                         const m = biteSnap(L, { x: A.x, y: ty, z: A.z }, 1, true);
-                        if (m) { a.x += m.x - A.x; a.z += m.z - A.z; if (small) a.y = Math.max(groundHeight(a.x, a.z) - 0.03, a.y + m.y - A.y); animalGroup.updateMatrixWorld(true); } }
+                        if (m) { a.x += m.x - A.x; a.z += m.z - A.z; if (small) a.y = Math.max(priseY(a.x, a.z, gibierH()) - 0.03, a.y + m.y - A.y); animalGroup.updateMatrixWorld(true); } }
                 }
                 if (P.stage === 'COIFFE' && P.t >= T1) P.stage = 'TENU';
-                if (P.stage === 'TENU' && (P.t >= T2 || (deer && P.t > T1 + 1 && P.ring.filter(h => h.mesh.position.distanceTo(a) < 3).length >= 2))) priseBas();
+                if (P.stage === 'TENU' && (P.t >= T2 || (deer && P.t > T1 + 1 && P.ring.filter(h => h.mesh.position.distanceTo(a) < 3).length >= 2))) { if (priseRamene(P)) return; priseBas(); }
             } else if (P.stage !== 'MEUTE' && P.stage !== 'TENIR' && P.stage !== 'LEVE') {
                 // à terre : l'animal sur le flanc ; les chiens tout autour, la tête dessus, qui le tiennent et le secouent
                 if (P.limp) animateGait(animObj, 0, dt, 'DEAD');
@@ -29259,7 +29368,7 @@ void main() { vP = pcoord;
                     P.fallK = Math.min(1, P.fallK + dt / 0.65); const th = P.fallK * P.fallK * Math.PI / 2;
                     
                     P.roll = th; P.rollDy = P.hgt * 0.55 * Math.cos(th) + P.wid * 0.5 * Math.sin(th); }
-                a.y = groundHeight(a.x, a.z) + P.rollDy; P.layK = Math.min(1, (P.layK || 0) + dt / 0.65);
+                a.y = priseLit(a.x, a.z, P.wid) + P.rollDy; P.layK = Math.min(1, (P.layK || 0) + dt / 0.65);
                 animalGroup.rotation.set(0, P.ang, 0); layGround(P.ang, P.len, P.wid, P.layK * P.layK); if (P.roll) animalGroup.rotateZ(P.roll);
             }
             // les chiens autour de l'animal (ou du piqueux qui le tient)
@@ -29296,7 +29405,7 @@ void main() { vP = pcoord;
                 if (o.bit) {   // (v10.09) les crocs posés : il ne lâche plus le point qu'il tient ; il tire en arrière, à coups, en secouant la tête
                     const f = headingOf(h.mesh), y0 = Math.atan2(f.x, f.z) - (o.shk || 0); let dy = Math.atan2(-B.dx, -B.dz) - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.shk = Math.sin(o.ph * 11) * 0.07;
                     const y1 = y0 + Math.max(-2.5 * dt, Math.min(2.5 * dt, dy)) + o.shk, hp = h.mesh.position; h.mesh.lookAt(hp.x + Math.sin(y1), hp.y, hp.z + Math.cos(y1));
-                    animateGait(h, Math.abs(dy) > 0.1 ? 0.6 : 0, dt, null); hp.y = groundHeight(hp.x, hp.z); o.bk = Math.min(1, (o.bk ?? 1) + dt * 6); { const m = biteSnap(h, B, o.bk); o.miss = m && o.bk >= 1 && m.y - B.y > 0.035 ? (o.miss || 0) + dt : 0; if (o.miss > 0.3) { o.miss = 0; o.bk = 0; o.vi = skinPick(o.an, 6, h); } } hp.y = groundHeight(hp.x, hp.z); o.ox = o.oz = 0;   // (o.miss : trop bas pour lui, il reprend plus haut)
+                    animateGait(h, Math.abs(dy) > 0.1 ? 0.6 : 0, dt, null); hp.y = priseY(hp.x, hp.z, chienH(h)); o.bk = Math.min(1, (o.bk ?? 1) + dt * 6); { const m = biteSnap(h, B, o.bk); o.miss = m && o.bk >= 1 && m.y - B.y > 0.035 ? (o.miss || 0) + dt : 0; if (o.miss > 0.3) { o.miss = 0; o.bk = 0; o.vi = skinPick(o.an, 6, h); } } hp.y = priseY(hp.x, hp.z, chienH(h)); o.ox = o.oz = 0;   // (o.miss : trop bas pour lui, il reprend plus haut)
                     o.jaw += (0.34 + 0.08 * Math.max(0, Math.sin(o.ph * 3.1)) - o.jaw) * Math.min(1, dt * 12); setJaw(h, o.jaw);
                     const pull = Math.max(0, Math.sin(o.ph * 2.3 + o.an * 3));
                     if (P.bas0) { a.x += B.dx * pull * 0.12 * dt; a.z += B.dz * pull * 0.12 * dt; const ex = a.x - P.bas0.x, ez = a.z - P.bas0.z, el = Math.hypot(ex, ez); if (el > 0.3) { a.x = P.bas0.x + ex * 0.3 / el; a.z = P.bas0.z + ez * 0.3 / el; } }
@@ -29435,6 +29544,7 @@ void main() { vP = pcoord;
         function prisePress() {
             const P = state.prise; if (!P) return; const a = animalGroup.position, c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z);
             if (P.stage === 'COIFFE' || P.stage === 'TENU' || P.stage === 'LEVE') return;
+            if (P.stage === 'RAMENE') { showAlert("LAISSEZ-LES LE RAMENER À LA BERGE"); return; }
             if (P.stage === 'TENIR' || P.stage === 'MEUTE') { showAlert("R : METTEZ LA MEUTE ENSEMBLE"); return; }
             if (isMounted()) { showAlert("PIED À TERRE (P) POUR RELEVER L'ANIMAL"); return; }
             if (d > 4.5) { showAlert("APPROCHEZ-VOUS DES CHIENS"); return; }
@@ -29470,6 +29580,7 @@ void main() { vP = pcoord;
             const P = state.prise; if (!P) return ''; const a = animalGroup.position, c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z);
             if (P.stage === 'COIFFE' || P.stage === 'TENU') return 'Ils l\'ont coiffé !';
             if (P.stage === 'LEVE') return 'Vous relevez l\'animal…';
+            if (P.stage === 'RAMENE') return 'Pris à l\'eau : la meute le ramène à la berge — attendez-les au bord';
             if (P.stage === 'TENIR') return 'R : mettre la meute ensemble';
             if (P.stage === 'MEUTE') return 'La meute se rassemble autour de vous…';
             if (isMounted()) return d < 40 ? 'P : pied à terre, puis allez relever l\'animal' : 'Rejoignez la meute (colonne jaune), puis pied à terre';
@@ -29499,6 +29610,14 @@ void main() { vP = pcoord;
         function poseDeadNow(obj) { const G = obj.mesh && obj.mesh.userData.gltf; if (!G || !G.acts.death || !['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal)) return false;
             for (const k in G.acts) if (k !== 'death') G.acts[k].stop();
             const A = G.acts.death; G.xf = null; A.reset(); A.enabled = true; A.setEffectiveWeight(1); A.setEffectiveTimeScale(1); A.play(); A.time = A.getClip().duration; G.cur = 'death'; G.limp = true; G.mixer.update(0); return true; }
+        // (v10.36) l'hallali se fait au sec : pris à l'eau ou au bord, l'animal est porté là où l'équipage, les chiens et les sonneurs tiennent tous sur la terre ferme
+        function halASec() {
+            const a = animalGroup.position, eau = (x, z) => { let n = 0; for (const r of [0, 2.5, 5, 7.5, 10]) for (let i = 0; i < (r ? 12 : 1); i++) if (LT[getLandId(x + Math.cos(i * 0.5236) * r, z + Math.sin(i * 0.5236) * r)].water) n += r ? 1 : 20; return n; };
+            let e0 = eau(a.x, a.z); if (!e0) return;
+            if (e0 >= 20) { const B = priseBerge(a.x, a.z, camera.position, 200); if (B) { a.x = B.x; a.z = B.z; e0 = eau(a.x, a.z); } }
+            let best = null, bs = e0; for (let r = 2; r <= 26; r += 2) for (let i = 0; i < 20; i++) { const x = a.x + Math.cos(i * 0.31416) * r, z = a.z + Math.sin(i * 0.31416) * r; if (isBlocked(x, z, PLAYER_R2, false, false) || !obsFree(x, z, 1.2)) continue; const e = eau(x, z) + r * 0.2; if (e < bs) { bs = e; best = { x, z }; } }
+            if (best) { a.x = best.x; a.z = best.z; } a.y = groundHeight(a.x, a.z);
+        }
         function startHallaliScene(win, msg, night) {
             for (const q of pack) bankReset(q, q.mesh.children[0]); bankReset(animObj, animObj.mesh && animObj.mesh.children[0]);   // tout le monde d'aplomb
             if (state.trompeMenu) { state.trompeMenu = null; document.getElementById('trompe-menu').style.display = 'none'; }
@@ -29508,6 +29627,7 @@ void main() { vP = pcoord;
             if (typeof dagger !== 'undefined') dagger.visible = false; if (typeof epieu !== 'undefined') epieu.visible = false;
             if (typeof horseView !== 'undefined') horseView.visible = false;
             state.phase = 'HALLALI'; state.isPaused = false; state.inAbois = false; state.digging = false;
+            halASec();
             const a = animalGroup.position.clone(), gy = groundHeight(a.x, a.z), hd = headingOf(animalGroup);
             Object.assign(HAL, { on: true, args: [win, msg, night], t: 0, step: 0, people: [], hon: null, cur: null, voixT: 2.5, barkT: 0.2, a, rot: animalGroup.rotation.clone(), pos: animalGroup.position.clone(), vis: animalGroup.visible });
             // l'animal, couché sur le flanc
@@ -29530,14 +29650,17 @@ void main() { vP = pcoord;
             const valet = buildPerson('TENUE', false, { trompe: false }); valet.position.set(vp.x, vp.y, vp.z);
             valet.lookAt(a.x + Math.cos(ang) * 20, vp.y, a.z + Math.sin(ang) * 20); HAL.group.add(valet); HAL.valet = valet; HAL.R0 = R0;
             HAL.whip = buildVenerieWhip(); HAL.group.add(HAL.whip.group);
-            // le piqueux et trois sonneurs, un peu à l'écart, trompe en main
-            // (v10.13) sur un rang, derrière l'animal, épaule contre épaule ou presque, tous tournés du même côté (vers la meute), les trompes parallèles — comme on le voit sur les photos de curées —, le piqueux à un bout
-            { const NS = 4, pas = 1.05; let best = null, bs = -1e9;
-              for (const da of [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5]) for (const dr of [0, 0.7, 1.4]) { const an = ang + Math.PI + da, r = size * 0.5 + 4.4 + dr, P = []; let sc = -Math.abs(da) * 2 - dr;
-                for (let i = 0; i < NS; i++) { const u = (i - (NS - 1) / 2) * pas, x = a.x + Math.cos(an) * r - Math.sin(ang) * u, z = a.z + Math.sin(an) * r + Math.cos(ang) * u; if (!obsFree(x, z, 0.4)) sc -= 4; if (!halClair(x, z, 0.1)) sc -= 1; P.push({ x, z }); }
+            // (v10.36) les sonneurs EN V, comme sonne un groupe de trompes : le meneur à la pointe, tourné vers l'animal et la meute ; de chaque côté, chacun en retrait et en dehors
+            // du précédent, pour ne pas couvrir son pavillon ; le chant devant, les secondes ensuite, les basses aux extrémités ; les trompes un peu tournées vers l'intérieur. Le piqueux, au bout d'une branche.
+            // (avant : un rang de quatre, épaule contre épaule)
+            { const LAT = 0.95, REC = 0.8, PL = [[3, 1], [0, 0], [1, -1], [1, 1], [2, -1], [2, 1]];   // rang depuis la pointe, côté ; d'abord le piqueux, puis le meneur, les secondes, les basses
+              const place = (r, da) => { const an = ang + Math.PI + da, ox = a.x + Math.cos(an) * r, oz = a.z + Math.sin(an) * r; return PL.map(([k, sd]) => ({ x: ox - Math.cos(ang) * k * REC - Math.sin(ang) * k * sd * LAT, z: oz - Math.sin(ang) * k * REC + Math.cos(ang) * k * sd * LAT, k, sd })); };
+              let best = null, bs = -1e9;
+              for (const da of [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5, 0.7, -0.7]) for (const dr of [0, 0.7, 1.4, 2.4]) { const P = place(size * 0.5 + 3.4 + dr, da); let sc = -Math.abs(da) * 2 - dr * 0.8;
+                for (const q of P) { if (!obsFree(q.x, q.z, 0.4)) sc -= 4; if (!halClair(q.x, q.z, 0.1)) sc -= 1; if (LT[getLandId(q.x, q.z)].water) sc -= 5; }
                 if (sc > bs) { bs = sc; best = P; } }
-              for (let i = 0; i < NS; i++) { const q = best[NS - 1 - i]; if (!obsFree(q.x, q.z, 0.35)) for (let t = 1; t < 9; t++) { const k = (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 0.25; if (obsFree(q.x + Math.cos(ang) * k, q.z + Math.sin(ang) * k, 0.35)) { q.x += Math.cos(ang) * k; q.z += Math.sin(ang) * k; break; } }
-                const y = groundHeight(q.x, q.z), pers = buildPerson('TENUE', false, { trompe: true }); pers.position.set(q.x, y, q.z); pers.lookAt(q.x + Math.cos(ang) * 20, y, q.z + Math.sin(ang) * 20); HAL.group.add(pers); HAL.people.push(pers); } }
+              for (const q of best) { if (!obsFree(q.x, q.z, 0.35)) for (let t = 1; t < 9; t++) { const k = (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 0.25; if (obsFree(q.x + Math.cos(ang) * k, q.z + Math.sin(ang) * k, 0.35)) { q.x += Math.cos(ang) * k; q.z += Math.sin(ang) * k; break; } }
+                const y = groundHeight(q.x, q.z), pers = buildPerson('TENUE', false, { trompe: true }), an = ang - q.sd * Math.min(2, q.k) * 0.13; pers.position.set(q.x, y, q.z); pers.lookAt(q.x + Math.cos(an) * 20, y, q.z + Math.sin(an) * 20); pers.userData.rangV = [q.k, q.sd]; HAL.group.add(pers); HAL.people.push(pers); } }
             // les suiveurs venus voir l'hallali, à l'écart, derrière l'équipage ; quelques-uns à cheval
             HAL.spect = []; HAL.candsG = []; HAL.honored = null;
             { const n = Math.max(3, Math.min(7, followers.length || 4)), nM = isHorseHunt() ? Math.min(2, Math.floor(n / 3)) : 0;
@@ -29729,11 +29852,11 @@ void main() { vP = pcoord;
             const ahd = headingOf(animalGroup), m = state.inBoat || state.fallAnim ? 2 : isMounted() ? 1 : 0;
             // (v9.81) aux abois, vitesse et direction du joueur ne sont plus tenues à jour : on prend le déplacement réel de la caméra (avant : le piqueux du film courait sur place, dans son dernier cap)
             const pc = FILM.pc || (FILM.pc = { x: c.x, z: c.z, t: state.elapsed }), pdt = state.elapsed - pc.t, v = state.inAbois ? (pdt > 0.05 && pdt < 1 ? Math.hypot(c.x - pc.x, c.z - pc.z) / pdt : 0) : state.playerSpeed || 0; pc.x = c.x; pc.z = c.z; pc.t = state.elapsed;
-            s[0] = state.elapsed; s[1] = a.x; s[2] = a.z; s[3] = a.y - groundHeight(a.x, a.z); s[4] = state.prise && ['BAS', 'RELEVER'].includes(state.prise.stage) ? state.prise.ang : Math.atan2(ahd.x, ahd.z); s[5] = state.animSpeed || 0;
+            s[0] = state.elapsed; s[1] = a.x; s[2] = a.z; s[3] = a.y - groundHeight(a.x, a.z); s[4] = state.prise && ['BAS', 'RELEVER', 'RAMENE'].includes(state.prise.stage) ? state.prise.ang : Math.atan2(ahd.x, ahd.z); s[5] = state.animSpeed || 0;
             s[6] = state.animalState !== 'TERRE' && animObj.mesh ? 1 + Math.max(0, Math.min(1, state.fatVue || 0)) : 0;   // (au jeu, on ne le voit que de près ; la caméra du film, elle, le voit)
              s[7] = FILM_ST.indexOf(state.animalState); s[8] = c.x; s[9] = c.z; s[10] = m; s[11] = v;
             s[12] = m === 1 ? (state.hd ?? camera.rotation.y) : !state.inAbois && state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : camera.rotation.y;
-            s[13] = 1 - state.timeRemaining / (state.dayTotal || 1); s[14] = state.prise ? (['COIFFE', 'TENU'].includes(state.prise.stage) ? 0 : ['BAS', 'RELEVER'].includes(state.prise.stage) ? 4 + (state.prise.layK || 0) : 3) : state.animPose === 'LIE' ? 1 : state.animPose === 'SIT' ? 2 : 0;
+            s[13] = 1 - state.timeRemaining / (state.dayTotal || 1); s[14] = state.prise ? (['COIFFE', 'TENU'].includes(state.prise.stage) || state.prise.stage === 'RAMENE' && !state.prise.limp ? 0 : ['BAS', 'RELEVER'].includes(state.prise.stage) ? 4 + (state.prise.layK || 0) : 3) : state.animPose === 'LIE' ? 1 : state.animPose === 'SIT' ? 2 : 0;
             { const P = state.prise, on = P && P.q0 && P.fallK != null && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage); s[15] = on ? P.roll || 0 : 0; s[16] = on ? P.hgt * 0.55 : 0; }   // (v9.82) mis bas : la bascule sur le flanc
             if (parkedHorse.visible && !isMounted()) { const hh = headingOf(parkedHorse); s[17] = parkedHorse.position.x; s[18] = parkedHorse.position.z; s[19] = Math.atan2(hh.x, hh.z); } else s[17] = s[18] = s[19] = NaN;   // (v10.02) le cheval laissé à terre, où il était à cet instant
             { const hb = state.body.horse; s[20] = hb.fond; s[21] = hb.sue || 0; s[22] = hb.souf || 0; }   // (v10.33) l'état du cheval à cet instant
@@ -29741,7 +29864,7 @@ void main() { vP = pcoord;
                 if (!p || h.mode === 'CAMION' || (!h.mesh.visible && Math.hypot(p.x - c.x, p.z - c.z) < 200)) { s[o] = NaN; continue; }   // loin du piqueux, le chien est caché mais il court
                 const hd = headingOf(h.mesh); s[o] = p.x; s[o + 1] = p.z; s[o + 2] = h.mesh.visible ? p.y - groundHeight(p.x, p.z) : 0; s[o + 3] = Math.atan2(hd.x, hd.z);
                 s[o + 4] = ((h.nose || 0) > 0.5 ? 1 : 0) | (h.mode === 'REPOS' || h.stillT > h.lieAfter ? 2 : h.stillT > h.sitAfter ? 4 : 0) | (h.mode === 'ABOIS' || onTrueVoie(h) ? 8 : 0);
-                if (state.prise && h.pr) { const P = state.prise, ld = h === P.lead, hd2 = P.stage === 'COIFFE' || P.stage === 'TENU'; s[o + 4] = s[o + 4] | (ld && hd2 && P.t >= 2.25 || !hd2 && h.pr.bit && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage) ? 16 : 0) | (h.pr.jaw > 0.3 ? 32 : 0) | (ld && hd2 ? 64 : 0); const vi = ld && hd2 ? P.vi : h.pr.vi; if (vi != null && s[o + 4] & 16) s[o + 4] += 128 * (vi + 1); } }   // (v10.09) les crocs posés, la gueule ouverte, celui qui l'a saisi, et au-delà de 128 le point de la peau qu'il tient
+                if (state.prise && h.pr) { const P = state.prise, ld = h === P.lead, hd2 = P.stage === 'COIFFE' || P.stage === 'TENU' || P.stage === 'RAMENE'; s[o + 4] = s[o + 4] | (ld && hd2 && P.t >= 2.25 || !hd2 && h.pr.bit && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage) ? 16 : 0) | (h.pr.jaw > 0.3 ? 32 : 0) | (ld && hd2 ? 64 : 0); const vi = ld && hd2 ? P.vi : h.pr.vi; if (vi != null && s[o + 4] & 16) s[o + 4] += 128 * (vi + 1); } }   // (v10.09) les crocs posés, la gueule ouverte, celui qui l'a saisi, et au-delà de 128 le point de la peau qu'il tient
             R.S.push(s);
             if (!state.hasLaunched && R.S.length > 60) R.S.shift();   // avant le lancer, on ne garde que les quinze dernières secondes
             if (R.S.length >= 16000) { R.S = R.S.filter((_, i) => !(i & 1)); R.dt *= 2; }   // une très longue chasse : une image sur deux
@@ -30032,7 +30155,7 @@ void main() { vP = pcoord;
             if (A[6]) { const x = fL(F, 1), z = fL(F, 2), same = (F.A[16] > 0) === (F.B[16] > 0), dy = same ? fL(F, 3) : A[3], th = same ? fL(F, 15) : A[15];
                 animalGroup.position.set(x, groundHeight(x, z) + dy, z); animalGroup.rotation.set(0, fAng(F, 4), 0);
                 if (animObj.mesh && FILM.q0y != null) animObj.mesh.position.y = FILM.q0y - (A[16] || 0); if (A[14] >= 4 && R.lay) { const k = Math.min(1, (F.B[14] >= 4 ? fL(F, 14) : A[14]) - 4); layGround(fAng(F, 4), R.lay.len, R.lay.wid, k * k); } if (th) animalGroup.rotateZ(th);   // (v9.82) mis bas par les chiens : sur le flanc
-                if (animObj.mesh) { const G = animObj.mesh.userData.gltf, pc = A[14]; if (G) { G.lookAt = null; G.tapi = pc === 1 && FILM_ST[A[7]] === 'HIDE'; const ft = A[6] - 1; if (Math.abs((G.fat ?? -1) - ft) > 0.25) G.fat = ft; epreuveTick(animObj.mesh, selectedAnimal, ft, dt, { on: pc < 1, lie: pc === 1, bay: FILM_ST[A[7]] === 'BAYED' }); }   // (v10.14) A[6] : 1 + la fatigue visible
+                if (animObj.mesh) { const G = animObj.mesh.userData.gltf, pc = A[14]; if (G) { G.lookAt = null; G.tapi = pc === 1 && FILM_ST[A[7]] === 'HIDE'; const ft = A[6] - 1; if (Math.abs((G.fat ?? -1) - ft) > 0.25) G.fat = ft; epreuveTick(animObj.mesh, selectedAnimal, ft, dt, { on: pc < 1, lie: pc === 1, bay: FILM_ST[A[7]] === 'BAYED', vite: true, ecu: true }); }   // (v10.14) A[6] : 1 + la fatigue visible
                     if (!(A[16] > 0)) animateGait(animObj, ep > 0 ? FARM.va || 0 : fL(F, 5), dt, pc === 1 ? 'LIE' : pc === 2 ? 'SIT' : pc >= 3 || (ep > 0 && FARM.dead) ? 'DEAD' : null); } }   // (v10.09) basculé sur le flanc (chevreuil) : la pose ne change plus, comme au jeu (avant : il jouait aussi l'effondrement, et s'enfonçait dans le sol)
             for (let i = 0; i < R.H.length; i++) { const h = R.H[i], o = FILM_HD + i * 5; if (!h.mesh) continue;
                 if (isNaN(F.A[o]) || isNaN(F.B[o])) { h.mesh.visible = false; continue; }
@@ -30760,7 +30883,7 @@ void main() { vP = pcoord;
                       v0: null, camA, camB: cureeCamB(cot), ensAt: at(hr + 2.7, H.ang + Math.PI - 0.35 * cot) };
             { const u = -(Lp * 0.5 + 1.15), q = { x: a.x + dir.x * u - lat.x * 0.5 * cot, z: a.z + dir.z * u - lat.z * 0.5 * cot }; if (obsFree(q.x, q.z, 0.35)) { H.valet.position.set(q.x, groundHeight(q.x, q.z), q.z); H.valet.lookAt(a.x + dir.x * 20, H.valet.position.y, a.z + dir.z * 20); } H.cur.v0 = H.valet.position.clone(); }   // le valet et son fouet, derrière la curée, hors du chemin de la nappe
             document.getElementById('assemblee-skip').textContent = 'Passer la curée ›';
-            cureeText(`La curée : le valet a fait l'animal ; la curée est étendue sous la nappe${tete ? `, la tête posée devant les chiens ; le piqueux attend à côté` : ''}. Les trompes sonnent la Curée — tenez la meute ! ESPACE : « Derrière ! »`);
+            cureeText(`La curée : le valet a fait l'animal ; la curée est étendue sous la nappe${tete ? `, la tête posée devant les chiens ; le piqueux attend à côté` : ''}. Les sonneurs, en V, le meneur à la pointe, sonnent la Curée — tenez la meute ! ESPACE : « Derrière ! »`);
         }
         // la flotte passe devant le nez du chien le plus avancé (et de ses voisins) : ils reculent ; un chien déjà sur la nappe est renvoyé
         function cureeFouet() {
@@ -30808,7 +30931,7 @@ void main() { vP = pcoord;
             const H = HAL, C = H.cur, a = H.a, gy = groundHeight(a.x, a.z); C.t += dt; H.t += dt; C.cd -= dt;
             // la caméra : de côté (du côté où ne se tient personne : les sonneurs sont derrière la curée), la curée entre le valet et la meute
             const ens = C.st === 'ENSEMBLE', av0 = C.camB == null ? 1 : C.liftT == null ? -0.9 : -0.9 + 1.4 * Math.min(1, (C.t - C.liftT) / 1.8), fx = ens ? (a.x + C.ensAt.x) / 2 : a.x + Math.cos(H.ang) * av0, fz = ens ? (a.z + C.ensAt.z) / 2 : a.z + Math.sin(H.ang) * av0;
-            const kv = C.camB == null ? 1 : C.liftT == null ? 0 : (q => q * q * (3 - 2 * q))(Math.min(1, (C.t - C.liftT) / 1.8)), ca = (C.camB == null ? C.camA : C.camB + (C.camA - C.camB) * kv) + 0.06 * Math.sin(C.t * 0.15), Rc = cureeCamR() + 1.3 * (1 - kv), cx = fx + Math.cos(ca) * Rc, cz = fz + Math.sin(ca) * Rc;   // pendant la fanfare : par-dessus la meute, la curée et le rang des sonneurs derrière ; puis on glisse de côté quand la nappe s'enlève
+            const kv = C.camB == null ? 1 : C.liftT == null ? 0 : (q => q * q * (3 - 2 * q))(Math.min(1, (C.t - C.liftT) / 1.8)), ca = (C.camB == null ? C.camA : C.camB + (C.camA - C.camB) * kv) + 0.06 * Math.sin(C.t * 0.15), Rc = cureeCamR() + 1.3 * (1 - kv), cx = fx + Math.cos(ca) * Rc, cz = fz + Math.sin(ca) * Rc;   // pendant la fanfare : par-dessus la meute, la curée et le V des sonneurs derrière ; puis on glisse de côté quand la nappe s'enlève
             camera.position.set(cx, Math.max(groundHeight(cx, cz), gy) + (H.camH > 5 ? 4.3 : 2), cz); camera.lookAt(fx, gy + 0.45, fz);
             if (C.fov0 == null) C.fov0 = camera.fov; if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }   // un plan plus serré (rendu à la fin : cureeFin)
             for (const g of (H.spect || []).concat(H.candsG || [])) { const q = g.position, t = ((q.x - cx) * (fx - cx) + (q.z - cz) * (fz - cz)) / (Rc * Rc), k = Math.max(0, Math.min(1, t)); g.visible = !(t > -0.25 && Math.hypot(cx + (fx - cx) * k - q.x, cz + (fz - cz) * k - q.z) < 0.7 + 1.1 * (1 - k)); }   // personne devant l'objectif
@@ -31356,7 +31479,7 @@ void main() { vP = pcoord;
         // Les réglages se posent par-dessus l'animation, ici seulement ; ils se copient en texte. La vidéo n'est lue que par ce navigateur : ni envoyée, ni gardée.
         const AT = { on: false, key: 'LIEVRE', vr: '', pose: 'MENEE', v: 0, fat: 0, k: 1, play: true, cam: { az: Math.PI / 2, el: 0.08, d: 1 }, R: {}, dec: 0, mode: 'duo', vk: 1, m: { x: 0, y: 0, z: 1, mir: false, op: 0.5 } };
         const AT_NOMS = { LIEVRE: 'Lièvre', LAPIN: 'Lapin', RENARD: 'Renard', CHEVREUIL: 'Chevreuil', SANGLIER: 'Sanglier', CERF: 'Cerf', LOUP: 'Loup', CHIEN: 'Chien courant', CHEVAL: 'Cheval' };
-        const AT_FAT = { LIEVRE: 'Le dos rond, il porte la hotte.', LAPIN: 'Le dos rond, de petits bonds lourds.', RENARD: 'La queue traîne, la foulée se raccourcit.', CHEVREUIL: 'La tête se baisse, la bouche s\'ouvre, la langue pend.', CERF: 'La tête se baisse, la bouche s\'ouvre, la langue pend.', SANGLIER: 'L\'écume aux lèvres, la foulée courte et lourde.', LOUP: 'La queue pend, le dos se voûte, la foulée se raccourcit.', CHIEN: 'La langue pend à partir de 55 %, comme en chasse.', CHEVAL: 'La sueur, l\'écume sous les rênes et au poitrail, les flancs qui battent, l\'encolure qui s\'abaisse.' };   // (v10.32) ce que le curseur change
+        const AT_FAT = { LIEVRE: 'Le dos rond, il porte la hotte. Il est mouillé : le poil fonce et se colle.', LAPIN: 'Le dos rond, de petits bonds lourds. Il est mouillé : le poil fonce et se colle.', RENARD: 'La queue traîne, la foulée se raccourcit. Il est mouillé : le poil fonce et se colle.', CHEVREUIL: 'La tête se baisse, la bouche s\'ouvre, la langue pend. Il est mouillé : le poil fonce et se colle ; en chasse, il écume par moments.', CERF: 'La tête se baisse, la bouche s\'ouvre, la langue pend. Il est mouillé : le poil fonce et se colle ; en chasse, il écume par moments.', SANGLIER: 'L\'écume aux lèvres, la foulée courte et lourde. Il est mouillé : le poil fonce et se colle.', LOUP: 'La queue pend, le dos se voûte, la foulée se raccourcit. Il est mouillé : le poil fonce et se colle.', CHIEN: 'La langue pend à partir de 55 %, comme en chasse.', CHEVAL: 'La sueur, l\'écume sous les rênes et au poitrail, les flancs qui battent, l\'encolure qui s\'abaisse.' };   // (v10.32) ce que le curseur change
         const AT_CUR = { idle: 'arrêté', walk: 'pas', sniff: 'pas, le nez à terre', trot: 'trot', canter: 'petit galop', gallop: 'galop', sprint: 'galop de course', lie: 'couché', lieSide: 'couché sur le flanc', lieRest: 'endormi', low: 'au gîte', sit: 'assis', wind: 'le nez au vent', hang: 'pris, tenu par les pattes', death: 'mis bas', rise: 'se relève' };
         const AT_VUES = { G: ['Côté gauche', Math.PI / 2, 0.08], D: ['Côté droit', -Math.PI / 2, 0.08], F: ['De face', 0, 0.08], A: ['De dos', Math.PI, 0.08], T: ['Trois quarts', 0.75, 0.22], H: ['De dessus', Math.PI / 2, 1.5] };
         // [clé, nom, minimum, maximum, pas, neutre, unité, il faut les os ?]
@@ -31450,7 +31573,7 @@ void main() { vP = pcoord;
         function atAnime(dt) {
             const q = AT.q, G = atG(); if (!q) return; if (AT.sv) { for (const [b, o] of AT.sv) b.quaternion.copy(o); AT.sv = null; }   // les réglages de l'image d'avant sont ôtés : ils ne s'ajoutent jamais à eux-mêmes
             const t = AT.avant ? 1 : atReg('taille') / 100, l = AT.avant ? 1 : atReg('large') / 100; q.scale.set(AT.s0.x * t * l, AT.s0.y * t, AT.s0.z * t);
-            atMoteur(() => { if (G && AT.key === 'CHEVAL') chevalVu(G, { fond: 70 - 60 * AT.fat, sue: Math.min(1, AT.fat * 1.2), souf: AT.fat }); else if (G) { epreuveTick(q, AT.key, AT.fat, dt, { on: !atPoseMoteur() && AT.pose !== 'NAGE', bay: false, lie: atPoseMoteur() === 'LIE' }); G.fat = AT.fat; if (AT.key === 'CHIEN') { const mo = q.userData.mouth; if (mo && mo.userData.tongue) mo.userData.tongue.visible = AT.fat > 0.55; } }
+            atMoteur(() => { if (G && AT.key === 'CHEVAL') chevalVu(G, { fond: 70 - 60 * AT.fat, sue: Math.min(1, AT.fat * 1.2), souf: AT.fat }); else if (G) { epreuveTick(q, AT.key, AT.fat, dt, { on: !atPoseMoteur() && AT.pose !== 'NAGE', bay: false, lie: atPoseMoteur() === 'LIE', vite: true, ecu: true }); G.fat = AT.fat; if (AT.key === 'CHIEN') { const mo = q.userData.mouth; if (mo && mo.userData.tongue) mo.userData.tongue.visible = AT.fat > 0.55; } }
                 const y = animateGait(AT.obj, AT.v, dt * atReg2('cad'), atPoseMoteur()); q.position.y = Number.isFinite(y) ? y : 0; });
             const pd = AT.pose === 'TENU' && G && G.cur === 'hang' ? 1 : 0; AT.m3.rotation.x = pd * Math.PI / 2; AT.m3.position.y = pd * AT.long * 0.75;   // pendu par les pattes de derrière, la tête en bas
             if (G && G.swB && !AT.avant) atRegles(G, q); atPelage(); AT.pv = atPh();
