@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.15</title>
+    <title>Simulateur Vénerie Pro — v10.16</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4553,7 +4553,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.15</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.16</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4617,7 +4617,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.15)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.16)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4713,7 +4713,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.15</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.16</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -11620,7 +11620,24 @@ void main() { vP = pcoord;
         }
         // (v10.15) la capture du chien (chiens, loup, renard) : le chien filmé tenait la tête tournée vers sa droite aux allures. On recentre l'encolure et la tête de ces clips
         // autour de la verticale ; le balancement naturel de part et d'autre de l'axe est gardé. Par clip : [degrés à l'encolure, degrés à la tête en tout, port de la tête (bas < 0)]
-        const MC_YAW = { Walk: [7, 29.4, 0], Trot: [-8, 16.8, 0], Gallop: [8, 21, 0], Sniff: [0, 25, -51] };
+        const MC_YAW = { Walk: [7, 29.4, 0], Trot: [5, 26.8, 0], Gallop: [8, 21, 0], Sniff: [0, 25, -51] };
+        // (v10.16) au trot, le chien filmé allait en crabe : le bassin et l'échine tournés de 11° et penchés de 9°, les pieds poussant presque droit. On redresse le corps, image par image,
+        // autour du bassin, et on rend à chaque membre, à sa racine, l'angle qu'il faut pour que son pied pousse dans l'axe de la marche (sinon les pieds glisseraient de côté).
+        const MC_BODY = { Dog: { Trot: { yaw: 10.8, roll: 8.6, legs: { UpperArmL: 21, UpperArmR: 19, ThighL: 15, ThighR: 5 } } }, FoxT: { Trot: { yaw: 10.8, roll: 8.6, legs: { UpperArmL: 17, UpperArmR: 18, ThighL: 18, ThighR: 6 } } } };
+        function canidBody(g, dn) {
+            const Q = () => new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), R = Math.PI / 180, bones = {}, rest = [];
+            g.scene.traverse(o => { if (o.isBone) { bones[o.name] = o; rest.push([o, o.quaternion.clone()]); } });
+            for (const a of g.animations) { const B = (MC_BODY[dn] || {})[a.name]; if (!B || a._droit) continue; a._droit = true;
+                const T = {}; for (const t of a.tracks) { const m = /^(.*)\.quaternion$/.exec(t.name); if (m && bones[m[1]]) T[m[1]] = t; }
+                const n = T.Hips ? T.Hips.values.length / 4 : 0; if (!n || Object.keys(B.legs).some(k => !T[k] || T[k].values.length !== n * 4)) continue;
+                const C = Q().setFromAxisAngle(Z, -B.roll * R).multiply(Q().setFromAxisAngle(Y, -B.yaw * R));
+                const turn = (b, D, i) => { const p = b.parent.getWorldQuaternion(Q()), w = b.getWorldQuaternion(Q()); b.quaternion.copy(p.invert().multiply(D).multiply(w)).normalize(); b.quaternion.toArray(T[b.name].values, i * 4); g.scene.updateMatrixWorld(true); };
+                for (let i = 0; i < n; i++) { for (const k in T) if (T[k].values.length === n * 4) bones[k].quaternion.fromArray(T[k].values, i * 4); g.scene.updateMatrixWorld(true);
+                    turn(bones.Hips, C, i); for (const k in B.legs) turn(bones[k], Q().setFromAxisAngle(Y, B.legs[k] * R), i); }
+                for (const k in T) for (let i = 4, V = T[k].values; i < V.length; i += 4) if (V[i] * V[i - 4] + V[i + 1] * V[i - 3] + V[i + 2] * V[i - 2] + V[i + 3] * V[i - 1] < 0) for (let j = 0; j < 4; j++) V[i + j] = -V[i + j];
+            }
+            for (const [o, q] of rest) o.quaternion.copy(q); g.scene.updateMatrixWorld(true);
+        }
         function canidStraight(g) {
             const nk = boneOf(g.scene, /^Neck$/), hd = boneOf(g.scene, /^Head$/); if (!nk || !hd) return; g.scene.updateMatrixWorld(true);
             const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Q = () => new THREE.Quaternion(), q = Q();
@@ -11637,7 +11654,7 @@ void main() { vP = pcoord;
                     const g = await parseGlb(b64buf(data[dn])); fixMaterials(g.scene);
                     try { skinLimbFix(g.scene); } catch (e) { console.warn('peau des membres', n, e); }
                     if (HEAD_YAW[dn]) headStraight(g, HEAD_YAW[dn]);
-                    if (dn === 'Dog' || dn === 'FoxT') canidStraight(g);
+                    if (dn === 'Dog' || dn === 'FoxT') { canidBody(g, dn); canidStraight(g); }
                     const E = EMBED[n], S = MODEL_SLOTS[E.slot];
                     const tpl = { scene: g.scene, clips: clipsOf(g.animations), k: E.k, rotY: E.rotY || 0, S, embed: n, cfg: E };
                     if (E.wm) for (const nm of ['canter', 'sprint']) tpl.clips[nm] = g.animations.find(a => a.name === nm) || null;
