@@ -10,7 +10,8 @@ let ok = true; const chk = (c, m) => { console.log((c ? '  ok  ' : '  ÉCHEC ') 
   await p.evaluate(([A, M]) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: M, seed: 5, animal: A, level: 'DEBUTANT', hareMount: 'PIED', autostart: true })), [A, MAP]);
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
   await p.evaluate(() => { window.NO_FILM = true; window.NO_HALLALI_SCENE = true; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
-  console.log(await p.evaluate(() => { state.isPaused = true; for (let i = 0; i < 30 * 60 && !state.hasLaunched; i++) simStep(1 / 30); for (let i = 0; i < 30 * 20; i++) simStep(1 / 30);
+  console.log(await p.evaluate(() => { state.isPaused = true; for (let i = 0; i < 30 * 60 && !state.hasLaunched; i++) simStep(1 / 30); if (!state.hasLaunched) { state.hasLaunched = true; state.animalState = 'FLUSH'; }   // (v10.17) pas lancé en une minute : on le lance (avant le lancer, un chien ne se perd pas)
+    for (let i = 0; i < 30 * 20; i++) simStep(1 / 30);
     state.launchT = state.elapsed - 400; window.NO_PRISE = true; return `lancé : ${state.hasLaunched}, meute ${pack.length}`; }));
   // 1) un chien qui chasse est à bout de souffle : il devient fourbu — il marche, il ne se couche pas
   const r1 = await p.evaluate(() => { const h = pack.find(o => ['VOIE', 'RALLIE', 'QUETE', 'DEFAUT'].includes(o.mode)) || pack[0]; window._f = h; h.stamina = 10; let vmax = 0, lie = 0, n = 0;
@@ -53,4 +54,4 @@ let ok = true; const chk = (c, m) => { console.log((c ? '  ok  ' : '  ÉCHEC ') 
   console.log('  ', JSON.stringify(r4));
   chk(r4.couche && /soir/.test(r4.found) && r4.mode !== 'PERDU', `le soir, toujours couché : on va jusqu'à lui et on le retrouve (${r4.found})`);
   chk(!errs.length, 'pas d\'erreur ' + errs.slice(0, 4).join(' | '));
-  console.log(ok ? 'TOUT BON' : 'À REVOIR'); await b.close(); })();
+  console.log(ok ? 'TOUT BON' : 'À REVOIR'); await b.close(); process.exit(ok ? 0 : 1); })();
