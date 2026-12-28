@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.17</title>
+    <title>Simulateur Vénerie Pro — v10.18</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4553,7 +4553,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.17</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.18</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4617,7 +4617,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.17)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.18)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4713,7 +4713,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.17</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.18</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -11078,7 +11078,7 @@ void main() { vP = pcoord;
                     const K = { ForearmL: lf, PawL: lf, ForearmR: lf, PawR: lf, ShinL: lh, FootL: lh, ShinR: lh, FootR: lh, Spine: SH.body, Chest: SH.body, Neck: SH.neck, Head: SH.neck, Tail2: SH.tail, Tail3: SH.tail };
                     const L = []; for (const n in K) { const b = bn(n); if (b && Math.abs(K[n] - 1) > 1e-3) L.push([b, b.position.clone().multiplyScalar(K[n])]); }
                     const hb = bn('Head'), t1 = bn('Tail1'), t2 = bn('Tail2'), G0 = wrap.userData.gltf;
-                    const nk = bn('Neck'), tw = { ph: Math.random() * 6 };
+                    const nk = bn('Neck'), tw = { ph: Math.random() * 6 }; G0.lg = 0.3 + 0.7 * SH.leg;   // (v10.18) la longueur utile du membre (l'épaule et la cuisse gardent la leur)
                     const dYk = dY * tpl.k, sp = bn('Spine'), chb = bn('Chest'), pw = [bn('PawL'), bn('PawR')], paw0 = wp(pw[0]).y;
                     G0.post = () => { for (const [b, p] of L) b.position.copy(p); if (hb && SH.head !== 1) hb.scale.setScalar(SH.head);
                         // couché, les membres plus longs de la race ne doivent pas le soulever du sol ; le fouet ne se porte plus en l'air
@@ -11625,6 +11625,18 @@ void main() { vP = pcoord;
         // autour du bassin, et on rend à chaque membre, à sa racine, l'angle qu'il faut pour que son pied pousse dans l'axe de la marche (sinon les pieds glisseraient de côté).
         // (v10.17) au pas, le bassin et les reins à 6° de l'axe : redressés, le poitrail (déjà droit) et les postérieurs gardés comme ils étaient. Le bassin balance toujours à chaque foulée.
         const MC_BODY = { Dog: { Walk: { yaw: 6.4, roll: -1.2, legs: { Chest: 5.8, UpperArmR: 8, ThighL: 6.4, ThighR: 6.4 } }, Trot: { yaw: 10.8, roll: 8.6, legs: { UpperArmL: 21, UpperArmR: 19, ThighL: 15, ThighR: 5 } } }, FoxT: { Walk: { yaw: 6.4, roll: -1.2, legs: { Chest: 5.8, UpperArmR: 8, ThighL: 6.4, ThighR: 6.4 } }, Trot: { yaw: 10.8, roll: 8.6, legs: { UpperArmL: 17, UpperArmR: 18, ThighL: 18, ThighR: 6 } } } };
+        // (v10.18) la boucle du galop capturé se refermait mal : de la dernière image à la première, le poitrail et la croupe tournaient deux fois plus vite que sur le reste de la foulée,
+        // un petit coup de reins à chaque foulée. L'écart est réparti sur toute la foulée (d'une moitié en moins au début à une moitié en plus à la fin).
+        function loopSeam(g, name) {
+            const c = g.animations.find(q => q.name === name); if (!c) return; const Q = () => new THREE.Quaternion(), I = Q(), rd = (v, i) => Q().fromArray(v, 4 * i);
+            for (const t of c.tracks) { const N = t.times.length - 1, v = t.values; if (N < 4) continue;
+                if (/quaternion$/.test(t.name)) {
+                    if (rd(v, 0).angleTo(rd(v, N)) > 0.02) continue;
+                    const st = (a, b) => rd(v, a).invert().multiply(rd(v, b)), e = st(N - 2, N - 1).slerp(st(0, 1), 0.5), R = rd(v, N - 1).multiply(e).invert().multiply(rd(v, 0)); if (R.w < 0) R.set(-R.x, -R.y, -R.z, -R.w);
+                    for (let i = 0; i < N; i++) { const w = i / N - 0.5, d = I.clone().slerp(R, Math.abs(w)); if (w < 0) d.invert(); rd(v, i).multiply(d).normalize().toArray(v, 4 * i); } rd(v, 0).toArray(v, 4 * N);
+                } else if (/position$/.test(t.name)) for (let k = 0; k < 3; k++) { const x = i => v[3 * i + k]; if (Math.abs(x(0) - x(N)) > 0.005) continue; const R = x(0) - (x(N - 1) + (x(N - 1) - x(N - 2) + x(1) - x(0)) / 2); for (let i = 0; i < N; i++) v[3 * i + k] += R * (i / N - 0.5); v[3 * N + k] = v[k]; }
+            }
+        }
         function canidBody(g, dn) {
             const Q = () => new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), R = Math.PI / 180, bones = {}, rest = [];
             g.scene.traverse(o => { if (o.isBone) { bones[o.name] = o; rest.push([o, o.quaternion.clone()]); } });
@@ -11655,7 +11667,7 @@ void main() { vP = pcoord;
                     const g = await parseGlb(b64buf(data[dn])); fixMaterials(g.scene);
                     try { skinLimbFix(g.scene); } catch (e) { console.warn('peau des membres', n, e); }
                     if (HEAD_YAW[dn]) headStraight(g, HEAD_YAW[dn]);
-                    if (dn === 'Dog' || dn === 'FoxT') { canidBody(g, dn); canidStraight(g); }
+                    if (dn === 'Dog' || dn === 'FoxT') { loopSeam(g, 'Gallop'); canidBody(g, dn); canidStraight(g); }
                     const E = EMBED[n], S = MODEL_SLOTS[E.slot];
                     const tpl = { scene: g.scene, clips: clipsOf(g.animations), k: E.k, rotY: E.rotY || 0, S, embed: n, cfg: E };
                     if (E.wm) for (const nm of ['canter', 'sprint']) tpl.clips[nm] = g.animations.find(a => a.name === nm) || null;
@@ -11713,6 +11725,11 @@ void main() { vP = pcoord;
         // croître de 5 % par image : un chien qui s'était assis ou couché repartait l'échine tordue jusqu'à 180°, les membres en tous sens. On oblige la réécriture.
         function mixerRewrite(M) { const k = M._accuIndex, B = M._bindings; if (!B) return;
             for (let i = 0, n = M._nActiveBindings; i < n; i++) { const pm = B[i]; if (pm.valueSize === 4 && pm.binding && pm.binding.parsedPath && pm.binding.parsedPath.propertyName === 'quaternion') pm.buffer[k * 4 + 4] = NaN; } }
+        // (v10.18) le passage d'une allure à l'autre part du mélange où l'on en est : avant, un chien qui changeait d'avis en cours de route (du nez à terre au trot, et retour)
+        // voyait sa pose sauter d'un coup, chaque fondu repartant de zéro
+        function fadeFrom(G, a) { const o = []; let w0 = 0; for (const k in G.acts) { const q = G.acts[k]; if (!q || !q.isRunning()) continue; const w = q.getEffectiveWeight(); if (q === a) w0 = w; else if (w > 0) o.push([q, w]); } return { w0, o }; }
+        function fadeStep(G, dt) { const X = G.xf, s = Math.min(1, (X.t += dt) / X.d); X.a.setEffectiveWeight(X.ws.w0 + (1 - X.ws.w0) * s);
+            for (const [q, w] of X.ws.o) { q.setEffectiveWeight(w * (1 - s)); if (s >= 1) q.enabled = false; } if (s >= 1) G.xf = null; }
         function gltfGait(G, v, dt, pose) {
             if (G._dip) dipUndo(G);
             if (G.rdt) dt = G.rdt;   // l'animal qui se relève : l'animation va à son train, même si l'animal, lui, n'avance presque pas
@@ -11720,6 +11737,7 @@ void main() { vP = pcoord;
             G.vs = G.vs == null ? v : G.vs + (v - G.vs) * Math.min(1, dt * 4); const vs = G.vs, up = x => (G.cur === 'gallop' || G.cur === 'trot' ? x * 0.8 : x);
             G.swimT = pose !== 'LIE' && pose !== 'HANG' && pose !== 'DEAD' && swimming(G) ? 1 : 0;   // (couché, caché dans l'eau le nez dehors : il ne nage pas)
             G.sw += (G.swimT - (G.sw || 0)) * Math.min(1, dt * 4);   // v9.46 : plus d'eau que la hauteur du corps, et pas en l'air : il nage
+            const sz = G.mc && G.mesh ? (G.mesh.scale.z || 1) * (G.lg || 1) : 1, sq = Math.sqrt(sz), rf = vs / sz;   // (v10.18) la taille du chien (beagle 0,6 ; grand chien 1) : à la même vitesse, un petit chien fait des foulées plus courtes, donc plus pressées, et prend le galop plus tôt (avant : la cadence d'un grand chien, les pieds du petit patinaient)
             let want = 'idle', ts = 1;
             if (pose !== 'LIE') G.tapi = false;   // (v9.83) plaqué seulement couché (le lièvre du pays qui part ne garde pas les oreilles sur le dos)
             G.limp = (pose === 'HANG' && !!G.acts.hang) || (pose === 'DEAD' && !!G.acts.death);   // pris : tenu par les pattes de derrière, ou mis bas, sans vie
@@ -11735,25 +11753,26 @@ void main() { vP = pcoord;
                 want = L[i][0]; ts = Math.min(i ? 1.7 : 3, Math.max(0.55, vs / L[i][2]));
             }
             else if (vs > (G.cur === 'idle' ? 0.45 : 0.25)) {
-                if (vs >= (G.cur === 'gallop' ? G.gal * 0.8 : G.gal) && G.acts.gallop) { want = 'gallop'; ts = Math.min(2.2, Math.max(0.65, G.mc ? (vs / G.ref[2]) ** 0.6 : vs / G.ref[2])); }
-                else if (vs >= up(G.tr) && G.acts.trot) { want = 'trot'; ts = Math.min(2.2, Math.max(0.6, G.mc ? (vs / G.ref[1]) ** 0.5 : vs / G.ref[1])); }
-                else if (G.acts.sniff && (G.nose || 0) > (G.cur === 'sniff' ? 0.4 : 0.55) && vs < 2.2) { want = 'sniff'; ts = Math.min(2.2, Math.max(0.5, (vs / G.refSniff) ** 0.75)); }   // la quête au pas, le nez à terre
-                else { want = 'walk'; ts = Math.min(3.2, Math.max(0.5, G.mc ? (vs / G.ref[0]) ** 0.75 : vs / G.ref[0])); }   // capturées : la cadence monte moins vite que la vitesse (la foulée s'allonge)
+                if (vs >= (G.cur === 'gallop' ? G.gal * 0.8 : G.gal) * sq && G.acts.gallop) { want = 'gallop'; ts = Math.min(2.2, Math.max(0.65, G.mc ? (rf / G.ref[2]) ** 0.6 : vs / G.ref[2])); }
+                else if (vs >= up(G.tr) * sq && G.acts.trot) { want = 'trot'; ts = Math.min(2.2, Math.max(0.6, G.mc ? (rf / G.ref[1]) ** 0.5 : vs / G.ref[1])); }
+                else if (G.acts.sniff && (G.nose || 0) > (G.cur === 'sniff' ? 0.4 : 0.55) && vs < 2.2 * sq) { want = 'sniff'; ts = Math.min(2.6, Math.max(0.5, (rf / G.refSniff) ** 0.85)); }   // la quête au pas, le nez à terre
+                else { want = 'walk'; ts = Math.min(3.2, Math.max(0.5, G.mc ? (rf / G.ref[0]) ** 0.75 : vs / G.ref[0])); }   // capturées : la cadence monte moins vite que la vitesse (la foulée s'allonge)
             }
             if (!G.acts[want]) want = G.acts.walk ? 'walk' : G.cur;
             // remis, il part : le cervidé et le sanglier se relèvent d'abord (clip « rise », joué jusqu'au bout) ; le lièvre déboule d'un coup
             if (pose === 'LIE' || G.limp) G.riseT = 0;
             else if (G.riseT > 0) { G.riseT -= dt; want = 'rise'; ts = 1; }
             else if (G.cur === 'lie' && G.acts.rise && want !== 'lie') { want = 'rise'; ts = 1; G.riseT = G.acts.rise.getClip().duration; }
-            if (want && want !== G.cur) { const a = G.acts[want], b = G.acts[G.cur]; a.enabled = true; a.setEffectiveTimeScale(1); if (want === 'rise' || want === 'death') a.reset(); a.play();
-                if (b) a.crossFadeFrom(b, want === 'rise' ? 0.12 : want === 'death' ? 0.15 : want === 'hang' ? 0.45 : G.cur === 'rise' ? 0.25 : G.cur === 'lie' && G.quickUp ? 0.12 : /^(lie|sit)/.test(want) || /^(lie|sit)/.test(G.cur) ? 0.9 : 0.3, false); G.cur = want; }   // se coucher, se relever (le chien) : sans hâte
+            if (want && want !== G.cur) { const a = G.acts[want], b = G.acts[G.cur], ws = b ? fadeFrom(G, a) : null; a.enabled = true; a.setEffectiveTimeScale(1); if (want === 'rise' || want === 'death') a.reset(); a.play();
+                if (b) G.xf = { a, ws, t: 0, d: want === 'rise' ? 0.12 : want === 'death' ? 0.15 : want === 'hang' ? 0.45 : G.cur === 'rise' ? 0.25 : G.cur === 'lie' && G.quickUp ? 0.12 : /^(lie|sit)/.test(want) || /^(lie|sit)/.test(G.cur) ? 0.9 : 0.3 }; G.cur = want; }   // se coucher, se relever (le chien) : sans hâte
             const A = G.acts[G.cur]; let amp = 1;
             if (G.mc && G.swB && !G.swimT && (G.cur === 'gallop' || G.cur === 'trot')) {   // (v9.53) la foulée s'allonge avec la vitesse : amplitude et cadence se partagent la vitesse
-                const g = G.cur === 'gallop', r = vs / G.ref[g ? 2 : 1]; amp = Math.max(g ? 0.82 : 0.85, Math.min(g ? 1.3 : 1.2, r ** (g ? 0.4 : 0.35)));
+                const g = G.cur === 'gallop', r = rf / G.ref[g ? 2 : 1]; amp = Math.max(g ? 0.82 : 0.85, Math.min(g ? 1.3 : 1.2, r ** (g ? 0.4 : 0.35)));
                 if (g && G.hotteK && G.fat > 0) amp *= 1 - 0.2 * G.fat;   // (v10.14) sur ses fins, le renard raccourcit sa foulée
-                ts = Math.max(0.6, Math.min(2.2, r / amp)); }
+                ts = Math.max(0.6, Math.min(2.2, r / (g && amp > 1 ? 1 + (amp - 1) * 0.7 : amp))); }
             else if (G.hotteK && G.fat > 0 && G.cur === 'gallop') ts *= 1 + 0.3 * G.fat;   // le lièvre, le lapin : des bonds courts, plus pressés
             if (A) A.timeScale = ts;
+            if (G.xf) fadeStep(G, dt);
             mixerRewrite(G.mixer); G.mixer.update(dt); G.dt = dt;
             if (amp !== 1) strideAmp(G, G.cur, amp, A ? A.getEffectiveWeight() : 1);
             if (G.post) G.post(); if (G.life && !G.limp) G.life(dt);
@@ -27739,7 +27758,8 @@ void main() { vP = pcoord;
                       const Gn = h.mesh.userData.gltf, cn = Gn && Gn.cur;
                       let rc = 0; if (h.recriT > 0) { h.recriT -= dt; if (['VOIE', 'ABOIS', 'DEFAUT', 'QUETE', 'RALLIE', 'HAIE'].includes(h.mode)) { rc = Math.sin(Math.PI * Math.min(1, 1 - h.recriT / 0.45)); setJaw(h, 0.7 * rc); } if (h.recriT <= 0) { h.recriT = 0; rc = 0; setJaw(h, 0); } }
                       if (Gn) Gn.recri = rc;
-                      if (!(Gn && Gn.sw > 0.3)) noseDown(h.mesh, (cn === 'sniff' ? h.nose * 0.15 : /^(lie|sit|wind)/.test(cn) || h.stillT > h.sitAfter ? 0 : h.nose) * (1 - 0.9 * rc)); }   // (à la nage : la truffe reste hors de l'eau)   // la capture « nez à terre » a déjà le nez au sol
+                      const nk = cn === 'sniff' ? 0.15 : /^(lie|sit|wind)/.test(cn) || h.stillT > h.sitAfter ? 0 : 1; h.noseK = h.noseK == null ? nk : h.noseK + (nk - h.noseK) * Math.min(1, dt * 7);   /* (v10.18) l'encolure suit le fondu des allures (avant : la tête sautait de 30° entre la quête et le trot) */
+                      if (!(Gn && Gn.sw > 0.3)) noseDown(h.mesh, h.nose * h.noseK * (1 - 0.9 * rc)); }   // (à la nage : la truffe reste hors de l'eau)   // la capture « nez à terre » a déjà le nez au sol
                     if (h.mesh.userData.tail) h.mesh.userData.tail.rotation.y = (h.mode === 'VOIE' || h.mode === 'ABOIS') ? Math.sin(state.elapsed * 14 + i) * 0.5 : Math.sin(state.elapsed * 3 + i) * 0.08;
                     h.mesh.visible = true;
                 } else h.mesh.visible = false;
@@ -28872,7 +28892,7 @@ void main() { vP = pcoord;
         // l'animal mort, d'un coup : la fin du clip « Death » du modèle (rend false s'il n'en a pas)
         function poseDeadNow(obj) { const G = obj.mesh && obj.mesh.userData.gltf; if (!G || !G.acts.death || !['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal)) return false;
             for (const k in G.acts) if (k !== 'death') G.acts[k].stop();
-            const A = G.acts.death; A.reset(); A.enabled = true; A.setEffectiveWeight(1); A.setEffectiveTimeScale(1); A.play(); A.time = A.getClip().duration; G.cur = 'death'; G.limp = true; G.mixer.update(0); return true; }
+            const A = G.acts.death; G.xf = null; A.reset(); A.enabled = true; A.setEffectiveWeight(1); A.setEffectiveTimeScale(1); A.play(); A.time = A.getClip().duration; G.cur = 'death'; G.limp = true; G.mixer.update(0); return true; }
         function startHallaliScene(win, msg, night) {
             for (const q of pack) bankReset(q, q.mesh.children[0]); bankReset(animObj, animObj.mesh && animObj.mesh.children[0]);   // tout le monde d'aplomb
             if (state.trompeMenu) { state.trompeMenu = null; document.getElementById('trompe-menu').style.display = 'none'; }
