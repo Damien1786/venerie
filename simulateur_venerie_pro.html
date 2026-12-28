@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.23</title>
+    <title>Simulateur Vénerie Pro — v10.24</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4553,7 +4553,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.23</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.24</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
 
@@ -4617,7 +4617,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.23)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.24)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4713,7 +4713,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.23</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.24</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button></div>
@@ -11700,10 +11700,10 @@ void main() { vP = pcoord;
         // (v10.23) couché : le ventre au sol, les cuisses serrées contre la croupe et les flancs, les pieds rangés le long du corps ; les membres refaits d'après la longueur des os.
         // Avant : le chien, le loup, le renard gardaient le bassin basculé du chien capturé (un pied dans le ventre, l'autre en l'air) ; les cervidés restaient dressés sur leurs membres repliés, le ventre à 15 ou 20 cm du sol.
         // Derrière [écart, recul, hauteur du jarret, hauteur du pied, ouverture du pied, grasset : dehors, haut, devant], en fraction de la cuisse ; devant [écart et hauteur du coude, hauteur du genou, du pied, ouverture de l'avant-bras, du pied], en fraction du bras ; puis les pieds sont posés à terre d'après leur peau,
-        // fold : le canon replié sous l'avant-bras (cervidés) ; roll : le bassin remis d'aplomb ; sit : la croupe descend jusqu'au sol comme le poitrail ; side : couché sur le flanc, les membres repliés contre le ventre dans le repère du bassin
+        // fold : le canon replié sous l'avant-bras (cervidés) ; roll : le bassin remis d'aplomb ; sit : la croupe descend jusqu'au sol comme le poitrail ; rest, head : le sanglier à la bauge (v10.24), le tronc droit comme debout, sur le ventre, le poids l'affaisse de low, la hure posée au sol et relevée de head
         const LIE_CANID = { roll: true, sit: 1, hind: [0.02, 0.15, 0.3, 0.24, 0, 0.02, 0.6, 1], fore: [0.1, 0.35, 0.22, 0.2, 0, 0] };
         const LIE_DEER = { hind: [0.15, 0.5, 0.2, 0.14, 0.03, 0.1, 0.3, 1], fore: [0.1, 0.4, 0.22, 0.14, 0, -0.1], fold: true };
-        const LIE_TUCK = { FoxT: { ...LIE_CANID, sit: 0.2, hind: [0.12, 0, 0.34, 0.2, 0.05, 0.02, 1, 1] }, Dog: LIE_CANID, WolfDog: LIE_CANID, RedDeerStag: LIE_DEER, RoeHind: LIE_DEER, WildBoar: { side: true, hind: [0, 0.35, 0.55, 0.1, 0, 0, 0.2, 1] } };
+        const LIE_TUCK = { FoxT: { ...LIE_CANID, sit: 0.2, hind: [0.12, 0, 0.34, 0.2, 0.05, 0.02, 1, 1] }, Dog: LIE_CANID, WolfDog: LIE_CANID, RedDeerStag: LIE_DEER, RoeHind: LIE_DEER, WildBoar: { rest: true, low: 0.22, head: 0.3, hind: [0.12, 0.35, 0.24, 0.16, 0.03, 0.08, 0.4, 1], fore: [0.08, 0.45, 0.2, 0.14, 0, -0.1], fold: true } };
         function lieTuck(g, K) {
             const a = K && g.animations.find(q => q.name === 'Lie'); if (!a) return;
             const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), B = {}, T = {}, rest = []; g.scene.updateMatrixWorld(true);
@@ -11714,31 +11714,32 @@ void main() { vP = pcoord;
             for (const s of ['L', 'R']) for (const [k, n] of [['h', ['Thigh', 'Shin', 'Foot']], ['f', ['UpperArm', 'Forearm', 'Paw']]]) { const [b0, b1, b2] = n.map(q => B[q + s]), p0 = wp(b0), p1 = wp(b1), p2 = wp(b2); let e = p2, m = 0; for (const q of pts(n[2] + s)) { const d = q.distanceTo(p2); if (d > m) { m = d; e = q; } gy = Math.min(gy, q.y); }
                 const o = (b, d) => frame(d, X).invert().multiply(wq(b)); R[k + s] = { b: [b0, b1, b2], l: [p1.distanceTo(p0), p2.distanceTo(p1), m], q: [o(b0, p1.clone().sub(p0)), o(b1, p2.clone().sub(p1)), o(b2, e.clone().sub(p2))] }; }
             for (const k in R) R[k].skin = R[k].b.slice(1).map(b => [b, pts(b.name).map(q => b.worldToLocal(q))]); const low = S0 => { let y = 1e9; for (const [b, P] of S0) for (const q of P) y = Math.min(y, b.localToWorld(q.clone()).y); return y; }, fit = {};
-            const skinAll = ['Hips', 'Spine', 'Chest'].map(n => [B[n], pts(n).map(q => B[n].worldToLocal(q))]), hx = Math.abs(wp(B.ThighL).x), skin = ['Hips', 'Spine', 'Chest'].map(n => [B[n], pts(n).filter(q => Math.abs(q.x) < 0.6 * hx).map(q => B[n].worldToLocal(q))]), hq0 = wq(B.Hips).invert();
+            const hure = [[B.Head, pts('Head').map(q => B.Head.worldToLocal(q))]], skinAll = ['Hips', 'Spine', 'Chest'].map(n => [B[n], pts(n).map(q => B[n].worldToLocal(q))]), hx = Math.abs(wp(B.ThighL).x), skin = ['Hips', 'Spine', 'Chest'].map(n => [B[n], pts(n).filter(q => Math.abs(q.x) < 0.6 * hx).map(q => B[n].worldToLocal(q))]);
             for (const t of a.tracks) { const m = /^(.*)\.(quaternion|position)$/.exec(t.name); if (m && B[m[1]]) T[t.name] = [B[m[1]], m[2], t]; }
             const n = T['Hips.quaternion'][2].times.length, all = Object.values(R).flatMap(r => r.b); if ([B.Hips, B.Spine, ...all].some(b => !T[b.name + '.quaternion'] || T[b.name + '.quaternion'][2].times.length !== n) || !T['Hips.position'] || T['Hips.position'][2].times.length !== n) return;
-            const set = (b, w, i) => { b.quaternion.copy(wq(b.parent).invert().multiply(w)).normalize(); b.quaternion.toArray(T[b.name + '.quaternion'][2].values, i * 4); b.updateMatrixWorld(true); }; let up = null, pit = null;
+            const set = (b, w, i) => { b.quaternion.copy(wq(b.parent).invert().multiply(w)).normalize(); b.quaternion.toArray(T[b.name + '.quaternion'][2].values, i * 4); b.updateMatrixWorld(true); }; let up = null, pit = null, nk = null;
             const level = i => { const sp = wq(B.Spine), l = wp(B.ThighL).sub(wp(B.ThighR)).normalize(), fl = V(l.x, 0, l.z).normalize(); set(B.Hips, Q().setFromUnitVectors(l, fl).multiply(wq(B.Hips)), i); set(B.Spine, sp, i); };
             const tilt = (e, i) => { const c = wq(B.Chest), w = Q().setFromAxisAngle(X, -e).multiply(wq(B.Hips)); if (i < 0) { const h = B.Hips; h.quaternion.copy(wq(h.parent).invert().multiply(w)); h.updateMatrixWorld(true); const C = B.Chest; C.quaternion.copy(wq(C.parent).invert().multiply(c)); C.updateMatrixWorld(true); } else { set(B.Hips, w, i); set(B.Chest, c, i); } };
             for (let i = 0; i < n; i++) { for (const k in T) { const [b, p, t] = T[k]; if (t.times.length === n) b[p].fromArray(t.values, i * (p === 'position' ? 3 : 4)); } g.scene.updateMatrixWorld(true);
+                if (K.rest) { for (const [o, q, p] of rest) { const t = T[o.name + '.quaternion']; o.quaternion.copy(q); if (o === B.Hips) o.position.copy(p); if (t && t[2].times.length === n) q.toArray(t[2].values, i * 4); } g.scene.updateMatrixWorld(true); }
                 if (K.roll) level(i);
                 if (K.sit) { if (pit === null) { const dz = wp(B.Chest).z - wp(B.Hips).z; pit = 0; for (let j = 0; j < 3; j++) { const e = low([skin[0]]) - low([skin[2]]); pit += K.sit * e / dz; tilt(K.sit * e / dz, -1); } for (const k in T) { const [b, p, t] = T[k]; if (t.times.length === n) b[p].fromArray(t.values, i * (p === 'position' ? 3 : 4)); } g.scene.updateMatrixWorld(true); if (K.roll) level(i); } tilt(pit, i); }
-                const La = R.hL.l[0]; if (!K.side) { if (up === null) { up = gy - 0.05 * La - low(skin); }
+                const La = R.hL.l[0]; { if (up === null) up = gy - (K.low || 0.05) * La - low(skin);
                     const h = B.Hips, w = wp(h); w.y += up; h.position.copy(h.parent.worldToLocal(w)); h.position.toArray(T['Hips.position'][2].values, i * 3); g.scene.updateMatrixWorld(true); }
-                const D = K.side ? wq(B.Hips).multiply(hq0) : Q(), ax = V(1, 0, 0).applyQuaternion(D), ay = V(0, 1, 0).applyQuaternion(D), az = V(0, 0, 1).applyQuaternion(D), at = (o, x, y, z) => o.clone().addScaledVector(ax, x).addScaledVector(ay, y).addScaledVector(az, z);
+                // la hure posée au sol : l'encolure s'abaisse jusqu'à ce que la mâchoire touche, le groin en avant
+                if (K.head && B.Neck) { const nq = wq(B.Neck), hq = wq(B.Head), put = e => { set(B.Neck, Q().setFromAxisAngle(X, e).multiply(nq), i); set(B.Head, Q().setFromAxisAngle(X, -K.head).multiply(hq), i); }; if (nk === null) { let a0 = -0.6, a1 = 1.4; for (let j = 0; j < 12; j++) { nk = (a0 + a1) / 2; put(nk); if (low(hure) > gy) a0 = nk; else a1 = nk; } } put(nk); }
+                const ax = X, at = (o, x, y, z) => V(o.x + x, o.y + y, o.z + z);
                 const pose = (r, P) => { for (let j = 0; j < 3; j++) set(r.b[j], frame(P[j + 1].clone().sub(P[j]), ax).multiply(r.q[j]), i); };
-                const solve = s => { const u = s === 'L' ? 1 : -1, r = R['h' + s], [A, C, E] = r.l, k = K.hind, h = wp(r.b[0]), fh = fit['h' + s] || 0, ff = fit['f' + s] || 0; const J = at(h, u * k[0] * A, K.side ? -k[2] * A : gy + fh + k[2] * A - h.y, -k[1] * A); if (K.side) J.y += fh; const d = J.clone().sub(h), L = Math.max(Math.abs(A - C) * 1.03, Math.min(d.length(), (A + C) * 0.98)); d.normalize(); J.copy(h).addScaledVector(d, L);
+                const solve = s => { const u = s === 'L' ? 1 : -1, r = R['h' + s], [A, C, E] = r.l, k = K.hind, h = wp(r.b[0]), fh = fit['h' + s] || 0, ff = fit['f' + s] || 0; const J = at(h, u * k[0] * A, gy + fh + k[2] * A - h.y, -k[1] * A); const d = J.clone().sub(h), L = Math.max(Math.abs(A - C) * 1.03, Math.min(d.length(), (A + C) * 0.98)); d.normalize(); J.copy(h).addScaledVector(d, L);
                     const c = (A * A + L * L - C * C) / (2 * L), P = at(V(0, 0, 0), u * k[5], k[6], k[7]); P.addScaledVector(d, -P.dot(d)).normalize(); const G = h.clone().addScaledVector(d, c).addScaledVector(P, Math.sqrt(Math.max(0, A * A - c * c)));
-                    const dy = K.side ? -k[3] * A : gy + fh + k[3] * A - J.y, m = Math.sqrt(Math.max(0, E * E - dy * dy)), t = k[4] + (fit.x || 0), o = Math.hypot(1, t); const Z = at(J, u * t / o * m, dy, m / o); if (K.side) Z.y += 0.3 * fh; pose(r, [h, G, J, Z]);
+                    const dy = gy + fh + k[3] * A - J.y, m = Math.sqrt(Math.max(0, E * E - dy * dy)), t = k[4] + (fit.x || 0), o = Math.hypot(1, t); const Z = at(J, u * t / o * m, dy, m / o); pose(r, [h, G, J, Z]);
                     if (K.fore) { const f = R['f' + s], [M, N2, O] = f.l, q = K.fore, S = wp(f.b[0]), go = (p, l, y, x, z) => { const e = gy + ff + y * M - p.y, w = Math.max(-0.98 * l, Math.min(0.98 * l, e)), m2 = Math.sqrt(l * l - w * w), h2 = Math.hypot(x, z); return at(p, u * x / h2 * m2, w, z / h2 * m2); };
                         const e = go(S, M, q[1], q[0], -1), c2 = go(e, N2, q[2], q[4], 1); pose(f, [S, e, c2, go(c2, O, q[3], q[5], K.fold ? -1 : 1)]); } };
-                if (!i && !K.side) for (const s of ['L', 'R']) for (let j = 0; j < 4; j++) { solve(s); for (const k of ['h', 'f']) if (k === 'h' || K.fore) fit[k + s] = (fit[k + s] || 0) + gy - low(R[k + s].skin); }
+                if (!i) for (const s of ['L', 'R']) for (let j = 0; j < 4; j++) { solve(s); for (const k of ['h', 'f']) if (k === 'h' || K.fore) fit[k + s] = (fit[k + s] || 0) + gy - low(R[k + s].skin); }
                 // au plus près du flanc : le pied peut se loger à demi dans le poil, sous le flanc ; s'il disparaît dans le ventre, le jarret reste contre la fesse et la pointe du pied s'ouvre
-                if (!i && !K.side) for (let j = 0; j < 6; j++) { let c = 0, N = 0; for (const s of ['L', 'R']) solve(s); const C = skinAll.flatMap(([b, P]) => P.map(q => b.localToWorld(q.clone())));
+                if (!i) for (let j = 0; j < 6; j++) { let c = 0, N = 0; for (const s of ['L', 'R']) solve(s); const C = skinAll.flatMap(([b, P]) => P.map(q => b.localToWorld(q.clone())));
                     for (const s of ['L', 'R']) { const u = s === 'L' ? 1 : -1, [b, P] = R['h' + s].skin[1]; for (const p of P) { const w = b.localToWorld(p.clone()); N++; let e = -9, lo = 9, hi = -9; for (const q of C) if (Math.abs(q.z - w.z) < 0.2 * La) { if (Math.abs(q.y - w.y) < 0.2 * La) e = Math.max(e, q.x * u); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); } if (w.y > lo && w.y < hi && w.x * u < e) c++; } }
                     if (c <= 0.4 * N) break; fit.x = (fit.x || 0) + 0.05; }
-                // sur le flanc : la patte du dessous repose au sol, celle du dessus s'abaisse vers elle
-                if (!i && K.side) { const lo = wp(B.ThighL).y < wp(B.ThighR).y ? 'L' : 'R', hi = lo === 'L' ? 'R' : 'L'; for (let j = 0; j < 5; j++) { solve(lo); fit['h' + lo] = (fit['h' + lo] || 0) + gy - low([R['h' + lo].skin[1]]); } fit['h' + hi] = 0.8 * fit['h' + lo]; }
                 for (const s of ['L', 'R']) solve(s);
             }
             // se relever part de la nouvelle pose couchée
@@ -24284,6 +24285,7 @@ void main() { vP = pcoord;
                     else a.y = wetY(a.x, a.z, g0, animObj.mesh.userData.baseY || 0.5, W) + (W.m === 2 ? Math.sin(state.elapsed * 5) * 0.025 : W.m === 1 ? lift * 0.5 : lift);   // (v9.44) à sec, pieds dans l'eau, ou à la nage
                     if (animObj.mesh) bankTick(animObj, animalGroup, animObj.mesh.children[0], dt); }   // penché dans les crochets
                 else a.y = groundHeight(a.x, a.z) + lift * 0.4 - (state.animalState === 'HIDE' ? (state.formeSink || 0) * (/LIEVRE|LAPIN/.test(selectedAnimal) && state.forme ? 0.5 : 1) : 0);   // plaqué dans sa forme (v9.84 : le lièvre, le lapin à moitié, le reste par la bascule de la croupe)
+                if (animObj.mesh && !/LIEVRE|LAPIN/.test(selectedAnimal)) layTilt(animObj, animalGroup, animObj.mesh.children[0], pose === 'LIE' && !tw.water, dt);   // (le lièvre, le lapin : leur forme s'en charge)
                 if (pose === 'LIE' && tw.water) a.y = Math.max(groundHeight(a.x, a.z), waterLevel(a.x, a.z) - animObj.mesh.userData.baseY * 0.85); // caché dans l'eau, le nez dehors
             }
             // (v9.63) sur ses fins, le sanglier ne perd pas l'eau de vue : si une fuite devant les chiens a refait sa voie ailleurs, il reprend le cap
@@ -27447,7 +27449,16 @@ void main() { vP = pcoord;
             if (Math.abs(B.r) < 1e-3 && !root.rotation.z) return;
             root.rotation.z = bankSign(wrap, root) * B.r;
         }
-        function bankReset(S, root) { if (S) S.bk = null; if (root) root.rotation.z = 0; }
+        function bankReset(S, root) { if (S && S.layT && root) root.rotation.x = 0; if (S) S.bk = S.layT = null; if (root) root.rotation.z = 0; }
+        // (v10.24) l'animal couché épouse la pente (avant : à l'horizontale, la hure ou la croupe en l'air) ; il se redresse en se levant. À appeler après bankTick
+        function layTilt(S, wrap, root, lie, dt) {
+            if (!root || !lie && !S.layT) return; const p = wrap.position; let x = 0, z = 0;
+            if (lie) { const y = wrap.rotation.y, sx = Math.sin(y), cz = Math.cos(y), e = 0.45, w = 0.25, g = (u, v) => groundHeight(p.x + sx * u + cz * v, p.z + cz * u - sx * v), lim = q => Math.max(-0.4, Math.min(0.4, q));
+                x = -lim(Math.atan((g(e, 0) - g(-e, 0)) / (2 * e))); z = lim(Math.atan((g(0, w) - g(0, -w)) / (2 * w))); }
+            const T = S.layT || (S.layT = { x: 0, z: 0 }), k = Math.min(1, dt * 5); T.x += (x - T.x) * k; T.z += (z - T.z) * k;
+            root.rotation.x = T.x; root.rotation.z = (lie ? 0 : root.rotation.z) + T.z;
+            if (!lie && Math.abs(T.x) + Math.abs(T.z) < 2e-3) { root.rotation.x = 0; root.rotation.z -= T.z; S.layT = null; }
+        }
         // la trajectoire d'un saut, en trois temps (comme pour le cheval) : l'appel et la montée (nez en l'air), le temps suspendu au-dessus de l'obstacle (à plat),
         // la descente vers la réception (nez en bas) ; k de 0 à 1 ; rend la hauteur (part de la hauteur du saut) et l'inclinaison (part de l'inclinaison maximale ; > 0 : nez en bas)
         function jumpArc(k) {
