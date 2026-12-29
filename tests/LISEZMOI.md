@@ -155,6 +155,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `sanglier_ages.js` | (v10.32) le sanglier selon l'âge et le sexe : plus de défenses sculptées, pas d'armes à la laie, à la bête rousse ni au marcassin, défense, grès et épaule qui grandissent du ragot au vieux solitaire, hure et dos de la laie ; l'atelier montre l'animal de la chasse ; curseur de fatigue libre ; image `captures/sanglier_ages.png` | 1 min |
 | `cheval_fatigue.js` | (v10.33) la fatigue visible du cheval : rythme de la sueur et du souffle, tête qui descend, flancs et naseaux, film, suiveurs, atelier ; image `captures/cheval_fatigue.png` | 2 à 3 min |
 | `bambino.js` | (v10.39) le mode Bambino : une chasse entière sans rien toucher, puis une autre en tapant partout ; durée, boutons, parcours libre, animal dans l'image, médaille, sortie par Échap tenu, chasse normale ensuite. `node tests/bambino.js LIEVRE,CERF` choisit les animaux ; images `captures/bambino_*.png` | 2 à 3 min |
+| `aventure.js` | mode Aventure de la carrière : l'onglet et une mission au choix (`SERVIR`, `BRISEE`, `DEFAUT`) jouée par un robot, réussie et ratée ; étoiles, renommée, retour à la carrière | 3 min chacune |
 | `retour_ecran.js` | (v10.27) l'image du retour comparée à une vraie capture : minicarte, textes, grande carte. `REEL=1` : territoire réel et fond IGN (réseau), le nom du lieu n'y est pas. | ~1 à 2 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.

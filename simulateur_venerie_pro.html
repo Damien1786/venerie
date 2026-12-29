@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.40</title>
+    <title>Simulateur Vénerie Pro — v10.41</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4557,7 +4557,7 @@
         <!-- ABOIS HUD -->
         <div id="abois-ui">
             <div id="abois-message">LES ABOIS — SERVEZ À LA DAGUE</div>
-            <div style="color:#eee; font-size: 1.05rem; max-width: 760px; text-align:center; text-shadow: 1px 1px 2px black;">
+            <div id="abois-aide" style="color:#eee; font-size: 1.05rem; max-width: 760px; text-align:center; text-shadow: 1px 1px 2px black;">
                 Les chiens le tiennent au ferme. Tournez autour en arc de cercle (<b>Q / D</b>), approchez ou reculez (<b>Z / S</b>).<br>
                 Quand il fait tête aux chiens, glissez-vous <b>au flanc</b>, visez le défaut de l'épaule avec la dague et frappez (<b>ESPACE</b> ou clic). Jamais de face !<br>
                 S'il charge : écartez-vous, ou <b>mettez un arbre entre vous</b>. Trois fois renversé, il faut renoncer. Sanglier, cerf ou loup qui découd les chiens : <b>F</b>, le fusil de vénerie, à quelques mètres, ligne libre de chiens.<br>
@@ -4570,7 +4570,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.40</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.41</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 26px"><button class="btn" id="bambino-btn" onclick="bbOpen()" style="border-color:#ff9a1f;background:#7a4410;font-size:1.15rem">🧸 MODE BAMBINO <span style="font-weight:normal;font-size:0.75em;color:#ffe0b0">— dès 3 ans : une seule touche, tout le reste se fait seul</span></button></div>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
@@ -4650,7 +4650,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.40)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.41)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4805,7 +4805,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.40</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.41</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -15810,7 +15810,7 @@ void main() { vP = pcoord;
             if (state.refuge && !state.refuge.ended && state.gameStarted && !state.isPaused && !e.repeat && !state.trompeMenu) { const m = /^(Digit|Numpad)([1-3])$/.exec(e.code); if (m && refugeKey(+m[2])) return; }
             if (state.loupe) { if (e.code === 'Escape' || (e.code === 'Enter' && state.loupe.hunt)) closeLoupe(); else if (e.code === 'Enter') loupeBrisee(false); return; }
             if (state.trompeMenu) { e.preventDefault(); if (!e.repeat) trompeMenuKey(e); return; }
-            if (state.phase === 'BOIS' && !e.repeat && !state.isPaused) { if (e.code === 'KeyF') { boisMark(); return; } if (e.code === 'KeyT') { endBois(); return; } if (e.code === 'KeyE') { boisEnceinte(); return; } }
+            if (state.phase === 'BOIS' && !e.repeat && !state.isPaused) { if (e.code === 'KeyF') { boisMark(); return; } if (e.code === 'KeyT') { endBois(); return; } if (e.code === 'KeyE') { if (window.ADV_ON) showAlert("L'ENCEINTE SE FAIT À PIED : FAITES LE TOUR DU BOIS"); else boisEnceinte(); return; } }
             if (state.phase === 'ASSEMBLEE' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); showBriseeMap(); return; }
             if (state.phase === 'HALLALI') { if (['Space', 'Enter', 'NumpadEnter', 'Escape', 'ArrowUp', 'ArrowDown'].includes(e.code) || /^(Digit|Numpad)[1-6]$/.test(e.code)) { e.preventDefault(); if (!e.repeat) halKey(e.code); } return; }
             if (e.code === 'KeyT' && state.animalState !== 'TERRE') HEAR.held = true;   // tendre l'oreille (maintenir) ; au terrier, T reste le chien de terre
@@ -17685,7 +17685,7 @@ void main() { vP = pcoord;
         // les petits sangliers (bête rousse, ragot, laie) se prennent aussi à l'oreille, en arrivant par le flanc arrière, puis on les chevauche
         function aboisWeapon() { const sp = selectedAnimal, cls = state.profile && state.profile.cls;
             return sp === 'CERF' || sp === 'LOUP' || (sp === 'SANGLIER' && (cls === 'QUART' || cls === 'SOLI')) ? 'EPIEU' : 'DAGUE'; }
-        function canEar() { const cls = state.profile && state.profile.cls; return selectedAnimal === 'SANGLIER' && (cls === 'ROUSSE' || cls === 'RAGOT' || cls === 'LAIE'); }
+        function canEar() { if (window.ADV_ON) return false; const cls = state.profile && state.profile.cls; return selectedAnimal === 'SANGLIER' && (cls === 'ROUSSE' || cls === 'RAGOT' || cls === 'LAIE'); }
         function updateDagger(dt, canServe, danger) {
             const ep = state.inAbois && aboisWeapon() === 'EPIEU' && !state.fusilUp;
             dagger.visible = state.inAbois && !ep && !state.fusilUp && state.aboisPhase !== 'OREILLE'; epieu.visible = ep;
@@ -18261,9 +18261,9 @@ void main() { vP = pcoord;
             if (carCalOn(C) && C.cal && C.invite && !C.invite.lid) { if (C.invite.slot > C.cal.i) (C.letters = C.letters || []).push({ id: carNextId(C), season: C.season, by: C.invite.by, type: 'DECOUPLER', animal: C.invite.animal, map: C.invite.map, slot: C.invite.slot, st: 'attente' }); C.invite = null; }
             if (!U.level) U.level = C.level || 'DEBUTANT';
             if (!U.horseId || !C.horses.find(h => h.id === U.horseId && !horseOut(h))) U.horseId = (carFreshestHorse(C) || {}).id;
-            const tabs = [['jour', 'Journée de chasse']].concat(carCalOn(C) ? [['cal', '📅 Calendrier'], ['gens', '👥 Les gens']].concat(C.fil ? [['fil', `${C.fil.ic} La légende`]] : []) : [], [['chenil', `Chenil (${C.kennel.length})`], ['ecurie', `Écurie (${C.horses.length})`], ['piqueux', 'Piqueux']]).concat(C.staff ? [['maison', 'La maison']] : [], [['trophees', `🏆 Trophées (${(C.trophees || []).length})`], ['carnet', 'Carnet de chasse']]);
+            const tabs = [['jour', 'Journée de chasse'], ['adv', '🧭 Aventures']].concat(carCalOn(C) ? [['cal', '📅 Calendrier'], ['gens', '👥 Les gens']].concat(C.fil ? [['fil', `${C.fil.ic} La légende`]] : []) : [], [['chenil', `Chenil (${C.kennel.length})`], ['ecurie', `Écurie (${C.horses.length})`], ['piqueux', 'Piqueux']]).concat(C.staff ? [['maison', 'La maison']] : [], [['trophees', `🏆 Trophées (${(C.trophees || []).length})`], ['carnet', 'Carnet de chasse']]);
             if (!tabs.some(t => t[0] === U.tab)) U.tab = 'jour';
-            const body = { jour: carTabJour, cal: carTabCal, gens: carTabGens, fil: carTabFil, chenil: carTabChenil, ecurie: carTabEcurie, piqueux: carTabPiqueux, maison: carTabMaison, trophees: carTabTrophees, carnet: carTabCarnet }[U.tab](C, U);
+            const body = { adv: carTabAdv, jour: carTabJour, cal: carTabCal, gens: carTabGens, fil: carTabFil, chenil: carTabChenil, ecurie: carTabEcurie, piqueux: carTabPiqueux, maison: carTabMaison, trophees: carTabTrophees, carnet: carTabCarnet }[U.tab](C, U);
             careerShell(careerHead(C) + `<div class="car-tabs">${tabs.map(([k, l]) => `<div class="car-tab ${U.tab === k ? 'on' : ''}" onclick="carTab('${k}')">${l}</div>`).join('')}</div>` + body +
                 `<div class="btn-row" style="margin-top:16px"><button class="btn btn-small" onclick="careerSlotsScreen()">🗂 Mes carrières</button><button class="btn btn-small" onclick="carQuit()">🏠 Accueil (chasse libre)</button><button class="btn btn-small" onclick="carExport()">💾 Exporter la sauvegarde</button><button class="btn btn-small" onclick="carImport()">📂 Importer une sauvegarde</button><button class="btn btn-small" onclick="carReset()">Nouvelle carrière…</button></div>
                 <p class="car-note">Chaque carrière est gardée dans ce navigateur, sur cet ordinateur (« Mes carrières » : jusqu'à ${SLOTS.max} de front). Pour la reprendre sur un autre ordinateur (par exemple via OneDrive), exportez-la dans votre dossier OneDrive, puis importez-la sur l'autre ordinateur.</p>`);
@@ -20462,6 +20462,7 @@ void main() { vP = pcoord;
             animalGroup.visible = true;
         }
         function restartGame(sameAnimal) {
+            if (window.ADV_ON) { advQuit(); return; }   // une mission quittée : on revient à la carrière
             hornStop();
             CAREER.on = false; CAREER.run = null; FREE_HUNT_N++;   // de retour en chasse libre : la meute de la carrière reste au chenil
             const screen = document.getElementById('start-screen');
@@ -20507,6 +20508,7 @@ void main() { vP = pcoord;
             requestAnimationFrame(() => setTimeout(() => location.reload(), 40));   // (le message se peint d'abord : on voit que le clic a été pris)
         }
         function showReadyScreen() {
+            if (window.ADV_ON) { advReady(); return; }
             const s = document.getElementById('start-screen'), T = GAME_TYPES[selectedAnimal], carry = wolfCarry();
             s.classList.remove('career'); s.style.display = 'block';
             s.innerHTML = `<h1 style="color:#ffaa00;margin-top:0">${REEL ? '📍' : '🌲'} ${esc(MAP.name)}</h1><p style="color:#ccc">${MAP.desc}</p>${REEL ? `<p class="car-note" style="text-align:center;font-size:0.75rem">${REEL_LIC}</p>` : ''}
@@ -20566,7 +20568,7 @@ void main() { vP = pcoord;
             resetRun();
             TUTO.on = false; tutoRender();
             state.tutoRun = !!(BOOT && BOOT.tuto && !BOOT.tutoUsed);
-            if (BOOT && BOOT.tuto && !BOOT.tutoUsed) { BOOT.tutoUsed = true; const kind = BOOT.tuto === 'CHEVAL' ? 'CHEVAL' : 'PIED'; const iv = setInterval(() => { if (!state.gameStarted) { clearInterval(iv); return; } if (!state.phase && !state.isPaused) { clearInterval(iv); tutoStart(kind); } }, 600); }   // après l'assemblée, au début de la chasse
+            if (BOOT && BOOT.tuto && !BOOT.tutoUsed) { BOOT.tutoUsed = true; const kind = BOOT.tuto === 'CHEVAL' ? 'CHEVAL' : 'PIED'; const iv = setInterval(() => { if (!state.gameStarted) { if (!START_BUSY) clearInterval(iv); return; } if (!state.phase && !state.isPaused) { clearInterval(iv); tutoStart(kind); } }, 600); }   // (v10.41) la préparation peut durer plus de 0,6 s : on l'attend, sinon le panneau de la chasse guidée ne venait jamais   // après l'assemblée, au début de la chasse
             hornStop();
             if (audioCtx.state === 'suspended') audioCtx.resume();
             document.getElementById('start-screen').style.display='none';
@@ -20614,7 +20616,7 @@ void main() { vP = pcoord;
             // (v9.79) LA QUÊTE (lièvre) : on ne découple plus sur sa voie. Son gagnage de la nuit est à quelques centaines de mètres du rendez-vous, dans une culture
             // ou une herbe ; son gîte plus loin encore, au bout de la retirée. Les chiens quêtent autour du piqueux : à lui de les mener au gagnage.
             let QT = null, qg = null;
-            if (QUETE_SPECIES.includes(selectedAnimal) && !carry && !PEN && !state.tutoRun && !window.NO_QUETE) {
+            if (QUETE_SPECIES.includes(selectedAnimal) && !carry && !PEN && !state.tutoRun && !window.NO_QUETE && !window.ADV_ON) {
                 const k = { DEBUTANT: [160, 260], INTERMEDIAIRE: [230, 380], EXPERT: [300, 480] }[selectedLevel] || [230, 380], fk = huntMount() === 'PIED' ? 0.6 : 1;
                 QT = findGagnage(px, pz, k[0] * fk, k[1] * fk);
                 if (QT) { let bd = -1;   // le gîte, au bout d'une retirée qui ne repasse pas par le rendez-vous
@@ -20647,7 +20649,7 @@ void main() { vP = pcoord;
             generatePath(hx, hz, new THREE.Vector3(hx - px, 0, hz - pz));
             state.timeRemaining = Math.round((type.timeLimit + Math.round((state.nightLen || 0) * 0.5) + (state.quete ? 150 + Math.round(state.quete.d * 0.9) : 0)) * (CAREER.on && CAREER.run && CAREER.run.second ? 0.6 : 1));   // le temps du rapprocher ; le second animal de la journée : l'après-midi seulement
             state.dayTotal = state.timeRemaining; state.duskSaid = 0; state.mapLooks = L.mapLooks || 0; closePackMap(); DUSK.last = -1; setDusk(0);
-            PRE_ROSTER = CAREER.run ? null : mrFreeRoster();   // la liste du jour, tirée une seule fois (pour les robes à reprendre, puis pour la meute)
+            PRE_ROSTER = CAREER.run ? null : window.ADV_ON ? (CAREER.data && carMeute(CAREER.data) === selectedAnimal && (R => R.length >= 6 ? R : null)(carRoster(CAREER.data, carPackN(CAREER.data, type)))) || null : mrFreeRoster();   // la liste du jour, tirée une seule fois (pour les robes à reprendre, puis pour la meute)
             await houndTexPrefetch();   // les robes déjà peintes lors d'une chasse précédente, reprises de la mémoire du navigateur
             await initPack();
             if (state.useTruck) placeTruck(px, pz); else { truck.active = false; truck.mesh.visible = false; }
@@ -20667,12 +20669,12 @@ void main() { vP = pcoord;
               const fk = state.faune ? (state.faune.cat === 'RICHE' ? 1.25 : state.faune.cat === 'PAUVRE' ? 0.55 : 1) : 1;
               if (PEN ? PEN.cand.comp : !carry && Math.random() < Math.min(0.92, pH * fk)) spawnCompagnie(hx, hz, selectedAnimal); }
             if (selectedAnimal === 'CERF' || selectedAnimal === 'SANGLIER' || selectedAnimal === 'CHEVREUIL') spawnHardes(px, pz, hx, hz);
-            await spawnFollowers();
+            if (!window.ADV_ON) await spawnFollowers();
             await startYield('Les gestes des cavaliers…'); try { lifeCal(false); } catch (e) {} await startYield(); try { lifeCal(true); } catch (e) {} await startYield('En route pour le rendez-vous…', true);   // l'étalonnage des gestes, fait au chargement (il coûtait 0,3 s en pleine chasse)
             if (type.ruse === 'TERRIER') spawnTerrierDog();
             state.foxWillGoToGround = type.ruse === 'TERRIER' && Math.random() < (state.profile && state.profile.car && state.profile.car.k === 'TERRIER' ? 0.95 : selectedAnimal === 'LAPIN' ? 0.2 : CONFIG.foxGroundChance);
 
-            state.gameStarted = true; state.isPaused = false;
+            state.gameStarted = true; state.isPaused = false; if (window.ADV_ON) advSetup(); if (!state.gameStarted) return;
             streamWorld(true);
             document.getElementById('ui-layer').style.display = 'flex';
             document.getElementById('animal-display').innerText = `${state.timeK > 1 ? `⏩×${state.timeK} · ` : ''}${MAP.name} · ${type.name}${type.maxDays ? ` — jour ${state.wolfDay}/${type.maxDays}` : ''} — ${huntMount() === 'PIED' ? 'à pied' : 'à cheval'} — ${L.name}`;
@@ -20682,8 +20684,9 @@ void main() { vP = pcoord;
                 (type.ruse === 'TERRIER' ? (selectedAnimal === 'LAPIN' ? ' | T: Furet' : ' | T: Chien de terre | F: Oreille au sol, bêche, mains | Maj+F: Tranchée, pinces') : '') + ' | ÉCHAP: Pause' + (Object.keys(REMAP).length ? ' | Touches personnalisées : ' + Object.entries(REMAP).map(([u, d]) => keyLabel(d) + '→' + keyLabel(u)).join(', ') : '');
             setHud('trail-toggle', 'text', L.trailToggle ? '' : 'Expert : pas de voie au sol, travaillez à l\'oreille');
             setHud('weather-display', 'text', `Temps : ${state.weather.name} — ${state.weather.note} · ${fauneTxt()}`);
-            { const F = state.faune; if (F && F.cat !== 'MOYEN') setTimeout(() => { if (!state.gameStarted) return; showBanner(F.cat === 'RICHE' ? `Le pays est vif aujourd'hui : il y a du monde au gîte. Le change sera la grande affaire — tenez la meute sur son animal.` : `Le pays est pauvre aujourd'hui : peu d'animaux, et le vôtre s'est remisé loin. Il faudra rapprocher longtemps et le lancer.`, 8); const c = camera.position; chron('meteo', F.cat === 'RICHE' ? 'Pays vif en animaux' : 'Pays pauvre en animaux', c.x, c.z); }, 6000); }
+            { const F = state.faune; if (F && F.cat !== 'MOYEN' && !window.ADV_ON) setTimeout(() => { if (!state.gameStarted) return; showBanner(F.cat === 'RICHE' ? `Le pays est vif aujourd'hui : il y a du monde au gîte. Le change sera la grande affaire — tenez la meute sur son animal.` : `Le pays est pauvre aujourd'hui : peu d'animaux, et le vôtre s'est remisé loin. Il faudra rapprocher longtemps et le lancer.`, 8); const c = camera.position; chron('meteo', F.cat === 'RICHE' ? 'Pays vif en animaux' : 'Pays pauvre en animaux', c.x, c.z); }, 6000); }
             setHud('hare-profile', 'text', profileLine(L.hunted === 'ALL'));
+            if (window.ADV_ON) { requestLock(); return; }
             playFanfare(selectedAnimal);
             showAlert(`${state.weather.name.toUpperCase()} — ${state.weather.note.toUpperCase()}`); setTimeout(() => { if (state.gameStarted) showBanner('🐕 ' + voieJourDit(), 8); }, 4500);   // (v10.00) la voie du jour, dite d'entrée
             if (CAREER.run) carHuntBanner();
@@ -22034,6 +22037,7 @@ void main() { vP = pcoord;
                 if (selectedLevel === 'DEBUTANT' && o.c.leg && vis > 0.25) desc.push(`<b style="color:#ffcc66">C'est son pied ! ${cap1(LG.nom)} s'est remis ce matin dans votre canton.</b>`);
             } else if (LG && o.c.leg && selectedLevel !== 'EXPERT' && vis > 0.3) desc.push(`<span style="color:#ffcc66">Un pied singulier : ${LG.pied.markTxt}. Un pied qu'on n'oublie pas…</span>`);
             if (rev) desc.unshift(`<span style="color:#9fe39f">🌿 Votre brisée, ${BOIS.limit - BOIS.t > 0 ? 'que vous retrouvez' : 'retrouvée'} : vous aviez jugé <b>${rev.name}</b>${rev.compSeen ? (selectedAnimal === 'CERF' ? ' en harde' : ' en compagnie') : ''}, sûr à ${rev.conf} %. ${rev.sure === true ? 'Enceinte faite : aucune voie n\'en ressort, <b>il y est</b>.' : rev.sure === false ? 'Enceinte faite : votre limier a relevé sa voie de sortie, <b>il a vidé l\'enceinte</b>.' : 'Enceinte pas encore faite (E, depuis ici).'} Relisez le pied : vous pouvez corriger votre jugement ou relever la brisée.</span>`);
+            if (window.ADV_ON) desc.push(advSens(o));
             document.getElementById('loupe-desc').innerHTML = desc.join('<br>');
             document.getElementById('loupe-guide').innerHTML = PIED_GUIDE[selectedAnimal] || '';
             const L = CLASSES[selectedAnimal];
@@ -22398,7 +22402,7 @@ void main() { vP = pcoord;
             Object.keys(SECTORS).forEach((k, i) => { if (mode === 'MOI' && k === sector) return; if (BOIS.valets.length >= nLim) return; BOIS.valets.push({ name: names[i], sector: k, skill: sk[0] + Math.random() * (sk[1] - sk[0]) }); });
             if (mode !== 'MOI') { valetsReport(Object.keys(SECTORS)); showAssemblee(); return; }
             // vous partez à pied d'un chemin de votre canton
-            const S = SECTORS[sector]; let st = null;
+            let st = window.ADV_ON ? advBois() : null; if (window.ADV_ON) sector = BOIS.sector; const S = SECTORS[sector];
             for (let k = 0; k < 4000 && !st; k++) { const P0 = randInSector(sector, 40), x = P0.x, z = P0.z; if (isRoadAt(x, z) && !isBlocked(x, z, 1, false)) st = { x, z }; }
             st = st || { x: S.cx, z: S.cz };
             state.onFoot = true; state.phase = 'BOIS'; state.gameStarted = true; state.isPaused = false;
@@ -22408,13 +22412,14 @@ void main() { vP = pcoord;
             document.getElementById('ui-layer').style.display = 'flex';
             ['top-hud', 'timer-box', 'minimap-label'].forEach(id => document.getElementById(id).style.display = 'none');
             document.getElementById('bois-hud').style.display = 'block';
-            document.getElementById('controls-help').innerText = `FAIRE LE BOIS — ZQSD : marcher | MOLETTE : allure | F : examiner le pied (loupe) et faire la brisée — sur votre brisée : la relire, la corriger ou la relever | E : faire l'enceinte | T : rentrer au rapport | ÉCHAP : pause`;
-            showBanner(`Le temps : ${state.weather.name} — ${state.weather.note}. Faites ${S.name} : suivez les chemins, le limier vous dira où un animal est passé.`, 7);
+            document.getElementById('controls-help').innerText = `FAIRE LE BOIS — ZQSD : marcher | MOLETTE : allure | F : examiner le pied (loupe) et faire la brisée — sur votre brisée : la relire, la corriger ou la relever | ${window.ADV_ON ? "le tour de l'enceinte se fait en marchant" : "E : faire l'enceinte"} | T : rentrer au rapport | ÉCHAP : pause`;
+            if (window.ADV_ON) { camera.rotation.set(0, Math.atan2(-(ADV.st.q.x - st.x), -(ADV.st.q.z - st.z)), 0); } else showBanner(`Le temps : ${state.weather.name} — ${state.weather.note}. Faites ${S.name} : suivez les chemins, le limier vous dira où un animal est passé.`, 7);
             requestLock();
         }
         function boisStep(dt) {
             state.elapsed += dt; BOIS.t += dt;
             updatePlayer(dt); updateLimier(dt); updateFog(dt);
+            if (window.ADV_ON) { document.getElementById('bois-hud').style.display = 'none'; drawBoisMinimap(); return; }
             const left = Math.max(0, BOIS.limit - BOIS.t), mine = BOIS.reports.filter(r => r.who === 'vous').length;
             setHud('bois-hud', 'text', `🐕 ${SECTORS[BOIS.sector].name[0].toUpperCase() + SECTORS[BOIS.sector].name.slice(1)}${sectorOf(camera.position.x, camera.position.z) === BOIS.sector ? '' : ' (vous en êtes sorti)'} — ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} — brisées : ${mine}`);
             drawBoisMinimap();
@@ -22432,6 +22437,7 @@ void main() { vP = pcoord;
             const [lx, ly] = tm(limier.mesh.position.x, limier.mesh.position.z); ctx.fillStyle = limier.alert ? '#ffee44' : '#d4b88a'; ctx.fillRect(lx - 2, ly - 2, 4, 4);
         }
         function endBois() {
+            if (window.ADV_ON) { advRapport(false); return; }
             valetsReport(BOIS.valets.map(v => v.sector));
             showAssemblee();
         }
@@ -23401,6 +23407,7 @@ void main() { vP = pcoord;
             else if (RUSE_TXT[k]) showTip('ruse'); }
         function tutorTick() {
             if (!TUTOR_ON || !state.gameStarted || state.phase) return;
+            if (window.ADV_ON) return;   // (v10.41) une mission a ses propres consignes
             if (state.elapsed > 4) showTip('debut');
             if (state.hasLaunched && state.elapsed > 0) { const f = huntFront(), c = camera.position; if (Math.hypot(f.x - c.x, f.z - c.z) > 500) showTip('loin'); }
             if (state.useTruck && pack.some(h => h.mode === 'CAMION') && truckNearHunt()) showTip('relais');
@@ -29055,6 +29062,7 @@ void main() { vP = pcoord;
                 showAlert(good ? "L'ÉPIEU GLISSE SUR L'ÉPAULE — ÉCARTEZ-VOUS !" : (d >= 4.8 ? "TROP TÔT : IL N'EST PAS ENCORE SUR VOUS !" : "TROP TARD !")); return;
             }
             const s = serveStatus();
+            if (advOn('SERVIR')) { state.strikeT = 0.28; state.serveCooldown = 0.6; playSound('strike'); if (!s.inRange) showAlert('TROP LOIN POUR SERVIR'); else advServe(s); return; }   // la mission : le coup est jugé là où il porte
             // par le flanc arrière, tout près, quand il fait tête aux chiens : on attrape un petit sanglier par l'oreille
             if (canEar() && state.aboisPhase === 'HOLD' && s.r < 2.1 && s.ang > 135 && s.ang < 170) {
                 state.serveCooldown = 0.4; state.aboisPhase = 'OREILLE'; state.aboisTimer = 0; playThud(0.8);
@@ -29081,7 +29089,7 @@ void main() { vP = pcoord;
             state.dodgeLock = Math.max(0, state.dodgeLock - dt);
             // il souffle en tenant les chiens ; s'il a récupéré, il peut rompre les abois à tout moment
             state.enduAnim = Math.min(state.enduAnimMax, state.enduAnim + dt * 0.12);
-            if (state.aboisPhase === 'HOLD' && state.enduAnim > 45 && Math.random() < dt * 0.045 * (state.enduAnim - 45) / 55 * (state.profile ? state.profile.ruse : 1)) { exitAbois(true); return; }
+            if (!window.ADV_ON && state.aboisPhase === 'HOLD' && state.enduAnim > 45 && Math.random() < dt * 0.045 * (state.enduAnim - 45) / 55 * (state.profile ? state.profile.ruse : 1)) { exitAbois(true); return; }
             // l'esquive : un écart rapide (on glisse, on ne se téléporte plus)
             if (state.dodgeMove) {
                 const D = state.dodgeMove, k = Math.min(1, dt / D.t);
@@ -29141,7 +29149,9 @@ void main() { vP = pcoord;
             if (state.inBoat) { state.inBoat.x = c.x; state.inBoat.z = c.z; state.inBoat.mesh.position.set(c.x, waterLevel(c.x, c.z), c.z); }
             r = Math.hypot(c.x - a.x, c.z - a.z);
             const wantYaw = Math.atan2(-(a.x - c.x), -(a.z - c.z));
-            camera.rotation.y += wrapAngle(wantYaw - camera.rotation.y) * Math.min(1, dt * 3);
+            if (advOn('SERVIR') && r < 5 && state.advYaw != null && state.aboisPhase !== 'CHARGE') camera.rotation.y += wrapAngle(wantYaw - state.advYaw);   // (v10.41) tout près, on tourne autour de lui sans que le regard soit ramené au milieu du corps : on vise
+            else camera.rotation.y += wrapAngle(wantYaw - camera.rotation.y) * Math.min(1, dt * 3);
+            state.advYaw = wantYaw;
             // les chiens font diversion
             const bayers = pack.filter(h => h.mode === 'ABOIS');
             state.dartTimer -= dt;
@@ -29202,6 +29212,7 @@ void main() { vP = pcoord;
             else if (s.flank) { txt = !s.inRange ? "Au flanc — approchez encore (Z)" : s.aimed ? `AU FLANC — ESPACE : SERVIR ${aboisWeapon() === 'EPIEU' ? "À L'ÉPIEU" : 'À LA DAGUE'} !` : "Au flanc — visez le défaut de l'épaule"; col = '#44ff44'; }
             else if (canEar() && s.r < 2.1 && s.ang > 135 && s.ang < 170) { txt = "PAR DERRIÈRE — ESPACE : ATTRAPEZ-LE PAR L'OREILLE !"; col = '#44ff44'; }
             else { txt = canEar() ? "Trop en arrière — approchez tout près pour l'oreille, ou revenez vers l'épaule" : "Trop en arrière — revenez vers l'épaule"; col = '#ffdd44'; }
+            if (advOn('SERVIR') && state.aboisPhase !== 'CHARGE') { const v = advVise(s); if (v) { txt = v[0]; col = v[1]; } }
             if (state.aboisDown) { txt = 'À TERRE — RELEVEZ-VOUS…'; col = '#ff8844'; }
             else if (state.fusilUp && state.aboisPhase !== 'CHARGE') { const dg = lineDog(), d = Math.hypot(a.x - c.x, a.z - c.z);
                 if (dg) { txt = `NE TIREZ PAS — ${dg.name} EST DANS LA LIGNE`; col = '#ff4444'; } else if (d > 9) { txt = `FUSIL ÉPAULÉ — TROP LOIN (${Math.round(d * DIST_K)} M) : APPROCHEZ À QUELQUES MÈTRES`; col = '#ffdd44'; }
@@ -29211,9 +29222,9 @@ void main() { vP = pcoord;
             if (state.aboisHits) txt += `  ·  renversé ${state.aboisHits}/3`;
             setHud('abois-prompt', 'text', txt); setHud('abois-prompt', 'color', col);
             document.getElementById('crosshair').classList.toggle('abois-active', canServe);
-            if (state.aboisPhase === 'HOLD' && s.flank && s.r < 4.5 && state.serveCooldown <= 0 &&
+            if (!window.ADV_ON && state.aboisPhase === 'HOLD' && s.flank && s.r < 4.5 && state.serveCooldown <= 0 &&
                 Math.random() < dt * 0.07 * (0.25 + state.enduAnim / 50) * (state.profile ? state.profile.ruse : 1)) { exitAbois(true); return; }
-            if (state.aboisElapsed > CONFIG.aboisMaxTime) exitAbois(true);
+            if (!window.ADV_ON && state.aboisElapsed > CONFIG.aboisMaxTime) exitAbois(true);
         }
 
         // =====================================================================
@@ -31096,6 +31107,7 @@ void main() { vP = pcoord;
         }
         function endGame(win, msg, night) {
             if (!state.gameStarted || HAL.on || (state.recherche && !state.recherche.done)) return;
+            if (window.ADV_ON) { advOver(win, msg); return; }
             { const el = document.getElementById('refuge-ui'); if (el) el.remove(); }
             if (TUTO.on) {   // la chasse guidée s'achève avec la chasse
                 if (win) { msg = msg + ' — Votre première chasse guidée est réussie : bravo, piqueux !'; try { localStorage.setItem('venerie-tuto-fait', '1'); } catch (e) {} }
@@ -31347,7 +31359,7 @@ void main() { vP = pcoord;
             for (let left = dt * tk, w0 = performance.now(); left > 1e-4 && state.gameStarted && !state.isPaused && !state.joining && performance.now() - w0 < 40; ) { const st = Math.min(left, 0.1); simStep(st); left -= st; }
             if (!state.gameStarted) { menuCamStep(dt);
                 if (!window.MODELS_OK || BOOT_RELOADING) { const n = performance.now(); if (n - (MENU_CAM.rt || 0) < 300) return; MENU_CAM.rt = n; } }   // (pendant le chargement : le décor du menu, trois fois par seconde seulement)
-            applySky();
+            applySky(); if (window.ADV_ON) advHud();
             try { lashTick(dt); } catch (e) {}
             try { packLoopTick(dt); } catch (e) {}
             try { nameTagTick(dt); } catch (e) {}
@@ -31414,7 +31426,7 @@ void main() { vP = pcoord;
             SIM_DT = dt;
             if (state.phase === 'HALLALI') { hallaliStep(dt); return; }
             if (state.phase === 'FILM') return;
-            tutoTick(dt);
+            tutoTick(dt); if (window.ADV_ON) { advTick(dt); if (!state.gameStarted) return; }
             if (state.phase === 'BOIS') { setDusk(0); setHud('timer-val', 'text', '🕰️ ' + dayLegal(DAY.h) + ' · 🌅 Au petit jour' + tempLabel()); boisStep(dt); return; }   // (v9.86) l'heure et la température au bois et à l'assemblée aussi
             if (state.phase === 'ASSEMBLEE') { setDusk(0); setHud('timer-val', 'text', '🕰️ ' + dayLegal(DAY.h) + ' · L\'assemblée' + tempLabel()); assembleeStep(dt); return; }
             if (state.recherche) { if (!state.recherche.done) rechercheStep(dt); return; }   // le soir ou le lendemain : à la recherche du chien perdu
@@ -32087,6 +32099,319 @@ void main() { vP = pcoord;
             state.gameStarted = false; prepMsg(null); START_BUSY = 0; const S = BB.sav; selectedAnimal = S.a; selectedLevel = S.l; tradition = S.t; hareMount = S.m; for (const h of pack) if (h.mesh) h.mesh.visible = false; animalGroup.visible = false; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
             resetRun(); restartGame(false);
         }
+        // =====================================================================
+        // --- LE MODE AVENTURE (v10.41) : des missions de cinq à dix minutes, dans la carrière ---
+        // Une situation précise, posée toute faite ; le reste est le jeu ordinaire (les chiens, la voie, le limier, le ferme). La journée de chasse n'est pas entamée ;
+        // une mission par journée compte pour la renommée, les autres sont de l'entraînement.
+        //   DEFAUT  : la meute est en défaut derrière un lièvre ; la cause est tirée au sort (chemin, route, fumier, cour de ferme, double) ; relever le défaut.
+        //   BRISEE  : au petit jour, le limier en laisse : trouver la rentrée au bord du gagnage, briser, fermer l'enceinte EN MARCHANT, dire s'il y est.
+        //   SERVIR  : un sanglier ou un cerf au ferme : le servir d'un coup, au défaut de l'épaule. Ailleurs, on le blesse : il repart, et la renommée en souffre.
+        // =====================================================================
+        const ADV = window.ADV = { k: null, st: null, ui: null };
+        const ADV_M = {
+            DEFAUT: { ic: '🔍', n: 'Relever le défaut', an: () => 'LIEVRE', d: "La meute chassait bien ; elle s'est tue. À vous de comprendre ce que le lièvre a fait, et de mettre les chiens où il faut.", t: 540 },
+            BRISEE: { ic: '🌿', n: 'La brisée et l\'enceinte', an: () => { const v = CAREER.data && carMeute(CAREER.data); return v === 'CERF' || v === 'SANGLIER' ? v : Math.random() < 0.5 ? 'CERF' : 'SANGLIER'; }, d: "Au petit jour, le limier en laisse : trouvez la rentrée au bord du gagnage, faites la brisée, puis le tour de l'enceinte à pied, et dites au rapport s'il y est.", t: 720 },
+            SERVIR: { ic: '🗡', n: 'Servir proprement', an: () => { const v = CAREER.data && carMeute(CAREER.data); return v === 'CERF' ? 'CERF' : v === 'SANGLIER' ? 'SANGLIER' : Math.random() < 0.7 ? 'SANGLIER' : 'CERF'; }, d: "Les chiens tiennent l'animal. Prenez le flanc et servez-le d'un seul coup, au défaut de l'épaule. Un mauvais coup le blesse : il repart, et votre renommée en souffre.", t: 480 }
+        };
+        const advOn = k => !!window.ADV_ON && (!k || ADV.k === k);
+        const advDay = C => (C.season || 1) + '-' + (C.day || 1) + '-' + ((C.cal && C.cal.i) || 0);
+        const advStars = n => '★★★'.slice(0, n) + '<span style="opacity:.3">' + '★★★'.slice(0, 3 - n) + '</span>';
+        function carTabAdv(C) {
+            const A = C.adv || {}, cpt = A.day !== advDay(C);
+            return `<p class="car-note" style="font-size:0.9rem">Des situations précises, de cinq à dix minutes. Elles n'entament pas votre journée de chasse. ${cpt ? '<b style="color:#ffcc66">La prochaine mission compte pour la renommée</b> ; les suivantes seront de l\'entraînement, jusqu\'à votre prochaine journée.' : 'Une mission a déjà compté pour cette journée : celles-ci sont de l\'entraînement, sans effet sur la renommée.'}</p>
+                <div class="car-cards">${Object.keys(ADV_M).map(k => { const M = ADV_M[k], R = (A.res || {})[k];
+                    return `<div class="car-card"><h3>${M.ic} ${M.n}</h3><div class="car-line">${M.d}</div><div class="car-note">${R ? `Jouée ${R.n} fois — meilleur résultat ${advStars(R.best)}` : 'Jamais jouée'} · ${Math.round(M.t / 60)} min au plus</div><div class="btn-row"><button class="btn btn-small" onclick="goClick(this, () => advGo('${k}'))">PARTIR</button></div></div>`; }).join('')}</div>`;
+        }
+        function advGo(k) {
+            const C = CAREER.data; if (!C || !ADV_M[k]) return;
+            const lv = C.level && LEVELS[C.level] ? C.level : (CAREER.ui && CAREER.ui.level) || 'DEBUTANT', an = ADV_M[k].an(), ui = Object.assign({}, CAREER.ui, { tab: 'adv' });
+            selectedAnimal = an; selectedLevel = lv; tradition = false; hareMount = 'PIED'; chosenMap = 'AUTO'; CAREER.on = false; CAREER.run = null;
+            document.getElementById('start-screen').classList.remove('career'); if (window.ROOM) ROOM.open = false;
+            bootReload({ adv: { k, ui }, career: null, chosenMap: 'AUTO' });
+        }
+        // au retour du rechargement : la carrière en main, la mission à l'écran
+        function advBoot(B) { window.ADV_ON = true; ADV.k = B.k; ADV.ui = B.ui; ADV.st = null; CAREER.data = loadCareer(); CAREER.on = false; CAREER.run = null; }
+        function advReady() {
+            const s = document.getElementById('start-screen'), M = ADV_M[ADV.k], C = CAREER.data, cpt = C && (C.adv || {}).day !== advDay(C);
+            s.classList.remove('career'); s.style.display = 'block';
+            s.innerHTML = `<h1 style="color:#ffaa00;margin-top:0">🧭 ${M.n}</h1><p style="max-width:640px;margin:8px auto">${M.d}</p><p style="color:#d8c8a0">${GAME_TYPES[selectedAnimal].name} — ${esc(MAP.name)} — ${SEASON.icon} ${SEASON.name} — ${LVL().name}</p>
+                <p class="car-note" style="text-align:center">${cpt ? 'Cette mission compte pour la renommée.' : 'Entraînement : sans effet sur la renommée.'}</p>
+                <div class="btn-row"><button class="btn" onclick="goClick(this, advStart)">COMMENCER</button><button class="btn" onclick="advQuit()">RETOUR</button></div>`;
+        }
+        function advStart() {
+            if (ADV.k !== 'BRISEE') { startGame(); return; }
+            // le canton où il y a de quoi faire : une rentrée qui croise un chemin, une enceinte dont on peut faire le tour
+            if (waitModels(() => advStart())) return;
+            startBois('MOI', Object.keys(SECTORS)[0]);
+        }
+        function advQuit() {
+            window.ADV_ON = false; ADV.st = null; advHud(); document.getElementById('abois-aide').style.display = ''; mapFresh = false; try { resetRun(); } catch (e) { console.error(e); }
+            state.gameStarted = false; document.getElementById('ui-layer').style.display = 'none'; if (document.pointerLockElement) document.exitPointerLock();
+            CAREER.data = CAREER.data || loadCareer(); if (!CAREER.data) { restartGame(false); return; }
+            CAREER.run = null; CAREER.ui = Object.assign({ tab: 'adv' }, ADV.ui || {}, { tab: 'adv' }); careerScreen();
+        }
+        // --- le panneau de la mission ---
+        function advEl(id, css) { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.style.cssText = css; document.body.appendChild(e); } return e; }
+        function advHud() {
+            const e = advEl('adv-hud', 'position:fixed;top:58px;left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 40px));background:rgba(24,20,12,0.9);border:2px solid #e0b040;border-radius:10px;padding:8px 14px;color:#eee;font-size:0.9rem;z-index:40;pointer-events:none;display:none;box-sizing:border-box');
+            const A = ADV.st; if (!advOn() || !A || !state.gameStarted || A.fini || state.isPaused || state.loupe) { if (e.style.display !== 'none') e.style.display = 'none'; const r = document.getElementById('adv-rond'); if (r) r.style.display = 'none'; return; }
+            const left = Math.max(0, A.lim - A.t), h = `<div style="display:flex;justify-content:space-between;color:#e0b040;font-size:0.74rem;text-transform:uppercase"><span>🧭 ${ADV_M[ADV.k].n}</span><span>${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}</span></div>${A.txt || ''}`;
+            if (A.html !== h) { A.html = h; e.innerHTML = h; } { const ab = !!state.inAbois; if (A.cote !== ab) { A.cote = ab; document.getElementById('abois-aide').style.display = ab ? 'none' : ''; e.style.left = ab ? '14px' : '50%'; e.style.transform = ab ? 'none' : 'translateX(-50%)'; e.style.width = ab ? 'min(300px,calc(100vw - 40px))' : 'min(460px,calc(100vw - 40px))'; } }   // aux abois : à gauche, pour laisser voir les alertes
+            if (e.style.display !== 'block') e.style.display = 'block';
+        }
+        // --- les missions, posées une fois le pays prêt ---
+        function advNew(o) { ADV.st = Object.assign({ t: 0, lim: ADV_M[ADV.k].t, fini: false, trace: [], trT: 0, notes: [] }, o); return ADV.st; }
+        function advClean() {   // rien de la chasse ordinaire : ni voie de la nuit, ni autres animaux, ni temps qui presse
+            clearWildlife(); clearFollowers(); clearTerrierDog(); state.hardeGroup = null; state.hardeRun = null; state.inHarde = null; state.quete = null; state.nightFrom = null; state.nightPts = null; state.nightVia = null;
+            state.timeRemaining = state.dayTotal = 2400; state.refugeTried = true; state.useTruck = false; truck.active = false; truck.mesh.visible = false; state.derobe = { will: false, dist: 0 }; state.foxWillGoToGround = false;
+            state.onFoot = true; parkedHorse.visible = false; try { AR.wp = null; } catch (e) {}
+            for (const p of scentBuffer) p.active = false; mainLog.reset();
+        }
+        function advPlace(x, z, tx, tz) { const c = camera.position; c.set(x, groundHeight(x, z) + playerCfg().eye, z); camera.rotation.order = 'YXZ'; camera.rotation.set(0, Math.atan2(-(tx - x), -(tz - z)), 0); state.hd = null; streamWorld(true); }
+        function advSetup() {
+            advClean();
+            const ok = ADV.k === 'DEFAUT' ? advDefaut() : advServir();
+            if (!ok) { ADV.st = advNew({}); advFin(0, 'La mission ne peut pas se jouer ici', ['Ce pays ne s\'y prête pas : reprenez la mission, un autre territoire sera tiré.'], null, true); }
+        }
+        // ---------------------------------------------------------------- 1. LE DÉFAUT
+        const ADV_CAUSE = {
+            CHEMIN: { n: 'le chemin', dit: (S) => `Il a suivi le chemin sur ${S.m} m, puis s'est jeté de côté d'un bond. Sur la terre battue, la voie ne tient pas : il fallait longer le chemin, les chiens de part et d'autre, jusqu'à la sortie.` },
+            ROUTE:  { n: 'la route', dit: (S) => `Il a suivi le goudron sur ${S.m} m avant de sauter de côté. Sur la route, presque rien ne reste : il fallait la longer des deux côtés, jusqu'à la sortie.` },
+            FUMIER: { n: 'le fumier', dit: () => `Il a traversé le champ où l'on a épandu le fumier : l'odeur couvre tout. Il fallait prendre les devants, en faisant le tour du champ, pour retrouver la voie de l'autre côté.` },
+            FERME:  { n: 'la cour de ferme', dit: () => `Il est passé au ras des bâtiments, où la voie se perd. Il fallait faire le tour de la ferme, au large, pour retrouver la sortie.` },
+            DOUBLE: { n: 'la double', dit: (S) => `Il est revenu sur ses pas pendant ${S.m} m, dans sa propre voie, puis a fait un grand bond de côté. Il fallait prendre le retour : revenir en arrière avec les chiens, de chaque côté de la voie.` }
+        };
+        const advLibre = (x, z) => Math.abs(x) < CONFIG.pathLimit - 40 && Math.abs(z) < CONFIG.pathLimit - 40 && !LT[getLandId(x, z)].water && !isBlocked(x, z, 0.4, false);
+        // une course de lièvre à travers la campagne : à peu près droite, qui serpente ; null si elle bute sur l'eau, un mur, une route
+        function advCourse(x, z, ang, len, o) {
+            const pts = []; let dir = ang, w = 0;
+            for (let d = 0; d < len; d += 1.6) { w += (Math.random() - 0.5) * 0.09; w *= 0.96; dir += w * 0.35 + (ang - dir) * 0.02;
+                x += Math.cos(dir) * 1.6; z += Math.sin(dir) * 1.6; const t = getTerrainData(x, z);
+                if (Math.abs(x) > CONFIG.pathLimit - 30 || Math.abs(z) > CONFIG.pathLimit - 30 || t.water || (d > 14 && (t === T_.GOUDRON || t === T_.CHEMIN || t === T_.EPANDAGE)) || (buildings.length && bldInside(x, z, 6)) || (o && o.non && o.non(x, z))) return null; pts.push({ x, z }); }
+            return pts;
+        }
+        function advDefautPlan(cause) {
+            for (let k = 0; k < 4000; k++) {
+                let ent, sor, ux, uz, m = 0, C = null, lon = null, entAng, sorAng;
+                if (cause === 'CHEMIN' || cause === 'ROUTE') {
+                    const i = Math.floor(Math.random() * roadSegs.length), sg = roadSegs[i]; if (!sg) return null; const L = Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1); if (L < 20) continue;
+                    const tt = L * (0.1 + 0.8 * Math.random()), dir = Math.random() < 0.5 ? 1 : -1, pts = [], run = 130 + Math.random() * 130; roadWalk(i, tt, dir, run, pts); if (pts.length < 40) continue;
+                    const key = cause === 'ROUTE' ? 'GOUDRON' : 'CHEMIN', okk = pts.filter(p => getTerrainData(p.x, p.z).key === key).length / pts.length; if (okk < 0.85) continue;
+                    ent = pts[0]; const e = pts[pts.length - 1], e0 = pts[pts.length - 4], el = Math.hypot(e.x - e0.x, e.z - e0.z) || 1; ux = (e.x - e0.x) / el; uz = (e.z - e0.z) / el; if (Math.hypot(e.x - ent.x, e.z - ent.z) < 100) continue;
+                    const sd = Math.random() < 0.5 ? 1 : -1, J = 9 + Math.random() * 3; sor = { x: e.x - uz * sd * J, z: e.z + ux * sd * J }; sorAng = Math.atan2(ux * sd, -uz * sd) + (Math.random() - 0.5) * 0.7; m = pts.length * 3; lon = pts;
+                    const d0 = pts[3], dl = Math.hypot(d0.x - ent.x, d0.z - ent.z) || 1; entAng = Math.atan2((d0.z - ent.z) / dl, (d0.x - ent.x) / dl) + (Math.random() < 0.5 ? 1 : -1) * (1 + Math.random() * 0.5);
+                } else if (cause === 'FUMIER') {
+                    const x = (Math.random() - 0.5) * HALF * 1.7, z = (Math.random() - 0.5) * HALF * 1.7; if (getTerrainData(x, z) !== T_.EPANDAGE) { if (k > 1500) return null; let f = null; for (let q = 0; q < 400 && !f; q++) { const X = (Math.random() - 0.5) * HALF * 1.7, Z = (Math.random() - 0.5) * HALF * 1.7; if (getTerrainData(X, Z) === T_.EPANDAGE) f = { x: X, z: Z }; } if (!f) return null; C = f; } else C = { x, z };
+                    const an = Math.random() * 6.283, dedans = (px, pz) => getTerrainData(px, pz) === T_.EPANDAGE; let a = 0, b = 0; for (; a < 260 && dedans(C.x - Math.cos(an) * a, C.z - Math.sin(an) * a); a += 2); for (; b < 260 && dedans(C.x + Math.cos(an) * b, C.z + Math.sin(an) * b); b += 2);
+                    if (a + b < 70 || a + b > 300) continue; ent = { x: C.x - Math.cos(an) * (a + 1), z: C.z - Math.sin(an) * (a + 1) }; const sa = an; sor = { x: C.x + Math.cos(sa) * (b + 5), z: C.z + Math.sin(sa) * (b + 5) }; entAng = an; sorAng = sa + (Math.random() - 0.5) * 0.8; m = Math.round(a + b);
+                } else if (cause === 'FERME') {
+                    const B = buildings[Math.floor(Math.random() * buildings.length)]; if (!B) return null; const R = 44 + Math.random() * 10, an = Math.random() * 6.283, s2 = an + (Math.random() - 0.5) * 2.2;
+                    ent = { x: B.x - Math.cos(an) * R, z: B.z - Math.sin(an) * R }; sor = { x: B.x + Math.cos(s2) * R, z: B.z + Math.sin(s2) * R }; entAng = an; sorAng = s2 + (Math.random() - 0.5) * 0.5; C = { x: B.x, z: B.z, R }; m = Math.round(R * 2);
+                } else {   // la double
+                    const x = (Math.random() - 0.5) * HALF * 1.6, z = (Math.random() - 0.5) * HALF * 1.6; ent = { x, z }; entAng = Math.random() * 6.283; m = 90 + Math.random() * 50; }
+                if (!advLibre(ent.x, ent.z) && cause !== 'CHEMIN' && cause !== 'ROUTE') continue;
+                // l'arrivée : cent quarante mètres de bonne voie avant le défaut
+                const L0 = cause === 'DOUBLE' ? m + 110 : 140, r0 = advCourse(ent.x, ent.z, entAng + Math.PI, L0, null); if (!r0) continue; const arr = r0.reverse(); arr.push({ x: ent.x, z: ent.z });
+                if (cause === 'DOUBLE') { const j = arr.length - 1 - Math.round(m / 1.6), p = arr[j], q = arr[j + 3]; if (!p || !q) continue; const l = Math.hypot(q.x - p.x, q.z - p.z) || 1, sd = Math.random() < 0.5 ? 1 : -1, J = 9 + Math.random() * 3; ux = (q.x - p.x) / l; uz = (q.z - p.z) / l; sor = { x: p.x - uz * sd * J, z: p.z + ux * sd * J }; sorAng = Math.atan2(ux * sd, -uz * sd) + (Math.random() - 0.5) * 0.4; }
+                if (!advLibre(sor.x, sor.z)) continue; if (cause !== 'DOUBLE' && Math.hypot(sor.x - ent.x, sor.z - ent.z) < ({ FERME: 68, FUMIER: 75 }[cause] || 100)) continue;
+                const fuite = advCourse(sor.x, sor.z, sorAng, 250 + Math.random() * 90, { non: C && C.R ? (x, z) => Math.hypot(x - C.x, z - C.z) < C.R - 6 : cause === 'DOUBLE' ? (x, z) => arr.some((p, i) => i % 6 === 0 && Math.hypot(p.x - x, p.z - z) < 7) : null }); if (!fuite) continue;
+                // la fuite ne repasse pas près de l'endroit où les chiens ont perdu la voie : ils la croiseraient tout seuls
+                if (fuite.some(p => Math.hypot(p.x - ent.x, p.z - ent.z) < ({ DOUBLE: 50, FERME: 68, FUMIER: 75 }[cause] || 100))) continue;
+                fuite.unshift({ x: sor.x, z: sor.z }); return { cause, ent, sor, arr, fuite, lon, C, m: Math.round(m * DIST_K / 10) * 10 };
+            }
+            return null;
+        }
+        function advDefaut() {
+            const L = window.ADV_CAUSE ? [window.ADV_CAUSE] : Object.keys(ADV_CAUSE).sort(() => Math.random() - 0.5), last = ((CAREER.data || {}).adv || {}).cause; if (!window.ADV_CAUSE) L.sort((a, b) => (a === last) - (b === last));
+            let S = null; for (let n = 0; n < 6 && !S; n++) for (const c of L) { S = advDefautPlan(c); if (S) break; } if (!S) return false;
+            if (CAREER.data) { CAREER.data.adv = CAREER.data.adv || {}; CAREER.data.adv.cause = S.cause; }
+            const A = advNew({ S, n: 0, relT: null, vieux: new Set() });
+            const put = (p, f, x) => { mainLog.add(Object.assign({ x: p.x, z: p.z, dist: 0, t: 0, factor: f }, x || {})); };
+            for (const p of S.arr) put(p, 0.55); S.iL = mainLog.length - 1;
+            if (S.cause === 'DOUBLE') { const n = Math.round(S.m / DIST_K / 1.6); for (let i = 1; i <= n && S.arr[S.arr.length - 1 - i]; i++) put(S.arr[S.arr.length - 1 - i], 0.02, { dbl: true }); }
+            S.iX = mainLog.length; for (const p of S.fuite) put(p, 1);
+            const g = S.fuite[S.fuite.length - 1]; animalGroup.position.set(g.x, groundHeight(g.x, g.z), g.z); state.lastEmitPos.copy(animalGroup.position); animalGroup.visible = true;
+            pathGen = { cx: g.x, cz: g.z, dir: new THREE.Vector3(g.x - S.sor.x, 0, g.z - S.sor.z).normalize() }; mainCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(g.x, 0, g.z)]); extendMainPath(60); state.curveOffset = 0; state.hareDist = 0;
+            Object.assign(state, { hasLaunched: true, launchT: -400, launchIdx: 0, animalState: 'HIDE', giteTimer: 1e9, enduAnim: 52, enduAnimMax: 80, sprintAnim: 60, inCover: 0.2, inBush: false, home: { x: S.arr[0].x, z: S.arr[0].z }, heading: { x: 1, z: 0 }, ruseFreeT: 1e9, tapiFin: null, relanceT: 0 });
+            const b = S.arr[Math.max(0, S.arr.length - 16)]; advPlace(b.x, b.z, S.ent.x, S.ent.z);
+            for (const h of pack) { const an = Math.random() * 6.283, r = 2 + Math.random() * 8, x = S.ent.x + Math.cos(an) * r, z = S.ent.z + Math.sin(an) * r; h.mesh.visible = true; h.anchor = null; h.mesh.position.set(x, groundHeight(x, z), z);
+                h.prey = null; h.idx = h.lastIdx = S.iL; h.mode = 'VOIE'; h.lastSpeed = h.voieV = 0; toDefaut(h); h.percer = null; h.surall = null; h.stamina = Math.min(h.stamina, 80); }
+            if (S.cause === 'FUMIER') advTas(S);
+            const dit = { CHEMIN: 'au bord d\'un chemin', ROUTE: 'sur la route', FUMIER: 'au bord d\'un champ qui sent fort', FERME: 'en approchant d\'une ferme', DOUBLE: 'en pleine campagne, sans raison apparente' }[S.cause];
+            A.txt = `<b style="color:#ffcc55">Les chiens sont en défaut ${dit}.</b><br>Trouvez où le lièvre est passé, et menez-y la meute.<br><span style="color:#b8a888;font-size:0.8rem">R : rallier les chiens à vous · V : les remettre à la voie · Espace : revoir la voie</span>`;
+            A.aides = selectedLevel === 'EXPERT' ? [] : [[70, { CHEMIN: 'Un lièvre aime la terre battue : elle garde mal son odeur.', ROUTE: 'Le goudron ne garde rien. Où a-t-il pu en descendre ?', FUMIER: 'Le fumier couvre toute autre odeur. Inutile d\'insister dedans.', FERME: 'La cour, les bêtes, le fumier : la voie n\'y tient pas.', DOUBLE: 'Pas de chemin, pas d\'eau, pas de ferme… et pourtant la voie s\'arrête net.' }[S.cause]],
+                [150, { CHEMIN: 'Ralliez les chiens (R) et longez le chemin d\'un côté puis de l\'autre.', ROUTE: 'Ralliez les chiens (R) et longez la route, dans les deux sens s\'il le faut.', FUMIER: 'Ralliez les chiens (R) et faites le tour du champ : il est forcément sorti quelque part.', FERME: 'Ralliez les chiens (R) et faites le tour de la ferme, au large.', DOUBLE: 'Il est peut-être revenu sur ses pas : ralliez les chiens (R) et prenez le retour, à dix pas de la voie.' }[S.cause]]].filter((x, i) => i === 0 || selectedLevel === 'DEBUTANT');
+            return true;
+        }
+        function advTas(S) {   // le tas de fumier au bord du champ, celui qu'on épand
+            const g = new THREE.Group(), geo = new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const k = 1 + (Math.sin(P.getX(i) * 9) * Math.cos(P.getZ(i) * 11) + Math.sin(P.getY(i) * 13)) * 0.06; P.setXYZ(i, P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k); } geo.computeVertexNormals();
+            for (const [x, z, sx, sy, sz, c] of [[0, 0, 3.4, 1.5, 2.3, 0x3d2a16], [2.4, 0.5, 2, 1, 1.8, 0x4a341c], [-2.2, -0.4, 2.1, 1.1, 1.7, 0x35240f]]) { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, -0.1, z); m.scale.set(sx, sy, sz); g.add(m); }
+            const e = S.ent, d = Math.hypot(S.sor.x - e.x, S.sor.z - e.z) || 1, x = e.x - (S.sor.z - e.z) / d * 11, z = e.z + (S.sor.x - e.x) / d * 11; g.position.set(x, groundHeight(x, z), z); g.rotation.y = Math.random() * 6; scene.add(g); ADV.st.deco = g;
+        }
+        function advDefautTick(A, dt) {
+            const S = A.S, c = camera.position; state.lostTimer = 0;
+            if (!A.pres) for (let i = 0; i < 40 && !A.pres; i += 4) A.pres = Math.hypot(S.fuite[i].x - c.x, S.fuite[i].z - c.z) < 55;
+            for (let i = S.iX; i < S.iX + S.fuite.length && i < mainLog.length; i++) { const p = mainLog[i]; if (A.relT == null) { p.t = state.elapsed - 25; p.dist = state.hareDist; p.factor = A.pres ? 1 : 0.02; } }   // la voie de la sortie reste bonne, mais les chiens ne la relèvent pas tout seuls : c'est au piqueux de les y mener
+            if (A.aides && A.aides.length && A.relT == null && A.t > A.aides[0][0]) { showBanner('💡 ' + A.aides.shift()[1], 7); A.aid = (A.aid || 0) + 1; }
+            const on = pack.filter(h => onTrueVoie(h) && h.idx > S.iX + 14).length, rel = (state.relanceT || 0) > 0;
+            if (A.relT == null && (on >= Math.min(3, Math.ceil(pack.length / 4)) || rel)) { A.relT = A.t; A.relX = { x: camera.position.x, z: camera.position.z }; playFanfare('BIEN_ALLER'); showAlert('DÉFAUT RELEVÉ !'); A.txt = '<b style="color:#7dff7d">✔ Défaut relevé : ils l\'ont !</b><br>Suivez-les : le lièvre n\'est pas loin.'; }
+            if (A.relT != null) { A.fin = A.fin ?? 55; if (rel) A.fin = Math.min(A.fin, 9); A.fin -= dt; if (A.fin <= 0) advDefautFin(A, true); }
+            else if (A.t > A.lim) advDefautFin(A, false);
+        }
+        function advDefautFin(A, ok) {
+            const S = A.S, t = A.relT, st = !ok ? 0 : t < 200 ? 3 : t < 350 ? 2 : 1;
+            advFin(st, ok ? 'Défaut relevé' : 'Le défaut n\'a pas été relevé', [ok ? `Vous avez relevé le défaut en <b>${fmtDur(t)}</b>.` : 'Le temps a passé, la voie s\'est refroidie : le lièvre a gagné.', `<b>Ce que le lièvre avait fait : ${ADV_CAUSE[S.cause].n}.</b> ${ADV_CAUSE[S.cause].dit(S)}`], [0, 0.5, 1, 2][st], false,
+                { voies: [[S.arr, '#ffd24a'], [S.lon || (S.cause === 'DOUBLE' ? null : [S.ent, S.sor]), '#ff8a3a', true], [S.fuite, '#7dff7d']], pts: [[S.ent, '✕', '#ff5a4a', 'défaut'], [S.sor, '●', '#7dff7d', 'sortie']] });
+        }
+        // ---------------------------------------------------------------- 2. LA BRISÉE ET L'ENCEINTE
+        function advBois() {   // appelé par startBois, une fois les voies de la nuit tirées : une seule rentrée de notre animal, quelques voies étrangères
+            let best = null, bs = 1e9;
+            for (const c of BOIS.cands) { const cr = c.cross.filter(q => Math.hypot(q.x - c.remise.x, q.z - c.remise.z) > 60); if (!cr.length || c.pts.length < 90) continue; const q = cr[cr.length - 1], d = Math.hypot(q.x - c.remise.x, q.z - c.remise.z), n = c.pts.filter((p, i) => i % 10 === 0 && LT[getLandId(p.x, p.z)].water).length, s = Math.abs(d - 120) + n * 40; if (s < bs) { bs = s; best = { c, q }; } }
+            if (!best) best = { c: BOIS.cands[0], q: BOIS.cands[0].cross[0] || { x: BOIS.cands[0].pts[20].x, z: BOIS.cands[0].pts[20].z, i: 20 } };
+            const c = best.c; c.id = 0; c.comp = false; c.exited = Math.random() < 0.4; if (window.ADV_SORTI != null) c.exited = !!window.ADV_SORTI; BOIS.cands = [c]; BOIS.sector = sectorOf(best.q.x, best.q.z); BOIS.valets = []; BOIS.limit = ADV_M.BRISEE.t;
+            if (c.exited) {   // il a vidé l'enceinte : sa voie de sortie, de la remise vers un autre bois
+                let pts = null; const a0 = Math.atan2(best.q.z - c.remise.z, best.q.x - c.remise.x); for (let k = 0; k < 40 && !pts; k++) { let x = c.remise.x, z = c.remise.z, dir = a0 + Math.PI + (Math.random() - 0.5) * 3; const L = []; for (let i = 0; i < 230; i++) { dir += (Math.random() - 0.5) * 0.35; x += Math.cos(dir) * 2; z += Math.sin(dir) * 2; if (Math.abs(x) > HALF - 30 || Math.abs(z) > HALF - 30 || LT[getLandId(x, z)].water === 2) break; L.push({ x, z }); } if (L.length > 190) pts = L; }
+                if (pts) BOIS.cands.push({ id: 1, prof: c.prof, comp: false, spec: c.spec, pts, cross: [], remise: pts[pts.length - 1], exited: false, sortie: true }); else c.exited = false; }
+            BOIS.riots = BOIS.riots.filter(r => r.pts.every(p => Math.hypot(p.x - best.q.x, p.z - best.q.z) > 14)).sort((u, v) => Math.hypot(u.pts[0].x - best.q.x, u.pts[0].z - best.q.z) - Math.hypot(v.pts[0].x - best.q.x, v.pts[0].z - best.q.z)).slice(0, 4);
+            // on part du chemin le plus proche du gagnage
+            const g = c.pts[Math.max(0, best.q.i - 60)]; let sp = null, sd = 1e9; for (let k = 0; k < 6000; k++) { const x = best.q.x + (Math.random() - 0.5) * 420, z = best.q.z + (Math.random() - 0.5) * 420, d = Math.hypot(x - best.q.x, z - best.q.z); if (d < 110 || !isRoadAt(x, z) || isBlocked(x, z, 1, false)) continue; const s = Math.hypot(x - g.x, z - g.z) + (trouvePres(c, x, z, 40) ? 200 : 0); if (s < sd) { sd = s; sp = { x, z }; } }
+            const A = advNew({ c, q: best.q, sp: sp || { x: best.q.x + 40, z: best.q.z }, ang: 0, a0: null, turn: 0, close: false, vuSortie: false });
+            A.dirG = bearingName(best.q.x - A.sp.x, best.q.z - A.sp.z); return A.sp;
+        }
+        const trouvePres = (c, x, z, r) => c.pts.some((p, i) => i % 5 === 0 && Math.hypot(p.x - x, p.z - z) < r);
+        function advBoisTxt() {
+            const A = ADV.st, r = BOIS.reports.find(q => q.who === 'vous'), pc = Math.min(100, Math.round(Math.abs(A.turn) / 6.2832 * 100)), o = (ok, t) => `<div style="color:${ok ? '#7dff7d' : '#ffd27a'}">${ok ? '✔' : '▶'} ${t}</div>`;
+            return o(!!r, r ? `Brisée faite : ${r.name}` : `Suivez les chemins : il a mangé cette nuit dans les champs, puis est rentré au bois, ${A.dirG} d'ici. Votre limier vous dira où (F : lire le pied et briser)`)
+                + (r ? o(A.close, A.close ? 'Enceinte fermée' : `Faites le tour de l'enceinte à pied, le limier devant${selectedLevel === 'EXPERT' ? '' : ` : <b>${pc} %</b>`}`) : '') + (r ? o(false, 'T : faire votre rapport') : '');
+        }
+        function advBoisTick(A) {
+            const c = camera.position, r = BOIS.reports.find(q => q.who === 'vous'); BOIS.t = A.t; BOIS.limit = 1e6;
+            if (r && !A.close) { const R = r.cand.remise || A.c.remise, a = Math.atan2(c.z - R.z, c.x - R.x), d = Math.hypot(c.x - R.x, c.z - R.z);
+                if (A.r !== r) { A.r = r; A.a0 = a; A.turn = 0; A.dep = { x: c.x, z: c.z }; showBanner('🌿 Brisée faite. Maintenant, faites le tour du bois : si aucune voie n\'en ressort quand vous revenez ici, il y est.', 8); }
+                const da = wrapAngle(a - A.a0); if (d > 25 && Math.abs(da) < 0.5) A.turn += da; A.a0 = a;
+                if (Math.abs(A.turn) > 5.95) { A.close = true; showAlert('L\'ENCEINTE EST FERMÉE : FAITES VOTRE RAPPORT (T)'); } }
+            if (limier.alert && limier.alert.c.sortie && !A.vuSortie) A.vuSortie = true;
+            A.txt = advBoisTxt(); if (A.t > A.lim) advRapport(true);
+        }
+        // ce que dit le sens du pied : d'où il vient, où il va
+        function advSens(o) { const p = o.c.pts, a = p[Math.max(0, o.i - 6)], b = p[Math.min(p.length - 1, o.i + 6)]; return `👣 Le pied tire <b>${bearingName(b.x - a.x, b.z - a.z)}</b>.`; }
+        function advRapport(tard) {
+            const A = ADV.st, r = BOIS.reports.find(q => q.who === 'vous'); if (!A || A.fini) return;
+            if (!r) { if (!tard) { showAlert('FAITES D\'ABORD UNE BRISÉE (F) : SANS ELLE, RIEN À RAPPORTER'); return; } advFin(0, 'Buisson creux', ['Le jour est levé et vous n\'avez rien brisé : on ne peut pas attaquer sur un rapport vide.', advBoisVrai(A)], 0, false, advBoisCarte(A)); return; }
+            state.isPaused = true; resetKeys(); if (document.pointerLockElement) document.exitPointerLock(); A.fini = true; advHud(); document.getElementById('pause-screen').style.display = 'none'; state.gameStarted = false;
+            const s = document.getElementById('start-screen'); s.classList.remove('career'); s.style.display = 'block'; document.getElementById('ui-layer').style.display = 'none';
+            s.innerHTML = `<h1 style="color:#ffaa00;margin-top:0">🌿 Au rapport</h1><p>« J'ai brisé ${esc(r.name)}${A.close ? ', et j\'ai fait le tour de l\'enceinte.' : '. Je n\'ai pas fini le tour de l\'enceinte.'} »</p><p><b>Le maître d'équipage : « Y est-il ? »</b></p>
+                <div class="btn-row"><button class="btn" onclick="advJuge(true)">IL Y EST</button><button class="btn" onclick="advJuge(false)">IL A VIDÉ L'ENCEINTE</button><button class="btn" onclick="advJuge(null)">JE NE SAIS PAS</button></div>`;
+        }
+        const advBoisVrai = A => `<b>La vérité :</b> c'était ${A.c.prof.name}. ${A.c.exited ? 'L\'animal est bien rentré au bois, mais il en est ressorti de l\'autre côté : l\'enceinte était vide.' : 'L\'animal est rentré au bois, et il y est resté.'}`;
+        function advBoisCarte(A) { const so = BOIS.cands.find(c => c.sortie), r = A.r; return { voies: [[A.c.pts, '#ffd24a'], [so && so.pts, '#ff8a3a']], pts: [[A.c.remise, A.c.exited ? '○' : '●', '#7dff7d', 'remise']].concat(r ? [[r.at, '🌿', '#fff', 'brisée']] : []) }; }
+        function advJuge(dit) {
+            const A = ADV.st, r = BOIS.reports.find(q => q.who === 'vous'), L = CLASSES[selectedAnimal] || [], i0 = L.findIndex(q => q.key === A.c.prof.cls), i1 = L.findIndex(q => q.key === r.key), bon = !r.riot, cls = bon && Math.abs(i0 - i1) <= 1, yest = dit !== null && dit === !A.c.exited, N = [];
+            N.push(bon ? `✔ Vous avez brisé le bon animal.` : `✘ Vous avez brisé une autre voie que celle de l'animal : l'équipage attaquerait dans le vide.`);
+            if (bon) { N.push(i0 === i1 ? '✔ Vous l\'avez jugé juste, à son pied.' : cls ? `✔ Jugé à peu de chose près (vous disiez ${esc(r.name)}).` : `✘ Mal jugé au pied : vous disiez ${esc(r.name)}.`);
+                N.push(dit === null ? '— Vous n\'avez pas voulu dire s\'il y était.' : yest ? (A.close ? '✔ Enceinte fermée, et bon verdict.' : 'Bon verdict, mais au jugé : l\'enceinte n\'était pas fermée.') : `✘ ${dit ? 'Il n\'y était plus : on aurait découplé sur une enceinte vide.' : 'Il y était : on l\'aurait laissé derrière soi.'}`); }
+            const st = !bon ? 0 : 1 + (cls ? 1 : 0) + (yest && A.close ? 1 : 0), rep = !bon ? -1 : dit !== null && !yest ? -0.5 : [0, 0.5, 1, 2][st];
+            A.fini = false; advFin(bon && dit !== null && !yest ? Math.min(st, 1) : st, !bon ? 'Fausse brisée' : st === 3 ? 'Un rapport de maître' : 'Rapport fait', N.concat([advBoisVrai(A)]), rep, false, advBoisCarte(A));
+        }
+        // ---------------------------------------------------------------- 3. SERVIR
+        // Le corps de profil, dans le repère du modèle (m) : le coup est jugé là où la lame traverse le plan du milieu du corps, où sont le cœur et les poumons.
+        //   ep : l'avant-bras et l'épaule (l'os) ; r : le rayon de la bonne zone ; cy : sa hauteur ; ve, dos : le dessous et le dessus du corps ; cu : la cuisse ; cr : la croupe
+        const ADV_CORPS = { SANGLIER: { ep: [0.19, 0.36], r: 0.105, cy: 0.43, ve: 0.27, dos: 0.76, cu: -0.1, cr: -0.47, tete: 0.85 }, CERF: { ep: [0.37, 0.64], r: 0.15, cy: 0.74, ve: 0.53, dos: 1.08, cu: -0.26, cr: -0.7, tete: 1.15 } };
+        const ADV_ZN = { COEUR: "le défaut de l'épaule", EPAULE: "l'épaule : l'os", HAUT: "trop haut : l'échine", PANSE: 'la panse', CUISSE: 'la cuisse', TETE: 'la tête et le cou', RIEN: 'à côté' };
+        const _avA = new THREE.Vector3(), _avB = new THREE.Vector3();
+        function advZone() {
+            const m = animObj.mesh, K = ADV_CORPS[selectedAnimal] || ADV_CORPS.SANGLIER; m.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+            const o = m.worldToLocal(_avA.copy(camera.position)), d = m.worldToLocal(_avB.set(0, 0, -1).applyQuaternion(camera.quaternion).add(camera.position)).sub(o);
+            if (Math.abs(d.x) < 1e-4) return { k: 'RIEN' }; const t = -o.x / d.x; if (t <= 0) return { k: 'RIEN' }; const y = o.y + d.y * t, z = o.z + d.z * t;
+            let k; if (z > K.tete || z < K.cr || y < K.ve || y > K.dos + (z > K.ep[1] ? 0.5 : 0)) k = 'RIEN'; else if (z > K.ep[1]) k = 'TETE'; else if (Math.hypot(z - (K.ep[0] - K.r), y - K.cy) < K.r) k = 'COEUR'; else if (z > K.ep[0]) k = 'EPAULE'; else if (z > K.ep[0] - 2.1 * K.r) k = y > K.cy ? 'HAUT' : 'COEUR'; else k = z > K.cu ? 'PANSE' : 'CUISSE';
+            return { k, y, z };
+        }
+        function advServir() {
+            let P = null, bs = 1e9;
+            for (let k = 0; k < 3000; k++) { const x = (Math.random() - 0.5) * HALF * 1.5, z = (Math.random() - 0.5) * HALF * 1.5, t = getTerrainData(x, z); if (t.water || t === T_.GOUDRON || (t.speed || 0.5) < 0.55 || t.cover > 0.45 || isBlocked(x, z, 1.6, false)) continue;
+                let n = 0; for (let i = 0; i < 16; i++) { const a = i * 0.3927, R = i % 2 ? 3 : 6; if (isBlocked(x + Math.cos(a) * R, z + Math.sin(a) * R, 0.4, false) || getTerrainData(x + Math.cos(a) * R, z + Math.sin(a) * R).water) n++; } const s = n * 2 + Math.abs(woodDensity(x, z) - 0.5) * 6 + Math.abs(groundHeight(x + 5, z) - groundHeight(x - 5, z)) + Math.abs(groundHeight(x, z + 5) - groundHeight(x, z - 5)); if (buildings.length && bldInside(x, z, 50)) continue; if (s < bs) { bs = s; P = { x, z }; } if (bs < 1.2) break; }
+            if (!P) return false;
+            let c = null; for (let i = 0; i < 60 && !c; i++) { const a = Math.random() * 6.283, x = P.x + Math.cos(a) * 40, z = P.z + Math.sin(a) * 40; if (advLibre(x, z) && !fenceBetween(x, z, P.x, P.z)) c = { x, z }; } if (!c) return false;
+            animalGroup.position.set(P.x, groundHeight(P.x, P.z), P.z); animalGroup.visible = true; state.lastEmitPos.copy(animalGroup.position); logTrail(mainLog, P.x, P.z, 0, 1);
+            pathGen = { cx: P.x, cz: P.z, dir: new THREE.Vector3(P.x - c.x, 0, P.z - c.z).normalize() }; mainCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(P.x, 0, P.z)]); extendMainPath(60); state.curveOffset = 0; state.hareDist = 0;
+            Object.assign(state, { hasLaunched: true, launchT: -900, launchIdx: 0, animalState: 'BAYED', bayTimer: 0, bayHold: 1e9, enduAnim: 10, enduAnimMax: 45, sprintAnim: 5, home: { x: P.x, z: P.z }, heading: { x: 1, z: 0 }, relanceT: 0, inCover: 0, inBush: false });
+            pack.forEach((h, i) => { const a = i / pack.length * 6.283, r = 3.5 + (i % 3), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; h.mesh.visible = true; h.anchor = null; h.prey = null; h.idx = 0; h.mesh.position.set(x, groundHeight(x, z), z); setHoundAbois(h); });
+            advPlace(c.x, c.z, P.x, P.z); const A = advNew({ blesse: 0, coups: 0, t0: null });
+            A.txt = advServirTxt(A); return true;
+        }
+        function advServirTxt(A) {
+            const L = GAME_TYPES[selectedAnimal].le; if (A.blesse && !state.inAbois) return `<b style="color:#ff8a5a">Vous l'avez blessé : il est reparti.</b><br>Suivez les chiens et achevez-le au plus vite : ${selectedAnimal === 'SANGLIER' ? 'au prochain ferme' : 'aux prochains abois'}, à l'arme blanche ou au fusil (F).`;
+            return `<b style="color:#ffcc55">Les chiens tiennent ${L}.</b><br>${state.inAbois ? 'Attendez que les chiens l\'occupent, prenez le flanc, visez <b>juste derrière l\'épaule, au tiers bas</b> du corps.<br><span style="color:#b8a888;font-size:0.8rem">Q / D : tourner · Z / S : approcher, reculer · Espace ou clic : servir · F : fusil · s\'il charge : écartez-vous</span>' : 'Approchez à pied.'}`;
+        }
+        function advServe(s) {   // le coup porté, dans la mission
+            const A = ADV.st, Z = advZone(), a = animalGroup.position; A.coups++;
+            const dg = lineDogNear(); if (dg && Z.k !== 'RIEN') { A.coups--; showAlert(`RETENEZ VOTRE COUP : ${dg.name.toUpperCase()} EST DEVANT`); return; }
+            if (s.ang < 45) { showAlert('IL VOUS FAIT FACE !'); startCharge(); return; }
+            A.z = Z.k;
+            if (Z.k === 'RIEN') { showAlert('LE COUP PASSE À CÔTÉ'); return; }
+            if (Z.k === 'COEUR') { endGame(true, `Servi d'un coup ${aboisWeapon() === 'EPIEU' ? "à l'épieu" : 'à la dague'}, au défaut de l'épaule.`); return; }
+            if (Z.k === 'EPAULE' || Z.k === 'TETE') { A.os = (A.os || 0) + 1; showAlert(Z.k === 'EPAULE' ? "SUR L'OS DE L'ÉPAULE : LA LAME GLISSE — IL FAIT VOLTE-FACE !" : 'TROP EN AVANT — IL VOUS CHARGE !'); state.aboisFocus = null; startCharge(); return; }
+            A.blesse++; A.ou = ADV_ZN[Z.k]; state.lunge = null; state.dodgeMove = null; chron('charge', `Blessé (${A.ou}) : il repart`, a.x, a.z);
+            if (A.blesse >= 3) { endGame(false, `Trois mauvais coups : le maître d'équipage vous arrête et sert lui-même ${GAME_TYPES[selectedAnimal].le} au fusil.`); return; }
+            state.inAbois = false; if (state.aboisDown) { state.aboisDown = null; camera.rotation.z = 0; } ['top-hud', 'bottom-hud'].forEach(id => document.getElementById(id).style.display = ''); ['abois-ui', 'dodge-prompt'].forEach(id => document.getElementById(id).style.display = 'none'); document.getElementById('crosshair').classList.remove('abois-active');
+            state.enduAnim = Math.min(state.enduAnim, 9); state.sprintAnim = 25; breakBay('ROULANT', `VOUS L'AVEZ BLESSÉ (${A.ou.toUpperCase()}) : IL ROMPT ET REPART !`); state.bayCooldown = 16 + Math.random() * 8; A.txt = advServirTxt(A);
+        }
+        // un chien entre la lame et l'animal
+        function lineDogNear() { const c = camera.position, a = animalGroup.position, L = Math.hypot(a.x - c.x, a.z - c.z), f = _avB.set(0, 0, -1).applyQuaternion(camera.quaternion), l = Math.hypot(f.x, f.z) || 1, ux = f.x / l, uz = f.z / l; for (const h of pack) { if (!h.mesh.visible) continue; const hx = h.mesh.position.x - c.x, hz = h.mesh.position.z - c.z, t = hx * ux + hz * uz; if (t > 0.3 && t < L - 0.45 && Math.abs(hx * uz - hz * ux) < 0.32) return h; } return null; }
+        function advServirTick(A, dt) {
+            state.lostTimer = 0; if (state.inAbois && A.t0 == null) A.t0 = A.t; A.zt = (A.zt || 0) - dt;
+            if (A.ab !== state.inAbois) { A.ab = state.inAbois; A.txt = advServirTxt(A); }
+            const ring = advEl('adv-rond', 'position:fixed;border:2px dashed #7dff7d;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:30;display:none;box-shadow:0 0 6px rgba(0,0,0,.6)');
+            let on = false; if (state.inAbois && selectedLevel === 'DEBUTANT' && !state.fusilUp && state.aboisPhase !== 'CHARGE' && !state.aboisDown) { const s = serveStatus(); if (s.r < 5 && s.flank) { const K = ADV_CORPS[selectedAnimal], m = animObj.mesh, p = m.localToWorld(_avA.set(0, K.cy, K.ep[0] - K.r)), dist = p.distanceTo(camera.position), q = p.project(camera);
+                if (q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1) { on = true; const d = 2 * K.r * m.scale.x / dist / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight; ring.style.left = (q.x + 1) / 2 * innerWidth + 'px'; ring.style.top = (1 - q.y) / 2 * innerHeight + 'px'; ring.style.width = ring.style.height = d + 'px'; } } }
+            if ((ring.style.display !== 'none') !== on) ring.style.display = on ? 'block' : 'none';
+            if (A.t > A.lim) advFin(0, 'Il est resté trop longtemps aux abois', ['Le maître d\'équipage l\'a fait servir au fusil. Un animal sur ses fins ne doit pas attendre.'], -0.5, false);
+        }
+        // ce que le réticule couvre, dit pendant qu'on vise (débutant : la zone ; intermédiaire : juste ou non ; expert : rien)
+        function advVise(s) {
+            if (s.r > 4.2 || s.ang < 45 || selectedLevel === 'EXPERT') return null; const z = advZone().k;
+            if (!s.inRange) return ['Approchez encore (Z)', '#ffffff']; if (!s.flank) return ["Trop en arrière : revenez vers l'épaule", '#ffdd44'];
+            if (selectedLevel === 'DEBUTANT') return z === 'COEUR' ? ["AU DÉFAUT DE L'ÉPAULE — ESPACE : SERVEZ !", '#44ff44'] : [`Vous visez ${ADV_ZN[z]}${z === 'RIEN' ? '' : ' — corrigez avant de frapper'}`, z === 'RIEN' ? '#ffffff' : '#ffaa44'];
+            return ["Au flanc — visez le défaut de l'épaule, puis Espace", '#ffffff'];
+        }
+        function advOver(win, msg) {   // la chasse s'achève pendant une mission
+            const A = ADV.st; if (!A || A.fini) return;
+            if (ADV.k !== 'SERVIR') { if (ADV.k === 'DEFAUT') advDefautFin(A, win || A.relT != null); else advRapport(true); return; }
+            if (!win) { advFin(0, 'Mal servi', [msg], A.blesse ? -2 : -0.5, false); return; }
+            const t = A.t, gun = !!state.servedGun, st = A.blesse ? 1 : gun ? 1 : A.os || (state.aboisHits || 0) || t > 240 ? 2 : 3, L = [msg.replace(/ HALLALI !$/, '')];
+            if (A.blesse) L.push(`Mais vous l'aviez d'abord blessé (${A.ou}) : ${A.blesse > 1 ? A.blesse + ' mauvais coups' : 'un mauvais coup'}, et une souffrance de trop. L'équipage s'en souviendra.`); else if (gun) L.push('Au fusil : rien à redire si l\'animal devenait dangereux, mais la mission était de le servir à l\'arme blanche.');
+            if (A.os) L.push(`${A.os > 1 ? A.os + ' coups ont' : 'Un coup a'} porté trop en avant, sur l'os : c'est juste derrière que la lame entre.`); if (state.aboisHurt) L.push(`${state.aboisHurt} chien${state.aboisHurt > 1 ? 's' : ''} blessé${state.aboisHurt > 1 ? 's' : ''} pendant que vous cherchiez votre place.`);
+            advFin(st, st === 3 ? 'Servi proprement' : A.blesse ? 'Servi, mais mal' : 'Servi', L, A.blesse ? -A.blesse : [0, 0.5, 1, 2][st], false);
+        }
+        // ---------------------------------------------------------------- la mission suit la chasse, et s'achève
+        function advTick(dt) {
+            const A = ADV.st; if (!advOn() || !A || A.fini || !state.gameStarted || state.isPaused) return; A.t += dt; A.trT -= dt; if (A.trT <= 0) { A.trT = 1; A.trace.push({ x: camera.position.x, z: camera.position.z }); }
+            if (ADV.k === 'DEFAUT') advDefautTick(A, dt); else if (ADV.k === 'BRISEE') advBoisTick(A); else advServirTick(A, dt);
+        }
+        function advFin(st, titre, L, rep, nul, carte) {
+            const A = ADV.st; if (A.fini) return; A.fini = true; A.stars = st; hornStop();
+            state.gameStarted = false; state.inAbois = false; closePackMap(); ['pause-screen', 'lost-warning', 'context-prompt', 'dig-ui', 'abois-ui', 'dodge-prompt', 'bois-hud'].forEach(id => document.getElementById(id).style.display = 'none');
+            document.getElementById('crosshair').classList.remove('abois-active'); document.getElementById('crosshair').style.display = 'none'; dagger.visible = epieu.visible = false; clearTimeout(alertTimeout); document.getElementById('event-alert').style.opacity = 0; if (document.pointerLockElement) document.exitPointerLock(); document.getElementById('ui-layer').style.display = 'none'; advHud();
+            if (A.deco) scene.remove(A.deco);
+            const C = CAREER.data; let rt = '';
+            if (C && !nul) { const D = C.adv = C.adv || {}, R = (D.res = D.res || {})[ADV.k] = (D.res[ADV.k] || { n: 0, best: 0 }); R.n++; R.best = Math.max(R.best, st);
+                if (D.day !== advDay(C)) { D.day = advDay(C); const r0 = C.rep; C.rep = Math.round(Math.max(0, Math.min(100, C.rep + (rep || 0))) * 10) / 10; const d = Math.round((C.rep - r0) * 10) / 10; A.rep = d; rt = `<p style="color:${d < 0 ? '#ff8a5a' : '#ffcc66'}"><b>Renommée ${d > 0 ? '+' : d < 0 ? '−' : ''}${fr1(Math.abs(d))}</b> (${fr1(C.rep)}/100)</p>`; } else rt = '<p class="car-note" style="text-align:center">Entraînement : la renommée ne change pas.</p>';
+                saveCareer(); }
+            const s = document.getElementById('start-screen'); s.classList.remove('career'); s.style.display = 'block';
+            s.innerHTML = `<h1 style="color:${st ? '#44ff44' : '#ff6644'};margin-top:0">${ADV_M[ADV.k].ic} ${titre}</h1>${nul ? '' : `<p style="font-size:1.8rem;color:#ffcc55;margin:4px">${advStars(st)}</p>`}${carte ? '<canvas id="adv-carte" width="560" height="310" style="border:1px solid #555;border-radius:6px;margin:6px auto;display:block;max-width:92vw"></canvas>' : ''}
+                ${L.map(t => `<p style="max-width:660px;margin:7px auto">${t}</p>`).join('')}${rt}<div class="btn-row"><button class="btn" onclick="goClick(this, advRe)">REJOUER LA MISSION</button><button class="btn" onclick="advQuit()">RETOUR À LA CARRIÈRE</button></div>`;
+            if (carte) advCarte(carte, A); if (st >= 2) playFanfare(ADV.k === 'SERVIR' ? 'HALLALI_TERRE' : 'BIEN_ALLER');
+        }
+        function advRe() { const k = ADV.k; CAREER.ui = ADV.ui; advGo(k); }
+        function advCarte(D, A) {   // le pays vu de dessus : ce que l'animal avait fait, et vos pas
+            const cv = document.getElementById('adv-carte'); if (!cv) return; const x = cv.getContext('2d'), W = cv.width, H = cv.height; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const inc = p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); };
+            for (const [v] of D.voies) if (v) v.forEach(inc); A.trace.forEach(inc); const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, k = Math.min(W / (x1 - x0 + 60), H / (z1 - z0 + 60)), R = MM.res;
+            x.fillStyle = '#0c0f0c'; x.fillRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.drawImage(MM.terrain, (cx - W / 2 / k + HALF) / R, (cz - H / 2 / k + HALF) / R, W / k / R, H / k / R, 0, 0, W, H); const T = p => [(p.x - cx) * k + W / 2, (p.z - cz) * k + H / 2];
+            const trait = (v, c, l, ds) => { if (!v || v.length < 2) return; for (const [cc, ll] of [['rgba(0,0,0,.7)', l + 2.5], [c, l]]) { x.strokeStyle = cc; x.lineWidth = ll; x.setLineDash(ds || []); x.beginPath(); v.forEach((p, i) => { const [a, b] = T(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); } x.setLineDash([]); };
+            trait(A.trace, '#8fc7ff', 1.6, [2, 4]); for (const [v, c, d] of D.voies) trait(v, c, 3, d ? [7, 6] : null);
+            x.font = 'bold 15px sans-serif'; for (const [p, s, c, n] of D.pts) { const [a, b] = T(p); x.lineWidth = 4; x.strokeStyle = '#000'; x.textAlign = 'center'; x.strokeText(s, a, b + 5); x.fillStyle = c; x.fillText(s, a, b + 5); x.font = '12px sans-serif'; x.textAlign = a > W * 0.75 ? 'right' : 'left'; const u = a > W * 0.75 ? a - 11 : a + 11; x.strokeText(n, u, b + 4); x.fillText(n, u, b + 4); x.font = 'bold 15px sans-serif'; }
+            x.textAlign = 'left'; x.font = '12px sans-serif'; x.lineWidth = 3; x.strokeStyle = '#000'; x.strokeText('en pointillé bleu : vos pas', 8, H - 9); x.fillStyle = '#8fc7ff'; x.fillText('en pointillé bleu : vos pas', 8, H - 9);
+        }
         window.MODELS_READY = (async () => { try { await loadEmbeddedModels(); } catch (e) { console.warn(e); } try { await loadImportedModels(); } catch (e) { console.warn(e); } })();
         window.MODELS_READY.then(() => { window.MODELS_OK = true; });
         applyVolume(); refreshMapChoice(); try { renderPackPick(); } catch (e) {}
@@ -32102,7 +32427,7 @@ void main() { vP = pcoord;
                 const R = BOOT.career.run;
                 if (CAREER.data && R) CAREER.run = { animal: R.animal, level: R.level, horseId: R.horseId, special: R.special || null, invite: R.invite || null, second: !!R.second, roster: R.roster.map(id => CAREER.data.kennel.find(d => d.id === id)).filter(Boolean) };
             }
-            mapFresh = true;
+            mapFresh = true; if (BOOT.adv) advBoot(BOOT.adv);
             showReadyScreen();
         }
         animate();
