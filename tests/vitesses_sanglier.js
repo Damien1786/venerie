@@ -30,7 +30,7 @@ const { chromium } = require('playwright'); const path = require('path'), RACINE
   });
   console.log(JSON.stringify(r, null, 1));
   let bad = false; const t = r.terrains, ko = m => { bad = true; console.log('✘ ' + m); };
-  if (!r.nage) ko("pas d'eau profonde"); else if (r.nage.rapport < 0.85 || r.nage.rapport > 1.15) ko(`à la nage, sanglier/chien = ${r.nage.rapport} (attendu ≈ 1)`);
+  if (!r.nage) ko("pas d'eau profonde"); else if (r.nage.rapport < 1.05 || r.nage.rapport > 1.35) ko(`à la nage, sanglier/chien = ${r.nage.rapport} (v10.44 : il nage un peu plus vite qu'eux, 1,05 à 1,35)`);
   for (const k of ['PRAIRIE', 'LABOUR', 'SEMIS']) { if (!(t[k].sec < 1)) ko(`${k} : le sanglier va plus vite que le chien`); if (!(t[k].detrempe < t[k].sec)) ko(`${k} détrempé : l'écart ne grandit pas`); }
   for (const k of ['FOURRE', 'REGEN']) if (!(t[k].sec > 1)) ko(`${k} : le chien va plus vite que le sanglier`);
   console.log('erreurs', errs.slice(0, 3)); console.log(bad || errs.length ? 'ÉCHEC' : 'OK'); await b.close(); process.exit(bad || errs.length ? 1 : 0);

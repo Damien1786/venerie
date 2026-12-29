@@ -8,7 +8,7 @@ const N = +(process.env.N || 12);
 (async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 800, height: 500 } }); const errs = [];
   p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   await p.goto(JEU, { timeout: 240000 }); await p.waitForTimeout(200);
-  await p.evaluate(() => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: 'BOCAGE', seed: 6, animal: 'LIEVRE', level: 'INTERMEDIAIRE', hareMount: 'CHEVAL', autostart: true })));
+  await p.evaluate(AN => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: 'BOCAGE', seed: 6, animal: AN, level: 'INTERMEDIAIRE', hareMount: 'CHEVAL', autostart: true })), process.env.ANIMAL || 'LIEVRE');   // (v10.44) ANIMAL=RENARD : ses haies font 4 m de large
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
   await p.evaluate(() => { window.NO_FILM = true; window.NO_HALLALI_SCENE = true; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
   const r = await p.evaluate((N) => {
