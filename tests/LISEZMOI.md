@@ -165,6 +165,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `rouee.js` | (v10.50) les rouées de tracteur du ray-grass : herbe basse dedans, le lièvre les prend, s'y tape à côté en chasse, s'y remise la nuit en bordure, vient y manger. `FILE= MD=10,15 NIVEAU= IMG=1` | 1 min |
 | `gite_pente.js` | (v10.50) le lièvre au gîte, du plat au coteau de 45 % : le dos à moins de 6 cm du sol, et debout sur le sol quand il part. `FILE=` | 1 min |
 | `cheval_devers.js` | (v10.51) le cheval d'aplomb dans les pentes : corps droit en travers, chaque sabot à sa hauteur, à l'arrêt, au pas, au trot, au galop, puis en selle (`VOIR=1` : le détail, `IMG=1` : images) | 1 à 2 min |
+| `fanfares.js` | (v10.52) les fanfares de trompe : mesures de six croches, toutes les notes lues, durée de la phrase sonnée en chasse et de la fanfare entière, hauteur vérifiée sur des notes rendues hors ligne, une fanfare par tête de cerf, menu et « Sons réels » complets. | 1 min |
 | `retour_ecran.js` | (v10.27) l'image du retour comparée à une vraie capture : minicarte, textes, grande carte. `REEL=1` : territoire réel et fond IGN (réseau), le nom du lieu n'y est pas. | ~1 à 2 min |
 
 Sans carte graphique, les temps mesurés ne valent pas pour un vrai ordinateur : seules les comparaisons entre versions comptent.

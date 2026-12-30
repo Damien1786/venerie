@@ -48,6 +48,6 @@ const mesure = async k => {
   else ok('port d\'oreilles', false, 'absent');
   return { out, bad, imgs }; };
 (async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); let nb = 0;
-  await Promise.all(['LIEVRE', 'LAPIN'].map(async k => { const p = await b.newPage({ viewport: { width: 1000, height: 500 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto(FILE); await p.waitForFunction(() => window.MODELS_OK, null, { timeout: 110000 });
+  await Promise.all(['LIEVRE', 'LAPIN'].map(async k => { const p = await b.newPage({ viewport: { width: 1000, height: 500 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto(FILE, { timeout: 100000 }); await p.waitForFunction(() => window.MODELS_OK, null, { timeout: 110000 });
     const r = await p.evaluate(mesure, k); console.log(k + '\n' + r.out.join('\n') + (errs.length ? '\nERREURS ' + errs.join(' | ') : '')); nb += r.bad.length + errs.length; r.imgs.forEach((u, i) => fs.writeFileSync(CAPT + 'lievre_allures_' + k + '_' + i + '.png', Buffer.from(u.split(',')[1], 'base64'))); }));
   await b.close(); console.log(nb ? 'ÉCHEC' : 'OK'); process.exit(nb ? 1 : 0); })().catch(e => { console.error(String(e).slice(0, 600)); process.exit(1); });

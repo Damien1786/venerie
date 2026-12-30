@@ -66,7 +66,7 @@ const KS = [0.06, 0.12, 0.18, 0.24, 0.31, 0.4, 0.55, 0.75, 1];
     if (!(t.main > 0.3)) ko.push('tenue : la main ne tient pas la couronne loin devant'); if (!(t.gauche < -0.4)) ko.push('tenue : le bras gauche ne pend pas le long du corps'); }
   // en mouvement : la fanfare sonnée à cheval, le temps que la trompe met à venir aux lèvres et à retourner en bandoulière (images de 50 ms)
   const dyn = await p.evaluate(() => { hornStop(); hornBusyUntil = 0; hornMineEnd = -1e9; VIEW.tp = true; let g = null; VIEW.horseG.traverse(o => { if (!g && o.userData && o.userData.human && o.userData.anim) g = o; });
-    const L = g.userData.life; L.sonE = 0; L.sonK = 0; const t0 = audioCtx.currentTime, d = playFanfare('VUE'), lead = d - (FANFARES.VUE.notes.reduce((s, n) => s + n[1], 0) * FANFARES.VUE.beat + 0.05); let tL = null, tB = null, kmax = 0;
+    const L = g.userData.life; L.sonE = 0; L.sonK = 0; const t0 = audioCtx.currentTime, d = playFanfare('VUE'), lead = d - (fanfareNotes(FANFARES.VUE, false, 0).reduce((s, n) => s + n[1], 0) * FANFARES.VUE.beat + 0.05); let tL = null, tB = null, kmax = 0;
     for (let i = 0; i < 400; i++) { VIEW.last = performance.now() / 1000 - 0.05; renderWorld(); const tt = i * 0.05; kmax = Math.max(kmax, L.sonK || 0); if (tL == null && L.sonK > 0.995) tL = tt; if (tL != null && tB == null && !(L.sonK > 0)) { tB = tt; break; } }
     return { lead: +lead.toFixed(2), auxLevres: tL, enBandouliere: tB, duree: +d.toFixed(2), kmax: +kmax.toFixed(2) }; });
   console.log('mouvement', JSON.stringify(dyn));
