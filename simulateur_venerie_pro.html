@@ -12847,6 +12847,7 @@ void main() { vP = pcoord;
             if (G.cv) { G.cv.w += ((G.cur === 'gallop' && !G.swimT ? 1 : 0) - G.cv.w) * Math.min(1, dt * 6); if (G.cv.w > 0.02) cervidForelegs(G); }
             if (G.cr && !G.cr.nr && !G.hz && !G.swimT) { const A = G.acts.gallop, w = A && A.isRunning() ? A.getEffectiveWeight() : 0; if (w > 0.02) canidReach(G, Math.min(1, w)); }   // (v9.81) tant que le galop pèse dans le fondu (avant : coupée net au changement d'allure, l'antérieur sautait)
             if (G.hr && !G.swimT) hareRest(G);
+            if (G.ecr > 0.01 && !G.limp) poseMix(G, 'lie', G.ecr); if (G.frein > 0.01 && G.swB && !G.limp) dogBrake(G, Math.min(1, G.frein));
             if (G.fat > 0.01 && G.hotteK && !G.swimT && !G.limp) hottePose(G); if (G.low && !G.swimT && !G.limp) { if ((G.lowT -= dt) < 0) { G.low = Math.max(0, G.low - dt * 1.5); G.lowS.w = G.low; } lowHead(G, G.low); }   // (v10.14) les signes de fatigue
             if (G.hz && !(G.sw > 0.01 && G.swB)) hareEars(G, G.earF || [0, 0]);
             // (v10.49) dans l'herbe haute, le lièvre bondit par-dessus : le corps monte à chaque détente, le nez en l'air au départ, vers le bas à la retombée
@@ -13266,6 +13267,18 @@ void main() { vP = pcoord;
         //  arrêtés, ils se tiennent l'avant relevé sur des antérieurs presque droits, les pieds sous le menton. On relève un peu la poitrine (la tête garde son port)
         //  et l'avant-bras revient vers l'aplomb (une butée souple, comme au galop des canidés).
         const HR_LIFT = 0.2, HR_FA = 14;
+        // (v10.56) il se rase : la pose du gîte, prise en un instant, par-dessus la course (G.ecr, de 0 à 1)
+        function poseMix(G, act, k) { const A = G.acts[act]; if (!A) return; const L = G._pm || (G._pm = {}), T = L[act] || (L[act] = A.getClip().tracks.map(t => { const m = /^(.+)\.(quaternion|position)$/.exec(t.name), b = m && G.mesh.getObjectByName(m[1]); return b && b.isBone && (m[2] === 'quaternion' || /^Hips$/.test(b.name)) ? [b, m[2] === 'quaternion', t.values] : null; }).filter(Boolean));
+            for (const [b, q, v] of T) if (q) b.quaternion.slerp(_hzA.fromArray(v, 0), k); else b.position.lerp(_hzP.fromArray(v, 0), k); G.mesh.updateMatrixWorld(true); }
+        // (v10.56) le chien qui freine des quatre pieds : l'arrière-main s'assoit, les postérieurs passent sous lui, les antérieurs tendus loin devant, la tête haute
+        function piedPts(G) { if (G._pp) return G._pp; const T = G._pp = {}, B = G.swB; G.mesh.traverse(o => { if (!o.isSkinnedMesh || T.fait) return; T.fait = true; const g = o.geometry.attributes, S = o.skeleton, v = new THREE.Vector3();   // le dessous de chaque pied : les points de la peau tenus par l'os, les plus loin de lui
+                for (const n of ['PawL', 'PawR', 'FootL', 'FootR']) { const j = S.bones.indexOf(B[n]), L = []; if (j < 0) continue; for (let i = 0; i < g.position.count; i++) { let w = 0; for (const c of ['X', 'Y', 'Z', 'W']) if (g.skinIndex['get' + c](i) === j) w += g.skinWeight['get' + c](i) * attrK(g.skinWeight); if (w > 0.6) { v.fromBufferAttribute(g.position, i).multiplyScalar(attrK(g.position)).applyMatrix4(o.bindMatrix).applyMatrix4(S.boneInverses[j]); L.push(v.clone()); } } L.sort((a, b) => b.lengthSq() - a.lengthSq()); T[n] = L.slice(0, Math.max(6, L.length >> 2)).filter((_, i, A) => i % Math.max(1, A.length >> 3) === 0); } }); return T; }
+        function dogBrake(G, k) { const B = G.swB, m = G.mesh, T = piedPts(G); if (!B.Hips) B.Hips = boneOf(m, /^Hips$/); if (!B.Hips) return; const bas = (f, o) => { o = o || {}; o.y = 9; for (const n of f) { const b = B[n]; if (b) for (const q of T[n] || []) { m.worldToLocal(b.localToWorld(_hzP.copy(q))); if (_hzP.y < o.y) { o.y = _hzP.y; o.z = _hzP.z; } } } return o; }, AV = ['PawL', 'PawR'], AR = ['FootL', 'FootR'];
+            m.updateMatrixWorld(true); for (const n of ['Spine', 'Chest', 'Neck', 'Head', 'ShoulderL', 'ShoulderR', 'ThighL', 'ThighR', 'ShinL', 'ShinR', 'FootL', 'FootR', 'UpperArmL', 'UpperArmR', 'ForearmL', 'ForearmR', 'PawL', 'PawR']) if (B[n] && G.swR[n]) B[n].quaternion.slerp(G.swR[n], k);   // les membres d'abord à l'aplomb
+            m.updateMatrixWorld(true); const y0 = Math.min(bas(AV).y, bas(AR).y);
+            for (const s of ['L', 'R']) { const d = s === 'L' ? 0.07 : -0.07; rotModelX(m, B['Thigh' + s], (-0.85 + d) * k); rotModelX(m, B['Shin' + s], 0.75 * k); rotModelX(m, B['Foot' + s], -0.35 * k); rotModelX(m, B['UpperArm' + s], (-0.6 + d) * k); rotModelX(m, B['Paw' + s], 0.3 * k); }
+            m.updateMatrixWorld(true); { const f = bas(AV, {}), r = bas(AR, {}), an = Math.max(-0.35, Math.min(0.35, Math.atan2(f.y - r.y - 0.03, Math.max(0.2, f.z - r.z)))); rotModelX(m, B.Hips, an * k); for (const n of ['ThighL', 'ThighR']) rotModelX(m, B[n], -an * k); if (B.Neck) rotModelX(m, B.Neck, -0.25 * k); }   // les quatre pieds au sol : le corps prend l'inclinaison qu'il faut
+            m.updateMatrixWorld(true); const e = Math.min(bas(AV).y, bas(AR).y) - y0, p = B.Hips.parent; m.worldToLocal(B.Hips.getWorldPosition(_hzP)); _hzP.y -= e; B.Hips.position.copy(p.worldToLocal(m.localToWorld(_hzP))); m.updateMatrixWorld(true); }
         function hareRest(G) {
             const A = G.acts.idle, w = A ? Math.min(1, A.getEffectiveWeight()) : 0; if (w < 0.02) return;
             const H = G.hr, m = G.mesh, C = G.cr, top = C.top;
@@ -21590,6 +21603,19 @@ void main() { vP = pcoord;
             for (const S of MUD.sets) { for (let i = 0; i < Math.min(S.n, MUD.N); i++) { const P = S.pts[i]; if (P && P.t < t0) { S.mesh.setMatrixAt(i, M); S.pts[i] = null; } } S.mesh.instanceMatrix.needsUpdate = true; } }
         // les flocons, autour du piqueux, quand il neige : deux couches — les fins flocons, nombreux, et les gros flocons qui tombent lentement en
         // tournoyant ; leur nombre et leur taille suivent l'intensité (quelques flocons → il neige dru, à gros flocons)
+        // (v10.56) la terre qui vole : un chien qui freine et se retourne, un lièvre qui crochète ; quelques mottes et brins, qui retombent (rien dans l'eau ni sur la route)
+        const TERRE = { n: 150, i: 0, pts: null, v: null, on: 0 };
+        function terreVole(x, z, dx, dz, n, f) {
+            const t = LT[getLandId(x, z)] || {}; if (t.water || /ROUTE|ROAD|VILLAGE|PONT/.test(t.key || '')) return;
+            if (!TERRE.pts) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TERRE.n * 3).fill(-999), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TERRE.n * 3), 3)); TERRE.v = new Float32Array(TERRE.n * 4);
+                TERRE.pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.04, vertexColors: true })); TERRE.pts.frustumCulled = false; scene.add(TERRE.pts); }
+            const P = TERRE.pts.geometry.attributes.position, C = TERRE.pts.geometry.attributes.color, g = groundHeight(x, z);
+            for (let k = 0; k < n; k++) { const i = TERRE.i = (TERRE.i + 1) % TERRE.n, a = (Math.random() - 0.5) * 1.3, s = f * (0.35 + Math.random() * 0.9), ca = Math.cos(a), sa = Math.sin(a);
+                P.setXYZ(i, x + (Math.random() - 0.5) * 0.2, g + 0.02, z + (Math.random() - 0.5) * 0.2); TERRE.v.set([(dx * ca - dz * sa) * s, 0.6 + Math.random() * Math.min(2, 0.7 + 0.35 * f), (dx * sa + dz * ca) * s, 0.9], i * 4);
+                const b = 0.6 + Math.random() * 0.6; if (SNOW) C.setXYZ(i, 0.85, 0.87, 0.92); else if (Math.random() < 0.25 && !t.bare) C.setXYZ(i, 0.3 * b, 0.36 * b, 0.14 * b); else C.setXYZ(i, 0.36 * b, 0.25 * b, 0.155 * b); }
+            C.needsUpdate = P.needsUpdate = true; TERRE.on = 1.2; TERRE.pts.visible = true; }
+        function motteTick(dt) { if (!(TERRE.on > 0)) return; TERRE.on -= dt; const P = TERRE.pts.geometry.attributes.position, p = P.array, v = TERRE.v; if (TERRE.on <= 0) { p.fill(-999); TERRE.pts.visible = false; }
+            else for (let i = 0; i < TERRE.n; i++) { const o = i * 3, q = i * 4; if (!(v[q + 3] > 0)) continue; v[q + 3] -= dt; v[q + 1] -= 9.8 * dt; p[o] += v[q] * dt; p[o + 1] += v[q + 1] * dt; p[o + 2] += v[q + 2] * dt; if (v[q + 3] <= 0) p[o + 1] = -999; else if (v[q + 1] < 0) { const g = groundHeight(p[o], p[o + 2]); if (p[o + 1] < g + 0.01) { p[o + 1] = g + 0.01; v[q] = v[q + 1] = v[q + 2] = 0; } } } P.needsUpdate = true; }
         const SNOWFALL = { L: null, I: 0, R: 20, H: 13 };
         function snowTick(dt) {
             const W = state.weather, on = SNOW && W && W.snowing && !state.phase, target = on ? (W.precip ?? 0.5) : 0;
@@ -23629,7 +23655,7 @@ void main() { vP = pcoord;
         function crochet(src) {
             const a = animalGroup.position;
             if (state.hc) { state.hc.cro++; bstat('crochet-hallali');
-                for (const h of pack) { const hp = h.mesh.position, d = hp.distanceTo(a); if (d < 9 && d > 0.01) { h.overDir = { x: (a.x - hp.x) / d, z: (a.z - hp.z) / d }; h.overT = state.elapsed + 0.4 + Math.random() * 0.35; } } }
+                for (const h of pack) { const hp = h.mesh.position, d = hp.distanceTo(a); if (d < 9 && d > 0.01) { h.overDir = { x: (a.x - hp.x) / d, z: (a.z - hp.z) / d }; h.overT = state.elapsed + 0.4 + Math.random() * 0.35; h.freinA = h.overT - 0.22; } } }
             const base = Math.atan2(a.z - src.z, a.x - src.x), off = selectedAnimal === 'LAPIN' ? 0.8 + Math.random() * 0.6 : 0.9 + Math.random() * 0.9;
             const crowd = an => { let n = 0; const cx = Math.cos(an), cz = Math.sin(an); for (const h of pack) { if (h.mode === 'REPOS' || h.mode === 'TENU' || h.mode === 'CAMION') continue; const dx = h.mesh.position.x - a.x, dz = h.mesh.position.z - a.z, d = Math.hypot(dx, dz); if (d < 22 && d > 0.01 && (dx * cx + dz * cz) / d > 0.3) n += 1 + (22 - d) / 11; } return n; };
             const s1 = crowd(base + off), s2 = crowd(base - off), ang = base + (s1 < s2 || (s1 === s2 && Math.random() < 0.5) ? off : -off);   // (v9.71) il crochète du côté où il n'y a pas de chiens, pas dans la gueule d'un autre
@@ -28941,7 +28967,8 @@ void main() { vP = pcoord;
             if (!off && !h.atVue && !pt.night && speed > 4) {   // (v9.53) menée vite, la meute court « en tête », de front sur un ou deux mètres, pas l'un dans l'autre sur la ligne de la voie : chacun a son couloir (les chiens de côté ont déjà le leur)
                 if (h.lane == null) h.lane = (Math.random() * 2 - 1) * 0.9; const dx = tx - hp.x, dz = tz - hp.z, dl = Math.hypot(dx, dz);
                 if (dl > 0.5) { const k = h.lane * Math.min(1, (speed - 4) / 3); tx += -dz / dl * k; tz += dx / dl * k; } }
-            if ((h.overT || 0) > state.elapsed && h.overDir) { tx = hp.x + h.overDir.x * 6; tz = hp.z + h.overDir.z * 6; }   // emporté par son élan, il file tout droit et doit se retourner
+            if ((h.overT || 0) > state.elapsed && h.overDir) { tx = hp.x + h.overDir.x * 6; tz = hp.z + h.overDir.z * 6; }
+            if (h.freinA) { const G = h.mesh.userData.gltf, u = state.elapsed - h.freinA; if (G) G.frein = u < 0 || u > 0.5 ? 0 : Math.min(1, u / 0.1, (0.5 - u) / 0.15); if (u >= 0 && !h.freinT) { h.freinT = true; if (h.overDir && h.mesh.visible) terreVole(hp.x + h.overDir.x * 0.3, hp.z + h.overDir.z * 0.3, h.overDir.x, h.overDir.z, 14, 3.4); } if (u > 0.5) { h.freinA = 0; h.freinT = false; } }   // (v10.56) il plante les antérieurs, la terre vole   // emporté par son élan, il file tout droit et doit se retourner
             moveDog(h, tx, tz, speed, dt);
         }
 
@@ -30242,12 +30269,14 @@ void main() { vP = pcoord;
             // ses mesures (le corps, sans la queue) : longueur, hauteur du dos en course, épaisseur couché sur le flanc
             const DIM = { LAPIN: [0.38, 0.2, 0.13], LIEVRE: [0.58, 0.3, 0.16], RENARD: [0.7, 0.36, 0.2], CHEVREUIL: [1.1, 0.72, 0.3] }[selectedAnimal] || [size, 0.4, size * 0.3], sc = (state.profile && state.profile.look && state.profile.look.scale) || 1;
             state.prise = { t: 0, stage: 'COIFFE', msg, ang: Math.atan2(hd.x, hd.z), v: PRISE_V[selectedAnimal] || 7, size, len: DIM[0] * sc, hgt: DIM[1] * sc, wid: DIM[2] * sc, r: 0.12 + DIM[0] * sc * 0.42, ring: [], barkT: 0, voixT: 0, noteT: 0, last: 0 };
-            for (const q of pack) bankReset(q, q.mesh.children[0]); bankReset(animObj, animObj.mesh && animObj.mesh.children[0]);
+            for (const q of pack) { bankReset(q, q.mesh.children[0]); q.freinA = 0; if (q.mesh.userData.gltf) q.mesh.userData.gltf.frein = 0; } bankReset(animObj, animObj.mesh && animObj.mesh.children[0]);
             h.mode = 'PRISE'; h.prey = null; h.water = null; h.percer = null; h.pr = { role: 'LEAD', ml: priseMl(h), jaw: 0 };
+            // (v10.56) le lièvre sur ses fins, pris en course sur la terre ferme : le dernier crochet, puis la prise en deux temps (priseCrochet)
+            { const P = state.prise; P.cro = selectedAnimal === 'LIEVRE' && state.animalState === 'TIRED' && !window.BB_ON && waterDepth(a.x, a.z) <= 0.05; if (P.cro) { P.v = Math.max(3.5, Math.min(6, state.animSpeed || 4.5)); P.tc = null; P.TB = 99; P.T2 = 99; } }
             state.prise.lead = h; state.autoRide = false; state.goTo = null; state.isSniffing = false;
             animalGroup.visible = true; state.guideMark = { x: a.x, z: a.z, f: null };
             playHoundVoice(h.mesh.position, h.voice, 1, false, false, 'VUE');
-            showAlert(`${h.name.toUpperCase()} COIFFE ${type.le.toUpperCase()} !`);
+            if (!state.prise.cro) showAlert(`${h.name.toUpperCase()} COIFFE ${type.le.toUpperCase()} !`);
             { const c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z);   // loin de la prise : où elle est, et comment y aller vite (sauf en Tradition : à l'oreille, au bruit de la mêlée)
               if (d > 90 && !isTrad()) showBanner(`🐕 Ils l'ont coiffé, à ${Math.round(d * DIST_K / 10) * 10} m ! Allez relever ${type.le} avant le valet : colonne jaune sur la carte${d > 90 ? ', ou J pour y filer par le plus court' : ''}.`, 8); }
             chron('coiffe', `${h.name} coiffe ${type.le}`, a.x, a.z);
@@ -30275,6 +30304,48 @@ void main() { vP = pcoord;
             p.y = priseY(p.x, p.z, chienH(h), h.mesh) + (d < 0.4 && pose === 'LIE' ? 0 : off);
             return d;
         }
+        // (v10.56) LE DERNIER CROCHET, d'après une vidéo d'hallali de lièvre. Le chien arrive dessus : le lièvre s'écrase, le laisse venir, se retourne sous lui et ressort derrière. Le chien claque dans le vide, déborde, plante les antérieurs
+        //  (la terre vole), pivote, et revient à son flanc ; le deuxième chien arrive au même instant. u : le temps depuis l'écrasement. 0,3 : il tourne ; 0,3 à 0,6 : le chien freine ; 0,6 à 0,8 : il pivote ; 1,4 : saisi.
+        const CRO_TB = 1.4;
+        function priseCrochet(P, dt, sm) {
+            const a = animalGroup.position, L = P.lead, hp = L.mesh.position, G = L.mesh.userData.gltf, Ga = animObj.mesh && animObj.mesh.userData.gltf, wd = x => Math.atan2(Math.sin(x), Math.cos(x)), cl = (x, m) => Math.max(-m, Math.min(m, x));
+            const d = Math.hypot(a.x - hp.x, a.z - hp.z); if (P.dy == null) { const f = headingOf(L.mesh); P.dy = Math.atan2(f.x, f.z); P.dv = Math.max(6.5, P.v + 2); }
+            if (P.tc == null && (d < 1.8 || P.t > 1.2)) { P.tc = P.t; P.TB = P.t + CRO_TB; P.T2 = P.TB + 1.1; showAlert(`LE LIÈVRE S'ÉCRASE… ET CROCHÈTE SOUS ${L.name.toUpperCase()} !`); const x = Math.cos(P.ang) * (hp.x - a.x) - Math.sin(P.ang) * (hp.z - a.z);
+                const libre = s => { const an = P.ang + s * 2.4; let n = 0; for (let r = 0.6; r <= 3.2; r += 0.4) if (priseBlk(a.x + Math.sin(an) * r, a.z + Math.cos(an) * r) || waterDepth(a.x + Math.sin(an) * r, a.z + Math.cos(an) * r) > 0.1) n++; return n; }, s0 = x > 0 ? 1 : -1; P.cs = libre(s0) <= libre(-s0) ? s0 : -s0; }   // il tourne du côté du chien, sous lui
+            const u = P.tc == null ? -1 : P.t - P.tc, TB = CRO_TB;
+            // le lièvre
+            const v = u < 0 ? P.v : u < 0.3 ? P.v * (1 - sm(u, 0, 0.16)) + 0.15 : u < 0.62 ? 0.15 + 2.6 * sm(u, 0.3, 0.55) : 2.75 + 0.5 * sm(u, 0.62, 1); P.vb = v;
+            if (u >= 0.27 && u < 0.62) P.ang += P.cs * 2.45 / 0.35 * dt;
+            if (Ga) Ga.ecr = u < 0 ? 0 : Math.max(0, sm(u, 0, 0.14) * (1 - sm(u, 0.34, 0.6)));
+            if (v > 1.5) { const u0 = obsSteer(P.av || (P.av = {}), a.x, a.z, Math.sin(P.ang), Math.cos(P.ang), 2.2, 0.25); P.ang += cl(wd(Math.atan2(u0.x, u0.z) - P.ang), 3 * dt); }
+            const nx = a.x + Math.sin(P.ang) * v * dt, nz = a.z + Math.cos(P.ang) * v * dt; if (!priseBlk(nx, nz) && Math.abs(nx) < CONFIG.pathLimit && Math.abs(nz) < CONFIG.pathLimit) { a.x = nx; a.z = nz; obsPush(a, 0.25); } else if (v > 0.3) P.ang += 1.5 * dt;
+            if (u >= 0.36 && !P.e1) { P.e1 = true; terreVole(a.x, a.z, -Math.sin(P.ang), -Math.cos(P.ang), 8, 1.3); }
+            const vv = u > 0.05 && u < 0.4 ? v : Math.max(v, 3.2); lookFlat(animalGroup, a.x + Math.sin(P.ang), a.z + Math.cos(P.ang)); a.y = priseY(a.x, a.z, gibierH()) + (animateGait(animObj, vv, dt, null) || 0) * (1 - (Ga && Ga.ecr || 0)); state.animSpeed = v;
+            // le chien : droit dessus, emporté ; il freine ; il pivote ; il revient
+            const ox = hp.x, oz = hp.z, sd = P.sd || (P.sd = 1); let brk = 0, jaw = 0.3 + 0.3 * Math.max(0, Math.sin(P.t * 7)), kC = 0;
+            if (u < 0.72) {
+                const want = Math.atan2(a.x - hp.x, a.z - hp.z); if (u < 0.12) P.dy += cl(wd(want - P.dy), 7 * dt);   // au dernier instant, il est lancé : il ne peut plus tourner
+                const s = u < 0.3 ? P.dv : P.dv * (1 - sm(u, 0.3, 0.64)); brk = sm(u, 0.27, 0.38) * (1 - sm(u, 0.62, 0.78));
+                if (u >= 0.6) P.dy += cl(wd(want - P.dy), 9 * dt);
+                const x = hp.x + Math.sin(P.dy) * s * dt, z = hp.z + Math.cos(P.dy) * s * dt; if (!priseBlk(x, z)) { hp.x = x; hp.z = z; } obsPush(hp, 0.2);
+                if (u > 0.08 && u < 0.42) jaw = u < 0.3 ? 1 : 0.05;   // la gueule ouverte sur lui, et qui claque dans le vide
+                if (u >= 0.34 && !P.e2) { P.e2 = true; terreVole(hp.x + Math.sin(P.dy) * 0.35, hp.z + Math.cos(P.dy) * 0.35, Math.sin(P.dy), Math.cos(P.dy), 60, 4.4); }
+                if (u >= 0.62 && !P.e3) { P.e3 = true; terreVole(hp.x, hp.z, -Math.sin(P.dy), -Math.cos(P.dy), 10, 1.5); }
+                P.from = { x: hp.x, z: hp.z }; if (G) G.dip = (G.dip || 0) + ((u > 0 && u < 0.36 ? 0.75 : 0) - (G.dip || 0)) * Math.min(1, dt * 14);
+            } else {
+                kC = sm(u, TB - 0.25, TB); jaw = u > TB - 0.4 ? 1 : 0.5;
+                if (!P.rev) { P.rev = true; const D = { x: Math.sin(P.ang), z: Math.cos(P.ang) }, c = D.z * (hp.x - a.x) - D.x * (hp.z - a.z); P.sd = c >= 0 ? 1 : -1; }
+                const D = { x: Math.sin(P.ang), z: Math.cos(P.ang) }, Rv = { x: D.z * P.sd, z: -D.x * P.sd }, phi = 0.55, fd = { x: D.x * Math.cos(phi) - Rv.x * Math.sin(phi), z: D.z * Math.cos(phi) - Rv.z * Math.sin(phi) };
+                if (P.vi == null) { const BD = preyBody(); P.vi = BD ? BD.loin : null; } animalGroup.updateMatrixWorld(true); const pk = skinPt(P.vi) || a, s = sm(u, 0.72, TB), ml = L.pr.ml;
+                const lat = 0.16 * (1 - kC), tx = pk.x - fd.x * ml + Rv.x * lat, tz = pk.z - fd.z * ml + Rv.z * lat; hp.x = P.from.x + (tx - P.from.x) * s; hp.z = P.from.z + (tz - P.from.z) * s;
+                const dx = hp.x - ox, dz = hp.z - oz, w = Math.hypot(dx, dz) > 0.01 && kC < 0.3 ? Math.atan2(tx - hp.x, tz - hp.z) : Math.atan2(fd.x, fd.z); if (Math.hypot(tx - hp.x, tz - hp.z) > 0.25 || kC > 0) P.dy += cl(wd(w - P.dy), 11 * dt); P.fd = { x: Math.sin(P.dy), z: Math.cos(P.dy) };
+            }
+            { L.nose = 0; if (G) { G.nose = 0; G.frein = brk; } } const vd = Math.hypot(hp.x - ox, hp.z - oz) / Math.max(dt, 1e-3);
+            L.mesh.lookAt(hp.x + Math.sin(P.dy), hp.y, hp.z + Math.cos(P.dy)); const off = animateGait(L, Math.max(0.5, Math.min(9, vd)), dt, null) || 0; hp.y = priseY(hp.x, hp.z, chienH(L), L.mesh) + off * (1 - brk) * (1 - kC);
+            if (kC > 0) { const T = skinPt(P.vi); if (T) biteSnap(L, { x: T.x, y: T.y + 0.05 * (1 - kC), z: T.z }, kC); }
+            L.pr.jaw += (jaw - L.pr.jaw) * Math.min(1, dt * 22); setJaw(L, L.pr.jaw);
+            if (u >= 0.3 && !P.clac) { P.clac = true; showBanner(`${L.name} claque dans le vide : il l'a débordé !`, 2); }
+        }
         function priseStep(dt) {
             const P = state.prise; if (!P) return;
             P.t += dt; const a = animalGroup.position, c = camera.position, type = GAME_TYPES[selectedAnimal];
@@ -30290,8 +30361,10 @@ void main() { vP = pcoord;
             if (P.stage === 'COIFFE' || P.stage === 'TENU') {
                 // l'animal : il court encore, tente un dernier crochet ; le chien de tête le rejoint, le longe, lui passe la tête par-dessus le dos
                 // et referme les mâchoires de part et d'autre des flancs : l'animal est stoppé net, puis le chien le secoue et l'achève
-                const T1 = 2.6, T2 = 4.4, TB = 2.3, small = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN', deer = selectedAnimal === 'CHEVREUIL';
+                const TB = P.cro ? P.TB : 2.3, T1 = P.cro ? TB + 0.1 : 2.6, T2 = P.cro ? P.T2 : 4.4, small = selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN', deer = selectedAnimal === 'CHEVREUIL';
                 const sm = (x, e0, e1) => { const u = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return u * u * (3 - 2 * u); };
+                if (P.cro && P.t < TB) priseCrochet(P, dt, sm); else {
+                if (P.cro && P.frein0 == null) { P.frein0 = 1; const G = L.mesh.userData.gltf, Ga = animObj.mesh && animObj.mesh.userData.gltf; if (G) G.frein = 0; if (Ga) Ga.ecr = 0; showAlert(`${L.name.toUpperCase()} COIFFE ${type.le.toUpperCase()} !`); }
                 let v; if (P.t < TB) { const k = P.t / T1; v = P.v * (1 - 0.3 * k); P.ang += (P.t > 0.8 && P.t < 1.5 ? Math.sin((P.t - 0.8) / 0.7 * Math.PI) * 1.6 : 0) * dt; P.vb = v; }
                 else v = (P.vb || P.v * 0.7) * Math.max(0, 1 - (P.t - TB) / (deer ? 1.4 : 0.8));   // saisi : il est stoppé en moins d'une seconde (le chevreuil traîne un peu le chien)
                 v = wadeV(a.x, a.z, gibierH(), v, (SWIM_V[selectedAnimal] || 1) * nageForce(), v);   // (v10.36) dans l'eau, il patauge ou nage
@@ -30306,7 +30379,7 @@ void main() { vP = pcoord;
                 // le chien de tête : derrière l'animal, il le manque au crochet ; puis il vient le long de son flanc, à sa hauteur et à sa vitesse ;
                 // il lui passe la tête par-dessus le dos et le saisit en travers des reins, une mâchoire de chaque côté
                 const sd = P.sd || (P.sd = Math.random() < 0.5 ? 1 : -1), Rv = { x: D.z * sd, z: -D.x * sd };   // le côté par où il le longe
-                const kA = sm(P.t, 0, 1.5), kB = sm(P.t, 1.5, 2.0), kC = sm(P.t, 2.0, TB), hold = P.t >= TB;
+                const kA = sm(P.t, 0, 1.5), kB = sm(P.t, 1.5, 2.0), kC = P.cro ? 1 : sm(P.t, 2.0, TB), hold = P.t >= TB;
                 const lon = (-(P.len * 0.5 + 0.1 + 0.6 * (1 - kA))) * (1 - kB) + (P.len * 0.12) * kB * (1 - kC) + (-P.len * 0.06) * kC;   // le long de l'animal (+ : vers sa tête)
                 const lat = (0.22 * kA * (1 - kB) + (P.wid * 0.5 + 0.1) * kB) * (1 - kC) + (deer ? P.wid * 0.45 : 0.02) * kC + (P.stage === 'COIFFE' && P.t < 1.5 ? 0.12 * Math.sin(P.t * 3) : 0);   // à côté de lui, puis la gueule au-dessus de l'échine
                 const gy = priseY(a.x, a.z, gibierH()), ty = gy + P.hgt * (0.7 + 0.15 * kB) * (1 - kC) + (deer ? P.hgt * 0.72 : P.hgt * (hold ? 0.93 : 1) + (hold ? 0 : 0.03)) * kC;   // (le chevreuil, trop haut pour qu'il lui passe la tête par-dessus : il le saisit au flanc, sous l'échine)
@@ -30336,6 +30409,7 @@ void main() { vP = pcoord;
                         const m = biteSnap(L, { x: A.x, y: ty, z: A.z }, 1, true);
                         if (m) { a.x += m.x - A.x; a.z += m.z - A.z; if (small) a.y = Math.max(priseY(a.x, a.z, gibierH()) - 0.03, a.y + m.y - A.y); animalGroup.updateMatrixWorld(true); } }
                 }
+                }
                 if (P.stage === 'COIFFE' && P.t >= T1) P.stage = 'TENU';
                 if (P.stage === 'TENU' && (P.t >= T2 || (deer && P.t > T1 + 1 && P.ring.filter(h => h.mesh.position.distanceTo(a) < 3).length >= 2))) { if (priseRamene(P)) return; priseBas(); }
             } else if (P.stage !== 'MEUTE' && P.stage !== 'TENIR' && P.stage !== 'LEVE') {
@@ -30364,7 +30438,11 @@ void main() { vP = pcoord;
                     continue;
                 }
                 const aTerre = P.stage !== 'COIFFE' && P.stage !== 'TENU';
-                if (!aTerre || P.t < (o.turn ?? 0) || o.row) {   // pendant la course, ou en attendant son tour : autour, la gueule ouverte, il se récrie et cherche sa place
+                if (P.cro && !aTerre && P.stage === 'COIFFE') {   // (v10.56) ils arrivent l'un après l'autre : le deuxième quand le premier le saisit, cinq ou six dans les deux secondes ; en attendant, ils accourent sans lui couper la route
+                    if (o.arr == null) { const R = P.ring.filter(q => q.pr.arr == null).sort((x, y) => x.mesh.position.distanceTo(a) - y.mesh.position.distanceTo(a)), n0 = P.ring.length - R.length; R.forEach((q, i) => q.pr.arr = CRO_TB - 0.1 + 0.13 * (n0 + i)); }
+                    const p = h.mesh.position, d = Math.hypot(p.x - a.x, p.z - a.z), left = Math.max(0.12, (P.tc == null ? 0.4 : P.tc - P.t) + o.arr), rr = P.r + o.ml + 0.1, an = Math.atan2(p.x - a.x, p.z - a.z); o.an = an;
+                    priseMove(h, a.x + Math.sin(an) * rr, a.z + Math.cos(an) * rr, a.x, a.z, dt, Math.max(2, Math.min(9.5, (d - rr) / left)), null); o.jaw += (0.35 + 0.5 * Math.max(0, Math.sin(o.ph * 6)) - o.jaw) * Math.min(1, dt * 8); setJaw(h, o.jaw); liftHead(h, dt); continue; }
+                if (!aTerre && !P.cro || P.t < (o.turn ?? 0) || o.row || !aTerre && P.t < (P.tc || 0) + (o.arr ?? 9)) {   // pendant la course, ou en attendant son tour : autour, la gueule ouverte, il se récrie et cherche sa place
                     const rr = P.r + o.ml + 0.7 + o.row * 0.45; obsSlot(o, a.x, a.z, rr, 0.2);
                     const an = aTerre ? o.an : P.ang + Math.PI + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(o.an - P.ang - Math.PI), Math.cos(o.an - P.ang - Math.PI))));   // pendant la course, ils suivent derrière, pas tout autour
                     const tx = a.x + Math.sin(an) * rr, tz = a.z + Math.cos(an) * rr;
@@ -30512,7 +30590,7 @@ void main() { vP = pcoord;
             L.pr.turn = 0; L.pr.row = 0; L.pr.ph = L.pr.ph || 0; L.pr.back = 0; const taken = [L.pr.an], wrap = x => Math.atan2(Math.sin(x), Math.cos(x));
             P.ring.slice().sort((u, v) => u.mesh.position.distanceTo(a) - v.mesh.position.distanceTo(a)).forEach((h, k) => { const p = h.mesh.position; let an = Math.atan2(p.x - a.x, p.z - a.z) + (Math.random() - 0.5) * 0.3;
                 for (let it = 0; it < 12; it++) { const c = taken.find(t => Math.abs(wrap(an - t)) < 0.62); if (!c) break; an = c + (wrap(an - c) >= 0 ? 0.62 : -0.62); }
-                h.pr.an = an; h.pr.row = k >= 4 ? 1 : 0; if (!h.pr.row) taken.push(an); h.pr.turn = P.t + 0.3 + k * 0.35; });
+                h.pr.an = an; h.pr.row = k >= 4 ? 1 : 0; if (!h.pr.row) taken.push(an); h.pr.turn = P.cro ? P.t + (h.pr.bit ? 0 : 0.1 * k) : P.t + 0.3 + k * 0.35; });
             P.bas0 = { x: a.x, z: a.z };
             state.guideMark = { x: a.x, z: a.z, f: null };
             playFanfare('HALLALI', null, null, true);
@@ -30818,7 +30896,7 @@ void main() { vP = pcoord;
         //     Le récit de la chasse, au rapport, permet de le revoir.
         // =====================================================================
         const FILM = { on: false, done: false, noAuto: false, rec: null, last: null };
-        const FILM_NH = 32, FILM_HD = 24, FILM_ST = Object.keys(STATE_LABELS);
+        const FILM_NH = 32, FILM_HD = 26, FILM_ST = Object.keys(STATE_LABELS);
         const FILM_SZ = { LAPIN: 0.4, LIEVRE: 0.6, RENARD: 0.9, CHEVREUIL: 1.2, SANGLIER: 1.4, LOUP: 1.4, CERF: 2.2 };   // la longueur de l'animal : chaque plan est cadré à sa taille
         // l'enregistrement : [t, animal x z dy cap vitesse vu état, piqueux x z monté vitesse cap, crépuscule, pose de l'animal, bascule, chute, cheval laissé x z cap] puis, par chien, [x z dy cap drapeaux]
         function filmRec() {
@@ -30832,7 +30910,8 @@ void main() { vP = pcoord;
             const pc = FILM.pc || (FILM.pc = { x: c.x, z: c.z, t: state.elapsed }), pdt = state.elapsed - pc.t, v = state.inAbois ? (pdt > 0.05 && pdt < 1 ? Math.hypot(c.x - pc.x, c.z - pc.z) / pdt : 0) : state.playerSpeed || 0; pc.x = c.x; pc.z = c.z; pc.t = state.elapsed;
             s[0] = state.elapsed; s[1] = a.x; s[2] = a.z; s[3] = a.y - groundHeight(a.x, a.z); s[4] = state.prise && ['BAS', 'RELEVER', 'RAMENE'].includes(state.prise.stage) ? state.prise.ang : Math.atan2(ahd.x, ahd.z); s[5] = state.animSpeed || 0;
             s[6] = state.animalState !== 'TERRE' && animObj.mesh ? 1 + Math.max(0, Math.min(1, state.fatVue || 0)) : 0;   // (au jeu, on ne le voit que de près ; la caméra du film, elle, le voit)
-             s[23] = enSursaut() ? 1 : 0; s[7] = FILM_ST.indexOf(state.animalState); s[8] = c.x; s[9] = c.z; s[10] = m; s[11] = v;
+             s[23] = enSursaut() ? 1 : 0; { const P = state.prise, g = m => m && m.userData.gltf, G = P && P.cro && g(P.lead.mesh), Ga = P && P.cro && g(animObj.mesh); s[24] = Ga && Ga.ecr || 0; s[25] = G && G.frein || 0; }   // (v10.56) écrasé ; le chien de tête qui freine
+             s[7] = FILM_ST.indexOf(state.animalState); s[8] = c.x; s[9] = c.z; s[10] = m; s[11] = v;
             s[12] = m === 1 ? (state.hd ?? camera.rotation.y) : !state.inAbois && state.moveDir && v > 0.3 ? Math.atan2(-state.moveDir.x, -state.moveDir.z) : camera.rotation.y;
             s[13] = 1 - state.timeRemaining / (state.dayTotal || 1); s[14] = state.prise ? (['COIFFE', 'TENU'].includes(state.prise.stage) || state.prise.stage === 'RAMENE' && !state.prise.limp ? 0 : ['BAS', 'RELEVER'].includes(state.prise.stage) ? 4 + (state.prise.layK || 0) : 3) : state.animPose === 'LIE' ? 1 : state.animPose === 'SIT' ? 2 : 0;
             { const P = state.prise, on = P && P.q0 && P.fallK != null && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage); s[15] = on ? P.roll || 0 : 0; s[16] = on ? P.hgt * 0.55 : 0; }   // (v9.82) mis bas : la bascule sur le flanc
@@ -30842,7 +30921,7 @@ void main() { vP = pcoord;
                 if (!p || h.mode === 'CAMION' || (!h.mesh.visible && Math.hypot(p.x - c.x, p.z - c.z) < 200)) { s[o] = NaN; continue; }   // loin du piqueux, le chien est caché mais il court
                 const hd = headingOf(h.mesh); s[o] = p.x; s[o + 1] = p.z; s[o + 2] = h.mesh.visible ? p.y - groundHeight(p.x, p.z) : 0; s[o + 3] = Math.atan2(hd.x, hd.z);
                 s[o + 4] = ((h.nose || 0) > 0.5 ? 1 : 0) | (h.mode === 'REPOS' || h.stillT > h.lieAfter ? 2 : h.stillT > h.sitAfter ? 4 : 0) | (h.mode === 'ABOIS' || onTrueVoie(h) ? 8 : 0);
-                if (state.prise && h.pr) { const P = state.prise, ld = h === P.lead, hd2 = P.stage === 'COIFFE' || P.stage === 'TENU' || P.stage === 'RAMENE'; s[o + 4] = s[o + 4] | (ld && hd2 && P.t >= 2.25 || !hd2 && h.pr.bit && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage) ? 16 : 0) | (h.pr.jaw > 0.3 ? 32 : 0) | (ld && hd2 ? 64 : 0); const vi = ld && hd2 ? P.vi : h.pr.vi; if (vi != null && s[o + 4] & 16) s[o + 4] += 128 * (vi + 1); } }   // (v10.09) les crocs posés, la gueule ouverte, celui qui l'a saisi, et au-delà de 128 le point de la peau qu'il tient
+                if (state.prise && h.pr) { const P = state.prise, ld = h === P.lead, hd2 = P.stage === 'COIFFE' || P.stage === 'TENU' || P.stage === 'RAMENE'; s[o + 4] = s[o + 4] | (ld && hd2 && P.t >= (P.cro ? P.TB : 2.25) || !hd2 && h.pr.bit && !['TENIR', 'MEUTE', 'LEVE'].includes(P.stage) ? 16 : 0) | (h.pr.jaw > 0.3 ? 32 : 0) | (ld && hd2 ? 64 : 0); const vi = ld && hd2 ? P.vi : h.pr.vi; if (vi != null && s[o + 4] & 16) s[o + 4] += 128 * (vi + 1); } }   // (v10.09) les crocs posés, la gueule ouverte, celui qui l'a saisi, et au-delà de 128 le point de la peau qu'il tient
             R.S.push(s);
             if (!state.hasLaunched && R.S.length > 60) R.S.shift();   // avant le lancer, on ne garde que les quinze dernières secondes
             if (R.S.length >= 16000) { R.S = R.S.filter((_, i) => !(i & 1)); R.dt *= 2; }   // une très longue chasse : une image sur deux
@@ -31133,13 +31212,13 @@ void main() { vP = pcoord;
             if (A[6]) { const x = fL(F, 1), z = fL(F, 2), same = (F.A[16] > 0) === (F.B[16] > 0), dy = same ? fL(F, 3) : A[3], th = same ? fL(F, 15) : A[15];
                 animalGroup.position.set(x, groundHeight(x, z) + dy, z); animalGroup.rotation.set(0, fAng(F, 4), 0);
                 if (animObj.mesh && FILM.q0y != null) animObj.mesh.position.y = FILM.q0y - (A[16] || 0); if (A[14] >= 4 && R.lay) { const k = Math.min(1, (F.B[14] >= 4 ? fL(F, 14) : A[14]) - 4); layGround(fAng(F, 4), R.lay.len, R.lay.wid, k * k); } if (th) animalGroup.rotateZ(th);   // (v9.82) mis bas par les chiens : sur le flanc
-                if (animObj.mesh) { const G = animObj.mesh.userData.gltf, pc = A[14]; if (G) { G.lookAt = null; G.tapi = pc === 1 && FILM_ST[A[7]] === 'HIDE'; const ft = A[6] - 1; if (Math.abs((G.fat ?? -1) - ft) > 0.25) G.fat = ft; epreuveTick(animObj.mesh, selectedAnimal, ft, dt, { vue: selectedAnimal === 'LIEVRE' && R.H.some((h, i) => { const o = FILM_HD + i * 5; return Math.hypot(F.A[o] - A[1], F.A[o + 1] - A[2]) < 26; }), frais: A[23] > 0.5, usure: Math.max(ft, Math.min(0.6, ((A[0] || 0) - (state.launchT || 0)) / 900)), on: pc < 1, lie: pc === 1, bay: FILM_ST[A[7]] === 'BAYED', vite: true, ecu: true }); }   // (v10.14) A[6] : 1 + la fatigue visible
+                if (animObj.mesh) { const G = animObj.mesh.userData.gltf, pc = A[14]; if (G) { G.ecr = fL(F, 24); G.lookAt = null; G.tapi = pc === 1 && FILM_ST[A[7]] === 'HIDE'; const ft = A[6] - 1; if (Math.abs((G.fat ?? -1) - ft) > 0.25) G.fat = ft; epreuveTick(animObj.mesh, selectedAnimal, ft, dt, { vue: selectedAnimal === 'LIEVRE' && R.H.some((h, i) => { const o = FILM_HD + i * 5; return Math.hypot(F.A[o] - A[1], F.A[o + 1] - A[2]) < 26; }), frais: A[23] > 0.5, usure: Math.max(ft, Math.min(0.6, ((A[0] || 0) - (state.launchT || 0)) / 900)), on: pc < 1, lie: pc === 1, bay: FILM_ST[A[7]] === 'BAYED', vite: true, ecu: true }); }   // (v10.14) A[6] : 1 + la fatigue visible
                     if (!(A[16] > 0)) animateGait(animObj, ep > 0 ? FARM.va || 0 : fL(F, 5), dt, pc === 1 ? 'LIE' : pc === 2 ? 'SIT' : pc >= 3 || (ep > 0 && FARM.dead) ? 'DEAD' : null); } }   // (v10.09) basculé sur le flanc (chevreuil) : la pose ne change plus, comme au jeu (avant : il jouait aussi l'effondrement, et s'enfonçait dans le sol)
             for (let i = 0; i < R.H.length; i++) { const h = R.H[i], o = FILM_HD + i * 5; if (!h.mesh) continue;
                 if (isNaN(F.A[o]) || isNaN(F.B[o])) { h.mesh.visible = false; continue; }
                 const x = fL(F, o), z = fL(F, o + 1), v = Math.hypot(F.B[o] - F.A[o], F.B[o + 1] - F.A[o + 1]) / F.dAB, fl = A[o + 4];
                 h.mesh.visible = true; h.mesh.position.set(x, groundHeight(x, z) + fL(F, o + 2), z); h.mesh.rotation.set(0, fAng(F, o + 3), 0);
-                const G = h.mesh.userData.gltf; if (G) { G.nose = fl & 1 ? 1 : 0; G.lieDeep = false; }
+                const G = h.mesh.userData.gltf; if (G) { G.nose = fl & 1 ? 1 : 0; G.lieDeep = false; G.frein = fl & 64 ? fL(F, 25) : 0; if (G.frein > 0.5 && !(FILM.tv > t - 0.5 && FILM.tv <= t)) { FILM.tv = t; const f = fAng(F, o + 3); terreVole(x + Math.sin(f) * 0.35, z + Math.cos(f) * 0.35, Math.sin(f), Math.cos(f), 60, 4.4); } }
                 animateGait(h, fl & 16 && !(fl & 64) ? 0 : v, dt, v < 0.3 && !(fl & 16) ? (fl & 2 ? 'LIE' : fl & 4 ? 'SIT' : null) : null);
                 if (FILM.bay[i] > 0) { FILM.bay[i] = Math.max(0, FILM.bay[i] - dt * 2.5); setJaw(h, FILM.bay[i]); }
                 // (v10.09) la prise : au film comme au jeu, les crocs sur la peau de l'animal
@@ -31225,7 +31304,7 @@ void main() { vP = pcoord;
                 if (!F.fanDone && g.fan && F.tau > 0.4) { F.fanDone = true; hornStop(); playFanfare(g.fan, F.cp.clone().add(new THREE.Vector3(6, 0, 6)), null, true); document.getElementById('fanfare-banner').style.opacity = 0; }
                 return; }
             const t = g.ta + Math.min(F.tau, g.dur) * g.sp, Fa = filmPose(t, dt * g.sp);
-            filmCam(g, t, F.tau, dt, false);
+            filmCam(g, t, F.tau, dt, false); motteTick(dt * g.sp);
             if (g.serve && !FARM.hit && t - F.plan.t1 > (FARM.tHit || 0.78)) { FARM.hit = true; try { playSound('strike'); playThud(0.7); } catch (e) {} }   // le coup porté
             setDusk(Math.min(0.88, fL(Fa, 13)));   // (la nuit qui tombe, mais qu'on voie encore quelque chose)
             try { updateFog(dt); } catch (e) {} DUSK.woodK = 0;
@@ -32322,7 +32401,7 @@ void main() { vP = pcoord;
             if (state.recherche) { if (!state.recherche.done) rechercheStep(dt); return; }   // le soir ou le lendemain : à la recherche du chien perdu
             state.elapsed += dt;
             state.timeRemaining = Math.max(0, state.timeRemaining - dt);
-            earTick(dt); try { mudTick(dt); refugeTick(dt); snowTick(dt); indTick(dt); } catch (e) { console.error(e); }
+            earTick(dt); try { mudTick(dt); refugeTick(dt); snowTick(dt); motteTick(dt); indTick(dt); } catch (e) { console.error(e); }
             { const f = 1 - state.timeRemaining / (state.dayTotal || 1); setDusk(f); setHud('timer-val', 'text', duskLabel(f) + (state.boost > 1 ? `  ⏩×${state.boost}` : ''));
               if (f > 0.78 && !state.duskSaid) { state.duskSaid = 1; showBanner('Le soleil décline : la chasse ne durera plus très longtemps.', 5); }
               if (f > 0.92 && state.duskSaid === 1) { state.duskSaid = 2; showBanner('Le jour baisse : bientôt il faudra sonner la retraite. Il faut prendre maintenant, ou jamais.', 6); } }
