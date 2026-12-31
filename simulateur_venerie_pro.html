@@ -16693,7 +16693,7 @@ void main() { vP = pcoord;
                 if (e.code==='KeyB') toggleTrail();
                 if (e.code==='KeyP') toggleMount();
                 if (e.code==='KeyN') { if (e.shiftKey) toggleNames(); else toggleBoat(); }   // N : la barque ; Maj+N : le nom des chiens
-                if (e.code==='KeyE') talkToFollower();
+                if (e.code==='KeyE') { if (!(e.shiftKey && soinValet())) talkToFollower(); }   // Maj+E : un valet au secours d'un chien blessé
                 if (e.code==='KeyU') { if (e.shiftKey) sendStopper(); else callFollower(); }   // U : appeler un suiveur ; Maj+U : envoyer des suiveurs arrêter les chiens au change
                 if (e.code==='KeyC') { if (e.shiftKey) rompreChiens(); else toggleView(); }   // C : la vue ; Maj+C : rompre au fouet
                 if (e.code==='KeyI') toggleAutoRide();
@@ -17403,6 +17403,7 @@ void main() { vP = pcoord;
         function toggleMount() {
             if (!isHorseHunt()) { showAlert("VOUS CHASSEZ À PIED AUJOURD'HUI"); return; }
             if (state.inAbois) { aboisRemount(); return; }   // (v9.55) aux abois, P : on revient à son cheval, on remonte (l'animal hors d'atteinte, une clôture), on remet pied à terre plus loin pour servir
+            if (state.soin) { showAlert(state.soin.st === 'BRAS' ? 'VOUS PORTEZ UN CHIEN : CONFIEZ-LE AU CAMION, OU E POUR LE REPOSER' : 'VOUS PANSEZ VOTRE CHIEN'); return; }
             if (state.mountAnim) return;
             if (isMounted()) {   // (v9.89) on arrête d'abord son cheval, puis on met pied à terre au montoir
                 if (state.spd > 1.2) { state.wantDown = true; state.gait = 0; state.autoRide = false; showAlert("VOUS ARRÊTEZ VOTRE CHEVAL POUR METTRE PIED À TERRE"); return; }
@@ -17925,6 +17926,7 @@ void main() { vP = pcoord;
             h.stunT = Math.max(h.stunT || 0, 0.5 + Math.random() * (cr.culee ? 1.2 : 0.8)); bstat('vigne:chien-ralenti');   // il trébuche : un instant ralenti, comme le gibier
             if (r < (cr.culee ? 0.06 : 0.03)) { h.wireT = 2 + Math.random() * 4; h.wireWhy = why; bstat('vigne:chien-pris');   // pris pour de bon : il se débat, debout, et se dégage
                 if (state.elapsed - (state.vineHoundSaid || -99) > 25 && !isTrad()) { state.vineHoundSaid = state.elapsed; showBanner(`🐕 ${h.name} s'est pris dans ${why} : il se débat et se dégage.`, 4); } }
+            else if (r < (cr.culee ? 0.075 : 0.036) && !h.lame && !h.injured && soinActif() && Math.random() < 0.4) { injureHound(h, 'blessé dans la vigne', 4 + Math.random() * 8); bstat('vigne:chien-blesse'); chron('boite', `${h.name} se blesse dans la vigne (${why})`, p.x, p.z); }   // (v10.59) le fil l'a ouvert : il ne peut plus suivre, il faut aller à lui
             else if (r < (cr.culee ? 0.075 : 0.036) && !h.lame && !h.injured) { h.lame = why; bstat('vigne:chien-boite');   // il s'y est fait mal : il boite (il chasse encore, moins vite)
                 if (!isTrad()) showBanner(`🐕 ${h.name} s'est accroché${perduE(h)} dans ${why} : il boite un peu, mais il chasse.`, 4); chron('boite', `${h.name} boite (${why})`, p.x, p.z); }
         }
@@ -18292,6 +18294,8 @@ void main() { vP = pcoord;
             const who2 = mounted ? (() => { let r = null; if (VIEW.horseG) VIEW.horseG.traverse(o => { if (!r && o.userData && o.userData.human && o.userData.anim) r = o; }); return r; })() : VIEW.footG;
             let paV = false, aOff = null;
             if (state.prise && priseArm.g.visible && state.prise.fist && who2) { paV = true; priseArm.g.visible = false; aOff = priseAvatarArm(who2, state.prise.fist); if (aOff) animalGroup.position.add(aOff); }
+            else if (state.soin && state.soin.st === 'BRAS' && !mounted) soinAvatar(VIEW.footG);
+            else if (VIEW.soinOn && VIEW.footG) { VIEW.soinOn = false; VIEW.soinSeed = null; const A = VIEW.footG.userData.anim; if (A) for (const n of ['upperarm_r', 'lowerarm_r', 'upperarm_l', 'lowerarm_l']) hset(A, n, 0, 0, 0); }
             else if (VIEW.priseArmOn && who2) { VIEW.priseArmOn = false; const A = who2.userData.anim; if (A) for (const n of ['upperarm_r', 'lowerarm_r']) hset(A, n, 0, 0, 0); }
             const p0 = c.clone(), q0 = camera.quaternion.clone(), hv = horseView.visible;
             horseView.visible = false; camera.position.copy(VIEW.cam); camera.lookAt(look);
@@ -18354,6 +18358,7 @@ void main() { vP = pcoord;
                     want *= sprinting ? 1.12 : 1.18; body.anaer = Math.min(body.anaerMax, body.anaer + dt * (100 / PC.anaerDur) * 0.5);
                     if (!state.rejoinSaid) { state.rejoinSaid = true; showBanner('🐎 Votre cheval entend la menée au loin : il allonge et donne tout pour rejoindre la chasse.', 5); } }   // les talons en rythme : il allonge, et s'use moins
                 if (state.isSniffing) want *= 0.5;
+                if (state.soin) want = state.soin.st === 'BRAS' ? Math.min(want, 2.1) : 0;   // un chien dans les bras : on marche
                 if (mounted && state.jumpBoost) { if (state.elapsed < state.jumpBoost.until) want *= 1 + state.jumpBoost.k * Math.min(1, (state.jumpBoost.until - state.elapsed) / 0.6); else state.jumpBoost = null; }   // (v9.95) l'élan d'un saut bien emmené
                 // pente : à effort égal, on monte moins vite et on descend un peu plus vite
                 const ah = groundHeight(camera.position.x + move.x * 2, camera.position.z + move.z * 2) - groundHeight(camera.position.x, camera.position.z);
@@ -19957,6 +19962,10 @@ void main() { vP = pcoord;
             }
             if (state.blesse && !night) {   // (v10.59) mal servi : l'animal est compté pris, mais l'équipage n'en est pas fier ; blessé et perdu, c'est bien pire
                 const B = state.blesse, d = win ? -Math.min(3, B.n) : -4; dRep += d; out.piqueux.push(`<span class="car-bad">🗡 ${win ? `Mal servi ${B.n > 1 ? `(${B.n} mauvais coups : ` : '('}${B.ou.join(', ')}) avant d'être achevé` : `${GAME_TYPES[R.animal].le[0].toUpperCase() + GAME_TYPES[R.animal].le.slice(1)}, blessé (${B.ou.join(', ')}), n'a pas été retrouvé`} (${d} renommée).</span>`); }
+            if (!night) {   // (v10.59) les chiens blessés : secourus, ou oubliés
+                const Bl = pack.filter(h => h.injured), sec = Bl.filter(h => h.injured.assist === 'PIQ').length, oub = Bl.filter(h => soinBilan(h.injured).tard);
+                if (sec) { const q = Math.min(1, sec * 0.5); dRep += q; out.piqueux.push(`🩹 Vous avez porté assistance à ${sec} chien${sec > 1 ? 's' : ''} blessé${sec > 1 ? 's' : ''} (+${q} réputation).`); }
+                if (oub.length) { dRep -= 1; out.piqueux.push(`<span class="car-bad">🩸 ${oub.map(h => esc(h.name)).join(', ')} ${oub.length > 1 ? 'sont restés blessés' : 'est resté blessé'} sans secours : ${oub.length > 1 ? 'leur état s’est aggravé' : 'son état s’est aggravé'} (−1 réputation).</span>`); } }
             if (win && state.honneurs && !night) {   // les honneurs du pied : l'assistance juge le choix ; l'élu s'en souvient, l'oublié aussi
                 const Hn = state.honneurs, c = Hn.c, top = Hn.top, V = Hn.verdict;
                 const touch = (x, d, note) => { const e = x.eff || {}; if (e.ami) amiAdd(C, e.ami, d); else if (e.p) { const p = carGensAll(C).find(q => q.id === e.p.id) || e.p; gRel(C, p, d, note); } else if (e.staff) { const p = carGensAll(C).find(q => q.id === e.staff.id) || e.staff; gMoral(p, d); if (note) gNote(C, p, note); } };
@@ -19988,7 +19997,7 @@ void main() { vP = pcoord;
             { const BA = C.stats.byAnimal || (C.stats.byAnimal = {}), b = BA[R.animal] || (BA[R.animal] = { h: 0, p: 0 }); if (!night) { b.h++; if (win && !servi) b.p++; }
               const SS = C.seasonStats || (C.seasonStats = { hunts: 0, prises: 0 }); if (!night) { SS.hunts++; if (win && !servi) { SS.prises++; if (R.special === 'STHUBERT') SS.sth = true; if (state.profile && state.profile.age === 'VIEUX') SS.vieux = true; } } }
             // la meute
-            const prog = [], corrected = [], rompusTort = [], injured = [];
+            const prog = [], corrected = [], rompusTort = [], injured = [], soignes = [];
             let head = null, changeurs = [];
             const inPack = pack.map(h => C.kennel.find(k => k.id === h.cid)).filter(Boolean), creMean = inPack.length ? inPack.reduce((t, d) => t + creOf(d, R.animal), 0) / inPack.length : 0, creMean0 = creMean;
             for (const h of pack) {
@@ -20008,9 +20017,10 @@ void main() { vP = pcoord;
                 if (h.rompusATort) rompusTort.push(d.name);
                 if (h.injured) {
                     const J = h.injured, patte = /patte/.test(J.why);
-                    let sev = J.days <= 8 ? 'LEGER' : 'SERIEUX', days = J.days, why = J.why;
-                    if (!patte && Math.random() < 0.22) { sev = 'GRAVE'; days = Math.round(30 + Math.random() * 25); why += ', plaie profonde'; }
+                    const SB = soinBilan(J); let sev = J.days <= 8 ? 'LEGER' : 'SERIEUX', days = Math.round(J.days * SB.k), why = J.why;
+                    if (!patte && Math.random() < SB.grave) { sev = 'GRAVE'; days = Math.round(30 + Math.random() * 25); why += ', plaie profonde'; }
                     d.injury = { why, days, sev, care: null }; injured.push(d);
+                    if (J.assist && !night) { const cout = CARE_SEV[sev].vet; if (C.caisse >= cout) { C.caisse -= cout; d.injury.care = 'VET'; d.injury.days = Math.max(1, Math.ceil(days / 2)); soignes.push(`${esc(d.name)} (${cout} €)`); } }
                 } else if (h.lame) { d.injury = { why: `boiterie (accroché${d.sex === 'F' ? 'e' : ''} dans ${h.lame})`, days: Math.round(2 + Math.random() * 4), sev: 'LEGER', care: null }; injured.push(d); }   // la vigne : quelques jours de repos
                 d.fat = Math.max(0, Math.min(90, Math.round(100 - h.stamina)));
                 d.hunts++; if (win) d.prises++;
@@ -20025,7 +20035,8 @@ void main() { vP = pcoord;
             if (best.length) out.meute.push('Progrès : ' + best.map(p => `${esc(p.d.name)} (${p.dn > 0.002 ? 'nez +' + Math.round(p.dn * 100) : ''}${p.dn > 0.002 && p.ds > 0.002 ? ', ' : ''}${p.ds > 0.002 ? 'sagesse +' + Math.round(p.ds * 100) : ''}${p.de > 0.002 ? ', eau +' + Math.round(p.de * 100) : ''})`).join(' · '));
             if (corrected.length) out.meute.push(`<span class="car-good">Rompus et corrigés au change : ${corrected.map(esc).join(', ')} — ils en gagnent en sagesse.</span>`);
             if (rompusTort.length) out.meute.push(`<span class="car-bad">Rompus à tort, alors qu'ils étaient sur la bonne voie : ${rompusTort.map(esc).join(', ')}.</span>`);
-            if (injured.length) out.meute.push(`<span class="car-bad">🩹 Blessés : ${injured.map(d => esc(d.name)).join(', ')} — décidez de leurs soins ci-dessous.</span>`);
+            if (soignes.length) out.meute.push(`<span class="car-good">🩺 Emmenés au vétérinaire pendant la chasse : ${soignes.join(', ')}. Ils guériront deux fois plus vite.</span>`);
+            if (injured.some(d => !d.injury.care)) out.meute.push(`<span class="car-bad">🩹 Blessés : ${injured.filter(d => !d.injury.care).map(d => esc(d.name)).join(', ')} — décidez de leurs soins ci-dessous.</span>`);
             if (changeurs.length) out.meute.push(`<span class="car-bad">Ont surtout chassé le change ou fait riot : ${changeurs.slice(0, 6).map(esc).join(', ')}${changeurs.length > 6 ? '…' : ''}</span>`);
             const fatAvg = prog.length ? prog.reduce((s, p) => s + p.d.fat, 0) / prog.length : 0;
             out.meute.push(`Fatigue moyenne au retour : ${Math.round(fatAvg)}% (il faut environ ${Math.ceil(fatAvg / 22)} jour${fatAvg > 22 ? 's' : ''} pour l'effacer).`);
@@ -25426,8 +25437,115 @@ void main() { vP = pcoord;
             if (h.injured) return;
             h.injured = { why, days: Math.round(days || (8 + Math.random() * 17)) };
             h.mode = 'REPOS'; h.prey = null; h.stamina = Math.min(h.stamina, 30);
-            showBanner(`🩸 ${h.name} est ${why} !`, 3);
+            showBanner(`🩸 ${h.name} est ${why} !`, 3); soinDit(h);
         }
+        // =====================================================================
+        // --- (v10.59) LE CHIEN BLESSÉ : décousu au ferme, botté par un cheval, pris dans la vigne… il se couche et attend. On va à lui, on met pied à terre, on l'examine et on le panse ;
+        //     on appelle le camion des chiens ; on le prend dans ses bras et on le porte jusqu'à la route, où un valet l'emmène au vétérinaire. Ou bien on y envoie un valet à cheval,
+        //     qui le ramène en travers de sa selle. Laissé seul, sa blessure s'aggrave.
+        // =====================================================================
+        const SOIN_R = 2.6, SOIN_PANSE = 5;
+        const soinActif = () => !window.ADV_ON && !BB.on && !(state.recherche && !state.recherche.done);
+        const soinListe = () => soinActif() ? pack.filter(h => h.injured && !h.injured.remis && h.mode === 'REPOS') : [];
+        function soinProche(R) { const c = camera.position; let b = null, bd = R; for (const h of soinListe()) { if (h.soin === 'VALET') continue; const p = h.mesh.position, d = Math.hypot(p.x - c.x, p.z - c.z); if (d < bd) { bd = d; b = h; } } return b; }
+        const soinRoute = () => { const P = truck.path; return P && P.length ? P[P.length - 1] : { x: truck.x, z: truck.z }; };
+        const camionPres = r => truck.active && Math.hypot(camera.position.x - truck.x, camera.position.z - truck.z) < r;
+        const soinMal = h => { const w = h.injured.why; return /décousu|coup|bless|andouill|mordu/.test(w) && !/bott|vigne|patte/.test(w) ? 'une plaie' : /bott/.test(w) ? 'un mauvais coup de pied' : /vigne/.test(w) ? 'une entaille du fil de fer' : 'une patte abîmée'; };
+        function soinDit(h) {   // au moment de la blessure : où il est, ce qu'on peut faire
+            if (!soinActif()) return; const p = h.mesh.position;
+            if (LVL().mapModes && !state.guideMark) state.guideMark = { x: p.x, z: p.z, f: null };
+            if (!state.soinSaid) { state.soinSaid = true; setTimeout(() => { if (state.gameStarted && !h.injured.remis) showBanner(`🩹 Portez assistance à ${h.name} : rejoignez-le${isHorseHunt() ? ', pied à terre (P)' : ''}, puis E. Ou Maj+E : un valet y va. Laissé seul, son état s'aggrave.`, 8); }, 3200); } }
+        // K, près d'un chien pansé ou qu'on porte : le camion des chiens vient au plus près, par la route
+        function soinCamion() {
+            const S = state.soin, h = S && S.st === 'BRAS' ? S.h : soinProche(14); if (!h || !h.injured.panse || isMounted()) return false;
+            if (camionPres(12)) return false; const p = h.mesh.position; if (h.injured.camion && truck.path) { showBanner('🚚 Le camion est en route.', 3); return true; }
+            soinAppel(p.x, p.z, h); return true; }
+        function soinAppel(x, z, h) {   // renvoie la distance du camion, 0 s'il ne peut venir
+            if (!truck.active) {   // toute la meute est découplée : le camion est resté au rendez-vous
+                const a0 = Math.random() * 6.283; let ok = false; for (let k = 0; k < 16 && !ok; k++) { const a = a0 + k * 0.785, r = k < 8 ? 320 : 180, qx = Math.max(-HALF + 20, Math.min(HALF - 20, x + Math.cos(a) * r)), qz = Math.max(-HALF + 20, Math.min(HALF - 20, z + Math.sin(a) * r)); if (!nearestRoadCell(qx, qz, 15)) continue; placeTruck(qx, qz); ok = !!truckGoTo(x, z); }
+                if (!ok) { const c = nearestRoadCell(x, z, 60); if (c) placeTruck(c[0] * 4 - HALF + 2, c[1] * 4 - HALF + 2); else placeTruck(x + 8, z + 8); } }
+            const L = truckGoTo(x, z) || (() => { const c = nearestRoadCell(x, z, 60); if (c) { placeTruck(c[0] * 4 - HALF + 2, c[1] * 4 - HALF + 2); return 1; } placeTruck(x + 10, z + 10); return 1; })();
+            truck.follow = false; truck.soinP = truck.posted; truck.posted = true; h.injured.camion = true; const R = soinRoute(), d = Math.hypot(R.x - x, R.z - z);
+            if (LVL().mapModes && state.soin) state.guideMark = { x: R.x, z: R.z, f: null };
+            showAlert(`🚚 « LE CAMION ! UN CHIEN BLESSÉ ! » — IL VIENT SUR LA ROUTE, À ${Math.max(5, Math.round(d * DIST_K / 5) * 5)} M D'ICI`); playVoice(); chron('camion', `Vous appelez le camion pour ${h.name}`, x, z); return L; }
+        // E : panser, prendre dans ses bras, reposer, confier au valet du camion
+        function soinE() {
+            const S = state.soin; if (S && S.st === 'PANSE') return true;
+            if (S && S.st === 'BRAS') { if (camionPres(6.5) && !truck.path) soinRemettre(S.h, 'PIQ'); else soinPoser(); return true; }
+            const h = soinProche(isMounted() ? 7 : SOIN_R); if (!h || state.prise || state.inBoat || state.terre) return false;
+            if (isMounted()) { showAlert(`${h.name.toUpperCase()} EST LÀ, BLESSÉ${perduE(h).toUpperCase()} : PIED À TERRE (P)`); return true; }
+            if (!h.injured.panse) { state.soin = { h, st: 'PANSE', t: 0 }; state.autoRide = false; state.goTo = null; return true; }
+            state.soin = { h, st: 'BRAS', t: 0 }; h.soin = 'BRAS'; state.autoRide = false; showBanner(`Vous prenez ${h.name} dans vos bras.${h.injured.camion ? ' Portez-le au camion.' : ' K : appelez le camion.'}`, 4); if (h.injured.camion && LVL().mapModes) { const R = soinRoute(); state.guideMark = { x: R.x, z: R.z, f: null }; } return true; }
+        function soinPoser() { const S = state.soin; if (!S) return; state.soin = null; state.bendY = 0; soinBras(null); if (S.st !== 'BRAS') return; const h = S.h, c = camera.position, y = camera.rotation.y; h.soin = null; h.mesh.rotation.set(0, h.mesh.rotation.y, 0); h.mesh.position.set(c.x - Math.sin(y) * 0.9, 0, c.z - Math.cos(y) * 0.9); h.mesh.position.y = groundHeight(h.mesh.position.x, h.mesh.position.z); }
+        function soinRemettre(h, par) {
+            const J = h.injured; J.remis = true; J.assist = par; J.remisT = state.elapsed; h.soin = 'VETO'; h.mesh.visible = false; if (state.soin && state.soin.h === h) { state.soin = null; state.bendY = 0; soinBras(null); }
+            state.guideMark = null; truck.posted = !!truck.soinP; truck.huntT = 3; playThud(0.4); bstat('soin:' + par);
+            if (!pack.some(o => o.mode === 'CAMION')) { const a = Math.random() * 6.283; truck.posted = true; truckGoTo(truck.x + Math.cos(a) * 400, truck.z + Math.sin(a) * 400); }   // il part au vétérinaire
+            showBanner(`🚚 ${par === 'PIQ' ? 'Le valet installe' : 'Le valet a ramené'} ${h.name} ${par === 'PIQ' ? 'dans la paille du camion' : 'en travers de sa selle'} et l'emmène au vétérinaire.${isHorseHunt() && par === 'PIQ' ? ' À cheval !' : ''}`, 6); chron('veto', `${h.name} part au vétérinaire`, truck.x, truck.z); }
+        // Maj+E : un valet à cheval y va, le panse et le ramène en travers de sa selle jusqu'au camion
+        function soinValet() {
+            const c = camera.position, L = soinListe().filter(h => !h.soin).sort((a, b) => a.mesh.position.distanceTo(c) - b.mesh.position.distanceTo(c)), h = L[0]; if (!h) return false;
+            const p = h.mesh.position; let x = p.x + 1.3, z = p.z; for (let k = 0; k < 8 && (isBlocked(x, z, 1, false) || LT[getLandId(x, z)].water); k++) { x = p.x + Math.cos(k * 0.785) * 1.8; z = p.z + Math.sin(k * 0.785) * 1.8; }
+            const n0 = (state.valets || []).length; postValet(x, z); const v = state.valets && state.valets.length > n0 ? state.valets[state.valets.length - 1] : null; if (!v) return true;
+            v.soin = h; v.sst = 'VA'; h.soin = 'ATTEND'; if (state.guideMark && Math.hypot(state.guideMark.x - p.x, state.guideMark.z - p.z) < 5) state.guideMark = null;
+            showAlert(`${v.name.toUpperCase()} VA CHERCHER ${h.name.toUpperCase()} ET LE RAMÈNE AU CAMION`); return true; }
+        function soinValetTick(v, dt) {   // il est arrivé (v.ride est fini)
+            const h = v.soin, J = h.injured, p = h.mesh.position;
+            if (J.remis || h.mode !== 'REPOS') { v.soin = null; v.until = 0; return; }
+            if (v.sst === 'VA') { v.sst = 'PANSE'; v.sT = 0; const R = v.mesh.children.concat(v.hz.children).find(o => o.userData && o.userData.human) || personsOf(v.mesh)[0]; v.rider = R || null; if (R) R.visible = false;
+                const g = v.pied = buildPerson('TENUE', false, {}); const a = Math.atan2(p.x - v.x, p.z - v.z); g.position.set(p.x - Math.sin(a) * 0.65, groundHeight(p.x, p.z), p.z - Math.cos(a) * 0.65); g.rotation.y = a; scene.add(g); return; }
+            if (v.sst === 'PANSE') { v.sT += dt; if (v.pied && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 150) { humanAnim(v.pied, 0, dt); soinPenche(v.pied, Math.min(1, v.sT / 1.2, (14 - v.sT) / 1.2)); }
+                if (v.sT > 5 && !J.panse) { J.panse = true; soinBande(h); soinAppel(p.x, p.z, h); }
+                if (v.sT > 14) { if (v.pied) { scene.remove(v.pied); v.pied = null; } if (v.rider) v.rider.visible = true; h.soin = 'VALET'; h.vS = v; v.sst = 'RAMENE'; const R = soinRoute(); v.ride = { x: v.x, z: v.z, stuck: 0, v: 2.8 }; const d = Math.hypot(R.x - v.x, R.z - v.z), k = d > 4 ? (d - 3.2) / d : 0; v.x += (R.x - v.x) * k; v.z += (R.z - v.z) * k; v.activeAt = state.elapsed + d / 1.6; } return; }
+            if (v.sst === 'RAMENE' && !truck.path) { soinRemettre(h, 'VALET'); h.vS = null; v.soin = null; v.muet = true; v.active = true; v.until = state.elapsed + 25; } }
+        const soinPenche = (g, k) => { const A = g.userData.anim; if (A && k > 0) for (const n of ['spine_01', 'spine_02']) if (A.b[n]) A.b[n].b.rotateX(0.42 * k); };
+        // le pansement : une bande blanche qui épouse la peau (les triangles du corps, ou de la patte, autour du mal), légèrement décollée ; elle suit les os
+        const SOIN_M = new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.95, side: THREE.DoubleSide, skinning: true });
+        SOIN_M.onBeforeCompile = s => { s.vertexShader = 'attribute float bax; varying float vBax;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBax = bax;'); s.fragmentShader = 'varying float vBax;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (abs(vBax) > 1.0) discard; float tr = abs(fract(vBax * 2.5) - 0.5) * 2.0; diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(0.0, 0.22, tr));'); };   // le bord net, les tours de bande
+        function soinPeau(h) { let sk = null; h.mesh.updateWorldMatrix(true, false); h.mesh.updateMatrixWorld(true); h.mesh.traverse(o => { if (o.isSkinnedMesh && !o.userData.bande && o.geometry.attributes.skinIndex && (!sk || o.geometry.attributes.position.count > sk.geometry.attributes.position.count)) sk = o; }); return sk; }
+        function soinBande(h) {
+            const J = h.injured; if (J.bande) return; const sk = soinPeau(h); if (!sk) return; const g = sk.geometry, P = g.attributes.position, n = P.count, B = sk.skeleton.bones, patte = /vigne|patte/.test(J.why), dom = new Array(n), si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+            for (let i = 0; i < n; i++) { let bw = -1, b = 0; for (const c of ['X', 'Y', 'Z', 'W']) { const w = sw['get' + c](i); if (w > bw) { bw = w; b = si['get' + c](i); } } dom[i] = b; }
+            const nm = i => B[dom[i]].name, tronc = i => !/arm|leg|thigh|foot|hand|paw|tail|head|neck|ear|jaw|mouth|toe/i.test(nm(i)), avant = i => /^(lower|fore)arm\.?_?L/i.test(nm(i));
+            const box = f => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) if (f(i)) { const q = [P.getX(i), P.getY(i), P.getZ(i)]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], q[k]); b[k] = Math.max(b[k], q[k]); } } return { a, b, L: b.map((v, k) => v - a[k]) }; };
+            const f = patte && dom.some((_, i) => avant(i)) ? avant : tronc, X = box(f), ax = X.L.indexOf(Math.max(...X.L)), m = X.a[ax] + X.L[ax] * (f === avant ? 0.55 : 0.5), w = X.L[ax] * (f === avant ? 0.3 : 0.13);   // l'axe le plus long : du garrot aux reins, ou du coude au genou
+            const get = i => [P.getX(i), P.getY(i), P.getZ(i)][ax], ok = i => f(i), pr = i => Math.abs(get(i) - m) < w * 1.05, I = [], ix = g.index, N = ix ? ix.count : n; for (let t = 0; t < N; t += 3) { const v = [0, 1, 2].map(k => ix ? ix.getX(t + k) : t + k); if (ok(v[0]) && ok(v[1]) && ok(v[2]) && (v.some(pr) || (get(v[0]) - m) * (get(v[1]) - m) < 0 || (get(v[0]) - m) * (get(v[2]) - m) < 0)) I.push(...v); }
+            if (I.length < 12) return; const no = g.attributes.normal, e = Math.max(...X.L) * 0.012, V = new Float32Array(n * 3), k0 = attrK(P), kn = no ? attrK(no) : 1; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const c = ['X', 'Y', 'Z'][k]; V[i * 3 + k] = P['get' + c](i) * k0 + (no ? no['get' + c](i) * kn * e * k0 : 0); }
+            const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(V, 3)); if (no) G.setAttribute('normal', no); G.setAttribute('skinIndex', si); G.setAttribute('skinWeight', sw); { const X1 = new Float32Array(n); for (let i = 0; i < n; i++) X1[i] = (get(i) - m) / w; G.setAttribute('bax', new THREE.BufferAttribute(X1, 1)); } G.setIndex(I);
+            const M = new THREE.SkinnedMesh(G, SOIN_M); M.userData.bande = true; M.frustumCulled = false; sk.parent.add(M); M.position.copy(sk.position); M.quaternion.copy(sk.quaternion); M.scale.copy(sk.scale); M.bind(sk.skeleton, sk.bindMatrix); J.bande = M; }
+        // les deux bras, en vue subjective
+        const soinArms = [1, -1].map(s => { const g = new THREE.Group(), fist = new THREE.Group(), sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.05, 1, 10), HV.sleeve), cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.05, 10), HV.cuff); gloveFist(fist, HV.glove, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0); g.add(sleeve, cuff, fist); g.visible = false; scene.add(g); return { g, sleeve, cuff, fist, s }; });
+        const _soF = [new THREE.Vector3(), new THREE.Vector3()], _soS = new THREE.Vector3(), _soD = new THREE.Vector3();
+        function soinBras(on) { for (const A of soinArms) { A.g.visible = !!on; if (!on) continue; const s = A.s, F = camPt({ r: 0.2 * s, u: -0.63, f: 0.5 }, _soF[s > 0 ? 0 : 1]), S0 = camPt({ r: 0.27 * s, u: -0.42, f: -0.02 }, _soS), d = _soD.subVectors(F, S0), L = d.length(); d.divideScalar(L);
+            A.fist.position.copy(F); A.fist.rotation.set(0, Math.atan2(d.x, d.z), 0); A.sleeve.position.copy(S0).addScaledVector(d, (L - 0.06) / 2); A.sleeve.scale.set(1, L - 0.06, 1); A.sleeve.quaternion.setFromUnitVectors(AX_Y, d); A.cuff.position.copy(S0).addScaledVector(d, L - 0.08); A.cuff.quaternion.copy(A.sleeve.quaternion); } }
+        // vu de derrière : les deux avant-bras de l'avatar passent sous le corps du chien
+        function soinAvatar(g) { const A = g && g.userData.anim; if (!A || !A.b.hand_l || !A.b.hand_r) return; g.updateMatrixWorld(true); const q = g.getWorldQuaternion(new THREE.Quaternion()), f = new THREE.Vector3(0, 0, 1).applyQuaternion(q), r = new THREE.Vector3(-1, 0, 0).applyQuaternion(q), sp = (A.b.spine_03 || A.b.spine_02 || A.b.spine_01).b.getWorldPosition(new THREE.Vector3());
+            for (const [sd, s] of [['r', 1], ['l', -1]]) { const T = sp.clone().addScaledVector(f, 0.42).addScaledVector(r, 0.17 * s); T.y -= 0.12; const E = sp.clone().addScaledVector(f, 0.1).addScaledVector(r, 0.3 * s); E.y -= 0.2; VIEW.soinSeed = VIEW.soinSeed || {}; const e = VIEW.soinSeed[sd] || (VIEW.soinSeed[sd] = armReach(A, sd, T, E, 0.5)); hset(A, 'upperarm_' + sd, e[0], e[1], e[2]); hset(A, 'lowerarm_' + sd, e[3], 0, 0); } VIEW.soinOn = true; }   // (le geste est cherché une fois, puis gardé)
+        // chaque image, pour un chien pris en charge : au camion, dans les bras, ou en travers de la selle du valet ; vrai : il n'est plus à la meute
+        function soinChien(h, dt) {
+            const p = h.mesh.position, J = h.injured; if (!J || h.mode !== 'REPOS') { h.soin = null; return false; }
+            if (h.soin === 'VETO') { h.mesh.visible = false; p.set(truck.x, groundHeight(truck.x, truck.z), truck.z); return true; }
+            if (h.soin === 'BRAS' || h.soin === 'VALET') { h.mesh.visible = true; const G = h.mesh.userData.gltf; if (G) { G.nose = 0; G.lieDeep = false; G.curl = 0; } animateGait(h, 0, dt, 'LIE'); const H = h.mesh.userData.hgt || 0.6;
+                if (h.soin === 'BRAS') { const y = camera.rotation.y, sb = Math.sin((state.elapsed || 0) * 7) * 0.012 * Math.min(1, state.playerSpeed || 0); camPt({ r: 0.02, u: -0.72 + sb, f: VIEW.tp ? 0.36 : 0.5 }, p); h.mesh.rotation.set(0, y - Math.PI / 2 + 0.15, 0); soinBras(!VIEW.tp); }
+                else { const v = h.vS; if (!v || !v.mesh) { h.soin = null; return false; } const q = v.mesh.rotation, a = Math.atan2(v.mesh.matrixWorld.elements[8], v.mesh.matrixWorld.elements[10]); p.set(v.mesh.position.x + Math.sin(a) * 0.52, v.mesh.position.y + 1.36, v.mesh.position.z + Math.cos(a) * 0.52); h.mesh.rotation.set(0, a + Math.PI / 2, 0); }
+                return true; }
+            return false; }
+        function soinTick(dt) {
+            for (const h of soinListe()) h.injured.age = (h.injured.age || 0) + dt;
+            const S = state.soin; if (!S) return; const h = S.h, p = h.mesh.position; S.t += dt;
+            if (h.mode !== 'REPOS' || !h.injured) { state.soin = null; state.bendY = 0; soinBras(null); return; }
+            if (S.st === 'PANSE') { const k = Math.min(1, S.t / 0.7, (SOIN_PANSE - S.t) / 0.7); state.bendY = 0.8 * Math.max(0, k) * Math.max(0, k) * (3 - 2 * Math.max(0, k)); const c = camera.position, dy = wrapAngle(Math.atan2(c.x - p.x, c.z - p.z) - camera.rotation.y); camera.rotation.y += dy * Math.min(1, dt * 5); camera.rotation.x += (-0.75 - camera.rotation.x) * Math.min(1, dt * 4);
+                if (S.t > 2.5 && !h.injured.panse) { h.injured.panse = true; soinBande(h); playThud(0.15); }
+                if (S.t >= SOIN_PANSE) { state.soin = null; state.bendY = 0; showBanner(`🩹 ${h.name} : ${soinMal(h)}. ${h.injured.days > 14 ? 'C’est sérieux, il faut le vétérinaire' : 'Vous l’avez pansé, le vétérinaire le verra'}. K : appeler le camion, E : le prendre dans vos bras.`, 7); } }
+            else if (S.st === 'BRAS') { if (isMounted() || state.prise) soinPoser(); else if (camionPres(6.5) && !truck.path && !S.dit) { S.dit = true; showBanner(`E : confier ${h.name} au valet du camion.`, 4); } } }
+        function soinHint() {
+            const S = state.soin; if (S && S.st === 'PANSE') return h1(S.h) + ' : vous l’examinez et le pansez…';
+            if (S) return camionPres(6.5) && !truck.path ? `E : confier ${S.h.name} au valet du camion` : S.h.injured.camion ? (truck.path ? 'Le camion arrive. Portez-le jusqu’à la route — E : le reposer' : `Le camion vous attend à ${Math.round(Math.hypot(camera.position.x - truck.x, camera.position.z - truck.z) * DIST_K)} m — E : le reposer`) : 'K : appeler le camion — E : le reposer';
+            const h = soinProche(isMounted() ? 7 : SOIN_R); if (!h) return ''; if (isMounted()) return `${h.name} est blessé${perduE(h)} — P : pied à terre`;
+            return !h.injured.panse ? `E : porter assistance à ${h.name}` : `E : prendre ${h.name} dans vos bras${h.injured.camion ? '' : ' — K : appeler le camion'}`; }
+        const h1 = h => h.name;
+        // au retour : ce que l'attente ou les soins ont changé
+        function soinBilan(J) { const a = J.age || 0; return J.assist ? { grave: J.assist === 'PIQ' && a < 900 ? 0.05 : 0.1, k: 1, tard: false } : a > 1200 ? { grave: 0.42, k: 1.25, tard: true } : { grave: 0.2, k: 1, tard: false }; }
         // Au ferme, il ne fait pas que tenir : il charge les chiens qui le serrent de trop près
         const LUNGE = { SANGLIER: 0.14, LOUP: 0.16, CERF: 0.07 };
         function bayLunge(dt, a) {
@@ -27175,6 +27293,7 @@ void main() { vP = pcoord;
             return txt;
         }
         function talkToFollower() {
+            if (!state.dialog && soinE()) return;   // (v10.59) un chien blessé d'abord
             if (state.dialog) { closeDialog(); return; }
             const hail = Math.max(15, (state.fq && state.fq.hail) || 15), f = closestFollower(hail);
             if (!f) {
@@ -28520,6 +28639,7 @@ void main() { vP = pcoord;
             showBanner(`🚚 Le camion vous dépose ${Math.round(L * DIST_K)} m plus loin (≈ ${Math.max(1, Math.round(dtT / 60))} min). Coupez le moteur, écoutez.`, 4);
         }
         function truckKey(map) {
+            if (!map && soinCamion()) return;
             if (state.recherche && !state.recherche.done) { state.truckMapMode = 'TRUCK'; openTruckMap(); setHud('truck-info', 'text', 'Cliquez une route ou un chemin : le camion vous y mène. Coupez le moteur, écoutez (T), pibolez (G).'); return; }
             if (!state.useTruck) { if (map) { state.truckMapMode = 'VALET'; openTruckMap(); } else showAlert("PAS DE CAMION À CETTE CHASSE : TOUTE LA MEUTE EST DÉCOUPLÉE — MAJ+K POUR POSTER UN VALET"); return; }
             const n = pack.filter(h => h.mode === 'CAMION').length;
@@ -28679,7 +28799,7 @@ void main() { vP = pcoord;
                 if (v.gone) continue;
                 horseWear(v.hb || (v.hb = chevalNeuf()), v.ride ? 6.5 : 0, dt); chevalVu(v.hz.userData.gltf, v.hb);
                 if (v.ride) {   // il rejoint son poste au galop, en sautant les haies, les barrières et les fossés
-                    const R = v.ride, dx = v.x - R.x, dz = v.z - R.z, d = Math.hypot(dx, dz), t = getTerrainData(R.x, R.z), sp = t.water && !(R.jump && R.jump.t >= 0) ? wadeV(R.x, R.z, 1.3, 6.5, SWIM_V.CHEVAL, 14) : 6.5 * Math.max(0.35, t.horse || 0.35);   // (v9.45 : dans l'eau, selon la profondeur)
+                    const R = v.ride, dx = v.x - R.x, dz = v.z - R.z, d = Math.hypot(dx, dz), t = getTerrainData(R.x, R.z), sp = t.water && !(R.jump && R.jump.t >= 0) ? wadeV(R.x, R.z, 1.3, R.v || 6.5, SWIM_V.CHEVAL, 14) : (R.v || 6.5) * Math.max(0.35, t.horse || 0.35);   // (v9.45 : dans l'eau, selon la profondeur)
                     let mv = 0;
                     if (d > 3 && state.elapsed < v.activeAt + 90) {
                         const ux = dx / d, uz = dz / d; let nx = R.x + ux * sp * dt, nz = R.z + uz * sp * dt;
@@ -28698,8 +28818,9 @@ void main() { vP = pcoord;
                     if (v.ride) continue;
                     v.mesh.position.set(v.x, wetY(v.x, v.z, groundHeight(v.x, v.z), 1.25), v.z);
                 }
+                if (v.soin) { soinValetTick(v, dt); continue; }
                 if (!v.active) { if (state.elapsed >= v.activeAt) { v.active = true; v.until = state.elapsed + 1200; v.mesh.visible = true; } else continue; }
-                if (state.elapsed > v.until) { v.gone = true; scene.remove(v.mesh); showBanner(`${v.name} quitte son poste.`, 3); continue; }
+                if (state.elapsed > v.until) { v.gone = true; scene.remove(v.mesh); if (!v.muet) showBanner(`${v.name} quitte son poste.`, 3); continue; }
                 const a = animalGroup.position, vp = new THREE.Vector3(v.x, 0, v.z);
                 // l'animal passe à sa vue : il sonne la vue, les chiens à portée reprennent la voie toute chaude
                 if (state.hasLaunched && animalGroup.visible && !state.inAbois && ['FLUSH', 'TIRED', 'DOUBLE', 'RABAT'].includes(state.animalState) && Math.hypot(a.x - v.x, a.z - v.z) < 60 && state.elapsed - v.seenT > 90) {
@@ -28805,7 +28926,7 @@ void main() { vP = pcoord;
         function drawPackMap() {
             if (isTrad()) { drawPaperMap(); return; }
             const cv = document.getElementById('pack-canvas'), ctx = cv.getContext('2d'), S = cv.width, c = camera.position, Lv = LVL();
-            const act = pack.filter(h => h.mode !== 'CAMION' && h.mode !== 'TENU' && h.mode !== 'PERDU' && h.mesh.visible !== undefined);   // un chien égaré, on ne sait pas où il est : on le cherche à l'oreille
+            const act = pack.filter(h => h.mode !== 'CAMION' && h.mode !== 'TENU' && h.mode !== 'PERDU' && h.soin !== 'VETO' && h.mesh.visible !== undefined);   // un chien égaré, on ne sait pas où il est : on le cherche à l'oreille
             let cx = c.x, cz = c.z;
             if (act.length) { let sx = 0, sz = 0; for (const h of act) { sx += h.mesh.position.x; sz += h.mesh.position.z; } sx /= act.length; sz /= act.length; cx = (c.x + sx) / 2; cz = (c.z + sz) / 2; }
             let R = 300; for (const h of act) R = Math.max(R, Math.hypot(h.mesh.position.x - cx, h.mesh.position.z - cz) + 80); R = Math.max(R, Math.hypot(c.x - cx, c.z - cz) + 80); R = Math.min(R, HALF);
@@ -28815,7 +28936,8 @@ void main() { vP = pcoord;
             mapBackground(ctx, S, cx, cz, R);
             for (const h of act) { const [x, y] = tm(h.mesh.position.x, h.mesh.position.z), m = HOUND_MODES[h.mode];
                 ctx.fillStyle = Lv.mapModes ? (h.mode === 'VOIE' && h.prey && h.prey.identified ? '#ffcc00' : h.mode === 'VOIE' && h.dir < 0 && selectedLevel === 'DEBUTANT' ? '#c27bff' : m.color) : '#b4b4b4'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+                ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                if (h.injured) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(x - 1.5, y - 12, 3, 9); ctx.fillRect(x - 4.5, y - 9, 9, 3); } }   // (v10.59) blessé : la croix rouge
             if (parkedHorse.visible) { const [hx, hy] = tm(parkedHorse.position.x, parkedHorse.position.z); ctx.font = '15px sans-serif'; ctx.fillText('🐎', hx - 8, hy + 5); }
             for (const b of state.brisees || []) { const [bx, by] = tm(b.x, b.z), l = Math.hypot(b.dx, b.dz) || 1; ctx.strokeStyle = '#7dff7d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + b.dx / l * 12, by + b.dz / l * 12); ctx.stroke(); ctx.font = '12px sans-serif'; ctx.fillText('🌿', bx - 6, by + 4); }
             const [px, py] = tm(c.x, c.z); ctx.save(); ctx.translate(px, py); ctx.rotate(-camera.rotation.y);
@@ -29261,7 +29383,7 @@ void main() { vP = pcoord;
             const cam = camera.position;
             rebuildAirGrid();
             let counts = { VOIE: 0, DEFAUT: 0, QUETE: 0, RALLIE: 0, ABOIS: 0, REPOS: 0, TENU: 0, CAMION: 0, BOTTE: 0, HAIE: 0, ARRETE: 0, PRISE: 0, PERDU: 0 }, wrong = 0;
-            recriInfoCd -= dt; contreTick(dt); botteHint(dt); if (state.plaies) plaiesTick(dt); if (state.blesse) { sangTick(); chargeCheval(dt); } if (!state.inAbois && window._viseR && window._viseR.style.display !== 'none') window._viseR.style.display = 'none';
+            recriInfoCd -= dt; soinTick(dt); contreTick(dt); botteHint(dt); if (state.plaies) plaiesTick(dt); if (state.blesse) { sangTick(); chargeCheval(dt); } if (!state.inAbois && window._viseR && window._viseR.style.display !== 'none') window._viseR.style.display = 'none';
             if (state.holdTimer > 0) {
                 state.holdTimer -= dt;
                 if (state.holdTimer <= 0) { // on découple : les chiens prennent la voie du renard au terrier
@@ -29277,6 +29399,7 @@ void main() { vP = pcoord;
                     h.stamina = Math.min(h.staminaMax, h.stamina + dt * CONFIG.houndRecoverRate); counts.CAMION++;
                     setHud('hchip-' + i, 'background', '#444'); continue;
                 }
+                if (h.soin && soinChien(h, dt)) { counts.REPOS++; continue; }   // (v10.59) blessé, pris en charge
                 if (h.mode === 'PRISE') { counts.ABOIS++; continue; }   // la prise mène ces chiens-là (priseStep)
                 h.lastSpeed = h.speedNow || 0; h.speedNow = 0;   // (l'élan de l'image d'avant : pour la surallée)
                 if (h.mode === 'VOIE') h.voieV = (h.voieV || 0) + (h.lastSpeed - (h.voieV || 0)) * Math.min(1, dt * 1.2); else if (h.mode !== 'DEFAUT') h.voieV = 0;   // (v9.77) son train sur la voie, lissé : l'arrêt d'un instant au dernier point ne l'efface pas
@@ -29544,9 +29667,7 @@ void main() { vP = pcoord;
                     if (h.mode === 'ABOIS' && type.bite) { risk = type.bite * 0.3; why = type.biteLabel; }
                     else if (v > 9) { const tt = getTerrainData(hp.x, hp.z); if (tt === T_.FOURRE || tt === T_.HAIE || tt.ditch) { risk = 0.00006; why = 'blessé à la patte'; } }
                     if (risk && Math.random() < risk * dt) {
-                        h.injured = { why, days: Math.round(why === 'blessé à la patte' ? 3 + Math.random() * 5 : 8 + Math.random() * 17) };
-                        h.mode = 'REPOS'; h.prey = null; h.stamina = Math.min(h.stamina, 30);
-                        showBanner(`🩸 ${h.name} est ${why} !`, 3);
+                        injureHound(h, why, why === 'blessé à la patte' ? 3 + Math.random() * 5 : 8 + Math.random() * 17);
                     }
                 }
 
@@ -29589,7 +29710,7 @@ void main() { vP = pcoord;
                 if (Math.hypot(hp.x - cam.x, hp.z - cam.z) < 260) {
                     // à la botte ou tenu, un chien qui attend sans bouger finit par se coucher (et se relève dès qu'on repart)
                     h.stillT = (h.mode === 'BOTTE' || h.mode === 'TENU') && h.speedNow < 0.2 ? (h.stillT || 0) + dt : 0; if (!h.lieAfter) { h.sitAfter = 3 + Math.random() * 10; h.lieAfter = 25 + Math.random() * 60; }   // il s'assied d'abord, se couche s'il attend longtemps
-                    { const G = h.mesh.userData.gltf; if (G) { G.nose = h.nose || 0; const cu = h.mode === 'REPOS' && h.fourbu && h.fourbu.couche || h.mode === 'PERDU' && h.perdu && h.perdu.couche; G.lieDeep = h.mode === 'REPOS' && !cu; G.curl = cu ? 1 : 0; } }   // fourbu : il dort, à plat sur le flanc
+                    { const G = h.mesh.userData.gltf; if (G) { G.nose = h.nose || 0; const cu = h.mode === 'REPOS' && h.fourbu && h.fourbu.couche || h.mode === 'PERDU' && h.perdu && h.perdu.couche; G.lieDeep = h.mode === 'REPOS' && !cu && !h.injured; G.curl = cu ? 1 : 0; } }   // fourbu : il dort, à plat sur le flanc
                     { const hg = groundHeight(hp.x, hp.z), gt = animateGait(h, h.vAnim, dt, h.mode === 'REPOS' || h.mode === 'PERDU' && h.perdu && h.perdu.couche ? 'LIE' : (h.windT > 0 || h.smellsAir && h.stillT > 0.8) && h.speedNow < 0.3 ? 'WIND' : h.stillT > h.lieAfter ? 'LIE' : h.stillT > h.sitAfter ? 'SIT' : null), hj = houndJump(h, hp, dt), W = h.wetS || (h.wetS = {});
                       if (hj > 0) { hp.y = hg + gt + hj; W.m = 0; }   // en l'air, par-dessus le ruisseau
                       else hp.y = wetY(hp.x, hp.z, hg, h.mesh.userData.baseY || 0.5, W, swimSink(h.mesh)) + (W.m === 2 ? Math.sin(state.elapsed * 6 + hp.x * 0.37) * 0.02 : W.m === 1 ? gt * 0.5 : gt);   // (v9.44) à sec, pieds dans l'eau, ou à la nage
@@ -29758,6 +29879,7 @@ void main() { vP = pcoord;
                     setHud('dig-bar', 'width', Math.min(100, state.digProgress).toFixed(0) + '%');
                 } else dig.style.display = 'none';
             } else dig.style.display = 'none';
+            if (!txt) txt = soinHint();
             if (state.holdTimer > 0) txt = `On tient les chiens pour laisser de l'avance au renard… ${Math.ceil(state.holdTimer)} s`;
             if (!txt && state.hint) txt = state.hint;
             if (!txt && state.inBoat) txt = "N : débarquer (près de la rive)";
@@ -30012,7 +30134,7 @@ void main() { vP = pcoord;
         const rnd01 = () => Math.random();
         function startAbois() {
             if (state.inAbois) return;
-            state.inAbois = true; state.aboisLeft = null;
+            soinPoser(); state.inAbois = true; state.aboisLeft = null;
             state.animalState = 'BAYED';
             ['top-hud', 'bottom-hud', 'lost-warning', 'context-prompt'].forEach(id => document.getElementById(id).style.display = 'none');
             document.getElementById('abois-ui').style.display = 'flex';
