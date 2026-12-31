@@ -4469,7 +4469,7 @@
             <div><b>3</b> Le Hourvari — il a fait un retour sur ses pas : les chiens reviennent à la ruse</div>
             <div><b>4</b> Le Ralliement — les chiens perdus viennent à la tête (ou à vous)</div>
         </div>
-        <div id="ecoute" style="display:none; position:absolute; bottom:186px; left:50%; transform:translateX(-50%); white-space:nowrap; color:#e8dcc0; font-style:italic; text-shadow:0 0 6px #000; font-size:0.95rem; pointer-events:none"></div>
+        <div id="ecoute" style="display:none; position:absolute; bottom:224px; left:50%; transform:translateX(-50%); white-space:nowrap; color:#e8dcc0; font-style:italic; text-shadow:0 0 6px #000; font-size:0.95rem; pointer-events:none"></div>
         <div id="ecoute-fl" style="display:none; position:absolute; top:50%; left:50%; width:0; height:0; pointer-events:none; z-index:8"></div>
         <div id="menee" style="display:none; position:absolute; bottom:150px; left:50%; transform:translateX(-50%); white-space:nowrap; background:rgba(0,0,0,0.5); color:#ffe9b0; font-weight:bold; text-shadow:0 0 6px #000; font-size:1rem; padding:3px 12px; border-radius:6px; pointer-events:none; z-index:6"></div>
         <div id="jump-gauge" style="display:none; position:absolute; bottom:110px; left:50%; transform:translateX(-50%); width:320px; text-align:center; pointer-events:none; z-index:6">
@@ -5113,6 +5113,41 @@
             const s = audioCtx.createBufferSource(), lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); s.buffer = HEAR.thumpBuf; s.playbackRate.value = 0.8 + Math.random() * 0.3;
             lp.type = 'lowpass'; lp.frequency.value = lpf; g.gain.value = gain; s.connect(lp); lp.connect(g); g.connect(masterGain); s.start();
         }
+        // (v10.57) LE VENT QU'ON ENTEND. En plaine, il souffle dans les oreilles : un grondement sourd, par bouffées, plus fort face au vent et sur une crête, d'un côté quand il vient de côté.
+        // Au bois, on ne le sent presque pas au sol : on l'entend passer là-haut, dans les cimes — un long bruissement quand il y a des feuilles, un souffle plus grave et creux quand elles sont tombées.
+        // À la lisière, on entend les deux.
+        const VENT = { o: 0, c: 0, pan: 0, tur: 0, t: 0, near: 0 };
+        function ventLieu(c) {   // ce que le lieu en laisse passer : o, dans les oreilles ; c, dans les cimes
+            const wd = woodDensity(c.x, c.z), u = Math.min(1.6, state.wind.length() / 5); let pres = wd;   // u : 1 à 35 km/h
+            for (const [x, z] of [[38, 0], [-38, 0], [0, 38], [0, -38]]) pres = Math.max(pres, 0.55 * woodDensity(c.x + x, c.z + z));
+            let g = 0; for (const [x, z] of [[45, 0], [-45, 0], [0, 45], [0, -45]]) g += groundHeight(c.x + x, c.z + z) / 4;
+            const crete = Math.max(-0.4, Math.min(0.45, (groundHeight(c.x, c.z) - g) / 9)), abri = Math.pow(1 - Math.min(1, wd * 1.25), 1.6);
+            const wl = state.wind.length() || 1, up = (() => { let m = 0; for (const r of [14, 28]) m = Math.max(m, woodDensity(c.x - state.wind.x / wl * r, c.z - state.wind.z / wl * r)); return 1 - 0.45 * m; })();   // un bois au vent abrite
+            return { u, wd, pres, expo: abri * up * (1 + crete) * (isMounted() ? 1.12 : 1) };
+        }
+        function ventSon(play, now) {
+            if (!play && !HEAR.vo) return;
+            if (!HEAR.vo) {
+                const sr = audioCtx.sampleRate, n = sr * 7, b = audioCtx.createBuffer(2, n, sr);
+                for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let q = 0, e = 0.6, eT = 0.6; for (let i = 0; i < n; i++) { q = (q + 0.02 * (Math.random() * 2 - 1)) / 1.015; if (i % 2600 === 0) eT = 0.25 + 0.95 * Math.random() * Math.random() + 0.2 * Math.random(); e += (eT - e) * 0.0006; d[i] = q * 4.2 * e; }
+                    const F = Math.floor(sr * 0.4); for (let i = 0; i < F; i++) d[i] = d[i] * i / F + d[n - F + i] * (1 - i / F); }   // la boucle se referme sans claquer
+                const mk = (buf, len, type, f, Q) => { const s = audioCtx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopEnd = len; const fl = audioCtx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = Q; const g = audioCtx.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); s.start(); return { s, fl, g }; };
+                const O = mk(b, 6.6, 'lowpass', 260, 0.7); HEAR.vp = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null; if (HEAR.vp) { O.g.connect(HEAR.vp); HEAR.vp.connect(masterGain); } else O.g.connect(masterGain); HEAR.vo = O;
+                const m = sr * 9, b2 = audioCtx.createBuffer(2, m, sr);
+                for (let ch = 0; ch < 2; ch++) { const d = b2.getChannelData(ch); let p = 0; for (let i = 0; i < m; i++) { p = 0.86 * p + 0.14 * (Math.random() * 2 - 1); const t = i / sr; d[i] = p * (0.6 + 0.25 * Math.sin(t * 2 * Math.PI / 9 * 2 + ch * 1.7) + 0.15 * Math.sin(t * 2 * Math.PI / 9 * 5 + ch)); } }
+                const C = mk(b2, 9, 'bandpass', 900, 0.55); C.g.connect(masterGain); HEAR.vc = C; }
+            if (now - VENT.t < 0.09) return; VENT.t = now;
+            const V = play ? ventLieu(camera.position) : { u: 0, wd: 0, pres: 0, expo: 0 };
+            // le vent apparent : celui du jour, et celui qu'on se fait en marchant dedans (dos au vent, il disparaît)
+            const f = HEAR.fw || { x: 0, z: 1 }, fl = Math.hypot(f.x, f.z) || 1, fx = f.x / fl, fz = f.z / fl, v = play ? (state.playerSpeed || 0) : 0, wx = state.wind.x * 1.94 * V.expo - fx * v, wz = state.wind.z * 1.94 * V.expo - fz * v, ap = Math.hypot(wx, wz);   // m/s
+            const own = V.expo * V.u, face = ap > 0.2 ? -(wx * fx + wz * fz) / ap : 0, cote = ap > 0.2 ? (wx * -fz + wz * fx) / ap : 0;   // cote > 0 : il va vers la droite, il vient de la gauche
+            VENT.tur += ((Math.random() - 0.5) * 1.1 - VENT.tur) * 0.35;
+            const k = Math.max(0, Math.min(1.5, ap / 10 * Math.min(1, own * 1.6))), o = VENT.o = Math.pow(k, 1.6) * (0.78 + 0.22 * face) * (1 + 0.45 * VENT.tur);
+            HEAR.vo.g.gain.setTargetAtTime(Math.max(0, 0.5 * o), now, 0.16); HEAR.vo.fl.frequency.setTargetAtTime(170 + 330 * Math.min(1.4, k) + 90 * VENT.tur, now, 0.2);
+            if (HEAR.vp) HEAR.vp.pan.setTargetAtTime(Math.max(-0.65, Math.min(0.65, -0.65 * cote)), now, 0.35);
+            const feuil = 1 - 0.75 * (SZN.bare || 0), c = VENT.c = Math.pow(Math.min(1.5, V.u), 1.5) * V.pres * (0.55 + 0.45 * feuil);
+            HEAR.vc.g.gain.setTargetAtTime(0.62 * c, now, 0.7); HEAR.vc.fl.frequency.setTargetAtTime(420 + 1500 * feuil + 380 * V.u, now, 0.9);
+        }
         function hearTick(dt) {
             const play = typeof state !== 'undefined' && state.gameStarted && !state.phase && !state.isPaused && !state.inBoat && !state.joining;
             const v = play ? (state.playerSpeed || 0) : 0, m = play && isMounted();
@@ -5123,7 +5158,7 @@
             // le temps : la pluie battante couvre tout (on entend la meute de bien moins loin, et sourdement) ; la neige qui tombe, et celle au sol, étouffent
             { let rI = 0, sI = 0; try { rI = rainI; sI = SNOWFALL.I || 0; } catch (e) {}
               HEAR.rain = rI; HEAR.wx = (1 - 0.5 * Math.pow(rI, 1.2)) * (1 - 0.15 * sI) * (SNOW ? 0.94 : 1); HEAR.wxLp = (1 - 0.5 * rI) * (1 - 0.15 * sI) * (SNOW ? 0.88 : 1); }
-            HEAR.k = (1 - 0.42 * HEAR.mask) * (1 + 0.45 * HEAR.listen) * HEAR.wx;
+            HEAR.wx *= 1 - 0.22 * Math.min(1, VENT.o) - 0.1 * Math.min(1, VENT.c); HEAR.k = (1 - 0.42 * HEAR.mask) * (1 + 0.45 * HEAR.listen) * HEAR.wx;   // (v10.57) le vent couvre un peu les voix
             { const el = HEAR.hud || (HEAR.hud = document.getElementById('ecoute')); if (el) { const on = HEAR.listen > 0.05 || (play && HEAR.held);
                 if (on !== HEAR.hudOn) { HEAR.hudOn = on; el.style.display = on ? 'block' : 'none'; }
                 const tx = on || HEAR.flOn ? hearArrows(on && v < 1.5 && HEAR.listen > 0.25) : ''; HEAR.flOn = on;
@@ -5149,6 +5184,7 @@
             if (HEAR.rainG) { const on = typeof state !== 'undefined' && state.gameStarted && !state.isPaused ? 1 : 0, rI = HEAR.rain * on, wd = woodDensity(camera.position.x, camera.position.z);
                 HEAR.rainG.gain.setTargetAtTime(0.3 * Math.pow(rI, 1.1) * (1 - 0.3 * wd), now, 0.6); HEAR.rainLeaf.gain.setTargetAtTime(0.32 * rI * wd, now, 0.6); HEAR.rainLp.frequency.setTargetAtTime(3500 + 4000 * rI, now, 0.8); }
             HEAR.wind.gain.setTargetAtTime(0.5 * HEAR.mask * HEAR.mask, now, 0.35); HEAR.bp.frequency.setTargetAtTime(350 + 900 * HEAR.mask, now, 0.4);
+            ventSon(play, now);
             // les sabots, sur la cadence même du cheval (state.gaitPhase, qui règle aussi le balancement de la vue) :
             // le pas à quatre temps égaux, le trot à deux temps (les diagonaux, presque ensemble), le galop à trois temps puis le temps de suspension,
             // le grand galop à quatre ; à pied, les pas. Le son dépend du sol : voir hoofHit.
@@ -8982,11 +9018,11 @@ void main() { vP = pcoord;
             SKYU.uBright.value = 1 - 0.8 * e; skyDome.position.copy(c);
             const sy = SUN.y;
             // le temps du jour : plus il est couvert, plus le soleil est voilé et la lumière diffuse
-            const cT = state.weather ? (CLOUD_OF[state.weather.key] ?? 0.35) : 0.35; SKYU.uCloud.value += (cT - SKYU.uCloud.value) * 0.03; const cl = SKYU.uCloud.value;
+            const cT = nuages(); SKYU.uCloud.value += (cT - SKYU.uCloud.value) * 0.03; const cl = SKYU.uCloud.value;
             dirLight.intensity *= 1 - 0.38 * cl; hemiLight.intensity *= 1 + 0.18 * cl;
             POST.sunW.set(SUN.x, sy, SUN.z).normalize(); SKYU.uSunDir.value.copy(POST.sunW); SKYU.uSunCol.value.copy(dirLight.color);
             SKYU.uFog.value.setHex(SKY.fog).lerp(DUSK.night, e * 0.85); SKYU.uTime.value = WINDU.uTime.value = performance.now() / 1000;
-            WINDU.uWind.value = 0.6 + 0.35 * (state.weather ? state.weather.wind : 1.5); WINDU.uCam.value.copy(c);
+            WINDU.uWind.value += (0.6 + 0.35 * (state.weather ? state.weather.wind : 1.5) * (state.windJour ?? 1) * (0.4 + 0.6 * (state.windK ?? 1)) - WINDU.uWind.value) * 0.02; WINDU.uCam.value.copy(c);
             WINDU.uSunV.value.copy(POST.sunW).transformDirection(camera.matrixWorldInverse); WINDU.uSunC.value.copy(dirLight.color).multiplyScalar(dirLight.intensity * (1 - 0.7 * cl));
             dirLight.position.set(c.x + SUN.x * 150, c.y + sy * 150, c.z + SUN.z * 150); dirLight.target.position.copy(c); dirLight.target.updateMatrixWorld();
         }
@@ -9037,12 +9073,13 @@ void main() { vP = pcoord;
                 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * ns(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
                 void main() {
                     vec3 d = normalize(vDir); float h = max(d.y, 0.0), mu = max(dot(d, uSunDir), 0.0);
-                    vec3 col = mix(uHor, uTop, pow(h, 0.55));
+                    vec3 tp = mix(uTop, vec3(dot(uTop, vec3(0.3, 0.45, 0.25))) * vec3(0.98, 1.0, 1.03), 0.3 + 0.6 * uCloud);   // le bleu d'hiver est pâle ; sous les nuages, il n'y en a plus
+                    vec3 col = mix(uHor, tp, pow(h, 0.55));
                     col += uSunCol * (pow(mu, 6.0) * 0.18 + pow(mu, 48.0) * 0.3) * (1.0 - uCloud * 0.6);   // le halo
                     if (d.y > 0.0) {   // les nuages, projetés sur une voûte
                         vec2 uv = d.xz / (d.y + 0.1) * 1.3 + vec2(uTime * 0.006, uTime * 0.0025);
                         float n = fbm(uv), n2 = fbm(uv + uSunDir.xz * 0.06);
-                        float c = smoothstep(0.66 - uCloud * 0.5, 0.92 - uCloud * 0.3, n) * smoothstep(0.0, 0.22, d.y);
+                        float c = max(smoothstep(0.66 - uCloud * 0.5, 0.92 - uCloud * 0.3, n), smoothstep(0.72, 0.95, uCloud) * 0.92) * smoothstep(0.0, 0.22, d.y);
                         float lit = clamp(0.55 + (n - n2) * 4.0, 0.2, 1.15);
                         vec3 cc = mix(mix(uHor, vec3(0.55, 0.57, 0.6), 0.5) * (1.0 - uCloud * 0.25), vec3(1.0, 0.98, 0.95), lit * (0.75 - uCloud * 0.35));
                         cc += uSunCol * pow(mu, 5.0) * 0.45;
@@ -9053,7 +9090,11 @@ void main() { vP = pcoord;
                     gl_FragColor = vec4(col * uBright, 1.0);
                 }` });
         const skyDome = (() => { const m = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 16), skyMat); m.renderOrder = -1; m.frustumCulled = false; scene.add(m); return m; })();
-        const CLOUD_OF = { NEIGE: 0.82, COUVERT: 0.78, BRUINE: 1.0, SEC: 0.08, VENT: 0.45, GELEE: 0.18 };
+        // (v10.57) le grand ciel bleu est l'exception, même par froid sec : un voile, des bancs de nuages ; les éclaircies vont et viennent en quelques minutes
+        const CLOUD_OF = { NEIGE: 0.82, COUVERT: 0.88, BRUINE: 1.0, SEC: 0.36, VENT: 0.68, GELEE: 0.4, BROUILLARD: 0.85, BISE: 0.42 };
+        function nuages() {
+            const w = state.weather; if (!w) return 0.35; const t = state.elapsed || 0, b = w.cloud ?? CLOUD_OF[w.key] ?? 0.6, a = w.cloud ? 0.3 : w.rain || w.key === 'COUVERT' ? 0.05 : 0.14;
+            return Math.max(0.12, Math.min(1, b + (state.nuage || 0) * (w.rain ? 0 : 1) + a * (0.65 * Math.sin(t * 0.021 + 7 * (state.voieJour || 1)) + 0.35 * Math.sin(t * 0.0093 + 2.1)))); }
         // --- LES EFFETS D'IMAGE : l'image est rendue dans une texture puis retouchée (comme un objectif et un étalonnage de film) ---
         // anticrénelage, éclat des lumières (bloom), rayons du soleil à travers les arbres, voile bleuté et lumineux du lointain, brume des fonds, étalonnage, vignettage
         const POST = { on: false, q: 0, w: 0, h: 0, sunScr: new THREE.Vector3(), tmp: new THREE.Vector3(), sunW: new THREE.Vector3(), t: 0 };
@@ -15860,7 +15901,34 @@ void main() { vP = pcoord;
         ];
         // la neige (hors du tirage : c'est le pays qui est blanc ce jour-là) — la voie y tient mal, surtout celle du lièvre ; le pied, lui, se lit partout
         const WX_NEIGE = { key: 'NEIGE', name: "Neige au sol", note: "la neige garde mal la voie, mais le pied se lit partout", scent: 0.8, life: 0.85, wind: 1.1, fog: 0.012, rise: 0.04, air: 0.75, snow: true };
-        const WX_ALL = [...WEATHERS, WX_NEIGE];
+        // (v10.57) les deux temps les plus courants d'une saison de chasse qui manquaient : le ciel de nuages et d'éclaircies, et la journée de pluie. Ils gardent la clé du temps voisin
+        // (COUVERT, BRUINE) : tout ce qui dépend du temps (voie, boue, primes) les comprend sans rien changer.
+        const WX_ECLAIR = { key: 'COUVERT', id: 'ECLAIR', name: "Nuages et éclaircies", note: "voie ordinaire", scent: 1.04, life: 1.1, wind: 2.4, fog: 0.012, rise: 0.15, air: 1.0, cloud: 0.6 };
+        const WX_PLUIE = { key: 'BRUINE', id: 'PLUIE', name: "Pluie", note: "la voie est lavée", scent: 0.84, life: 0.75, wind: 2.6, fog: 0.022, rise: 0.04, air: 1.1, rain: true, jour: true };
+        const WX_ALL = [...WEATHERS, WX_NEIGE, WX_ECLAIR, WX_PLUIE];
+        // la mer adoucit tout : 0 au bord de la côte (gelées rares, vent et grains), 1 à plus de 250 km dans les terres (gelées et brouillards fréquents, moins de vent)
+        const CONTI_MAP = { VALLEE_MARAIS: 0.05, VIGNOBLE: 0.25, MAIS_BOIS: 0.3, BOCAGE: 0.4, FOURRES: 0.4, PLAINE_VALLONS: 0.45, PLAINE: 0.55, FORET_SANGLIER: 0.5, BOQUETEAUX: 0.6, FORET: 0.6, GRANDE_FORET: 0.65, FORET_DOMANIALE: 0.75, PLATEAU: 0.75, MASSIF_VALLONNE: 0.85, MONTAGNE: 1 };
+        const COTE = [[43.35, -1.75], [44.2, -1.3], [44.7, -1.2], [45.55, -1.1], [45.95, -1.1], [46.3, -1.35], [46.5, -1.8], [47.0, -2.05], [47.3, -2.5], [47.6, -3.1], [47.85, -4.2], [48.4, -4.75], [48.7, -3.8], [48.65, -2.0], [49.25, -1.65], [49.7, -1.7], [49.35, -0.6], [49.5, 0.1], [49.9, 1.0], [50.6, 1.6], [51.05, 2.4], null, [42.45, 3.1], [43.3, 3.4], [43.35, 4.8], [43.05, 5.9], [43.65, 7.2]];
+        function continental() {
+            if (!REEL || REEL.lat0 == null) return CONTI_MAP[MAP_KEY] ?? 0.5;
+            const ky = 111.2, kx = 111.5 * Math.cos(REEL.lat0 * Math.PI / 180); let m = 1e9;
+            for (let i = 1; i < COTE.length; i++) { const A = COTE[i - 1], B = COTE[i]; if (!A || !B) continue;
+                const ax = (A[1] - REEL.lon0) * kx, ay = (A[0] - REEL.lat0) * ky, dx = (B[1] - A[1]) * kx, dy = (B[0] - A[0]) * ky, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy)));
+                m = Math.min(m, Math.hypot(ax + dx * t, ay + dy * t)); }
+            return Math.max(0, Math.min(1, (m - 5) / 245));
+        }
+        // le poids de chaque temps, selon la saison (début d'automne, automne, hiver, fin d'hiver) et l'éloignement de la mer (c). Ordres de grandeur, pas des relevés.
+        const WX_POIDS = { COUVERT: [26, 30, 33, 28], ECLAIR: [34, 24, 18, 24], BRUINE: [6, 11, 12, 9], PLUIE: [5, 10, 10, 8], VENT: [7, 11, 12, 12], BROUILLARD: [6, 8, 8, 5], GELEE: [0, 7, 17, 14], BISE: [0, 2, 5, 5], SEC: [12, 4, 2, 5] };
+        const WX_MER = { PLUIE: c => 1.15 - 0.3 * c, VENT: c => 1.5 - 0.95 * c, BROUILLARD: c => 0.6 + 0.8 * c, GELEE: c => 0.12 + 1.35 * c, BISE: c => 0.6 + 0.8 * c };
+        function poidsTemps() { const i = Math.max(0, ['AUTOMNE_DEBUT', 'AUTOMNE', 'HIVER', 'FIN_HIVER'].indexOf(SEASON_KEY)), c = continental(), P = {}; for (const k in WX_POIDS) P[k] = WX_POIDS[k][i] * (WX_MER[k] ? WX_MER[k](c) : 1); return P; }
+        function tirerTemps() {
+            if (SNOW) return WX_NEIGE;
+            const P = poidsTemps(); let s = 0; for (const k in P) s += P[k]; let u = Math.random() * s, id = 'COUVERT'; for (const k in P) { if ((u -= P[k]) <= 0) { id = k; break; } }
+            return tempsDe(id);
+        }
+        const tempsDe = id => WX_ALL.find(w => (w.id || w.key) === id);
+        // le vent du jour : sa force à lui, et son caractère — tenu (0) ou par rafales (1)
+        function tirerVent() { const c = continental(); state.windJour = (0.55 + Math.random() * 0.95) * (1.12 - 0.25 * c); state.rafale = Math.random() * (0.6 + 0.4 * Math.random()); state.nuage = (Math.random() - 0.5) * 0.24; }
         // le temps fait la voie de tous les animaux : il la fait tenir ou s'éventer ; le lièvre y est le plus sensible (voie légère), le grand animal un peu moins (voie lourde)
         const WX_SENS = { LIEVRE: 1.8, LAPIN: 1.6, RENARD: 1.45, CHEVREUIL: 1.5, SANGLIER: 1.25, CERF: 1.3, LOUP: 1.25 };
         const SOIL_SENS = { LIEVRE: 1.8, LAPIN: 1.6, RENARD: 1.5, CHEVREUIL: 1.5, SANGLIER: 1.3, CERF: 1.35, LOUP: 1.3 };   // le sol nu (labour sec ou gelé, terre mouillée) : son effet, selon l'animal
@@ -16289,11 +16357,59 @@ void main() { vP = pcoord;
         // La voie de la nuit : depuis l'endroit où l'animal a traversé, près du rendez-vous, jusqu'à sa remise.
         // Vieille, faible, interrompue (routes, labours, ruses de rentrée) : les chiens la rapprochent en se récriant par moments.
         // Plus ou moins difficile selon l'espèce, l'individu (sa ruse), le temps qu'il fait et le niveau.
+        // =====================================================================
+        // (v10.57) LA NUIT DU LIÈVRE. D'un matin à l'autre, le rapprocher n'a rien à voir :
+        //  - s'il a plu sur le pied du matin, ou par gelée blanche, il ne reste presque rien au gagnage ni sur la retirée : des bribes ;
+        //  - par pleine lune, ou au bouquinage (de décembre à mars surtout), les lièvres ont couru toute la nuit, loin : il y a des voies partout, d'un gagnage à l'autre, et les chiens
+        //    passent de l'un à l'autre sans trouver la voie de la retirée ;
+        //  - une voie excellente au rapprocher l'est d'ordinaire à la menée ; mais c'est parfois l'inverse : presque rien au gagnage, et sur le debout, ils chassent à fond.
+        // K : ce qui reste de la voie de la nuit (1 : une nuit ordinaire).
+        // =====================================================================
+        function tirerNuit() {
+            const w = state.weather || {}, i = Math.max(0, ['AUTOMNE_DEBUT', 'AUTOMNE', 'HIVER', 'FIN_HIVER'].indexOf(SEASON_KEY)), N = Object.assign({}, window.FORCE_NUIT);
+            N.pluie = N.pluie ?? (w.rain ? Math.random() < 0.75 : !['GELEE', 'SEC', 'NEIGE'].includes(w.key) && Math.random() < 0.13);
+            N.gel = N.gel ?? (w.key === 'GELEE' && Math.random() < 0.8);
+            N.lune = N.lune ?? Math.random() < 0.2; N.bouq = N.bouq ?? Math.random() < [0, 0.06, 0.4, 0.7][i];
+            N.grande = N.lune || N.bouq;
+            const j = Math.max(-1, Math.min(1, ((state.voieJour || 1) - 1) / 0.15)), u = Math.random() - 0.5, inv = N.inv ?? Math.random() < 0.28;
+            N.inv = inv; N.K = N.K ?? Math.max(0.25, Math.min(1.45, (1 + 0.3 * (inv ? -0.9 * j + 0.5 * u : 0.75 * j + 0.8 * u)) * (N.pluie ? 0.5 : 1) * (N.gel ? 0.58 : 1)));
+            if (inv && N.K < 0.7 && !window.FORCE_VJ) state.voieJour = Math.max(state.voieJour, 1.04 + 0.12 * Math.random());   // rien au gagnage… et sur le debout, ils chassent à fond
+            return (state.nuit = N);
+        }
+        function nuitDit() {   // ce qu'un homme de métier sait le matin, au rendez-vous (pas ce que vaudra la menée : cela, seuls les chiens le diront)
+            const N = state.nuit; if (!N) return ''; const T = [];
+            if (N.pluie) T.push('il a plu sur le pied du matin : au gagnage, vous n\'aurez presque rien');
+            else if (N.gel) T.push('gelée blanche sur le pied : au gagnage et à la retirée, il ne restera que des bribes');
+            if (N.grande) T.push(`${N.lune && N.bouq ? 'pleine lune, et ils bouquinent' : N.lune ? 'c\'était pleine lune' : 'les lièvres bouquinent'} : ils ont couru toute la nuit, il y aura des voies partout. Les chiens peuvent passer du gagnage de l\'un au gagnage de l\'autre ; la bonne, c\'est celle qui en sort`);
+            return T.length ? `Le valet : « ${cap1(T.join('. Et '))}. »` : ''; }
+        // il en reste ici, et plus loin rien : la voie de la nuit abîmée se retrouve par bouts de quelques dizaines de mètres
+        function bribes(K) { let n = 0, on = true; return () => { if (--n < 0) { on = Math.random() < Math.min(1, 0.12 + 0.95 * K); n = 4 + Math.floor(Math.random() * (on ? 9 : 14)); } return on ? 1 : 0.25 + 0.3 * K; }; }
+        // la nuit des AUTRES lièvres : leur gagnage — souvent le même champ — et leur retirée, jusqu'à leur gîte
+        function nuitAutres(QT) {
+            const N = state.nuit; if (!N || !QT) return; let n = 0; const lvl = { DEBUTANT: 1.35, INTERMEDIAIRE: 1.0, EXPERT: 0.8 }[selectedLevel] || 1, q0 = 0.3 * lvl * wxScent() * N.K;
+            const L = wildlife.filter(w => w.key === 'LIEVRE' && w.same).sort((a, b) => Math.hypot(a.mesh.position.x - QT.x, a.mesh.position.z - QT.z) - Math.hypot(b.mesh.position.x - QT.x, b.mesh.position.z - QT.z));
+            for (const w of L) { if (n >= (N.grande ? 5 : 2)) break; if (Math.random() > (N.grande ? 0.95 : 0.4)) continue;
+                const hx = w.mesh.position.x, hz = w.mesh.position.z, dQ = Math.hypot(hx - QT.x, hz - QT.z), P = []; let x = hx, z = hz;
+                const G = dQ < (N.grande ? 700 : 350) && Math.random() < (N.grande ? 0.75 : 0.4) ? (() => { const a = Math.random() * 6.283, r = 18 + Math.random() * 40, gx = QT.x + Math.cos(a) * r, gz = QT.z + Math.sin(a) * r; return gagnageLike(gx, gz) ? { x: gx, z: gz } : null; })() : null, G1 = G || findGagnage(hx, hz, 90, N.grande ? 520 : 300); if (!G1) continue;
+                const G2 = N.grande ? findGagnage(G1.x, G1.z, 90, 330) : null, route = [];   // du gîte au gagnage, à rebours : on écrira la voie dans l'ordre où il l'a faite
+                const walk = (tx, tz, tag) => { let dir = Math.atan2(tz - z, tx - x); for (let k = 0; k < 900; k++) { const d = Math.hypot(tx - x, tz - z); if (d < 3) break; dir += wrapAngle(Math.atan2(tz - z, tx - x) - dir) * 0.25 + (Math.random() - 0.5) * 0.9; x += Math.cos(dir) * Math.min(d, 2.4); z += Math.sin(dir) * Math.min(d, 2.4); route.push({ x, z, [tag]: 1 }); } };
+                const star = C => { for (let s = 0, m = 3 + Math.floor(Math.random() * 3); s < m; s++) { const a = Math.random() * 6.3, l = 10 + Math.random() * 20; for (let d = 2.4; d < l; d += 2.4) route.push({ x: C.x + Math.cos(a) * d, z: C.z + Math.sin(a) * d, gag: 1 }); for (let d = l; d > 0; d -= 2.4) route.push({ x: C.x + Math.cos(a) * d, z: C.z + Math.sin(a) * d, gag: 1 }); } };
+                if (G2) { x = G2.x; z = G2.z; star(G2); walk(G1.x, G1.z, 'mid'); } else { x = G1.x; z = G1.z; }
+                star(G1); x = G1.x; z = G1.z; walk(hx, hz, 'ret'); w.log.reset(); const br = bribes(N.K); let gap = 0;
+                for (const p of route) { const b = br(); if (gap > 0) { gap--; continue; } if (Math.random() < 0.012) { gap = 3 + Math.random() * 7; continue; }
+                    const t = getTerrainData(p.x, p.z); if (t.water) continue; const q = b * Math.max(q0 * voieTerrK(t, 'LIEVRE') * (0.7 + 0.6 * Math.random()) * (p.gag ? 1.25 : 0.9), CONFIG.houndMinQuality * (p.gag ? 0.85 : 0.6) * (1 + 0.7 * Math.random())); if (q > 0.02) w.log.add({ x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true, [p.gag ? 'gag' : p.ret ? 'ret' : 'mid']: 1 }); }
+                w.nuit = 1; n++; }
+            N.autres = n;
+        }
+        function nuitEfface() {   // le lièvre est debout : la meute laisse les voies de la nuit
+            for (const w of wildlife) if (w.nuit) { w.nuit = 0; w.log.reset(); for (const h of pack) if (h.prey === w) { h.prey = null; h.idx = 0; h.lastIdx = 0; h.percer = null; h.surall = null; h.tg = null; h.rb = null; if (h.mode === 'VOIE' || h.mode === 'DEFAUT') h.mode = 'RALLIE'; } }
+        }
+        const voieNuit = h => h.mode === 'VOIE' && (!h.prey || (h.prey.nuit && !state.hasLaunched));   // au rapprocher : la voie de la nuit, celle de ce lièvre-là ou d'un autre
         function layNightTrail(from, gx, gz) {
             const pf = state.profile || { ruse: 1, age: 'ADULTE' };
             const base = { LAPIN: 0.30, LIEVRE: 0.30, RENARD: 0.42, CHEVREUIL: 0.32, SANGLIER: 0.45, CERF: 0.40, LOUP: 0.45 }[selectedAnimal] || 0.35;
             const lvl = { DEBUTANT: 1.35, INTERMEDIAIRE: 1.0, EXPERT: 0.8 }[selectedLevel] || 1;
-            const q0 = base * lvl * wxScent() * (pf.age === 'VIEUX' ? 0.9 : 1) * (state.faune ? state.faune.nuit : 1);   // au pays pauvre, une voie de la nuit maigre
+            const q0 = base * lvl * wxScent() * (pf.age === 'VIEUX' ? 0.9 : 1) * (state.faune ? state.faune.nuit : 1) * (state.nuit ? state.nuit.K : 1), brN = bribes(state.nuit ? state.nuit.K : 1);   // au pays pauvre, une voie de la nuit maigre
             let x = from.x, z = from.z;
             const pts = state.nightPts ? state.nightPts.map(q => ({ x: q.x, z: q.z })) : []; state.nightGag = null; state.nightBonds = 0;
             if (pts.length) { x = pts[pts.length - 1].x; z = pts[pts.length - 1].z; }
@@ -16357,6 +16473,7 @@ void main() { vP = pcoord;
                 let q = q0 * voieTerrK(getTerrainData(p.x, p.z), selectedAnimal) * (0.7 + Math.random() * 0.6) * (p.g ? 1.25 : p.r ? 0.9 : 1);   // (v9.75) le gagnage piétiné sent plus fort que la retirée
                 if (p.g && state.nightVia) q = Math.max(q, CONFIG.houndMinQuality * (0.85 + 0.6 * Math.random()));
                 else if (p.r && state.nightVia) q = Math.max(q, CONFIG.houndMinQuality * (0.6 + 0.75 * Math.random()));   // la retirée : par mauvais temps elle ne tient plus que par bribes (un point sur deux environ), les chiens la remontent en balançant   // (v9.79) en quête : au gagnage, piétiné toute la nuit, il reste toujours de quoi mettre les chiens sur la voie, même par mauvais temps (la retirée, elle, dépend du temps)
+                { const b = brN(); if (state.nuit && state.nuit.K < 0.95) q *= b; }   // (v10.57) lavée ou gelée : par bouts
                 if (q <= 0.02) continue;
                 mainLog.add(p.g ? { x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true, gag: 1 } : p.r ? { x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true, ret: 1 } : { x: p.x, z: p.z, dist: null, t: 0, factor: q, night: true });
                 if (n++ % 2 === 0) {   // se revoit au sol, très pâle
@@ -21314,10 +21431,10 @@ void main() { vP = pcoord;
             state.timeRemaining = type.timeLimit; state.timeK = type.timeK || 1;
             state.trailOn = L.trailDefault;
 
-            state.weather = SNOW ? WX_NEIGE : WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
+            state.weather = tirerTemps(); tirerVent();
             state.voieJour = 0.85 + Math.random() * 0.3;   // (v10.00) le sentiment du jour : d'un jour à l'autre, à temps égal, la voie n'est pas la même
             if (window.ADV_ON && ADV.k === 'REJEU') rjTemps();   // (v10.42) le temps noté dans le carnet
-            if (window.FORCE_WX) state.weather = WEATHERS.find(w => w.key === window.FORCE_WX) || state.weather; if (window.FORCE_VJ) state.voieJour = window.FORCE_VJ;   // (essais)
+            if (window.FORCE_WX) state.weather = tempsDe(window.FORCE_WX) || state.weather; if (window.FORCE_VJ) state.voieJour = window.FORCE_VJ;   // (essais)
             state.faune = drawFaune();
             const PEN = PENDING; PENDING = null;
             state.boisLeg = !!(PEN && PEN.report && PEN.report.leg);
@@ -21325,7 +21442,7 @@ void main() { vP = pcoord;
             CONFIG.houndMinQuality = CONFIG.houndMinQ0 * (L.nose || 1);   // en débutant, les chiens ont plus de nez
             state.wx = null; state.weatherBase = state.weather;
             { const LB = T_.LABOUR; LB._h0 = LB._h0 ?? LB.horse; LB._s0 = LB._s0 ?? LB.speed; LB._d0 = LB._d0 ?? LB.hound; LB.horse = LB._h0; LB.speed = LB._s0; LB.hound = LB._d0;
-              if (/^(AUTOMNE|HIVER|FIN_HIVER)$/.test(SEASON_KEY) && ['COUVERT', 'BRUINE'].includes(state.weather.key)) { LB.horse = 0.55; LB.speed = 0.55; LB.hound = 0.82; state.lourds = true; }   // les labours détrempés : on y enfonce
+              if (/^(AUTOMNE|HIVER|FIN_HIVER)$/.test(SEASON_KEY) && ['COUVERT', 'BRUINE'].includes(state.weather.key) && state.weather.id !== 'ECLAIR') { LB.horse = 0.55; LB.speed = 0.55; LB.hound = 0.82; state.lourds = true; }   // les labours détrempés : on y enfonce
               else state.lourds = false; }
             const carry = wolfCarry();
             state.profile = carry ? carry.profile : PEN ? PEN.cand.prof : makeProfile(selectedAnimal, true);
@@ -21353,7 +21470,7 @@ void main() { vP = pcoord;
             const lvD = ({ DEBUTANT: 0.7, INTERMEDIAIRE: 1, EXPERT: 1.25 }[selectedLevel] || 1) * (state.faune ? state.faune.loin : 1);   // au pays pauvre, il s'est remisé plus loin
             // (v9.79) LA QUÊTE (lièvre) : on ne découple plus sur sa voie. Son gagnage de la nuit est à quelques centaines de mètres du rendez-vous, dans une culture
             // ou une herbe ; son gîte plus loin encore, au bout de la retirée. Les chiens quêtent autour du piqueux : à lui de les mener au gagnage.
-            let QT = null, qg = null;
+            let QT = null, qg = null; state.nuit = null;
             if (QUETE_SPECIES.includes(selectedAnimal) && !carry && !PEN && !state.tutoRun && !window.NO_QUETE && !window.ADV_ON) {
                 const k = { DEBUTANT: [160, 260], INTERMEDIAIRE: [230, 380], EXPERT: [300, 480] }[selectedLevel] || [230, 380], fk = huntMount() === 'PIED' ? 0.6 : 1;
                 QT = findGagnage(px, pz, k[0] * fk, k[1] * fk);
@@ -21361,6 +21478,7 @@ void main() { vP = pcoord;
                     for (let i = 0; i < 6; i++) { const c = findCover(selectedAnimal, QT.x, QT.z, RD[0] * lvD, RD[1] * lvD, { x: px, z: pz }) || findCover(selectedAnimal, QT.x, QT.z, 60, 200, { x: px, z: pz }); if (!c) continue;
                         const sd = segDist(px, pz, QT.x, QT.z, c.x, c.z) * (eauSurLigne(QT.x, QT.z, c.x, c.z) ? 0.3 : 1); if (sd > bd) { bd = sd; qg = c; } if (sd > QT.d * 0.75) break; }
                     if (!qg) QT = null; }
+                if (QT) tirerNuit();
             }
             const g0 = qg || (carry ? findCover(selectedAnimal, carry.x, carry.z, 0, 150, null) : findCover(selectedAnimal, px, pz, RD[0] * lvD, RD[1] * lvD, null)
                        || findCover(selectedAnimal, px, pz, 60, 200, null)) || { x: carry ? carry.x : px + 80, z: carry ? carry.z : pz + 80, cover: 0.3 };
@@ -21379,6 +21497,7 @@ void main() { vP = pcoord;
                 for (let i = 0; i < 10; i++) { const an = Math.random() * 6.283, r0 = 45 + Math.random() * 40, fx = QT.x + Math.cos(an) * r0, fz = QT.z + Math.sin(an) * r0;
                     if (Math.abs(fx) > CONFIG.pathLimit || Math.abs(fz) > CONFIG.pathLimit || getTerrainData(fx, fz).water) continue;
                     const d = Math.hypot(fx - px, fz - pz) - 0.5 * Math.hypot(fx - hx, fz - hz) * 0; if (d > bd) { bd = d; bf = { x: fx, z: fz }; } }
+                if (state.nuit && state.nuit.grande) { const g = findGagnage(QT.x, QT.z, 120, 380); if (g) bf = { x: g.x, z: g.z }; }   // (v10.57) il venait de loin, d'un autre gagnage
                 if (bf) { state.nightFrom = bf; state.nightVia = { x: QT.x, z: QT.z };
                     state.quete = { x: QT.x, z: QT.z, key: QT.key, name: QT.name, d: QT.d, px, pz, found: false, hintT: 0, mx: QT.x + (Math.random() - 0.5) * 70, mz: QT.z + (Math.random() - 0.5) * 70 }; }
             }
@@ -21398,7 +21517,7 @@ void main() { vP = pcoord;
                 state.enduAnim = Math.min(state.enduAnimMax, carry.enduAnim + (state.profile.age === 'JEUNE' ? 45 : 30));
                 if (!CAREER.run) { for (const h of pack) h.stamina = h.staminaMax = 80 + Math.random() * 15; state.body.horse.fond = 85; state.body.foot.fond = 85; }
             }
-            spawnWildlife();
+            spawnWildlife(); nuitAutres(QT);
             if (state.boisOthers) spawnBoisOthers(state.boisOthers);
             // à la reposée, il est souvent en harde (cerf, chevreuil l'hiver) ou en compagnie (sanglier) : au lancer, il faudra déharder
             { const cls = state.profile && state.profile.cls, P = { DEBUTANT: 0.5, INTERMEDIAIRE: 0.62, EXPERT: 0.72 }[selectedLevel] || 0.6;
@@ -21433,6 +21552,7 @@ void main() { vP = pcoord;
                 : state.quete ? queteBanner()
                 : `Les chiens sont découplés à la brisée${state.boisWho ? ' de ' + state.boisWho : ''}${LVL().mapModes ? ' (✕ sur la carte)' : ''} : rapprochez la voie de la nuit jusqu'à la remise.`, state.quete ? 11 : 7); }, CAREER.run ? 6000 : 2500);
             if (CAREER.run && !state.useTruck && state.quete) setTimeout(() => { if (state.gameStarted && !state.hasLaunched) showBanner(queteBanner(), 11); }, 11000);
+            if (nuitDit()) setTimeout(() => { if (state.gameStarted && !state.hasLaunched) showBanner('🌙 ' + nuitDit(), 10); }, 22500);
             if (carry) setTimeout(() => showBanner(`Jour ${state.wolfDay} : on reprend la voie à la brisée d'hier soir. ${state.profile.name[0].toUpperCase() + state.profile.name.slice(1)} a passé la nuit non loin.`, 6), 5500);
             requestLock();
         }
@@ -23166,9 +23286,9 @@ void main() { vP = pcoord;
             resetRun(); hornStop();
             if (audioCtx.state === 'suspended') audioCtx.resume();
             document.getElementById('start-screen').style.display = 'none';
-            state.weather = SNOW ? WX_NEIGE : WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
+            state.weather = tirerTemps(); tirerVent();
             state.voieJour = 0.85 + Math.random() * 0.3;   // (v10.00) le sentiment du jour : d'un jour à l'autre, à temps égal, la voie n'est pas la même
-            if (window.FORCE_WX) state.weather = WEATHERS.find(w => w.key === window.FORCE_WX) || state.weather; if (window.FORCE_VJ) state.voieJour = window.FORCE_VJ;   // (essais)
+            if (window.FORCE_WX) state.weather = tempsDe(window.FORCE_WX) || state.weather; if (window.FORCE_VJ) state.voieJour = window.FORCE_VJ;   // (essais)
             BOIS = { mode, sector, cands: planNight(), riots: planRiots(), reports: [], valets: [], seen: {}, t: 0, limit: 900 };
             const names = FOLLOWER_NAMES.slice().sort(() => Math.random() - 0.5), sk = CONFIG.followerSkill;
             const nLim = CAREER.on && CAREER.data && CAREER.data.staff ? CAREER.data.staff.limier : 99;
@@ -23693,7 +23813,7 @@ void main() { vP = pcoord;
                 if (!TUTO.holdSaid && pack.some(h => h.mesh.position.distanceTo(animalGroup.position) < 40)) { TUTO.holdSaid = true; showBanner('Les chiens sont tout près du gîte : le lièvre tient encore. Finissez les premières étapes, il partira ensuite.'.replace('le lièvre', tuLe()), 5); }
                 return;
             }
-            state.animalState = 'FLUSH'; playSound('flush');
+            state.animalState = 'FLUSH'; playSound('flush'); if (!relance) nuitEfface();
             showAlert(byPack ? (relance ? "RELANCÉ PAR LA MEUTE !" : "LANCÉ PAR LA MEUTE !") : (relance ? "RELANCÉ !" : "LANCÉ !"));
             // le piqueux sonne s'il est là ; sinon c'est la meute qui le dit
             if (relance) { state.relanceT = state.elapsed; if (state.enduAnim < 45) sursaut(); } else state.launchT = state.elapsed;
@@ -23857,7 +23977,8 @@ void main() { vP = pcoord;
             const B = state.weatherBase; if (!B || !state.dayTotal) return;
             const f = 1 - state.timeRemaining / state.dayTotal, r = Math.random;
             const W = state.wx || (state.wx = {
-                shower: r() < ({ COUVERT: 0.55, BRUINE: 0.5, VENT: 0.3, GELEE: 0.15, SEC: 0.12, NEIGE: 0 }[B.key] ?? 0.2) ? { at: 0.22 + r() * 0.45, dur: 240 + r() * 300, I: 0.4 + r() * 0.6, ph: r() * 6 } : null,
+                shower: !B.jour && r() < ({ ECLAIR: 0.6, COUVERT: 0.4, BRUINE: 0.4, VENT: 0.5, GELEE: 0.05, SEC: 0.06, NEIGE: 0 }[B.id || B.key] ?? 0.15) ? { at: 0.12 + r() * 0.5, dur: 60 + r() * r() * 170, I: 0.3 + r() * 0.7, ph: r() * 6 } : null,   // (v10.57) une à trois minutes et demie, au lieu de quatre à neuf
+                nS: B.id === 'ECLAIR' || B.key === 'VENT' ? Math.floor(r() * 3.4) : r() < 0.3 ? 1 : 0, ph: r() * 9,
                 windShift: r() < 0.5 ? 0.3 + r() * 0.4 : null, melt: B.key === 'GELEE' ? 0.2 + r() * 0.15 : null, said: {},
                 snowfall: B.key === 'NEIGE' && r() < 0.45 ? { at: 0.15 + r() * 0.5, dur: 300 + r() * 420, I: 0.2 + r() * 0.8, ph: r() * 6 } : null });
             // l'intensité d'une averse ou d'une chute de neige : elle monte, passe par son plus fort avec des sautes, puis retombe
@@ -23897,14 +24018,19 @@ void main() { vP = pcoord;
                     else if (SNOWQ.wet > 0.45) { e.name = 'Neige molle'; note = 'la neige mouillée botte sous les fers'; }
                     if (H > 0.6) say('neigeDure', '❄ La neige est durcie par le gel : elle crisse sous les pas, et les chevaux glissent. Ralentissez avant de tourner, ne les arrêtez pas d\'un coup, méfiez-vous des réceptions.', 8);
                     if (W.said.neigeDure && H < 0.4 && !W.said.neigeMolle) say('neigeMolle', '☀️ Le soleil ramollit la neige : on y tient mieux, mais elle botte sous les fers.', 6); } }
-            const S = W.shower;
-            if (S && f > S.at && !S.t0) { S.t0 = state.elapsed;   // l'averse : la voie déjà passée est lavée
-                for (const p of mainLog) if (!p.night && state.elapsed - p.t > 5) p.factor *= 0.65;
-                for (const w of wildlife) if (w.log) for (const p of w.log) p.factor *= 0.65;
+            if (B.jour) {   // (v10.57) la pluie toute la journée : fine, puis plus drue, avec des accalmies
+                const t = state.elapsed, I = e.precip = Math.max(0.1, Math.min(0.85, 0.36 + 0.24 * Math.sin(t * 0.0062 + W.ph) + 0.16 * Math.sin(t * 0.017 + 2 * W.ph)));
+                e.name = I < 0.25 ? 'Pluie fine' : I < 0.55 ? 'Pluie' : 'Forte pluie'; e.scent = 0.92 - 0.14 * I; e.fog = 0.017 + 0.014 * I; note = I < 0.25 ? "elle se calme : la voie tient un peu mieux" : 'la voie est lavée';
+                say('jourPluie', '🌧 Il pleut, et le ciel est bouché : il y en a pour la journée. La voie sera lavée à mesure.', 6); }
+            let S = W.shower; if (S && S.t0 && W.nS > 0 && state.elapsed > S.t0 + S.dur + 120) { W.nS--; S = W.shower = { at: f + 0.03 + r() * 0.16, dur: 50 + r() * r() * 150, I: 0.25 + r() * 0.75, ph: r() * 6 }; W.said.averse = W.said.apres = 0; }   // un ciel de traîne : un grain chasse l'autre
+            if (S && f > S.at && !S.t0) { S.t0 = state.elapsed;   // l'averse : la voie déjà passée est lavée, d'autant plus qu'elle est forte et longue
+                const lave = 1 - (0.1 + 0.28 * S.I) * Math.min(1, 0.4 + S.dur / 250);
+                for (const p of mainLog) if (!p.night && state.elapsed - p.t > 5) p.factor *= lave;
+                for (const w of wildlife) if (w.log) for (const p of w.log) p.factor *= lave;
                 say('averse', '🌧 Une averse ! La voie déjà passée est lavée : les chiens qui sont derrière vont peiner.', 7); }
             if (S && S.t0 && state.elapsed < S.t0 + S.dur) { const I = env(S); e.precip = I;
-                if (I > 0.7) say('battante', '🌧 La pluie battante couvre tout : on entend la meute de bien moins loin, et les chiens vous entendent moins. Arrêtez-vous et tendez l\'oreille (T).', 7); e.key = 'BRUINE'; e.name = I < 0.35 ? 'Petite pluie' : I < 0.7 ? 'Averse' : 'Forte averse'; e.scent = 0.92 - 0.12 * I; e.life = 0.9 - 0.15 * I; e.fog = Math.max(B.fog, 0.018 + 0.016 * I); e.rain = true; note = 'la voie est lavée'; }
-            else if (S && S.t0 && state.elapsed < S.t0 + S.dur + 900) { e.key = 'COUVERT'; e.name = 'Après l’averse'; e.scent = Math.max(B.scent, 1.0) * 1.12; e.life = 1.2; note = 'terre mouillée : la voie tient bien'; say('apres', "L'averse est passée : la terre mouillée tient bien la voie.", 5); }
+                if (I > 0.7) say('battante', '🌧 La pluie battante couvre tout : on entend la meute de bien moins loin, et les chiens vous entendent moins. Arrêtez-vous et tendez l\'oreille (T).', 7); e.key = 'BRUINE'; e.cloud = 0.92; e.name = I < 0.35 ? 'Petite pluie' : I < 0.7 ? 'Averse' : 'Forte averse'; e.scent = 0.92 - 0.12 * I; e.life = 0.9 - 0.15 * I; e.fog = Math.max(B.fog, 0.018 + 0.016 * I); e.rain = true; note = 'la voie est lavée'; }
+            else if (S && S.t0 && state.elapsed < S.t0 + S.dur + 900) { if (B.key !== 'BRUINE') e.key = 'COUVERT'; if (B.key === 'VENT') e.cloud = 0.65; e.name = 'Après l’averse'; e.scent = Math.max(B.scent, 1.0) * 1.12; e.life = 1.2; note = 'terre mouillée : la voie tient bien'; say('apres', "L'averse est passée : la terre mouillée tient bien la voie.", 5); }
             if (W.windShift && f > W.windShift && !W.said.vent) { state.windTarget = state.windAngle + (r() < 0.5 ? 1 : -1) * (1.7 + r() * 0.8); state.windTimer = 90; say('vent', '🌬 Le vent tourne franchement : le sentiment porte maintenant d’un autre côté.', 5); }
             if (e.rain && e.precip == null) e.precip = 0.2;   // la bruine : de fines gouttes
             e.note = note; state.weather = e;
@@ -25876,9 +26002,10 @@ void main() { vP = pcoord;
             if (state.windTimer <= 0) { state.windTarget = state.windAngle + (Math.random() - 0.5) * 1.3; state.windTimer = 60 + Math.random() * 100; }   // le vent tourne lentement
             state.windAngle += (state.windTarget - state.windAngle) * Math.min(1, dt * 0.08);
             // la force : des rafales et des accalmies
-            state.windGT = (state.windGT || 0) - dt; if (state.windGT <= 0) { state.windGoal = 0.55 + Math.random() * 0.9; state.windGT = 15 + Math.random() * 40; }
-            state.windK = (state.windK ?? 1) + ((state.windGoal ?? 1) - (state.windK ?? 1)) * Math.min(1, dt * 0.15);
-            state.wind.set(Math.cos(state.windAngle), 0, Math.sin(state.windAngle)).multiplyScalar((state.weather ? state.weather.wind : 2) * state.windK);
+            const raf = state.rafale ?? 0.5;   // (v10.57) un vent tenu varie peu et lentement ; un vent de rafales forcit d'un coup et retombe
+            state.windGT = (state.windGT || 0) - dt; if (state.windGT <= 0) { const g = Math.random() < 0.25 + 0.25 * raf; state.windGoal = g ? 1.1 + (0.25 + 0.85 * Math.random()) * raf : 1 - (0.1 + 0.45 * Math.random()) * (0.3 + 0.7 * raf); state.windGT = g ? 3 + Math.random() * 7 : (6 + Math.random() * 30) * (1.5 - raf); }
+            state.windK = (state.windK ?? 1) + ((state.windGoal ?? 1) - (state.windK ?? 1)) * Math.min(1, dt * (0.12 + 0.6 * raf * (state.windGoal > (state.windK ?? 1) ? 1 : 0.5)));
+            state.wind.set(Math.cos(state.windAngle), 0, Math.sin(state.windAngle)).multiplyScalar((state.weather ? state.weather.wind : 2) * (state.windJour ?? 1) * state.windK);
             let bearing = Math.atan2(-state.wind.x, state.wind.z) * 180 / Math.PI; if (bearing < 0) bearing += 360;
             const kmh = Math.round(state.wind.length() * 7), force = kmh < 6 ? 'presque nul' : kmh < 13 ? 'faible' : kmh < 22 ? 'modéré' : kmh < 32 ? 'assez fort' : 'fort';
             state.windHud = (state.windHud || 0) - dt;
@@ -27937,6 +28064,7 @@ void main() { vP = pcoord;
         function temptation(h, w) {
             const m = LVL().changeMul;
             if (!w) return CONFIG.returnToTrue;
+            if (w.nuit && !state.hasLaunched) return 0.8;   // (v10.57) avant le lancer, une voie de lièvre en vaut une autre
             if (h.sag != null) {   // carrière : la sagesse du chien
                 if (w.same) return (CONFIG.changeAdult * 0.6 + (CONFIG.changeYoung - CONFIG.changeAdult * 0.6) * Math.pow(1 - h.sag, 1.5)) * m;
                 return (CONFIG.riotAdult + (CONFIG.riotYoung - CONFIG.riotAdult) * Math.pow(1 - h.sag, 3)) * m * (h.riotK ?? 1);
@@ -27953,7 +28081,8 @@ void main() { vP = pcoord;
                 const idx = findTrailNear(log, hp.x, hp.z, 4, Math.max(0, log.length - 600));
                 if (idx < 0) continue;
                 const q = trailQuality(log[idx]);
-                if (w && q < h.q * 1.1 + 0.03) continue; // seule une voie plus chaude tente
+                if (w && w.nuit && log[idx].night && !state.hasLaunched) { if (Math.random() > 0.35) { h.temptCooldown = 4; continue; } }   // (v10.57) au rapprocher : d'une voie de la nuit à l'autre
+                else if (w && q < h.q * 1.1 + 0.03) continue; // seule une voie plus chaude tente
                 h.temptCooldown = 4;
                 if (Math.random() < temptation(h, w)) { startVoie(h, idx, w, false); return true; }
                 return false;
@@ -29377,7 +29506,7 @@ void main() { vP = pcoord;
                     // sur la double (la voie passée deux fois) et juste après le lancer ou la relance, la voie est chaude : la menée redouble
                     const hot = h.mode === 'VOIE' && !h.prey && h.dir > 0 && ((lp && lp.dbl) || (state.hotUntil > state.elapsed && h.mesh.position.distanceTo(animalGroup.position) < 250));
                     const vue = h.mode === 'VOIE' && h.atVue;
-                    const kind = h.mode === 'ABOIS' ? 'HURLE' : vue ? 'VUE' : hot ? 'CHAUD' : h.prey ? 'CHANGE' : (lp && lp.night) || h.q < 0.3 ? 'FROID' : null;
+                    const kind = h.mode === 'ABOIS' ? 'HURLE' : vue ? 'VUE' : hot ? 'CHAUD' : h.prey && !(h.prey.nuit && !state.hasLaunched) ? 'CHANGE' : (lp && lp.night) || h.q < 0.3 ? 'FROID' : null;
                     playHoundVoice(hp, h.voice, h.mode === 'ABOIS' || hot || vue ? 1 : h.q, false, false, kind);
                     const [a0, a1] = h.voice.interval;
                     const night = h.mode === 'VOIE' && lp && lp.night;   // au rapprocher, sur la voie de la nuit, on ne s'en récrie que par moments
@@ -29492,19 +29621,23 @@ void main() { vP = pcoord;
         function queteTick() {
             const Q = state.quete; if (!Q || state.hasLaunched) return;
             if (Q.found) {   // tant que des chiens travaillent la voie de la nuit, il ne part pas de lui-même ; s'ils l'ont perdue, un rappel de ce qu'il reste à faire
-                if (pack.some(h => onTrueVoie(h))) { Q.voieT = state.elapsed; Q.lostSaid = false; }
+                if (pack.some(h => voieNuit(h))) { Q.voieT = state.elapsed; Q.lostSaid = false; }
                 // le rapprocher qui n'aboutit pas (la voie coupée par l'eau, trop fine, les chiens qui tournent au gagnage) : au bout d'un moment, un homme du pays a vu le lièvre se gîter
                 const a = animalGroup.position, T2 = { DEBUTANT: 240, INTERMEDIAIRE: 330, EXPERT: 450 }[selectedLevel] || 330;
                 if (state.elapsed > (Q.gT || Q.foundT + T2) && !pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 60)) { Q.gT = state.elapsed + 180; Q.giteHint = (Q.giteHint || 0) + 1; bstat('quête:aide-gîte');
                     showBanner(`Un homme du pays vous hèle : « Votre lièvre ? J'en ai vu un se gîter au petit jour${QUETE_LIEU[getTerrainData(a.x, a.z).key] ? ' dans ' + QUETE_LIEU[getTerrainData(a.x, a.z).key] : ''}, ${queteWhere(selectedLevel !== 'EXPERT', a)}. »`, 9); }
                 else if (!Q.lostSaid && state.elapsed > (Q.voieT || Q.foundT) + 25 && LVL().hudModes) { Q.lostSaid = true; bstat('quête:voie-perdue'); showBanner(selectedLevel === 'DEBUTANT' ? "Les chiens ont perdu la voie de la nuit. Portez-les en avant, dans le sens où ils allaient, ou remettez-les à la voix (V) là où ils l'avaient encore." : "Les chiens ont perdu la voie de la nuit : à vous de les porter en avant.", 7); }
                 return; }
-            if (pack.some(h => onTrueVoie(h))) { Q.found = true; Q.foundT = state.elapsed; bstat('quête:voie-trouvée'); const h = pack.find(k => onTrueVoie(k)), c = camera.position; chron('quete', 'Les chiens prennent la voie de la nuit', h.mesh.position.x, h.mesh.position.z);
+            if (pack.some(h => voieNuit(h))) { Q.found = true; Q.foundT = state.elapsed; bstat('quête:voie-trouvée'); const h = pack.find(k => voieNuit(k)), c = camera.position; chron('quete', 'Les chiens prennent la voie de la nuit', h.mesh.position.x, h.mesh.position.z);
                 if (LVL().hudModes) showBanner(`🐕 ${h.name} a connaissance de la voie de la nuit${houndLog(h)[h.idx] && houndLog(h)[h.idx].gag ? ' : c\'est le gagnage, piétiné en tous sens. Laissez-les démêler, ils en sortiront par la retirée' : houndLog(h)[h.idx] && houndLog(h)[h.idx].ret ? ' : c\'est la retirée, elle mène au gîte' : ''}.`, 7);
                 return; }
-            const T1 = { DEBUTANT: 150, INTERMEDIAIRE: 240, EXPERT: 420 }[selectedLevel] || 240;
-            if (state.elapsed > (Q.hintT || T1)) { Q.hintT = state.elapsed + 200; Q.hints = (Q.hints || 0) + 1; bstat('quête:aide');
-                showBanner(`Un homme du pays, au bord du champ : « Des lièvres ? Ils mangent la nuit dans ${queteLieu(Q.key, Q.name)}, ${queteWhere(selectedLevel !== 'EXPERT')}. »`, 9); }
+            // (v10.57) plus tôt, et de plus en plus précis : le premier homme dit le champ et le côté, le second la distance, le troisième vous y mène (en Tradition, un peu plus tard)
+            const T1 = isTrad() ? 200 : { DEBUTANT: 90, INTERMEDIAIRE: 120, EXPERT: 130 }[selectedLevel] || 120, sur = selectedLevel !== 'EXPERT' || Q.hints >= 1;
+            if (state.nuit && state.nuit.K < 0.6 && Q.hints >= 2 && state.elapsed > (Q.hintT || T1)) {   // rien au gagnage ce matin : qu'on aille fouler le gîte
+                const a = animalGroup.position; Q.hintT = state.elapsed + 150; Q.hints++; bstat('quête:aide-gîte');
+                showBanner(`Un homme du pays : « Par ce temps, vos chiens n'auront rien au gagnage. J'en ai vu un se gîter au petit jour${QUETE_LIEU[getTerrainData(a.x, a.z).key] ? ' dans ' + QUETE_LIEU[getTerrainData(a.x, a.z).key] : ''}, ${queteWhere(true, a)}. Foulez par là. »`, 10); }
+            else if (state.elapsed > (Q.hintT || T1)) { Q.hintT = state.elapsed + (isTrad() ? 140 : 95); Q.hints = (Q.hints || 0) + 1; bstat('quête:aide');
+                showBanner(`Un homme du pays, au bord du champ : « Des lièvres ? Ils mangent la nuit dans ${queteLieu(Q.key, Q.name)}, ${queteWhere(sur)}${Q.hints > 2 ? ' ; tenez, c\'est là-bas, au bout de mon bras' : ''}. »`, 9); }
         }
         function updateLostTimer(dt) {
             queteTick();
