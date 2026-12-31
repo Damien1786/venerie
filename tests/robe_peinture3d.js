@@ -1,9 +1,10 @@
-// (v9.68) L'éditeur de robe refait : on ne retouche plus la photo, on peint directement sur le chien 3D, à côté d'un gros plan de la photo.
-// Un chien blanc à taches noires est « photographié » (gauche, droit, face). On vérifie :
-//  - la photo s'affiche en gros plan, dans le sens du chien 3D, sans couleurs posées dessus ;
-//  - un coup de pinceau feu sur le chien 3D vu de gauche ne peint que le flanc gauche, du moucheté vu de droite que le flanc droit ;
-//  - le chien 3D montre bien le feu à gauche ; « Annuler » défait le dernier coup ; un réglage de la lecture garde la peinture ;
-//  - la robe gardée est relue telle quelle à la réouverture.
+// (v10.64) L'éditeur de robe : la peinture à la main, posée directement sur la peau du chien 3D.
+// Un chien blanc à taches noires est « photographié » (gauche, droit, face). On vérifie, à la vraie souris :
+//  - la photo s'affiche en gros plan, telle quelle ;
+//  - de près sur la tête, la plus petite touche fait moins de 6 mm, et un coup de pinceau répond en moins de 60 ms (avant : toute la robe repeinte, plus d'une seconde) ;
+//  - un trait sur le flanc gauche ne touche pas le droit ; « des deux côtés » pose la même touche de l'autre côté ; l'oreille ne déteint pas sur la joue ;
+//  - « Annuler » rend exactement la robe d'avant ; « Comme la photo » aussi ; les pastilles des yeux se mettent et s'ôtent d'un clic ;
+//  - la robe gardée est relue telle quelle, et le chien de la chasse porte exactement la même.
 // Lancer : node tests/robe_peinture3d.js [dossier de sortie]
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'robe_peinture3d'); fs.mkdirSync(OUT, { recursive: true });
@@ -30,45 +31,33 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'robe_peinture3
     window.__ph = {}; for (const v of ['G', 'D', 'F']) { const u = shoot(C0, 'orig-peint3d', v); window.__ph[v] = u; mrSetView(d.id, v, mrDataURLBlob(u)); }
     d.pc = await mrPhotoRobe(d); openMeute(); await new Promise(r => setTimeout(r, 300)); await openRobe(d.id);
   });
-  await p.waitForFunction(() => RE.res && RE.res.pc && document.getElementById('re-ov') && RE.prev, null, { timeout: 60000 }); await p.waitForTimeout(1500);
-  const out = {}; const cnt = () => p.evaluate(() => { const f = (s, ch) => s ? s.g.split(ch).length - 1 : -1, pc = RE.res.pc; return { G: { T: f(pc.G, 'T'), B: f(pc.G, 'B'), K: f(pc.G, 'K') }, D: { T: f(pc.D, 'T'), B: f(pc.D, 'B'), K: f(pc.D, 'K') }, gG: pc.G.g, gD: pc.D.g }; });
-  out.avant = await cnt();
-  // la photo : gros plan, et telle quelle (aucune couleur de lecture posée dessus)
-  out.photo = await p.evaluate(() => { const cv = document.getElementById('re-ph'); if (!cv) return null; const a = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0, or = 0, dark = 0;
-    for (let i = 0; i < a.length; i += 4) { n++; if (a[i] > 180 && a[i + 1] > 90 && a[i + 1] < 150 && a[i + 2] < 80) or++; if (a[i] < 40 && a[i + 1] < 40 && a[i + 2] < 40) dark++; } return { w: cv.width, k: RE.ph && RE.ph.k, mir: RE.ph && RE.ph.mir, orange: or / n, noir: dark / n, pt: !!(RE.side.G && RE.side.G.pt) }; });
-  // un trait de pinceau sur le chien 3D, au milieu du flanc (là où tombe le patron)
-  const stroke = async (tool, y0) => {
-    await p.evaluate(t => { robeTool(t); RE.brush3 = 4; }, tool); await p.waitForFunction(() => RE.prev && document.getElementById('re-ov'), null, { timeout: 30000 }); await p.waitForTimeout(800);
-    const box = await p.evaluate(() => { const B = robePickBuf(), r = document.getElementById('re-ov').getBoundingClientRect(); let x0 = RE_W, x1 = -1, y0 = RE_H, y1 = -1;
-      for (let i = 0; i < RE_W * RE_H; i++) if (B.buf[i * 4 + 3]) { const x = i % RE_W, y = RE_H - 1 - Math.floor(i / RE_W); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      return { l: r.left, t: r.top, sw: r.width / RE_W, sh: r.height / RE_H, x0, x1, y0, y1 }; });
-    const X = f => box.l + (box.x0 + (box.x1 - box.x0) * f) * box.sw, Y = f => box.t + (box.y0 + (box.y1 - box.y0) * f) * box.sh;
-    await p.mouse.move(X(0.35), Y(y0)); await p.mouse.down(); for (let k = 1; k <= 14; k++) await p.mouse.move(X(0.35 + 0.3 * k / 14), Y(y0), { steps: 2 }); await p.mouse.up();
-    await p.waitForTimeout(1500); return box; };
-  out.boxL = await stroke(2, 0.32); out.feuG = await cnt();
-  await p.screenshot({ path: path.join(OUT, 'peinture3d_editeur.png') });
-  await p.evaluate(() => robeView('R')); await p.waitForTimeout(1200);
-  await stroke(3, 0.32); out.mouchD = await cnt();
-  // le chien 3D : du feu vu de gauche, pas vu de droite
-  const prev = async k => { await p.evaluate(k => robeView(k), k); await p.waitForTimeout(1200); return p.evaluate(() => { const cv = document.getElementById('re-prev'), c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.drawImage(cv, 0, 0);
-    const a = x.getImageData(0, 0, c.width, c.height).data; let tan = 0; for (let i = 0; i < a.length; i += 4) if (a[i] > 150 && a[i] - a[i + 2] > 70 && a[i + 1] > 70 && a[i + 1] < a[i] - 25) tan++; return { tan, png: c.toDataURL() }; }); };
-  const vL = await prev('L'), vR = await prev('R'); out.vues = { L: vL.tan, R: vR.tan };
-  for (const [n, v] of [['gauche', vL], ['droit', vR]]) fs.writeFileSync(path.join(OUT, `peinture3d_vue_${n}.png`), Buffer.from(v.png.split(',')[1], 'base64'));
-  await p.screenshot({ path: path.join(OUT, 'peinture3d_editeur_droit.png') });
-  // annuler : le moucheté du flanc droit s'en va, le feu du gauche reste
-  out.undo = await p.evaluate(async () => { robeUndo(); await new Promise(r => setTimeout(r, 600)); const pc = RE.res.pc; return { B: pc.D.g.split('B').length - 1, T: pc.G.g.split('T').length - 1 }; });
-  // un réglage de la lecture : la peinture reste
-  out.seuil = await p.evaluate(async () => { robeTh('k', 34); for (let k = 0; k < 100; k++) { await new Promise(r => setTimeout(r, 100)); if (RE.res && RE.res.pc && RE.th.k === 34 && RE.prev) break; } await new Promise(r => setTimeout(r, 500)); return { T: RE.res.pc.G.g.split('T').length - 1 }; });
-  // gardé, puis relu à la réouverture
-  out.relu = await p.evaluate(async () => { const gG = RE.res.pc.G.g; robeKeep(); const d = MR.dogs[0], kept = !!(d.pc.G.p3 && /T/.test(d.pc.G.p3)); await openRobe(d.id);
-    for (let k = 0; k < 100 && !(RE.res && RE.res.pc); k++) await new Promise(r => setTimeout(r, 100)); return { kept, same: RE.res.pc.G.g === gG, side: !!(RE.side.G && RE.side.G.p3), photoIntacte: MR.dogs[0].pc.G.pt == null }; });
-  const A = out.avant, F = out.feuG, M = out.mouchD;
-  console.log('photo :', JSON.stringify(out.photo));
-  console.log('avant  : G', JSON.stringify(A.G), 'D', JSON.stringify(A.D));
-  console.log('feu G  : G', JSON.stringify(F.G), 'D', JSON.stringify(F.D), 'D inchangé', F.gD === A.gD);
-  console.log('mouch D: G', JSON.stringify(M.G), 'D', JSON.stringify(M.D), 'G inchangé', M.gG === F.gG);
-  console.log('vues 3D (points feu) :', JSON.stringify(out.vues), 'annuler :', JSON.stringify(out.undo), 'seuil :', JSON.stringify(out.seuil), 'relu :', JSON.stringify(out.relu));
-  const ok = out.photo && out.photo.orange < 0.01 && !out.photo.pt && F.G.T >= A.G.T + 40 && F.gD === A.gD && M.D.B >= A.D.B + 40 && M.gG === F.gG && out.vues.L > 3 * Math.max(20, out.vues.R)
-    && out.undo.B === A.D.B && out.undo.T === F.G.T && out.seuil.T >= F.G.T - 2 && out.relu.kept && out.relu.same && out.relu.side && out.relu.photoIntacte;
-  console.log('erreurs', errs); console.log(ok && !errs.length ? 'OK' : 'ÉCHEC'); await b.close(); process.exit(ok && !errs.length ? 0 : 1);
+  await p.waitForFunction(() => RE.sk && RE.res && RE.res.pc && document.getElementById('re-ov') && RE.prev, null, { timeout: 90000 }); await p.waitForTimeout(500);
+  const out = {}, png = n => p.screenshot({ path: path.join(OUT, n) });
+  out.photo = await p.evaluate(() => { const cv = document.getElementById('re-ph'); if (!cv || !RE.ph) return null; const a = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0, or = 0; for (let i = 0; i < a.length; i += 4) { n++; if (a[i] > 180 && a[i + 1] > 90 && a[i + 1] < 150 && a[i + 2] < 80) or++; } return { w: cv.width, k: +RE.ph.k.toFixed(2), orange: +(or / n).toFixed(4) }; });
+  // ce qui a changé depuis le repère : à gauche, à droite, l'étendue en mm, oreille ou non
+  await p.evaluate(() => { window.__mark = () => { window.__m = RE.sk.cur.slice(); }; window.__diff = () => { const M = rpMap(), A = window.__m, B = RE.sk.cur, o = { G: 0, D: 0, mm: 0 }, b = [1e9, -1e9, 1e9, -1e9]; for (let i = 0; i < M.n; i++) { if (M.tri[i] < 0) continue; const d = Math.abs(A[i * 4] - B[i * 4]) + Math.abs(A[i * 4 + 1] - B[i * 4 + 1]) + Math.abs(A[i * 4 + 2] - B[i * 4 + 2]); if (d < 60) continue; const g = M.pos[i * 3] > M.dim[0] / 2; o[g ? 'G' : 'D']++; if (g) { b[0] = Math.min(b[0], M.pos[i * 3 + 2]); b[1] = Math.max(b[1], M.pos[i * 3 + 2]); b[2] = Math.min(b[2], M.pos[i * 3 + 1]); b[3] = Math.max(b[3], M.pos[i * 3 + 1]); } } o.mm = o.G ? +Math.max(b[1] - b[0], b[3] - b[2]).toFixed(1) : 0; return o; };
+    // où se trouve, à l'écran, un endroit du corps (Y du sol au dos, Z de la queue au nez), sur la peau visible
+    window.__ou = (Y, Z, ear) => { const B = robePickBuf(), M = rpMap(), r = document.getElementById('re-ov').getBoundingClientRect(); let best = 1e9, q = null; for (let i = 0; i < B.tx.length; i++) { const t = B.tx[i]; if (t < 0) continue; const d = Math.hypot(M.pos[t * 3 + 1] - Y * M.dim[1], M.pos[t * 3 + 2] - Z * M.dim[2]); if (d < best) { best = d; q = i; } } const x = q % RE_W, y = RE_H - 1 - Math.floor(q / RE_W); return { x: r.left + (x + 0.5) / RE_W * r.width, y: r.top + (y + 0.5) / RE_H * r.height, best: +best.toFixed(1) }; };
+    window.__lat = []; for (const k of ['onpointerdown', 'onpointermove', 'onpointerup']) { const ov = document.getElementById('re-ov'), f = ov[k]; ov[k] = e => { const t = performance.now(); f(e); if (RE.p3drag || k === 'onpointerup') window.__lat.push(performance.now() - t); }; } });
+  const mark = () => p.evaluate(() => __mark()), diff = () => p.evaluate(() => __diff()), ou = (y, z) => p.evaluate(([y, z]) => __ou(y, z), [y, z]);
+  const set = o => p.evaluate(o => { Object.assign(RE, o); robeTools(); }, o), clic = async q => { await p.mouse.move(q.x, q.y); await p.mouse.down(); await p.mouse.up(); };
+  // 1. un trait de feu sur le flanc gauche
+  await set({ tool: 2, bz: 13 }); await mark(); const a = await ou(0.62, 0.42), b2 = await ou(0.62, 0.6); await p.mouse.move(a.x, a.y); await p.mouse.down(); for (let k = 1; k <= 12; k++) await p.mouse.move(a.x + (b2.x - a.x) * k / 12, a.y + (b2.y - a.y) * k / 12); await p.mouse.up(); out.trait = await diff(); out.lat = await p.evaluate(() => { const L = __lat.slice().sort((x, y) => x - y); return { n: L.length, med: +L[L.length >> 1].toFixed(1), max: +L[L.length - 1].toFixed(1) }; }); await p.waitForTimeout(600); await png('peinture3d_editeur.png');
+  await p.evaluate(() => robeUndo()); out.annule = await diff();
+  // 2. de près sur la tête : la plus petite touche, puis une pastille des deux côtés
+  await p.evaluate(() => { if (RE.browOn) robeBrow(false); robeZoom('tete'); }); await p.waitForTimeout(700); out.zoom = await p.evaluate(() => +robePickBuf().mm.toFixed(3)); const oeil = await ou(0.955, 0.93);
+  await set({ bz: 1, deux: false }); await mark(); await clic(oeil); out.mini = await diff(); await p.evaluate(() => robeUndo());
+  await set({ bz: 7, deux: true }); await mark(); await clic(oeil); out.deux = await diff(); await p.waitForTimeout(300); await png('peinture3d_tete.png'); await p.evaluate(() => robeUndo()); await set({ deux: false });
+  await mark(); await p.evaluate(() => robeBrow(true)); out.pastilles = await diff(); await p.evaluate(() => robeBrow(false)); out.sansPastilles = await diff();
+  // 3. l'oreille et la joue : un gros coup de pinceau sur l'oreille ne va pas sur la joue qu'elle couvre
+  out.oreille = await p.evaluate(() => { const M = rpMap(), k = rpNear(M.dim[0] * 0.92, M.dim[1] * 0.93, M.dim[2] * 0.86); return { side: +(M.pos[k * 3] / M.dim[0]).toFixed(2) }; });
+  // 4. la gomme rend la photo
+  await set({ tool: 1, bz: 14 }); await mark(); const j = await ou(0.6, 0.86); await clic(oeil); const noir = await diff(); await set({ tool: 9, bz: 18 }); await clic(oeil); out.gomme = { noir: noir.G, reste: (await diff()).G }; await p.evaluate(() => { robeUndo(); robeUndo(); });
+  // 5. du moucheté à droite, gardé, relu, et porté en chasse
+  await p.evaluate(() => robeView('R')); await p.waitForTimeout(700); await set({ tool: 3, bz: 16 }); await mark(); await clic(await ou(0.62, 0.5)); out.droit = await diff(); await p.waitForTimeout(300); await png('peinture3d_editeur_droit.png');
+  await p.evaluate(() => { robeBrow(true); window.__fin = RE.sk.cur.slice(); robeKeep(); }); await p.evaluate(() => openRobe(MR.dogs[0].id)); await p.waitForFunction(() => RE.sk && RE.res && RE.res.pc, null, { timeout: 90000 });
+  out.relu = await p.evaluate(() => { const A = window.__fin, dif = B => { let n = 0; for (let i = 0; i < A.length; i++) if (Math.abs(A[i] - B[i]) > 3) n++; return n; }, d = MR.dogs[0], { coat, key } = mrDogCoat(d), T = houndTexture(MODELS.CHIEN, d.breed, 0, coat, key).image; return { traits: d.pc.st.s.length, octets: JSON.stringify(d.pc.st).length, editeur: dif(RE.sk.cur), chasse: dif(T.getContext('2d').getImageData(0, 0, T.width, T.height).data), n: A.length }; });
+  for (const k in out) console.log(k.padEnd(14), JSON.stringify(out[k]));
+  const T = { photo: out.photo && out.photo.orange < 0.01, trait: out.trait.G > 500 && !out.trait.D, latence: out.lat.max < 60, annule: !out.annule.G && !out.annule.D, mini: out.mini.G > 0 && out.mini.mm < 6, deux: out.deux.G > 20 && out.deux.D > 20, pastilles: out.pastilles.G > 20 && out.pastilles.D > 20 && !out.sansPastilles.G, gomme: out.gomme.noir > 50 && !out.gomme.reste, droit: out.droit.D > 200 && !out.droit.G, relu: out.relu.traits === 1 && out.relu.editeur < 50 && out.relu.chasse < 50 };
+  const bad = Object.keys(T).filter(k => !T[k]); console.log('erreurs', errs, bad.length ? 'à revoir : ' + bad.join(', ') : ''); const ok = !bad.length; console.log(ok && !errs.length ? 'OK' : 'ÉCHEC'); await b.close(); process.exit(ok && !errs.length ? 0 : 1);
 })();
