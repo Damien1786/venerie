@@ -31600,7 +31600,9 @@ void main() { vP = pcoord;
             let R = FILM.rec;
             if (!R || R.st !== state || state.elapsed < R.last - 1) R = FILM.rec = { st: state, S: [], dt: 0.25, last: -1e9, H: pack.slice(0, FILM_NH), tPrise: null };
             if (state.prise && R.tPrise == null) R.tPrise = state.elapsed; if (state.prise) R.lay = { len: state.prise.len, wid: state.prise.wid };
-            if (state.elapsed - R.last < (state.prise && state.prise.t < 10 ? Math.min(R.dt, 0.08) : R.dt)) return; R.last = state.elapsed;   // (v10.09) la prise : plus serrée
+            // (v10.62) le saut du piqueux : l'appel, la durée, la hauteur, l'obstacle ; pendant le saut on note plus serré, pour qu'il franchisse juste au-dessus
+            const sj = state.jumpT > 0 && isMounted() && !state.fallAnim; if (sj) { const J = R.J || (R.J = []), l = J[J.length - 1], ta = state.elapsed - (state.jumpDur - state.jumpT); if (!l || ta > l.t + l.dur) J.push({ t: ta, dur: state.jumpDur, h: state.jumpH, kind: state.jumpKind, fate: state.jumpFate }); }
+            if (state.elapsed - R.last < (sj || state.prise && state.prise.t < 10 ? Math.min(R.dt, 0.08) : R.dt)) return; R.last = state.elapsed;   // (v10.09) la prise : plus serrée
             const H = R.H, a = animalGroup.position, c = camera.position, s = new Float32Array(FILM_HD + H.length * 5);
             const ahd = headingOf(animalGroup), m = state.inBoat || state.fallAnim ? 2 : isMounted() ? 1 : 0;
             // (v9.81) aux abois, vitesse et direction du joueur ne sont plus tenues à jour : on prend le déplacement réel de la caméra (avant : le piqueux du film courait sur place, dans son dernier cap)
@@ -31631,6 +31633,8 @@ void main() { vP = pcoord;
             const A = S[lo], B = S[hi];
             return { A, B, k: hi > lo ? (t - A[0]) / (B[0] - A[0]) : 0, dAB: hi > lo ? B[0] - A[0] : 1 };
         }
+        // (v10.62) à l'instant t, le piqueux est-il en plein saut ? k : 0 à l'appel, 1 à la réception
+        function filmSaut(t) { const J = FILM.rec && FILM.rec.J; if (J) for (const j of J) if (t >= j.t && t <= j.t + j.dur) return { k: (t - j.t) / j.dur, h: j.h, j }; return null; }
         const fL = (F, i) => F.A[i] + (F.B[i] - F.A[i]) * F.k;
         const fAng = (F, i) => { const d = F.B[i] - F.A[i]; return F.A[i] + Math.atan2(Math.sin(d), Math.cos(d)) * F.k; };
         // le sujet du plan (who) : 'A' l'animal s'il est en vue (sinon les chiens qui le chassent), 'P' la meute, 'H' le piqueux
@@ -31647,7 +31651,7 @@ void main() { vP = pcoord;
         }
         function filmSubj(t, out, who) {
             const F = filmAt(t); out = out || new THREE.Vector3(); who = who || (FILM.cur && FILM.cur.who) || 'A';
-            if (who === 'H') { const x = fL(F, 8), z = fL(F, 9); return out.set(x, groundHeight(x, z) + ((F.k < 0.5 ? F.A : F.B)[10] === 1 ? 1.7 : 1.1), z); }
+            if (who === 'H') { const x = fL(F, 8), z = fL(F, 9), sj = filmSaut(t); return out.set(x, groundHeight(x, z) + ((F.k < 0.5 ? F.A : F.B)[10] === 1 ? 1.7 : 1.1) + (sj ? Math.sin(Math.PI * sj.k) * sj.h * 0.5 : 0), z); }
             if (who === 'A' && (F.k < 0.5 ? F.A : F.B)[6]) { const x = fL(F, 1), z = fL(F, 2); return out.set(x, groundHeight(x, z) + Math.max(0, fL(F, 3)) + 0.4, z); }
             // (les deux images qui encadrent t, mêlées : le cadre ne saute pas quand un chien rejoint le gros)
             const a = filmPackAt(F.A, true) || filmPackAt(F.A, false), b = filmPackAt(F.B, true) || filmPackAt(F.B, false);
@@ -31702,6 +31706,9 @@ void main() { vP = pcoord;
             // le piqueux qui appuie ses chiens : à cheval, au galop, pas loin derrière la meute
             for (let t = tl + 20; t < t1 - 15; t += 4) { const A = at(t), c = filmPackAt(A, true);
                 if (A[10] === 1 && A[11] > 4 && c && c.n >= 3 && Math.hypot(A[8] - c.x, A[9] - c.z) < 90) { L.push({ t, k: 'appuie', title: 'Le piqueux appuie ses chiens', rig: 'TRACK', fan: null, pr: 2.5 + Math.random(), txt: '', who: 'H' }); t += 60; } }
+            // (v10.62) le piqueux qui saute : la haie d'abord, puis la barrière, le fossé ; en terrain découvert de préférence ; pas la chute
+            for (const j of R.J || []) { const m = j.t + j.dur / 2, A = at(m); if (j.fate === 'CHUTE' || m < t0 + 3 || m > t1 - 10 || [-2, -1, 1, 1.5].some(e => at(m + e)[10] !== 1)) continue;
+                L.push({ t: m - 1, k: 'saut', title: { haie: 'Le piqueux saute la haie', barriere: 'Le piqueux saute la barrière', fosse: 'Le piqueux saute le fossé', ruisseau: 'Le piqueux saute le ruisseau' }[j.kind] || 'Le piqueux saute', rig: 'LOW', fan: null, pr: ({ haie: 5, barriere: 4.8, fosse: 3.8 }[j.kind] || 2.6) - 1.5 * woodDensity(A[8], A[9]) + Math.random() * 0.5, txt: '', who: 'H' }); }
             L.sort((a, b) => b.pr - a.pr);
             // pas deux fois le même moment (deux vues au plus) ; huit plans au plus : cinq pour l'animal, deux pour la meute, deux pour le piqueux
             const pick = [], nK = {}, nW = {}, grp = k => /vue|taiaut/.test(k) ? 'vue' : k === 'water' ? 'eau' : k === 'Pwater' ? 'Peau' : /^P(vue|valetvue|vuesonnee)$/.test(k) ? 'Pvue' : k;
@@ -31722,9 +31729,10 @@ void main() { vP = pcoord;
             const SRV_EXT = 3.6;
             P.push({ t: tF, k: 'fin', title: win ? (cf ? 'La prise' : "L'hallali") : 'La retraite', rig: win ? 'ORBIT' : 'HIGH', fan: win ? 'HALLALI' : null, txt: cf ? cf.txt : srv ? (srv.w === 'EPIEU' ? (srv.recu ? "reçu à l'épieu" : "servi à l'épieu") : 'servi à la dague') : '', last: true, serve: srv || null, who: win ? 'A' : horsed(tF) ? 'H' : 'P' });
             for (const s of P) {   // la fenêtre de chaque plan, en temps de chasse ; le téléobjectif est un peu ralenti
-                s.sp = s.rig === 'TELE' ? 0.7 : 1; const pr = s.last && cf, span = (pr ? 8 : s.last ? 7 : 6) * s.sp, post = s.last ? Math.min(pr ? 5.5 : 2.5, t1 - s.t) : span * 0.7;
+                s.sp = s.k === 'saut' ? 0.55 : s.rig === 'TELE' ? 0.7 : 1; const pr = s.last && cf, span = (pr ? 8 : s.last ? 7 : 6) * s.sp, post = s.last ? Math.min(pr ? 5.5 : 2.5, t1 - s.t) : span * 0.7;
                 s.tb = Math.min(t1, s.t + post); s.ta = Math.max(t0, s.tb - span);
                 if (s.serve) { s.tb = t1 + SRV_EXT; s.ta = Math.max(t0, t1 - 5.2); }   // cinq secondes d'abois, puis le coup
+                if (s.k === 'saut') { const j = filmSaut(s.ta); if (j && j.j.t > t0 + 0.6) s.ta = j.j.t - 0.5; }   // pas de coupe en plein saut
                 s.dur = (s.tb - s.ta) / s.sp; }
             return { P: P.filter(s => s.dur > 2), t0, t1, tl, win, serve: srv || null };
         }
@@ -31738,14 +31746,15 @@ void main() { vP = pcoord;
             const vantage = (rs, ahead) => { let best = null;
                 for (let i = 0; i < 16; i++) { const an = i / 16 * Math.PI * 2, ux = Math.cos(an), uz = Math.sin(an), side = Math.abs(ux * n.x + uz * n.z), fw = Math.max(0, ux * d.x + uz * d.z);
                     for (let ri = 0; ri < rs.length; ri++) { const r = rs[ri], x = P.x + ux * r, z = P.z + uz * r, T = getTerrainData(x, z); let occ = 0;
-                        for (let q = 1; q <= 10; q++) { const qx = x + (P.x - x) * q / 11, qz = z + (P.z - z) * q / 11; occ += 0.6 * (woodDensity(qx, qz) + 0.8 * (getTerrainData(qx, qz).cover || 0)) + (obsFree(qx, qz, 1.0) ? 0 : 1.6); }   // un tronc dans la ligne de visée (assez de points pour n'en manquer aucun)
+                        for (let q = 1; q <= 10; q++) { const qx = x + (P.x - x) * q / 11, qz = z + (P.z - z) * q / 11; occ += 0.6 * (woodDensity(qx, qz) + 0.8 * (getTerrainData(qx, qz).cover || 0)) + (obsFree(qx, qz, 1.0) ? 0 : 1.6) + (s.k === 'saut' && Math.hypot(qx - P.x, qz - P.z) > 2.6 && ['haie', 'barriere'].includes(jumpKindAt(qx, qz)) ? 2 : 0); }   // un tronc dans la ligne de visée (assez de points pour n'en manquer aucun)
                         const sc = occ * 1.5 + (T.cover || 0) * 3 + (obsFree(x, z, 0.8) ? 0 : 20) + (obsFree(x, z, 2.6) ? 0 : 3) + (T.water ? 20 : 0) - side * 1.2 - fw * ahead + ri * 0.25;
                         if (!best || sc < best.sc) best = { x, z, sc, r, occ, cov: T.cover || 0 }; } }
                 return best; };
             if (s.rig === 'HIGH' && woodDensity(P.x, P.z) > 0.35) s.rig = 'TELE';   // au bois, d'en haut on ne verrait que les cimes
             if (s.rig === 'LOW') {   // au ras de l'herbe, de côté, un peu en avant : l'animal passe devant nous
-                const b0 = Math.min(cl(sz * 9, 5, 14), fogR * 0.8), b = vantage([b0, b0 * 1.4, b0 * 0.75], 0.8);
-                s.fix = new THREE.Vector3(b.x, groundHeight(b.x, b.z) + cl(sz * 0.9, 0.75, 1.4) + b.cov * 1.6, b.z); s.fov = 52; s.near = Math.min(1.5, b.r * 0.25);
+                const b0 = Math.min(cl(sz * 9, 5, 14), fogR * 0.8), b = vantage([b0, b0 * 1.4, b0 * 0.75], s.k === 'saut' ? 1.5 : 0.8);   // (le saut : de trois quarts devant, la haie ne le cache pas)
+               
+                s.fix = new THREE.Vector3(b.x, groundHeight(b.x, b.z) + cl(sz * 0.9, 0.75, 1.4) + b.cov * 1.6, b.z); s.fov = s.k === 'saut' ? cl(2 * Math.atan(3 / Math.max(b.r, 1)) * 57.3, 18, 46) : 52; s.near = Math.min(1.5, b.r * 0.25);
             } else if (s.rig === 'TELE') {   // au téléobjectif, de loin ; au bois, de plus près, au-dessus des fougères
                 const b0 = Math.min(cl(sz * 40, 22, 60), Math.max(8, fogR)), b = vantage([b0, b0 * 0.72, b0 * 0.5, b0 * 0.33], 0);
                 s.fix = new THREE.Vector3(b.x, groundHeight(b.x, b.z) + 1.9 + b.cov * 1.8 + (b.occ > 2 ? 1.2 : 0), b.z); s.fov = cl(2 * Math.atan(sz * 3.4 / Math.max(b.r, 1)) * 180 / Math.PI, 7, 45); s.near = Math.min(4, b.r * 0.3);
@@ -31904,6 +31913,11 @@ void main() { vP = pcoord;
             const other = FARM.g[kind === 'EPIEU' ? 'DAGUE' : 'EPIEU']; other.visible = false;
         }
         // l'animal, les chiens et le piqueux, à l'instant t de la chasse
+        // (v10.62) la trompe : dans le plan où il sonne, il la porte à la bouche ; ailleurs il la remet en bandoulière (avant : le geste de sa dernière fanfare restait figé pendant tout le film)
+        function filmGeste(t, dt, monte) {
+            let w = null; if (monte) { if (VIEW.horseG) VIEW.horseG.traverse(o => { if (!w && o.userData && o.userData.human && o.userData.anim) w = o; }); } else w = VIEW.footG;
+            const L = w && w.userData.life, s = FILM.cur, on = !!s && s.who === 'H' && (s.k === 'sonne' || s.k === 'bienaller') && t > s.t - 1.2;
+            if (!w || !w.userData.anim || !(on || L && (L.trDirty || L.cw > 0.02 || L.sonA > 0.01))) return false; lifeTick(w, dt, { look: null, cont: on ? 'SONNE' : null, arms: true }); return true; }
         function filmPose(t, dt) {
             const F = filmAt(t), A = F.k < 0.5 ? F.A : F.B, R = FILM.rec, ep = FILM.plan && FILM.plan.serve && t > FILM.plan.t1 ? t - FILM.plan.t1 : 0;   // (ep : après le dernier instant enregistré, le coup)
             animalGroup.visible = !!A[6];
@@ -31926,9 +31940,12 @@ void main() { vP = pcoord;
                 else if (bt[i]) { delete bt[i]; setJaw(h, 0); } }
             const pm = A[10]; FILM.avatar = pm < 2;
             if (pm < 2) { viewAvatar(pm === 1); const x = fL(F, 8), z = fL(F, 9), v = fL(F, 11);
-                VIEW.g.position.set(x, groundHeight(x, z), z); VIEW.g.rotation.set(0, fAng(F, 12) + Math.PI, 0);
-                if (VIEW.horseG) { VIEW.horseG.rotation.set(0, 0, 0); VIEW.horseG.position.set(0, 0, 0); }
-                if (pm === 1 && VIEW.gl) { VIEW.gl.jumpK = null; chevalVu(VIEW.gl, { fond: A[20], sue: A[21], souf: A[22] }); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) humanAnim(VIEW.footG, ep > 0 ? FARM.vp || 0 : v, dt); }
+                const sj = pm === 1 ? filmSaut(t) : null;   // (v10.62) le saut, comme au jeu : il s'enlève, bascule, se reçoit, antérieurs repliés puis tendus
+                VIEW.g.position.set(x, groundHeight(x, z) + (sj ? (Math.sin(Math.PI * sj.k) * sj.h + ditchFly(x, z, sj.k)) * 0.9 : 0), z); VIEW.g.rotation.set(0, fAng(F, 12) + Math.PI, 0);
+                { const w = sj ? 0.4 * Math.min(1.2, sj.h) * Math.sin(Math.PI * (sj.k - 0.5)) : 0; FILM.pit = (FILM.pit || 0) + (w - (FILM.pit || 0)) * Math.min(1, dt * (sj ? 14 : 6)); if (pm !== 1) FILM.pit = 0; }
+                if (VIEW.horseG) { const pc = FILM.pit; VIEW.horseG.rotation.set(pc, 0, 0); VIEW.horseG.position.set(0, 1.15 - 1.15 * Math.cos(pc), -1.15 * Math.sin(pc)); }
+                if (pm === 1) try { filmGeste(t, dt, true); } catch (e) {}
+                if (pm === 1 && VIEW.gl) { VIEW.gl.jumpK = sj ? sj.k : null; chevalVu(VIEW.gl, { fond: A[20], sue: A[21], souf: A[22] }); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) { humanAnim(VIEW.footG, ep > 0 ? FARM.vp || 0 : v, dt); if (!(ep > 0) && FILM_ST[A[7]] !== 'BAYED') try { filmGeste(t, dt, false); } catch (e) {} } }
             { const ok = !isNaN(F.A[17]) && !isNaN(F.B[17]); parkedHorse.visible = ok || !isNaN(A[17]);   // (v10.02) le cheval à terre, là où il était à cet instant (avant : là où on l'avait laissé à la fin, déjà à la prise quand les chiens coiffaient)
               if (parkedHorse.visible) { chevalVu(parkedHorse.userData.gltf, { fond: A[20], sue: A[21], souf: A[22] }); const x = ok ? fL(F, 17) : A[17], z = ok ? fL(F, 18) : A[18]; parkedHorse.position.set(x, groundHeight(x, z), z); parkedHorse.rotation.set(0, ok ? fAng(F, 19) : A[19], 0); } }
             try { filmArme(F, A, ep, dt); } catch (e) { if (!FARM.err) { FARM.err = true; console.warn('film : arme', e); } }
@@ -31987,6 +32004,7 @@ void main() { vP = pcoord;
             $('film-cap-t').textContent = g.title;
             $('film-cap-s').textContent = [g.t >= F.plan.tl ? `+ ${fmtDur(g.t - F.plan.tl)}` : '', g.txt ? g.txt.charAt(0).toUpperCase() + g.txt.slice(1) : ''].filter(Boolean).join(' · ');
             filmRigInit(g);
+            viewAvatar(true); for (const m of [true, false]) try { for (let k = 0; k < 90 && filmGeste(g.ta - 9, 0.05, m); k++); } catch (e) {}   // la trompe du plan d'avant est remise
             for (let k = 0; k < 12; k++) filmPose(g.ta - 0.6 + k * 0.05, 0.05);   // les allures se mettent en place avant le premier plan
             filmPose(g.ta, 0.02); filmCam(g, g.ta, 0, 0, true);
             streamWorld(true); try { updateFog(10); } catch (e) {}
