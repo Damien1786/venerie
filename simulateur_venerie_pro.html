@@ -6227,9 +6227,18 @@
                     const best = Object.keys(nb).sort((x, y) => nb[y] - nb[x])[0]; if (best && mb.length <= (ch === 'W' ? 27 : TP && mb.every(c => c < PC_W * PC_H * 0.4) ? 40 : 9) && !mb.some(c => lock[c])) for (const c of mb) g[c] = best; } }
             let q = []; for (let c = 0; c < g.length; c++) if (g[c] !== '.') q.push(c);   // les cases vides prennent la couleur de la plus proche
             while (q.length) { const nq = []; for (const c of q) { const cz = c % PC_W, cy = (c - cz) / PC_W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cz + dx, Y = cy + dy; if (X < 0 || Y < 0 || X >= PC_W || Y >= PC_H) continue; const j = Y * PC_W + X; if (g[j] === '.') { g[j] = g[c]; nq.push(j); } } } q = nq; }
+            if (TP) {   // la truffe et les lèvres : le modèle a les siennes. Une plage noire qui ne tient qu'au bout du museau prend la couleur du museau
+                const zc = z => Math.floor((z - PC_Z0) / (1 - PC_Z0) * PC_W), a = zc(0.9), seen = new Uint8Array(PC_W * PC_H), n = {}; for (let cy = Math.floor(0.6 * PC_H); cy < PC_H; cy++) for (let cz = a; cz < PC_W; cz++) { const ch = g[cy * PC_W + cz]; if (ch !== 'K') n[ch] = (n[ch] || 0) + 1; }
+                const mu = Object.keys(n).sort((p, r) => n[r] - n[p])[0]; if (mu) for (let c0 = 0; c0 < g.length; c0++) { if (g[c0] !== 'K' || seen[c0] || c0 % PC_W < a) continue; const st = [c0], mb = []; let z0 = PC_W; seen[c0] = 1;
+                    while (st.length) { const c = st.pop(), cz = c % PC_W; mb.push(c); if (cz < z0) z0 = cz; for (const j of [cz > 0 ? c - 1 : -1, cz < PC_W - 1 ? c + 1 : -1, c - PC_W, c + PC_W]) if (j >= 0 && j < g.length && !seen[j] && g[j] === 'K') { seen[j] = 1; st.push(j); } }
+                    if (z0 >= a) for (const c of mb) if (!lock[c]) g[c] = mu; } }
             const mode = (za, zb, ya, yb2) => { const n = {}; for (let cy = Math.floor(ya * PC_H); cy < Math.ceil(yb2 * PC_H); cy++) for (let cz = Math.floor((za - PC_Z0) / (1 - PC_Z0) * PC_W); cz < Math.ceil((zb - PC_Z0) / (1 - PC_Z0) * PC_W); cz++) { const ch = g[cy * PC_W + cz]; if (ch) n[ch] = (n[ch] || 0) + 1; } return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'W'; };
             return { g: g.join(''), ear: TP ? mode(0.81, 0.875, 0.7, 0.93) : mode(0.8, 0.9, 0.56, 0.86), tail: mode(0.19, 0.3, 0.6, 0.8), pal: pal.map(p => p[3] ? [p[0], p[1], p[2], p[3]] : null), cls, box: [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h], cut: TP ? null : [lo / w, hi / w], rep: RP ? Object.fromEntries(Object.entries(RP).map(([k, v]) => [k, [(head === 'L' ? w - 1 - v[0] : v[0]) / w, v[1] / h]])) : null };
         }
+        function pcFaceM(P, N, ub) {   // de face, le réseau hésite parfois sur la tête d'un chien feu : si le contour par la couleur dit à peu près le même chien, on réunit les deux
+            const M = pcSegDog(P, N, ub, 'R'), sc = P.segScore, M0 = pcSegment(P, ub); let i2 = 0, u = 0; for (let i = 0; i < M.length; i++) { if (M[i] && M0[i]) i2++; if (M[i] || M0[i]) u++; }
+            P.segScore = sc; if (u && i2 / u > 0.68) for (let i = 0; i < M.length; i++) if (M0[i] && N.D[i] > 0.05) M[i] = 1;
+            return M; }
         function pcFace(P, M, th) {   // la face : la liste (blanc du chanfrein entre les yeux), les sourcils feu
             const { w, h, rgb } = P; let x0 = w, x1 = -1, y0 = h, y1 = -1; for (let i = 0; i < w * h; i++) if (M[i]) { const x = i % w, y = (i - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
             if (x1 - x0 < 12) return null; const G = pcBalance(P, M), H = y1 - y0, kOf = i => { const c = pcLab(Math.min(255, Math.round(rgb[i * 4] * G[0])), Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), Math.min(255, Math.round(rgb[i * 4 + 2] * G[2]))); return pcClass(c[0], c[1], c[2], th); };
@@ -6261,7 +6270,7 @@
             // (v9.68) un flanc sans photo (ou mal détouré) que l'on peint à la main sur le chien 3D : il part de l'autre flanc, ou d'une robe blanche
             for (const v of ['G', 'D']) { const o = (opt.side && opt.side[v]) || old[v] || {}; if (pc[v] || !(o.p3 || opt.blank)) continue; const u = v === 'G' ? 'D' : 'G', src = keep[u] ? keep[u].raw : null;
                 const raw = src ? Object.assign({}, src) : { g: 'W'.repeat(PC_W * PC_H), ear: 'W', tail: 'W' }; pc[v] = { g: raw.g, ear: raw.ear, tail: raw.tail, head: v === 'G' ? 'L' : 'R', synth: true }; keep[v] = { raw }; pcApplyP3(pc[v], o); }
-            if (V.F) { const img = await mrImg(V.F); if (img) { const o = old.F || {}, P = pcPixels(img, 300), ub = (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null, N = await pcDog(P, ub).catch(() => null), M = N ? pcSegDog(P, N, ub, 'R') : pcSegment(P, ub), R = pcFace(P, M, th); if (R) { pc.F = Object.assign(R, { ub: (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null }); keep.F = { P, M, R }; } } }
+            if (V.F) { const img = await mrImg(V.F); if (img) { const o = old.F || {}, P = pcPixels(img, 300), ub = (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null, N = await pcDog(P, ub).catch(() => null), M = N ? pcFaceM(P, N, ub) : pcSegment(P, ub), R = pcFace(P, M, th); if (R) { pc.F = Object.assign(R, { ub: (opt.side && opt.side.F && opt.side.F.ub) || o.ub || null }); keep.F = { P, M, R }; } } }
             if (!pc.G && !pc.D) return null;
             pc.pal = pcPalette([keep.G && keep.G.R && keep.G.R.pal, keep.D && keep.D.R && keep.D.R.pal]);
             {   // v9.42 : une lecture douteuse n'est pas peinte d'office (le chien garde sa robe écrite) et se signale « à vérifier »
@@ -16076,7 +16085,7 @@ void main() { vP = pcoord;
                 let v = l.bv > 0 && l.bt ? (d > 0.6 ? l.bv : 0) : l.couche ? 0 : d > 0.5 ? (dog || l.peur > 5 ? 2.6 : 0.6) : 0;
                 if (v > 0 && l.bv > 0) { v = betPas(l, dx / d, dz / d, v, dt); }
                 else if (v > 0) { const nx = p.x + dx / d * v * dt, nz = p.z + dz / d * v * dt;
-                    if (fenceMap[cellIdx(nx + dx / d * 0.9, nz + dz / d * 0.9)]) { l.tx = p.x; l.tz = p.z; v = 0; } else { p.x = nx; p.z = nz; }   // jamais la tête dans les fils
+                    if (fenceMap[cellIdx(nx + dx / d * 0.9, nz + dz / d * 0.9)] || l.deh !== 2 && getTerrainData(p.x, p.z) === T_.PATURE && getTerrainData(nx + dx / d * 0.5, nz + dz / d * 0.5) !== T_.PATURE) { l.tx = p.x; l.tz = p.z; v = 0; } else { p.x = nx; p.z = nz; }   // jamais la tête dans les fils
                     l.ry = Math.atan2(dx, dz); }
                 else if (l.peur > 0 && !dog) { let b = null, bd = 60; for (const h of pack) { const e = Math.hypot(h.mesh.position.x - p.x, h.mesh.position.z - p.z); if (e < bd) { bd = e; b = h.mesh.position; } } if (b) l.ry = Math.atan2(b.x - p.x, b.z - p.z); }
                 if (l.ry != null) l.mesh.rotation.y += wrapAngle(l.ry - l.mesh.rotation.y) * Math.min(1, dt * (dog || l.bv > 0 ? 5 : 1.8));
