@@ -13123,7 +13123,7 @@ void main() { vP = pcoord;
                 if (isMounted() && HV.head && Math.random() < 0.55) { HV.head.getWorldPosition(w); w.y -= 0.15; emit(w.add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(0.5)), 0.35); } }
             // (v10.33) le cheval en sueur fume, par temps froid
             BREATH.tv = (BREATH.tv || 0) - dt;
-            if (BREATH.tv <= 0) { BREATH.tv = 0.3; const w = new THREE.Vector3(), L = []; if (parkedHorse.visible && !isMounted()) L.push(parkedHorse); if (VIEW.tp && isMounted() && VIEW.horseG && VIEW.horseG.visible) L.push(VIEW.horseG.children[0]); for (const f of followers) if (f.horse && f.mesh.visible) L.push(f.horse);
+            if (BREATH.tv <= 0) { BREATH.tv = 0.3; const w = new THREE.Vector3(), L = []; if (parkedHorse.visible && !isMounted()) L.push(parkedHorse); if (isMounted() && VIEW.horseG && VIEW.horseG.visible) L.push(VIEW.horseG.children[0]); for (const f of followers) if (f.horse && f.mesh.visible) L.push(f.horse);
                 for (const o of L) { const C = o && o.userData.gltf && o.userData.gltf.cf; if (!C || C.s < 0.4 || Math.random() > C.s) continue; o.getWorldPosition(w); if (w.distanceTo(camera.position) > 45) continue; o.localToWorld(w.set((Math.random() - 0.5) * 0.4, 1.5, -0.75 + Math.random() * 1.3)); emit(w, 0.5); } }
             for (const p of BREATH.pool) { if (!p.s.visible) continue; p.t += dt; const L = 1.6; if (p.t > L) { p.s.visible = false; continue; }
                 p.s.position.addScaledVector(p.v, dt); const f = p.t / L; p.s.scale.setScalar(p.k * (0.4 + 1.6 * f)); p.s.material.opacity = 0.32 * (1 - f) * Math.min(1, p.t * 6); }
@@ -17030,8 +17030,11 @@ void main() { vP = pcoord;
             const lx = M.lx, lz = M.lz, fx = M.fx, fz = M.fz;   // les axes du cheval arrêté (la selle peut se balancer avec l'animation au repos : on ne suit que sa position)
             if (S) { parkedHorse.updateMatrixWorld(true); S.getWorldPosition(O); }
             else O.set(M.hx + M.fx * 0.13, groundHeight(M.hx, M.hz) + 1.005 * M.H, M.hz + M.fz * 0.13);
-            const W = v => { const g4 = v.length === 4, x = v[0], z = g4 ? v[3] : v[2], wx = O.x + lx * x + fx * z, wz = O.z + lz * x + fz * z;
-                return new THREE.Vector3(wx, g4 ? v[1] + (1 - v[2]) * O.y + v[2] * groundHeight(wx, wz) : O.y + v[1], wz); };
+            // (v10.58) ce qui se compte de la selle suit le cheval tel qu'il est posé, en pente comme à plat (avant : d'aplomb — en dévers, la jambe et les mains entraient dans le cheval)
+            const X = new THREE.Vector3(lx, 0, lz), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(fx, 0, fz);
+            if (S) { const q = S.getWorldQuaternion(new THREE.Quaternion()); X.set(M.sd, 0, 0).applyQuaternion(q); Y.set(0, 1, 0).applyQuaternion(q); Z.set(0, 0, 1).applyQuaternion(q); }
+            const W = v => { const g4 = v.length === 4, x = v[0], z = g4 ? v[3] : v[2], s = O.clone().addScaledVector(X, x).addScaledVector(Y, v[1]).addScaledVector(Z, z); if (!g4 || !v[2]) return s;
+                const wx = O.x + lx * x + fx * z, wz = O.z + lz * x + fz * z; return s.copy(O).addScaledVector(X, x).addScaledVector(Z, z).lerp(new THREE.Vector3(wx, groundHeight(wx, wz), wz), v[2]).addScaledVector(Y.clone().lerp(_mpUp, v[2]).normalize(), v[1]); };
             const k = n => kfAt(K[n], t), ph = k('face'), fdir = new THREE.Vector3(lx * Math.sin(ph) + fx * Math.cos(ph), 0, lz * Math.sin(ph) + fz * Math.cos(ph)).normalize();
             const P = { pel: W(k('P')), N: W(k('N')), F: W(k('F')), hN: W(k('hN')), hF: W(k('hF')), wN: k('wN'), wF: k('wF'), lean: k('lean'), look: k('look'), seat: k('seat'), swing: k('swing'),
                 tN: k('tN'), tF: k('tF'), stir: k('stir'), fdir, yaw: Math.atan2(-fdir.x, -fdir.z), hYaw: M.hYaw, near: M.sd === 1 ? 'l' : 'r' };
@@ -17071,7 +17074,11 @@ void main() { vP = pcoord;
             for (const s of ['l', 'r']) if (by['foot_' + s]) fq[s] = Gi.clone().multiply(by['foot_' + s].getWorldQuaternion(new THREE.Quaternion()));   // le pied à plat, dans le cap du corps
             for (const s of ['l', 'r']) { const isN = s === P.near, sw = isN ? 0 : P.swing;   // les jambes : le genou devant ; en selle, le long du quartier ; la jambe qui passe, le genou au ciel
                 const pole = P.fdir.clone().addScaledVector(_mpUp, 0.15).lerp(P.fdir.clone().addScaledVector(lft(s), 0.6), P.seat).lerp(_mpUp, sw);
-                ik2(by, 'thigh_' + s, 'calf_' + s, 'foot_' + s, isN ? P.N : P.F, pole);
+                let T = isN ? P.N : P.F;
+                if (sw > 0.01 && by['thigh_' + s] && by['calf_' + s] && by['foot_' + s]) {   // (v10.58) la jambe qui passe reste TENDUE, en arc, depuis la hanche (avant : la cheville coupait au plus court, le genou se pliait et la jambe se tordait au-dessus de la croupe)
+                    const h = by['thigh_' + s].getWorldPosition(new THREE.Vector3()), k = by['calf_' + s].getWorldPosition(new THREE.Vector3()), f = by['foot_' + s].getWorldPosition(new THREE.Vector3()), L0 = h.distanceTo(k) + k.distanceTo(f), d = T.clone().sub(h), l = d.length() || 1, w = l + (Math.max(l, 0.965 * L0) - l) * Math.min(1, sw * 1.6);
+                    T = h.add(d.multiplyScalar(w / l)); }
+                ik2(by, 'thigh_' + s, 'calf_' + s, 'foot_' + s, T, pole);
                 const ft = by['foot_' + s]; if (!ft || !fq[s]) continue;
                 const fy = isN ? P.yaw + wrapAngle(P.hYaw - P.yaw) * P.stir * (1 - P.seat) : P.yaw, fyaw = fy + wrapAngle(P.hYaw - fy) * P.seat;   // le pied montoir vers la sangle ; en selle, les deux vers l'avant
                 const q = new THREE.Quaternion().setFromAxisAngle(_mpUp, fyaw + Math.PI).multiply(_mpQ.setFromAxisAngle(_mpX, isN ? P.tN : P.tF)).multiply(fq[s]);
@@ -17096,12 +17103,14 @@ void main() { vP = pcoord;
             state.mountAnim = M; return true;
         }
         // à chaque pas de jeu pendant qu'on monte ou descend : la position, la hauteur de l'œil, le regard ; vrai tant que ça dure
+        const _mpD = new THREE.Vector3();
         function mountAnimTick(dt) {
             const M = state.mountAnim; if (!M) return false;
             if (state.fallAnim || state.inBoat || state.inAbois || !state.gameStarted) { state.mountAnim = null; return false; }
             M.t += M.t < M.walkT ? dt : dt * (M.spd || 1); const c = camera.position, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
             horseView.visible = false; state.playerSpeed = 0;
-            if (!M.up && parkedHorse.userData.legs) { horseAnim.mesh = parkedHorse; chevalVu(parkedHorse.userData.gltf, state.body.horse); animateGait(horseAnim, 0, dt, null); }   // le cheval arrêté, à l'aise, pendant qu'on descend
+            if (Math.hypot(parkedHorse.position.x - M.hx, parkedHorse.position.z - M.hz) > 0.01 || (parkedHorse.getWorldDirection(_mpD), M.fx * _mpD.x + M.fz * _mpD.z < 0.97 * Math.hypot(_mpD.x, _mpD.z))) { parkedHorse.position.set(M.hx, groundHeight(M.hx, M.hz), M.hz); lookFlat(parkedHorse, M.hx + M.fx, M.hz + M.fz); horseSnap(); }   // (v10.58) tenu : sa place et son cap sont ceux du départ du geste
+            if (parkedHorse.userData.legs) { horseAnim.mesh = parkedHorse; chevalVu(parkedHorse.userData.gltf, state.body.horse); animateGait(horseAnim, 0, dt, null); }   // le cheval arrêté, à l'aise, pendant qu'on descend
             const tpYaw = M.hYaw + wrapAngle(M.sYaw - M.hYaw) * 0.5;   // vu de derrière, la caméra prend le cavalier de trois quarts, côté montoir
             if (M.up && M.t < M.walkT) {   // on va au cheval, à l'épaule, en se tournant vers la croupe
                 const k = M.t / M.walkT, e = sm(0, 1, k); c.x = M.x0 + (M.tx - M.x0) * e; c.z = M.z0 + (M.tz - M.z0) * e;
@@ -17987,6 +17996,9 @@ void main() { vP = pcoord;
         function updateHorseAlone(dt) {
             if (!parkedHorse.visible || isMounted()) { state.horseCall = false; state.horseMove = null; return; }
             const p = parkedHorse.position, c = camera.position;
+            // (v10.58) pendant qu'on monte ou qu'on descend, il ne bouge pas d'un sabot : le jeune cheval qui « s'éloignait encore » (l'œil du cavalier qui s'élance passait pour une approche en courant)
+            // partait au galop sous la jambe, et l'on se retrouvait assis à l'envers
+            if (state.mountAnim) { state.horseCall = false; state.horseMove = null; if (state.horseLoose) state.horseLoose.px = null; return; }
             let tx, tz, sp;
             const Lo = state.horseLoose;
             if (Lo && !state.horseCall && !state.horseMove && Lo.w > 0.45 && Lo.shy < 2 && state.elapsed - Lo.t < 600) {   // approché en courant, le jeune cheval s'éloigne encore
@@ -18202,15 +18214,35 @@ void main() { vP = pcoord;
             if (!VIEW.footG) { VIEW.footG = buildPerson('TENUE', false, { trompe: true, body: 'piqueux' }); VIEW.g.add(VIEW.footG); }
             VIEW.horseG.visible = mounted; VIEW.footG.visible = !mounted;
         }
+        // de la selle : l'avatar est calé pour que ses yeux soient ceux du joueur ; le premier plan coupé à 22 cm escamote sa tête (son ombre au sol la garde)
+        const SELLE = { off: new THREE.Vector3(), key: null, near: 0.22 };
+        function selleTete() { if (SELLE.key === VIEW.horseG && SELLE.head) return SELLE.head; SELLE.key = VIEW.horseG; SELLE.head = SELLE.hh = null; SELLE.off.set(0, 0, 0); SELLE.neuf = true;
+            VIEW.horseG.traverse(o => { if (!SELLE.head && o.userData && o.userData.human && o.userData.anim) SELLE.head = o.userData.anim.by.head; }); return SELLE.head; }
+        const _slA = new THREE.Vector3(), _slB = new THREE.Vector3();
+        function selleRendu(dt, v, jk) {
+            const c = camera.position, H = selleTete(), O = SELLE.off, g = VIEW.g;
+            if (H) { g.updateMatrixWorld(true); H.getWorldPosition(_slA); const hd = g.rotation.y, s = Math.sin(hd), k = Math.cos(hd);   // (le cap : +z de l'avatar)
+                _slA.x += s * 0.07; _slA.z += k * 0.07; _slA.y += 0.075; _slB.copy(c).sub(_slA);   // de l'os de la tête aux yeux
+                const lx = _slB.x * k - _slB.z * s, lz = _slB.x * s + _slB.z * k, r = SELLE.neuf ? 1 : Math.min(1, dt * (jk != null ? 9 : 3.5)); SELLE.neuf = false;
+                O.x += (lx - O.x) * r; O.y += (_slB.y - O.y) * r; O.z += (lz - O.z) * r;
+                g.position.x += O.x * k + O.z * s; g.position.z += -O.x * s + O.z * k; g.position.y += O.y; }
+            const n0 = camera.near, z0 = camera.rotation.z, lean = (state.lean || 0) * 0.45, hv = horseView.visible; horseView.visible = false;
+            { const d = Math.abs(wrapAngle(camera.rotation.y - (state.hd ?? camera.rotation.y))); camera.near = SELLE.near + 0.3 * Math.min(1, d / 1.1); }   // de côté et en arrière : ses propres épaules aussi
+            camera.updateProjectionMatrix(); if (lean) camera.rotation.z = z0 + lean;
+            postRender();
+            camera.rotation.z = z0; camera.near = n0; camera.updateProjectionMatrix(); horseView.visible = hv;
+        }
         function renderWorld() {
             if (window.BB_ON) { postRender(); return; }
             if (FILM.on) { if (VIEW.g) VIEW.g.visible = !!FILM.avatar; postRender(); return; }
             const tp = VIEW.tp && state.gameStarted && !state.phase && !state.inAbois && !state.inBoat && !state.fallAnim;
             const ch = document.getElementById('crosshair');
-            if (!tp) { if (VIEW.g) VIEW.g.visible = false; if (VIEW.wasTp) { VIEW.wasTp = false; if (ch) ch.style.visibility = ''; }
+            // (v10.58) VU DE LA SELLE : le vrai cheval et le vrai cavalier, ceux de la troisième personne — l'encolure, la crinière, les oreilles, les rênes, les mains gantées sont les leurs
+            const sub = !tp && state.gameStarted && !state.phase && !state.inAbois && !state.inBoat && !state.fallAnim && isMounted() && !state.mountAnim && !!HUMAN.skinGeo;
+            if (!tp && !sub) { if (VIEW.g) VIEW.g.visible = false; if (VIEW.wasTp) { VIEW.wasTp = false; if (ch) ch.style.visibility = ''; }
                 const lean = state.gameStarted && isMounted() && !state.fallAnim ? (state.lean || 0) * 0.45 : 0, z0 = camera.rotation.z;   // de la selle, l'horizon s'incline dans le virage
                 if (lean) camera.rotation.z = z0 + lean; postRender(); if (lean) camera.rotation.z = z0; return; }
-            if (!VIEW.wasTp) { VIEW.wasTp = true; if (ch) ch.style.visibility = 'hidden'; }
+            if (tp && !VIEW.wasTp) { VIEW.wasTp = true; if (ch) ch.style.visibility = 'hidden'; } else if (sub && VIEW.wasTp) { VIEW.wasTp = false; if (ch) ch.style.visibility = ''; }
             const now = performance.now() / 1000, dt = Math.min(0.1, now - (VIEW.last || now)); VIEW.last = now;
             const MA = state.mountAnim && state.mountAnim.pose, mounted = isMounted() && !MA, c = camera.position, gy = groundHeight(c.x, c.z), v = state.playerSpeed || 0;
             viewAvatar(mounted); VIEW.g.visible = true;
@@ -18232,6 +18264,7 @@ void main() { vP = pcoord;
                 VIEW.pitch += (want - VIEW.pitch) * Math.min(1, dt * (jk != null ? 14 : 6)); const pc = VIEW.pitch, PY = 1.15;
                 H.rotation.set(pc, 0, mounted ? (state.lean || 0) : 0); H.position.set(0, PY - PY * Math.cos(pc), -PY * Math.sin(pc)); }
             if (mounted && VIEW.gl) { VIEW.gl.jumpK = jk; chevalVu(VIEW.gl, state.body.horse); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} }
+            if (sub) { selleRendu(dt, v, jk); return; }
             // la caméra : derrière et un peu au-dessus, selon le regard (souris) ; elle se rapproche si un arbre la gêne
             const yaw = camera.rotation.y, pitch = Math.max(-0.55, Math.min(0.4, camera.rotation.x)), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
             const cK = MA ? MA.camK : mounted ? 1 : 0; let dist = 3.8 + 2.6 * cK; const th = 1.55 + 0.75 * cK;
@@ -25531,7 +25564,7 @@ void main() { vP = pcoord;
                 // le lapin, lui, ne supporte pas longtemps la meute qui bat le roncier autour de lui : il déboule
                 if (!state.hasLaunched && selectedAnimal === 'LAPIN') { state.rodeT = pack.some(h => (h.mode === 'VOIE' || h.mode === 'DEFAUT' || h.mode === 'QUETE') && h.mesh.position.distanceTo(a) < 55) ? (state.rodeT || 0) + dt : Math.max(0, (state.rodeT || 0) - dt * 0.5);
                     if (state.rodeT > (state.rodeLim || (state.rodeLim = 20 + Math.random() * 25))) { launchAnimal(true); bstat('lapin-deboule'); if (LVL().hudModes) showBanner("La meute bat le roncier tout autour : il déboule !", 4); return; } }
-                if (!state.hasLaunched && state.elapsed > (state.quete ? (state.quete.found ? Math.min(state.quete.foundT + 600, Math.max(state.quete.foundT + 300, (state.quete.voieT || 0) + 120)) : 1e9) : selectedAnimal === 'LAPIN' ? 150 : 240) && pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 220)) { launchAnimal(true, true); if (selectedAnimal === 'LAPIN' || !derobeAide(true)) showBanner("Dérangé par les chiens qui rôdent, il est parti de lui-même.", 4); return; }
+                if (!state.hasLaunched && state.elapsed > (state.quete ? (state.quete.found ? Math.min(state.quete.foundT + 480, Math.max(state.quete.foundT + 240, (state.quete.voieT || 0) + 120)) : 1e9) : selectedAnimal === 'LAPIN' ? 150 : 240) && pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 220)) { launchAnimal(true, true); if (selectedAnimal === 'LAPIN' || !derobeAide(true)) showBanner("Dérangé par les chiens qui rôdent, il est parti de lui-même.", 4); return; }
                 if (tp) {   // tapi à côté du lièvre frais
                     state.tapiT += dt;
                     if (!state.tapiFreshGone) {
@@ -29623,7 +29656,7 @@ void main() { vP = pcoord;
             if (Q.found) {   // tant que des chiens travaillent la voie de la nuit, il ne part pas de lui-même ; s'ils l'ont perdue, un rappel de ce qu'il reste à faire
                 if (pack.some(h => voieNuit(h))) { Q.voieT = state.elapsed; Q.lostSaid = false; }
                 // le rapprocher qui n'aboutit pas (la voie coupée par l'eau, trop fine, les chiens qui tournent au gagnage) : au bout d'un moment, un homme du pays a vu le lièvre se gîter
-                const a = animalGroup.position, T2 = { DEBUTANT: 240, INTERMEDIAIRE: 330, EXPERT: 450 }[selectedLevel] || 330;
+                const a = animalGroup.position, T2 = { DEBUTANT: 140, INTERMEDIAIRE: 210, EXPERT: 300 }[selectedLevel] || 210;   // (v10.57) plus tôt
                 if (state.elapsed > (Q.gT || Q.foundT + T2) && !pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 60)) { Q.gT = state.elapsed + 180; Q.giteHint = (Q.giteHint || 0) + 1; bstat('quête:aide-gîte');
                     showBanner(`Un homme du pays vous hèle : « Votre lièvre ? J'en ai vu un se gîter au petit jour${QUETE_LIEU[getTerrainData(a.x, a.z).key] ? ' dans ' + QUETE_LIEU[getTerrainData(a.x, a.z).key] : ''}, ${queteWhere(selectedLevel !== 'EXPERT', a)}. »`, 9); }
                 else if (!Q.lostSaid && state.elapsed > (Q.voieT || Q.foundT) + 25 && LVL().hudModes) { Q.lostSaid = true; bstat('quête:voie-perdue'); showBanner(selectedLevel === 'DEBUTANT' ? "Les chiens ont perdu la voie de la nuit. Portez-les en avant, dans le sens où ils allaient, ou remettez-les à la voix (V) là où ils l'avaient encore." : "Les chiens ont perdu la voie de la nuit : à vous de les porter en avant.", 7); }

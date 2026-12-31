@@ -12,6 +12,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
     if (process.env.FT) await page.evaluate(() => window.FORCE_TERRIER = true); if (process.env.TERRE_OPT) await page.evaluate(o => window.TERRE_OPT = o, process.env.TERRE_OPT);
     if (process.env.WX) await page.evaluate(k => { window.FORCE_WX = k; }, process.env.WX);   // (v10.00) WX=COUVERT|SEC|BISE… : forcer le temps du jour
     if (process.env.VJ) await page.evaluate(v => { window.FORCE_VJ = +v; }, process.env.VJ);
+    if (process.env.NUIT) await page.evaluate(v => { window.FORCE_NUIT = JSON.parse(v); }, process.env.NUIT);   // (v10.57) la nuit du lièvre : NUIT='{"pluie":true}', '{"lune":true}', '{"K":0.4,"inv":true}'
     if (process.env.COIFFEK) await page.evaluate(k => Object.values(LEVELS).forEach(L => L.coiffeGite = k), +process.env.COIFFEK);   // (v9.78) forcer les coiffés (gîte, relancer) pour voir le déroulé
     await page.evaluate(() => { window.BOT_EFFORT = true; window.NO_FILM = true; });
     if (process.env.FILMCHK) await page.evaluate(() => { const _eg = endGame; window.endGame = endGame = (w, m, n) => { if (!window._egA) window._egA = [w, m, n]; return _eg(w, m, n); }; let last = -1; window._frc = () => { if (state.elapsed - last >= 0.25 && state.phase !== 'FILM') { last = state.elapsed; filmRec(); } }; });
