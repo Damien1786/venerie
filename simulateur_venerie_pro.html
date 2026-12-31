@@ -11203,7 +11203,7 @@ void main() { vP = pcoord;
           for (const e of E.values()) if (e.w.length === 2 && Math.abs(Math.sin(k[e.w[0]][2] - k[e.w[1]][2])) > 0.35 && !seen.has(kE(e.x, e.z))) { seen.add(kE(e.x, e.z)); V.posts.push([e.x, e.z, 1]); }   // le poteau d'angle
           for (const [x, z, a, l] of V.wires) for (const sg of [-1, 1]) { const px = x + Math.cos(a) * sg * (l || 4) / 2, pz = z + Math.sin(a) * sg * (l || 4) / 2, key = Math.round(px * 2) + ',' + Math.round(pz * 2);
               if (!seen.has(key)) { seen.add(key); V.posts.push([px, pz, 0]); } } }
-        OBST_DRAWN.wires = V.wires; obstReconcile();
+        OBST_DRAWN.wires = V.wires; OBST_DRAWN.posts = V.posts; obstReconcile();
         // (v9.68) Les obstacles invisibles : la clôture qu'on ne dessine pas au bord d'un chemin (« une barrière ouverte »), la haie et le fossé
         // qu'on arrête à un mètre de la route restaient des obstacles pour le jeu — le piéton s'y bloquait, le cheval sautait sur la route sans rien voir.
         // On refait la carte des clôtures d'après les fils dessinés ; une case de haie ou de fossé sans haie ni fossé dessiné prend le sol voisin.
@@ -11225,7 +11225,8 @@ void main() { vP = pcoord;
                 if (rp >= 0) { landMap[k] = rp; if (h) st.haie++; else st.fosse++; } }
         }
         // (v9.71) les piquets : acacia ou châtaignier fendu, gris de pluie ou encore bruns, jamais tout à fait d'aplomb
-        instanced(V.posts, new THREE.CylinderGeometry(0.05, 0.065, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), (d, [x, z, g]) => { const k = g ? 1.75 : 1; d.position.set(x, groundHeight(x, z) + (g ? 0.66 : 0.6), z); d.scale.set((0.85 + hsh(x, z, 88) * 0.35) * k, (0.92 + hsh(x, z, 89) * 0.12) * (g ? 1.06 : 1), (0.85 + hsh(x, z, 90) * 0.35) * k); d.rotation.set((hsh(x, z, 91) - 0.5) * 0.07, hsh(x, z, 92) * 6.283, (hsh(x, z, 93) - 0.5) * 0.07); },
+        instanced(V.posts, new THREE.CylinderGeometry(0.05, 0.065, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), (d, [x, z, g, bas]) => { const k = g ? 1.75 : 1; d.position.set(x, groundHeight(x, z) + (bas != null ? 0.12 : g ? 0.66 : 0.6), z); d.scale.set((0.85 + hsh(x, z, 88) * 0.35) * k, (0.92 + hsh(x, z, 89) * 0.12) * (g ? 1.06 : 1), (0.85 + hsh(x, z, 90) * 0.35) * k); d.rotation.set((hsh(x, z, 91) - 0.5) * 0.07, hsh(x, z, 92) * 6.283, (hsh(x, z, 93) - 0.5) * 0.07); if (bas != null) d.quaternion.setFromAxisAngle(new THREE.Vector3(Math.cos(bas), 0, -Math.sin(bas)), 1.35); },   // (bas : le piquet couché, la brèche)
+           
             it => pickCol([0x6b5235, 0x5a4a3a, 0x7a7068, 0x635a4e, 0x806a4c], it[0], it[1], 94));
         if (RAIL.pts.length) {
             const sleepers = [], rails = []; let acc = 0;
@@ -11287,7 +11288,8 @@ void main() { vP = pcoord;
           for (const y of [0.3, 0.48, 0.68, 0.9, 1.14]) bar(-1.9, y, 1.9, y, y > 1 ? 0.024 : 0.018); for (const x of [-1.9, 0, 1.9]) bar(x, 0.28, x, 1.16, 0.022); bar(-1.9, 0.32, 0, 1.12, 0.014); bar(0, 1.12, 1.9, 0.32, 0.014);
           instanced(V.gates, catGeo(G), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.45 }), (d, [x, z, a, l]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set(l / 4, 1, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), l / 2)); },
               it => pickCol([0xa4a8aa, 0x9a9ea0, 0xaaaeb0, 0x4f6a4a, 0x7a5a48], it[0], it[1], 98)); }
-        instanced(V.wires, wireGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide }), (d, [x, z, a, l]) => { d.position.set(x, groundHeight(x, z), z); d.scale.set((l || 4) / 4, 1, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), (l || 4) / 2)); },
+        instanced(V.wires, wireGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide }), (d, [x, z, a, l, bas]) => { d.position.set(x, groundHeight(x, z) + (bas ? 0.03 : 0), z); d.scale.set((l || 4) / 4, bas ? 0.09 : 1, 1); d.rotation.set(0, -a, rollAlong(x, z, Math.cos(a), Math.sin(a), (l || 4) / 2)); },   // (bas : le fil à terre, la brèche — v10.60)
+           
             it => pickCol([0x55585a, 0x4a4542, 0x5e5a55], it[0], it[1], 87), { maxD: 260 });
         // ponts
         // Ponts de pierre : tablier, parapets et piles dans la rivière
@@ -15825,7 +15827,7 @@ void main() { vP = pcoord;
         // =====================================================================
         // --- LE BÉTAIL : vaches et moutons dans les pâtures clôturées (seuls les chiens y entrent) ---
         // =====================================================================
-        const livestock = [];
+        const livestock = [], TROUPEAUX = [], V_POSTS = OBST_DRAWN.posts || [], V_POSTS_S = new Set(V_POSTS);
         (function spawnLivestock() {
             for (const b of blocks) {
                 if (b.type !== T_.PATURE || Math.hypot(b.cx, b.cz) > 900 || livestock.length > 160) continue;
@@ -15838,6 +15840,7 @@ void main() { vP = pcoord;
                     const mesh = new THREE.Group(); mesh.position.set(x, groundHeight(x, z), z); mesh.rotation.y = herd.a + (Math.random() * 6 - 3) * 0.45;   // au pâturage, elles regardent à peu près du même côté
                     livestock.push({ kind, mesh, herd, q: R(10 + k), anim: { mesh, phase: Math.random() }, tx: x, tz: z, timer: Math.random() * 20, couche: R(40 + k) < herd.couche, rum: R(70 + k) < 0.3, tick: k });
                 }
+                { const L = livestock.filter(l => l.herd === herd); if (L.length) { herd.T = { kind, L, cx: b.cx, cz: b.cz, ray: Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, re: null, vuT: -99, tk: Math.random() }; TROUPEAUX.push(herd.T); } }
             }
         })();
         // le corps n'est bâti qu'à l'approche (moins de 260 m), quand les modèles sont prêts
@@ -15845,37 +15848,130 @@ void main() { vP = pcoord;
             if (!BET.ok) { if (window.MODELS_READY && !BET.rate) return false; const q = buildQuadruped(l.kind); l.mesh.add(q); l.body = q; l.anim.mesh = q; return true; }
             const q = buildBetail(l.kind, { q: l.q, race: betRace(l.kind, l.herd.r), repos: l.couche ? 'Lie' : l.rum ? 'Idle' : 'Eat' }); l.mesh.add(q); l.body = q; l.anim.mesh = q; l.B = q.userData.bet; return true;
         }
+        // =====================================================================
+        // --- (v10.60) LE BÉTAIL AU PASSAGE DE LA CHASSE. Chaque troupeau réagit à sa façon : INDIF, il lève la tête et ne bouge guère ; COURT, il galope en groupe dans le pré et sème partout son odeur, qui couvre la voie ;
+        //     ECHAPPE, affolé, il force la clôture (la brèche reste ouverte) : un valet va le rentrer et voit le propriétaire pour les dégâts ; CHARGE, une vache fait face aux chiens et les bouscule : la meute tombe en défaut. ---
+        // =====================================================================
+        const BETO = new Map(), BET_R = { VACHE: { INDIF: 0.4, COURT: 0.44, CHARGE: 0.16 }, MOUTON: { INDIF: 0.15, COURT: 0.85, CHARGE: 0 } };
+        const betNom = T => T.kind === 'VACHE' ? 'les vaches' : 'les moutons', betLibre = (x, z) => getTerrainData(x, z) === T_.PATURE && !fenceMap[cellIdx(x, z)];
+        // le pied des bêtes foule la voie : celle qui est déjà là s'efface en partie, celle qu'on y laissera ensuite prendra mal
+        function betFoule(x, z, r, k) {
+            BETO.set(cellIdx(x, z), state.elapsed); const G = mainLog.grid, gx = (x + GOFF) / 12 | 0, gz = (z + GOFF) / 12 | 0; if (!G) return;
+            for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const n of G.get((gx + i) * 4096 + gz + j) || []) { const q = mainLog[n]; if (!q || (q.x - x) ** 2 + (q.z - z) ** 2 > r * r) continue; if (q.bet0 == null) q.bet0 = q.factor; q.factor = Math.max(q.bet0 * 0.1, q.factor * k); } }
+        const betOdeur = (x, z) => { const t = BETO.get(cellIdx(x, z)); return t != null && state.elapsed - t < 600 ? 0.35 : 1; };
+        function betSon(T, x, z, k) { if (audioCtx.state !== 'running' || state.elapsed - (T.sonT ?? -9) < 0.7) return; T.sonT = state.elapsed; const ch = spatialChain({ x, z }, 420, AUDIO_OUT); if (ch.fall > 0.01) bbBele(T.kind === 'VACHE', 0.02, k || 1, ch.input); }
+        function betTroupeaux(dt) {
+            if (!state.gameStarted || window.ADV_FIGE || (window.BB && BB.on)) return;
+            for (const T of TROUPEAUX) {
+                if ((T.tk -= dt) <= 0) { T.tk = 0.3 + Math.random() * 0.1; betVoit(T); }
+                if (T.re) betJoue(T, dt); } }
+        // qui passe ? la chasse (l'animal et les chiens qui courent) à portée du troupeau
+        function betVoit(T) {
+            if (T.re && /ECHAPPE|DEHORS|RENTRE/.test(T.re.k)) return; if (!state.hasLaunched) return;
+            const V = T.kind === 'VACHE', R = V ? 24 : 36; let m = null, md = R, chiens = 0; const voit = (p, chien) => { if (Math.abs(p.x - T.cx) > T.ray + R || Math.abs(p.z - T.cz) > T.ray + R) return; let d = 1e9; for (const l of T.L) d = Math.min(d, Math.hypot(l.mesh.position.x - p.x, l.mesh.position.z - p.z)); if (d < R && chien) chiens++; if (d < md) { md = d; m = p; } };
+            if (/FLUSH|TIRED|DOUBLE|RABAT/.test(state.animalState)) voit(animalGroup.position, false); for (const h of pack) if (!/CAMION|REPOS|TENU|BOTTE/.test(h.mode) && (h.speedNow || 0) > 1.5) voit(h.mesh.position, true);
+            if (!m) { if (T.re && state.elapsed - T.vuT > 14) { if (T.re.k !== 'INDIF') T.repos = state.elapsed + 120; T.re = null; for (const l of T.L) l.bv = 0; } return; }
+            T.vuT = state.elapsed; T.men = m; if (T.re || state.elapsed < (T.repos || 0)) return; if (!chiens && Math.random() > 0.35) return;   // l'animal seul : elles le regardent souvent passer sans bouger
+            const P = BET_R[T.kind], r = window.FORCE_BET || (() => { let u = Math.random(); for (const k in P) if ((u -= P[k]) < 0) return k; return 'INDIF'; })(); T.re = { k: r === 'ECHAPPE' ? 'COURT' : r, t0: state.elapsed, force: r === 'ECHAPPE', run: 0 }; bstat('bétail:' + r);
+            const a = T.L[0].mesh.position, pres = Math.hypot(a.x - camera.position.x, a.z - camera.position.z) < 350; for (const l of T.L) if (r !== 'INDIF') { l.couche = false; l.rum = false; }
+            if (r === 'CHARGE') { T.re.m = T.L.reduce((b, l) => l.q > b.q ? l : b); betSon(T, a.x, a.z, 1.3); chron('betail', 'Une vache fait face aux chiens et les charge', a.x, a.z); if (pres || LVL().hudModes) showBanner('🐄 Une vache fait face et charge les chiens !', 4); }
+            else if (r !== 'INDIF') { for (const q of mainLog) if (Math.abs(q.x - T.cx) < T.ray && Math.abs(q.z - T.cz) < T.ray && getTerrainData(q.x, q.z) === T_.PATURE) { if (q.bet0 == null) q.bet0 = q.factor; q.factor *= 0.7; } betSon(T, a.x, a.z, 1); chron('betail', `${V ? 'Les vaches se mettent' : 'Les moutons se mettent'} à courir et foulent la voie`, a.x, a.z); if (pres || LVL().hudModes) showBanner(`${V ? '🐄 Les vaches' : '🐑 Les moutons'} se mettent à courir dans tout le pré : leur odeur couvre la voie…`, 4); } }
+        // un point du pré, loin de la menace, où le troupeau peut courir d'un trait
+        function betFuite(T, x, z) { let b = null, bs = -1e9; const m = T.men, tour = (T.re.nb = (T.re.nb || 0) + 1) > 1; for (let k = 0; k < 34 && !(b && k >= 14); k++) { if (k && k % 5 === 0) { const p = T.L[Math.floor(Math.random() * T.L.length)].mesh.position; x = p.x; z = p.z; } const a = Math.random() * 6.283, r = k < 14 ? 18 + Math.random() * 40 : 6 + Math.random() * 14, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; let ok = true; for (let t = 0.1; t <= 1.001 && ok; t += 0.1) ok = betLibre(x + (X - x) * t, z + (Z - z) * t); if (!ok) continue; const s = (tour ? Math.min(20, Math.hypot(X - m.x, Z - m.z)) + r * 0.8 : Math.hypot(X - m.x, Z - m.z) + r * 0.3) + Math.random() * 14;   // d'abord loin de la menace, ensuite tout autour du pré
+                if (s > bs) { bs = s; b = { x: X, z: Z }; } } return b; }
+        function betCentre(T) { let x = 0, z = 0; for (const l of T.L) { x += l.mesh.position.x; z += l.mesh.position.z; } return { x: x / T.L.length, z: z / T.L.length }; }
+        function betJoue(T, dt) {
+            const R = T.re, V = T.kind === 'VACHE', C = betCentre(T);
+            if (R.k === 'COURT') { R.run += dt; if (!R.but || state.elapsed > R.butT) { R.but = betFuite(T, C.x, C.z); R.butT = state.elapsed + 4 + Math.random() * 4; if (Math.random() < 0.5) betSon(T, C.x, C.z, 0.8); }
+                if (state.elapsed - T.vuT > 6) { for (const l of T.L) l.bv = 0; return; }
+                for (const l of T.L) { const p = l.mesh.position; l.bv = (V ? 4.6 : 4.2) * (0.85 + 0.3 * l.q); const o = l.q * 6.283 * 7, e = V ? 5 : 3; l.bt = R.but ? { x: R.but.x + Math.sin(o) * e, z: R.but.z + Math.cos(o) * e } : null; }
+                if (R.run > (R.force ? 2 : 9) && !R.essai && (R.force || Math.random() < 0.3)) { R.essai = true; betBreche(T, C); } else if (R.run > 9) R.essai = true; }
+            else if (R.k === 'CHARGE') { const l = R.m, p = l.mesh.position; let h = null, bd = 26; if (state.elapsed > (R.cd || 0)) for (const q of pack) { if (/CAMION|REPOS|TENU|BOTTE/.test(q.mode)) continue; const d = Math.hypot(q.mesh.position.x - p.x, q.mesh.position.z - p.z); if (d < bd && getTerrainData(q.mesh.position.x, q.mesh.position.z) === T_.PATURE) { bd = d; h = q; } }
+                for (const o of T.L) if (o !== l) o.bv = 0; const c = camera.position, moi = !isMounted() && !state.inBoat && Math.hypot(c.x - p.x, c.z - p.z) < 9 && betLibre(c.x, c.z) && state.elapsed > (R.cd || 0);
+                if (moi && Math.hypot(c.x - p.x, c.z - p.z) < bd) { l.bv = 4.4; l.bt = { x: c.x, z: c.z }; if (Math.hypot(c.x - p.x, c.z - p.z) < 1.9) { R.cd = state.elapsed + 6; const s = Math.hypot(c.x - p.x, c.z - p.z) || 1, nx = c.x + (c.x - p.x) / s * 2.2, nz = c.z + (c.z - p.z) / s * 2.2; if (!isBlocked(nx, nz)) { c.x = nx; c.z = nz; } if (state.body && state.body.foot) state.body.foot.fond = Math.max(5, (state.body.foot.fond ?? 100) - 12); showAlert('LA VACHE VOUS BOUSCULE : SORTEZ DU PRÉ !'); betSon(T, p.x, p.z, 1.2); } return; }
+                if (!h) { l.bv = 0; return; } l.bv = 5.6; l.bt = { x: h.mesh.position.x, z: h.mesh.position.z };
+                if (bd < 1.7) { R.cd = state.elapsed + 3.5 + Math.random() * 3; R.n = (R.n || 0) + 1; betSon(T, p.x, p.z, 1.2); for (let k = 0; k < 9; k++) betFoule(p.x + (Math.random() - 0.5) * 16, p.z + (Math.random() - 0.5) * 16, 7, 0.45);   // les chiens s'égaillent, la voie est foulée : le défaut
+                    if (!h.injured && R.n <= 4 && Math.random() < 0.3) injureHound(h, 'blessé par une vache', 5 + Math.random() * 14); else { h.graceT = 0; h.stamina = Math.max(5, (h.stamina || 50) - 12); showBanner(`🐄 ${h.name} est bousculé par la vache !`, 3); } bstat('bétail:charge-un-chien'); } }
+            else if (R.k === 'ECHAPPE') { let n = 0; for (const l of T.L) { const p = l.mesh.position; if (l.deh === 2) { n++; l.bv = Math.hypot(l.bt.x - p.x, l.bt.z - p.z) > 1.5 && state.elapsed - R.t1 < 45 ? (V ? 3.4 : 3.2) : 0; continue; }
+                    l.bv = (V ? 4.2 : 4) * (0.85 + 0.3 * l.q); l.passe = R.g; const e = (p.x - R.g.x) * R.g.dx + (p.z - R.g.z) * R.g.dz; if (e > 2.5) { l.deh = 2; l.bt = betDehors(R.g, l.q); } else l.bt = Math.hypot(p.x - R.g.x + R.g.dx * 2, p.z - R.g.z + R.g.dz * 2) > 2.4 && e < -1 ? { x: R.g.x - R.g.dx * 1.6, z: R.g.z - R.g.dz * 1.6 } : { x: R.g.x + R.g.dx * 4, z: R.g.z + R.g.dz * 4 }; }
+                if (n === T.L.length || state.elapsed - R.t1 > 40) { R.k = 'DEHORS'; R.t1 = state.elapsed; for (const l of T.L) if (l.deh !== 2) { l.bv = 0; l.bt = null; } } }
+            else if (R.k === 'DEHORS') { for (const l of T.L) if (l.bv > 0 && (!l.bt || Math.hypot(l.bt.x - l.mesh.position.x, l.bt.z - l.mesh.position.z) < 1.5 || state.elapsed - R.t1 > 25)) l.bv = 0; }
+            else if (R.k === 'RENTRE') { let n = 0; for (const l of T.L) { const p = l.mesh.position; if (l.deh !== 2) { n++; continue; } l.bv = V ? 1.7 : 1.6; l.couche = false; l.passe = R.g; const e = (p.x - R.g.x) * R.g.dx + (p.z - R.g.z) * R.g.dz, lat = Math.abs(-(p.x - R.g.x) * R.g.dz + (p.z - R.g.z) * R.g.dx); l.bt = lat > 1.2 && e > 0 ? { x: R.g.x + R.g.dx * 2, z: R.g.z + R.g.dz * 2 } : { x: R.g.x - R.g.dx * (7 + 6 * l.q), z: R.g.z - R.g.dz * (7 + 6 * l.q) }; if (e < -4) { l.deh = 0; l.bv = 0; l.passe = null; } }
+                if (state.elapsed - R.t1 > 150) for (const l of T.L) if (l.deh === 2) { const p = l.mesh.position; if (Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 70 && state.elapsed - R.t1 < 260) continue; p.x = R.g.x - R.g.dx * (6 + 5 * l.q); p.z = R.g.z - R.g.dz * (6 + 5 * l.q); l.deh = 0; l.bv = 0; l.passe = null; }
+                R.reste = T.L.length - n; } }
+        const betDehors = (g, q) => { for (let k = 0; k < 12; k++) { const a = Math.atan2(g.dx, g.dz) + (Math.random() - 0.5) * 1.5, r = 12 + 26 * ((q * 7 + k * 0.31) % 1), x = g.x + Math.sin(a) * r, z = g.z + Math.cos(a) * r; let ok = true; for (let t = 0.25; t <= 1 && ok; t += 0.125) { const X = g.x + (x - g.x) * t, Z = g.z + (z - g.z) * t; ok = !fenceMap[cellIdx(X, Z)] && !isBlocked(X, Z, 1.2, true) && !LT[getLandId(X, Z)].water; } if (ok) return { x, z }; } return { x: g.x + g.dx * 7, z: g.z + g.dz * 7 }; };
+        // la brèche : au plus près dans le sens de leur fuite, là où l'on peut passer derrière ; le fil est à terre, les piquets couchés
+        function betBreche(T, C) {
+            const a0 = Math.atan2(C.x - T.men.x, C.z - T.men.z), K = []; let g = null;
+            for (const W of OBST_DRAWN.wires || []) { if (Math.abs(W[0] - T.cx) > T.ray + 8 || Math.abs(W[1] - T.cz) > T.ray + 8 || (W[3] || 4) < 2.5) continue; const r = Math.hypot(W[0] - C.x, W[1] - C.z); K.push([r * (1.6 - 0.6 * Math.cos(Math.atan2(W[0] - C.x, W[1] - C.z) - a0)), W]); }
+            K.sort((a, b) => a[0] - b[0]);
+            for (const [, W] of K.slice(0, 160)) { for (const s of [1, -1]) { const nx = -Math.sin(W[2]) * s, nz = Math.cos(W[2]) * s; let ok = (W[0] - C.x) * nx + (W[1] - C.z) * nz > 0;   // droit à travers le fil, du pré vers le dehors
+                    for (let e = 1.5; e <= 5 && ok; e += 0.75) ok = betLibre(W[0] - nx * e, W[1] - nz * e); for (let e = 1.5; e <= 9 && ok; e += 0.75) { const X = W[0] + nx * e, Z = W[1] + nz * e; ok = !fenceMap[cellIdx(X, Z)] && !isBlocked(X, Z, 1.2, true) && !LT[getLandId(X, Z)].water && !jumpKindAt(X, Z); }
+                    if (ok) { g = { x: W[0], z: W[1], dx: nx, dz: nz, w: W }; break; } } if (g) break; }
+            if (!g) { bstat('bétail:clôture-solide'); return; }
+            const W = g.w, ca = Math.cos(W[2]), sa = Math.sin(W[2]), hl = (W[3] || 4) / 2; W[4] = 1; for (const q of V_POSTS) if (Math.hypot(q[0] - g.x, q[1] - g.z) < hl + 0.4) q[3] = Math.atan2(g.dx, g.dz); for (let u = -hl + 0.3; u <= hl - 0.3; u += 0.5) fenceMap[cellIdx(g.x + ca * u, g.z + sa * u)] = 0;
+            for (const Q of VEG_TILES) if (Q.mesh && Math.abs(Q.cx - g.x) < 70 && Math.abs(Q.cz - g.z) < 70 && (Q.items.includes(W) || Q.items.some(i => V_POSTS_S.has(i) && i[3] != null))) dropVegTile(Q);
+            T.re = { k: 'ECHAPPE', t0: T.re.t0, t1: state.elapsed, g }; T.deg = { kind: T.kind, n: T.L.length, cout: Math.round((T.kind === 'VACHE' ? 90 + 14 * T.L.length : 70 + 6 * T.L.length) / 10) * 10, valet: false }; (state.betDeg = state.betDeg || []).push(T.deg); bstat('bétail:forcent-la-clôture');
+            betSon(T, g.x, g.z, 1.4); chron('betail', `${T.kind === 'VACHE' ? 'Les vaches forcent la clôture et s’échappent' : 'Les moutons forcent la clôture et s’échappent'}`, g.x, g.z);
+            showBanner(`${T.kind === 'VACHE' ? '🐄 Les vaches ont' : '🐑 Les moutons ont'} forcé la clôture et s'échappent ! ${isTrad() ? 'Envoyez un valet.' : 'Maj+E : envoyer un valet les rentrer.'}`, 6); }
+        // un valet va les rentrer par la brèche, la ferme d'un fil, et voit le propriétaire
+        const betEchappe = () => TROUPEAUX.filter(T => T.re && /ECHAPPE|DEHORS/.test(T.re.k) && !T.vb).sort((a, b) => Math.hypot(a.re.g.x - camera.position.x, a.re.g.z - camera.position.z) - Math.hypot(b.re.g.x - camera.position.x, b.re.g.z - camera.position.z))[0];
+        function betValet() {
+            const T = betEchappe(); if (!T) return false; const g = T.re.g, P = betDehors(g, 0.95), n0 = (state.valets || []).length; postValet(P.x, P.z); const v = state.valets && state.valets.length > n0 ? state.valets[state.valets.length - 1] : null; if (!v) return true;
+            v.bet = T; T.vb = v; showAlert(`${v.name.toUpperCase()} VA RENTRER ${betNom(T).toUpperCase()}`); return true; }
+        function betValetTick(v, dt) {   // il est sur place (v.ride est fini)
+            const T = v.bet, R = T.re, g = R && R.g; if (!g) { v.bet = null; v.muet = true; v.active = true; v.until = state.elapsed + 5; return; }
+            if (R.k !== 'RENTRE') { R.k = 'RENTRE'; R.t1 = state.elapsed; v.bT = 0; return; }
+            if (R.reste > 0) { if ((v.bT -= dt) > 0) return; v.bT = 3; let x = 0, z = 0, n = 0; for (const l of T.L) if (l.deh === 2) { x += l.mesh.position.x; z += l.mesh.position.z; n++; } if (!n) return; x = x / n + g.dx * 6; z = z / n + g.dz * 6;   // derrière elles, il les pousse au pas
+                if (Math.hypot(x - v.x, z - v.z) > 3 && !isBlocked(x, z, 1.5, true) && !fenceMap[cellIdx(x, z)]) { v.ride = { x: v.x, z: v.z, stuck: 0, v: 2.4 }; v.x = x; v.z = z; v.activeAt = state.elapsed + 20; } return; }
+            for (const l of T.L) { l.deh = 0; l.passe = null; l.bv = 0; } const ca = Math.cos(g.w[2]), sa = Math.sin(g.w[2]), hl = (g.w[3] || 4) / 2; for (let u = -hl; u <= hl + 1e-6; u += 0.5) fenceMap[cellIdx(g.x + ca * u, g.z + sa * u)] = 1; g.w[4] = 0; for (const q of V_POSTS) if (q[3] != null && Math.hypot(q[0] - g.x, q[1] - g.z) < hl + 0.4) q[3] = undefined; for (const Q of VEG_TILES) if (Q.mesh && Q.items.includes(g.w)) dropVegTile(Q); for (const Q of VEG_TILES) if (Q.mesh && Q.items.some(i => V_POSTS_S.has(i) && Math.hypot(i[0] - g.x, i[1] - g.z) < hl + 1)) dropVegTile(Q);
+            T.deg.valet = true; T.re = null; T.vb = null; T.repos = state.elapsed + 600; v.bet = null; v.muet = true; v.active = true; v.until = state.elapsed + 30;
+            chron('betail', `${v.name} a rentré ${betNom(T)} et vu le propriétaire`, g.x, g.z); showBanner(`${v.name} a rentré ${betNom(T)}, retendu le fil, et vu le propriétaire${CAREER.on ? ` : ${T.deg.cout} € de clôture à réparer` : ' : tout est arrangé'}.`, 6); }
+        function betHint() { const T = betEchappe(); return T && Math.hypot(T.re.g.x - camera.position.x, T.re.g.z - camera.position.z) < 350 ? `Maj+E : envoyer un valet rentrer ${betNom(T)}` : ''; }
+        // en carrière, au retour : la clôture est payée ; sans valet, c'est le propriétaire qui a couru après ses bêtes
+        function betCarriere(C, out) { let d = 0; for (const D of state.betDeg || []) { const pay = D.valet ? D.cout : Math.round(D.cout * 2.2 / 10) * 10, loss = D.valet ? 2 : 9; C.caisse -= pay; C.terres = Math.max(0, (C.terres ?? 70) - loss); if (!D.valet) d -= 1; const q = D.kind === 'VACHE' ? `${D.n} vaches` : `${D.n} moutons`;
+                out.piqueux.push(D.valet ? `🐄 ${q} avaient forcé la clôture au passage des chiens : votre valet les a rentré${D.kind === 'VACHE' ? 'e' : ''}s et a vu le propriétaire. Clôture réparée : ${pay} € ; relations −${loss} (${Math.round(C.terres)}/100).` : `<span class="car-bad">🐄 ${q} ont forcé la clôture au passage des chiens et personne n'est allé les rentrer : le propriétaire, furieux, a passé la soirée à leur courir après. Dédommagement ${pay} € ; relations −${loss} (${Math.round(C.terres)}/100) ; −1 réputation.</span>`); } return d; }
         function updateLivestock(dt) {
-            const c = camera.position; let bati = 0;
+            betTroupeaux(dt); const c = camera.position; let bati = 0;
             for (const l of livestock) {
                 const p = l.mesh.position, D = Math.hypot(p.x - c.x, p.z - c.z);
-                if (D > 260) { if (l.mesh.parent) scene.remove(l.mesh); continue; }
+                if (D > 260) { if (l.mesh.parent) scene.remove(l.mesh); if (l.bv > 0 && l.bt) { const dx = l.bt.x - p.x, dz = l.bt.z - p.z, d = Math.hypot(dx, dz); if (d > 0.6) betPas(l, dx / d, dz / d, l.bv, dt); } continue; }   // (v10.60) au loin, le troupeau qui court est suivi sans être dessiné
                 if (!l.body) { if (bati >= 2 || !betCorps(l)) continue; bati++; }   // deux au plus par image : pas d'à-coup
                 if (!l.mesh.parent) scene.add(l.mesh);
                 l.timer -= dt; const B = l.B, V = l.kind === 'VACHE';
                 // les bêtes s'écartent des chiens qui traversent la pâture, puis se retournent et regardent
-                let dog = null, dd = 12; for (const h of pack) { const e = Math.hypot(h.mesh.position.x - p.x, h.mesh.position.z - p.z); if (e < dd) { dd = e; dog = h.mesh; } }
+                let dog = null, dd = l.herd.T && l.herd.T.re ? 0 : l.herd.T && l.herd.T.kind === 'VACHE' ? 5 : 9; if (l.herd.T && l.herd.T.re && l.herd.T.re.k === 'INDIF') dd = 3.5; for (const h of pack) { const e = Math.hypot(h.mesh.position.x - p.x, h.mesh.position.z - p.z); if (e < dd) { dd = e; dog = h.mesh; } }
                 if (animalGroup.visible) { const e = Math.hypot(animalGroup.position.x - p.x, animalGroup.position.z - p.z); if (e < dd) { dd = e; dog = animalGroup; } }
                 if (dog) { const dx = p.x - dog.position.x, dz = p.z - dog.position.z, d = Math.hypot(dx, dz) || 1; l.tx = p.x + dx / d * 15; l.tz = p.z + dz / d * 15; l.timer = 6; l.peur = 9; l.couche = false; }
                 else if (l.timer <= 0) { l.timer = 14 + Math.random() * 30; const r = Math.random(); if (!l.couche && r < 0.65) { const a = l.mesh.rotation.y + (Math.random() - 0.5) * 1.6, e = 1.5 + Math.random() * 5; l.tx = p.x + Math.sin(a) * e; l.tz = p.z + Math.cos(a) * e; } l.rum = Math.random() < 0.28; if (r > 0.94) l.couche = !l.couche; }
                 if (l.peur > 0) l.peur -= dt;
-                if (getTerrainData(l.tx, l.tz) !== T_.PATURE || fenceMap[cellIdx(l.tx, l.tz)]) { l.tx = p.x; l.tz = p.z; }
+                if (l.deh !== 2 && (getTerrainData(l.tx, l.tz) !== T_.PATURE || fenceMap[cellIdx(l.tx, l.tz)])) { l.tx = p.x; l.tz = p.z; }
+                if (l.bv > 0 && l.bt) { l.tx = l.bt.x; l.tz = l.bt.z; l.peur = 9; l.couche = false; l.timer = 8; }
                 const dx = l.tx - p.x, dz = l.tz - p.z, d = Math.hypot(dx, dz);
-                let v = l.couche ? 0 : d > 0.5 ? (dog || l.peur > 5 ? 2.6 : 0.6) : 0;
-                if (v > 0) { const nx = p.x + dx / d * v * dt, nz = p.z + dz / d * v * dt;
+                let v = l.bv > 0 && l.bt ? (d > 0.6 ? l.bv : 0) : l.couche ? 0 : d > 0.5 ? (dog || l.peur > 5 ? 2.6 : 0.6) : 0;
+                if (v > 0 && l.bv > 0) { v = betPas(l, dx / d, dz / d, v, dt); }
+                else if (v > 0) { const nx = p.x + dx / d * v * dt, nz = p.z + dz / d * v * dt;
                     if (fenceMap[cellIdx(nx + dx / d * 0.9, nz + dz / d * 0.9)]) { l.tx = p.x; l.tz = p.z; v = 0; } else { p.x = nx; p.z = nz; }   // jamais la tête dans les fils
                     l.ry = Math.atan2(dx, dz); }
                 else if (l.peur > 0 && !dog) { let b = null, bd = 60; for (const h of pack) { const e = Math.hypot(h.mesh.position.x - p.x, h.mesh.position.z - p.z); if (e < bd) { bd = e; b = h.mesh.position; } } if (b) l.ry = Math.atan2(b.x - p.x, b.z - p.z); }
-                if (l.ry != null) l.mesh.rotation.y += wrapAngle(l.ry - l.mesh.rotation.y) * Math.min(1, dt * (dog ? 5 : 1.8));
+                if (l.ry != null) l.mesh.rotation.y += wrapAngle(l.ry - l.mesh.rotation.y) * Math.min(1, dt * (dog || l.bv > 0 ? 5 : 1.8));
                 const gy = groundHeight(p.x, p.z);
                 if (!B) { p.y = gy + animateGait(l.anim, v, dt, null); continue; }
                 B.repos = l.couche ? 'Lie' : l.peur > 0 || l.rum ? 'Idle' : 'Eat';
                 const loin = D > (GFX.shadows >= 2 ? 60 : 45); if (B.far) { B.near.visible = !loin; B.far.visible = loin; }
                 B.acc += dt; if (D < 60 || ++l.tick % (D < 130 ? 3 : 8) === 0) { betGait(B, v, B.acc, null); B.acc = 0; }
                 if (B.px == null || (v > 0 && l.tick % 4 === 0) || Math.random() < 0.02) betPente(l.mesh, B);
-                B.root.rotation.x += (B.px - B.root.rotation.x) * Math.min(1, dt * 4); B.root.rotation.z += (B.pz - B.root.rotation.z) * Math.min(1, dt * 4); p.y = gy + B.py;
+                const gal = v > 3.2 ? 1 : 0; B.gk = (B.gk || 0) + (gal - (B.gk || 0)) * Math.min(1, dt * 3); if (B.gk > 0.01) B.gp = (B.gp || l.q * 6) + dt * (V ? 11.5 : 15);   // (v10.60) lancées, elles galopent : le corps bascule d'avant en arrière
+                B.root.rotation.x += (B.px + (B.gk > 0.01 ? B.gk * 0.13 * Math.sin(B.gp) : 0) - B.root.rotation.x) * Math.min(1, dt * (B.gk > 0.01 ? 14 : 4)); B.root.rotation.z += (B.pz - B.root.rotation.z) * Math.min(1, dt * 4); p.y = gy + B.py + (B.gk > 0.01 ? B.gk * (V ? 0.07 : 0.06) * Math.max(0, Math.sin(B.gp + 1.2)) : 0);
             }
         }
+        // un pas de course : elles ne se rentrent pas dedans, ne traversent la clôture qu'à la brèche, et foulent la voie
+        function betPas(l, ux, uz, v, dt) {
+            const p = l.mesh.position, T = l.herd.T, r = l.kind === 'VACHE' ? 2.1 : 1.05; let sx = 0, sz = 0; for (const o of T.L) if (o !== l) { const x = p.x - o.mesh.position.x, z = p.z - o.mesh.position.z, d = Math.hypot(x, z); if (d < r && d > 1e-3) { const k = (r - d) / r; sx += x / d * k; sz += z / d * k; const e = Math.min(0.5, (r - d) * dt * 4); if (o.bv > 0 || d < r * 0.6) { const X = o.mesh.position.x - x / d * e, Z = o.mesh.position.z - z / d * e; if (betLibre(X, Z) && l.deh !== 2) { o.mesh.position.x = X; o.mesh.position.z = Z; } } } }
+            ux += sx * 1.1; uz += sz * 1.1; const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n; const g = l.passe, ok = (x, z) => (g && Math.hypot(x - g.x, z - g.z) < 3.4 ? true : !fenceMap[cellIdx(x, z)] && (l.deh === 2 ? !isBlocked(x, z, 0.9, true) && !LT[getLandId(x, z)].water : getTerrainData(x, z) === T_.PATURE));
+            for (const a of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) { const c = Math.cos(a), s = Math.sin(a), x = ux * c + uz * s, z = uz * c - ux * s; if (!ok(p.x + x * (v * dt + 0.9), p.z + z * (v * dt + 0.9)) || (ok(p.x, p.z) && !ok(p.x + x * v * dt, p.z + z * v * dt))) continue;
+                p.x += x * v * dt; p.z += z * v * dt; l.ry = Math.atan2(x, z); l.fd = (l.fd || 0) + v * dt; if (l.fd > 1.5 && v > 2) { l.fd = 0; betFoule(p.x, p.z, 2.4, 0.72); } return v; }
+            return 0; }
         // =====================================================================
         // --- JOURNAUX DE VOIE (indexés par une grille spatiale : grandes meutes, longues chasses) ---
         // =====================================================================
@@ -16729,7 +16825,7 @@ void main() { vP = pcoord;
                 if (e.code==='KeyB') toggleTrail();
                 if (e.code==='KeyP') toggleMount();
                 if (e.code==='KeyN') { if (e.shiftKey) toggleNames(); else toggleBoat(); }   // N : la barque ; Maj+N : le nom des chiens
-                if (e.code==='KeyE') { if (!(e.shiftKey && soinValet())) talkToFollower(); }   // Maj+E : un valet au secours d'un chien blessé
+                if (e.code==='KeyE') { if (!(e.shiftKey && (soinValet() || betValet()))) talkToFollower(); }   // Maj+E : un valet au secours d'un chien blessé
                 if (e.code==='KeyU') { if (e.shiftKey) sendStopper(); else callFollower(); }   // U : appeler un suiveur ; Maj+U : envoyer des suiveurs arrêter les chiens au change
                 if (e.code==='KeyC') { if (e.shiftKey) rompreChiens(); else toggleView(); }   // C : la vue ; Maj+C : rompre au fouet
                 if (e.code==='KeyI') toggleAutoRide();
@@ -19996,6 +20092,7 @@ void main() { vP = pcoord;
                 const IL = indLectureRep(state.indJug); if (IL.txt) { out.piqueux.push(IL.txt); dRep += IL.d; }
                 const PL = piedLectureRep(state.piedJug, state.piedRap); if (PL.txt) { out.piqueux.push(PL.txt); dRep += PL.d; }   // (v9.68) le pied, lui aussi
             }
+            if (!night && state.betDeg) dRep += betCarriere(C, out);   // (v10.60) le bétail échappé
             if (state.blesse && !night) {   // (v10.59) mal servi : l'animal est compté pris, mais l'équipage n'en est pas fier ; blessé et perdu, c'est bien pire
                 const B = state.blesse, d = win ? -Math.min(3, B.n) : -4; dRep += d; out.piqueux.push(`<span class="car-bad">🗡 ${win ? `Mal servi ${B.n > 1 ? `(${B.n} mauvais coups : ` : '('}${B.ou.join(', ')}) avant d'être achevé` : `${GAME_TYPES[R.animal].le[0].toUpperCase() + GAME_TYPES[R.animal].le.slice(1)}, blessé (${B.ou.join(', ')}), n'a pas été retrouvé`} (${d} renommée).</span>`); }
             if (!night) {   // (v10.59) les chiens blessés : secourus, ou oubliés
@@ -23759,6 +23856,7 @@ void main() { vP = pcoord;
             if (state.retain) tiredScent *= state.retain.k;
             if (window.ADV_ON && state.rj && state.hasLaunched) tiredScent *= rjVoie(state.rj);   // (v10.42) là où la voie manquait ce jour-là
             if (state.troupeau) { const T = state.troupeau, ap = animalGroup.position; if (state.elapsed > T.until) state.troupeau = null; else if (Math.hypot(ap.x - T.x, ap.z - T.z) < T.r) tiredScent *= 0.12; }   // au milieu du bétail, sa voie se perd   // il retient son odeur
+            tiredScent *= betOdeur(animalGroup.position.x, animalGroup.position.z);   // (v10.60) là où le bétail vient de courir
             const f = emitScentPair(animalGroup.position, state.hareDist, selectedAnimal, tiredScent);
             if (f > 0) { logTrail(mainLog, animalGroup.position.x, animalGroup.position.z, state.hareDist, state.blesse ? f * 1.35 : f); const lt = mainLog[mainLog.length - 1]; if (dbl) lt.dbl = true; lt.e = state.enduAnim / (state.enduAnimMax || 100);
                 if (lie && state.hasLaunched) { const o = oldVoieNear(lt.x, lt.z, 5, 100);   // (v9.87) sur sa voie déjà chassée : la bonne voie y est mêlée à la vieille et au sentiment de la meute qui l'a foulée
@@ -25527,7 +25625,7 @@ void main() { vP = pcoord;
             showAlert(`${v.name.toUpperCase()} VA CHERCHER ${h.name.toUpperCase()} ET LE RAMÈNE AU CAMION`); return true; }
         function soinValetTick(v, dt) {   // il est arrivé (v.ride est fini)
             const h = v.soin, J = h.injured, p = h.mesh.position;
-            if (J.remis || h.mode !== 'REPOS') { v.soin = null; v.until = 0; return; }
+            if (!J || J.remis || h.mode !== 'REPOS') { v.soin = null; v.until = 0; return; }
             if (v.sst === 'VA') { v.sst = 'PANSE'; v.sT = 0; const R = v.mesh.children.concat(v.hz.children).find(o => o.userData && o.userData.human) || personsOf(v.mesh)[0]; v.rider = R || null; if (R) R.visible = false;
                 const g = v.pied = buildPerson('TENUE', false, {}); const a = Math.atan2(p.x - v.x, p.z - v.z); g.position.set(p.x - Math.sin(a) * 0.65, groundHeight(p.x, p.z), p.z - Math.cos(a) * 0.65); g.rotation.y = a; scene.add(g); return; }
             if (v.sst === 'PANSE') { v.sT += dt; if (v.pied && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 150) { humanAnim(v.pied, 0, dt); soinPenche(v.pied, Math.min(1, v.sT / 1.2, (14 - v.sT) / 1.2)); }
@@ -28855,6 +28953,7 @@ void main() { vP = pcoord;
                     v.mesh.position.set(v.x, wetY(v.x, v.z, groundHeight(v.x, v.z), 1.25), v.z);
                 }
                 if (v.soin) { soinValetTick(v, dt); continue; }
+                if (v.bet) { betValetTick(v, dt); continue; }
                 if (!v.active) { if (state.elapsed >= v.activeAt) { v.active = true; v.until = state.elapsed + 1200; v.mesh.visible = true; } else continue; }
                 if (state.elapsed > v.until) { v.gone = true; scene.remove(v.mesh); if (!v.muet) showBanner(`${v.name} quitte son poste.`, 3); continue; }
                 const a = animalGroup.position, vp = new THREE.Vector3(v.x, 0, v.z);
@@ -29915,7 +30014,7 @@ void main() { vP = pcoord;
                     setHud('dig-bar', 'width', Math.min(100, state.digProgress).toFixed(0) + '%');
                 } else dig.style.display = 'none';
             } else dig.style.display = 'none';
-            if (!txt) txt = soinHint();
+            if (!txt) txt = soinHint() || betHint();
             if (state.holdTimer > 0) txt = `On tient les chiens pour laisser de l'avance au renard… ${Math.ceil(state.holdTimer)} s`;
             if (!txt && state.hint) txt = state.hint;
             if (!txt && state.inBoat) txt = "N : débarquer (près de la rive)";
@@ -33493,10 +33592,10 @@ void main() { vP = pcoord;
                 const nx = o.x + Math.sin(o.y) * o.v * dt, nz = o.z + Math.cos(o.y) * o.v * dt; if (o.v > 0.1 && obsFree(nx, nz, 0.6) && !getTerrainData(nx, nz).water && !isBlocked(nx, nz, 0.8, true)) { o.x = nx; o.z = nz; }
                 o.h = Math.max(0, o.h - dt); const j = o.h > 0 ? Math.abs(Math.sin(o.h * 9)) * (Q ? 0 : V ? 0.12 : 0.4) : 0; o.m.position.set(o.x, groundHeight(o.x, o.z) + (animateGait(o.an, o.v, dt, null) || 0) + j, o.z); o.m.rotation.y = o.y; }
         }
-        function bbBele(V, t, k) {   // le mouton bêle, la vache meugle
+        function bbBele(V, t, k, dest) {   // le mouton bêle, la vache meugle
             if (audioCtx.state !== 'running') return; const n = audioCtx.currentTime + t, D = V ? 1.5 : 0.75, o = audioCtx.createOscillator(), l = audioCtx.createOscillator(), lg = audioCtx.createGain(), f = audioCtx.createBiquadFilter(), f2 = audioCtx.createBiquadFilter(), g = audioCtx.createGain(), b = (V ? 118 : 330) * (0.9 + Math.random() * 0.25);
             o.type = 'sawtooth'; o.frequency.setValueAtTime(b * 0.85, n); o.frequency.linearRampToValueAtTime(b * 1.12, n + D * 0.3); o.frequency.linearRampToValueAtTime(b * 0.8, n + D); l.frequency.value = V ? 4 : 9.5; lg.gain.value = V ? 2 : 34; l.connect(lg); lg.connect(o.frequency); f.type = 'bandpass'; f.frequency.value = V ? 420 : 1150; f.Q.value = V ? 1.1 : 1.6; f2.type = 'lowpass'; f2.frequency.value = V ? 900 : 3200;
-            g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime((V ? 0.42 : 0.3) * k, n + 0.08); g.gain.setValueAtTime((V ? 0.42 : 0.3) * k, n + D * 0.7); g.gain.linearRampToValueAtTime(0, n + D); o.connect(f); f.connect(f2); f2.connect(g); g.connect(AUDIO_OUT); o.start(n); l.start(n); o.stop(n + D + 0.05); l.stop(n + D + 0.05);
+            g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime((V ? 0.42 : 0.3) * k, n + 0.08); g.gain.setValueAtTime((V ? 0.42 : 0.3) * k, n + D * 0.7); g.gain.linearRampToValueAtTime(0, n + D); o.connect(f); f.connect(f2); f2.connect(g); g.connect(dest || AUDIO_OUT); o.start(n); l.start(n); o.stop(n + D + 0.05); l.stop(n + D + 0.05);
         }
         // les perdreaux : une compagnie qui s'envole sous le nez de l'animal, une ou deux fois par chasse, entre deux événements, à découvert
         function bbPerdreaux() {
