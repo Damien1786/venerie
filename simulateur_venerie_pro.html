@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.64</title>
+    <title>Simulateur Vénerie Pro — v10.65</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4574,7 +4574,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.64</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.65</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 26px"><button class="btn" id="bambino-btn" onclick="bbOpen()" style="border-color:#ff9a1f;background:#7a4410;font-size:1.15rem">🧸 MODE BAMBINO <span style="font-weight:normal;font-size:0.75em;color:#ffe0b0">— dès 3 ans : une seule touche, tout le reste se fait seul</span></button></div>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
@@ -4655,7 +4655,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.64)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.65)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4667,6 +4667,7 @@
             <button class="btn btn-small" onclick="mrApplyCareerBtn()">🏰 Mettre ma meute dans la carrière en cours</button>
             <button class="btn btn-small" onclick="openListe('free')">📋 La liste du jour (chasse libre)</button>
             <button class="btn btn-small" onclick="mrPaintRobesBtn()" title="Lire la robe de chaque chien sur ses photos de profil (gauche, droit) et de face">🎨 Robes d'après les photos</button>
+            <button class="btn btn-small" onclick="mrControle()" title="Une seule image de toute la meute : chaque photo à côté de son chien 3D, pour repérer d'un coup d'œil les robes à reprendre">🖼️ Image de contrôle</button>
         </div>
         <div id="meute-msg" style="font-size:0.85rem; color:#ffcc66; min-height:1.2em; margin:4px 0; user-select:text; white-space:pre-wrap;"></div>
         <div id="meute-body"></div>
@@ -4811,7 +4812,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.64</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.65</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -6678,6 +6679,36 @@ void main() { vT = uv;
                 ${RE.tool === 2 && P.TN ? `<span>Ton du feu : ${[-1, 1, 2, 3, 4, 5, 6, 7].map(t => `<button onclick="RE.ton=${t};robeTools()" title="${t < 0 ? 'Le feu moyen de ce chien' : 'Ton ' + t}" style="width:26px;height:22px;margin:0 2px;vertical-align:middle;cursor:pointer;border-radius:4px;border:2px solid ${(RE.ton == null ? -1 : RE.ton) === t ? '#fff' : '#444'};background:rgb(${rpCol(P, 2, t)});color:#fff;font-size:0.7rem;padding:0">${t < 0 ? '★' : ''}</button>`).join('')}</span>` : ''}</div>`; }
         const robeMm = () => { const d = robeR() * 2; return (d < 10 ? d.toFixed(0) + ' mm' : (d / 10).toFixed(1).replace('.', ',') + ' cm'); };
         window.addEventListener('keydown', e => { if (window.ROBE_ON && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); robeUndo(); } });
+        // --- (v10.65) L'IMAGE DE CONTRÔLE : toute la meute sur une image, chaque photo à côté de son chien 3D vu du même côté. Rien n'est envoyé : un fichier dans les téléchargements. ---
+        const CTRL = { on: false };
+        function ctrlEtat(d) { const c = d.pc; if (!c || !(c.G || c.D)) return ['robe pas encore lue sur les photos', '#ffb060']; if (c.on === false) return c.doubt ? ['lecture douteuse (' + c.doubt + ') ; en chasse, la robe écrite', '#ff8060'] : ['robe écrite seulement', '#bbbbbb'];
+            const a = c.alg !== PC_ALG && !c.man ? ' ; lecture ancienne, à relire' : ''; return c.man ? ['vérifiée à la main' + ((c.st && c.st.s.length) || ['G', 'D'].some(v => c[v] && (c[v].p3 || c[v].p3e || c[v].p3t)) ? ', repeinte' : ''), '#8fd08f'] : ['lue sur les photos' + a, a ? '#ffb060' : '#d8d8d8']; }
+        async function ctrlImage(dire) {   // → { blob, w, h, n, sans } ; dire(i, n) : où l'on en est
+            const L = MR.dogs.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr')), A = L.filter(d => { const V = MRPV[d.id]; return V && (V.G || V.D || V.F); }), sans = L.filter(d => !A.includes(d)).map(d => d.name); if (!A.length) return null;
+            const PW = 520, H = 390, TW = 380, FW = 260, G = 6, BW = 2 * (PW + TW + 2 * G) + FW + 14, BH = H + 40, HD = 64, nc = Math.max(A.length > 5 ? 2 : 1, Math.ceil(A.length * BH / 7400)), nl = Math.ceil(A.length / nc), cv = document.createElement('canvas'); cv.width = nc * BW + 10; cv.height = HD + nl * BH + (sans.length ? 44 : 8);   // (aucun côté au-delà de 8 000 points : l'image s'envoie et s'ouvre partout)
+            const x = cv.getContext('2d'), txt = (t, X, Y, c, f, w) => { x.fillStyle = c; x.font = f; x.fillText(t, X, Y, w); }; x.fillStyle = '#15181a'; x.fillRect(0, 0, cv.width, cv.height);
+            txt('Ma meute : les photos et les robes 3D', 14, 30, '#ffaa00', 'bold 24px sans-serif'); txt(`${A.length} chien${A.length > 1 ? 's' : ''} — ${document.title} — ${new Date().toLocaleDateString('fr-FR')}`, 14, 53, '#aaa', '16px sans-serif');
+            const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50), sun = new THREE.DirectionalLight(0xfff0d8, 0.8); S.background = new THREE.Color(0xc8d0d4); sun.position.set(3, 6, 5); S.add(new THREE.HemisphereLight(0xe0e8f0, 0x4a4a32, 0.8), new THREE.AmbientLight(0xffffff, 0.25), sun);
+            const vue = (m, v, X, Y, w, h) => { R.setSize(w, h, false); m.rotation.y = v === 'G' ? -Math.PI / 2 : v === 'D' ? Math.PI / 2 : 0; cam.aspect = w / h; cam.zoom = v === 'F' ? 2.6 : 1; const cy = v === 'F' ? 0.6 : 0.37, cx = v === 'G' ? 0.1 : v === 'D' ? -0.1 : 0; cam.position.set(cx, cy + 0.06, 2.7); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix(); R.render(S, cam); x.drawImage(R.domElement, X, Y, w, h); };
+            const photo = (im, X, Y, w, h, mir) => { x.fillStyle = '#24282b'; x.fillRect(X, Y, w, h); if (!im) { txt('sans photo', X + w / 2 - 34, Y + h / 2, '#777', '15px sans-serif'); return; } const k = Math.min(w / im.width, h / im.height), a = im.width * k, b = im.height * k; x.save(); x.translate(X + w / 2, Y + h / 2); if (mir) x.scale(-1, 1); x.imageSmoothingQuality = 'high'; x.drawImage(im, -a / 2, -b / 2, a, b); x.restore(); };   // la photo entière : on voit aussi ce qui a pu tromper la lecture
+            try { for (let i = 0; i < A.length; i++) { const d = A[i], V = MRPV[d.id], X0 = 10 + (i % nc) * BW, Y0 = HD + Math.floor(i / nc) * BH, Y = Y0 + 28, [et, co] = ctrlEtat(d); if (dire) dire(i + 1, A.length); await new Promise(r => setTimeout(r, 0));
+                txt(d.name, X0, Y0 + 20, '#fff', 'bold 20px sans-serif', 300); const wn = Math.min(300, x.measureText(d.name).width) + 14; txt(et, X0 + wn, Y0 + 20, co, '16px sans-serif', PW + TW - wn); if (d.robe) txt('« ' + d.robe + ' »', X0 + PW + TW + 2 * G, Y0 + 20, '#aaa', '16px sans-serif', PW + TW);
+                const avant = new Set(Object.keys(HOUND_TEX)), lu = d.pc && d.pc.doubt && d.pc.on === false && (d.pc.G || d.pc.D) ? Object.assign({}, d.pc, { on: true, ed: 1, v: d.pc.v + 'c' }) : d.pc; let m = null;   // une lecture douteuse est montrée telle quelle, pour juger de son erreur
+                try { const { coat, key } = mrDogCoat(Object.assign({}, d, { pc: lu })); m = buildHoundMesh({ breed: d.breed || MR.breed, coat, coatKey: key }); S.add(m); } catch (e) { console.warn('contrôle', e); }
+                for (const [v, k] of [['G', 0], ['D', 1]]) { const im = await mrImg(V[v]), X = X0 + k * (PW + TW + 2 * G), s = d.pc && d.pc[v] && !d.pc[v].synth ? d.pc[v] : null, mir = !!(im && s && s.head && s.head !== (v === 'G' ? 'L' : 'R')); photo(im, X, Y, PW, H, mir); if (m) vue(m, v, X + PW, Y, TW, H); txt((v === 'G' ? 'profil gauche' : 'profil droit') + (mir ? ' (photo retournée)' : ''), X + 6, Y + H - 8, '#ffd070', '14px sans-serif'); }
+                const XF = X0 + 2 * (PW + TW + 2 * G); photo(await mrImg(V.F), XF, Y, FW, H / 2 - 3); if (m) { vue(m, 'F', XF, Y + H / 2 + 3, FW, H / 2 - 3); S.remove(m); }
+                for (const k in HOUND_TEX) if (!avant.has(k)) { try { HOUND_TEX[k] && HOUND_TEX[k].dispose(); } catch (e) {} delete HOUND_TEX[k]; } } }   // la mémoire est rendue chien après chien
+            finally { R.dispose(); try { R.forceContextLoss(); } catch (e) {} }
+            if (sans.length) txt('Sans photo de profil ni de face : ' + sans.join(', '), 14, cv.height - 18, '#aaa', '16px sans-serif', cv.width - 28);
+            let blob = null; for (const q of [0.88, 0.8, 0.7]) { blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); if (blob && blob.size < 9e6) break; } return { blob, w: cv.width, h: cv.height, n: A.length, sans: sans.length };
+        }
+        async function mrControle() {
+            if (CTRL.on) return; if (!window.MODELS_OK) { mrMsg('Le jeu finit de se charger : réessayez dans un instant.'); return; } CTRL.on = true; const ed = window.ROBE_ON; window.ROBE_ON = true;   // (le décor de l'accueil attend)
+            try { const r = await ctrlImage((i, n) => mrMsg(`🖼️ L'image de contrôle : ${i} / ${n}…`)); if (!r) { mrMsg('🖼️ Aucun chien n\'a de photo de profil ou de face.'); return; } if (!r.blob) throw new Error('image vide');
+                const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'controle_robes.jpg'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+                mrMsg(`✔ Image « controle_robes.jpg » enregistrée dans vos téléchargements : ${r.n} chien${r.n > 1 ? 's' : ''}, chaque photo à côté de son chien 3D (${(r.blob.size / 1e6).toFixed(1).replace('.', ',')} Mo). Elle reste sur votre ordinateur : elle ne part que si vous l'envoyez vous-même.`); }
+            catch (e) { console.warn('contrôle', e); mrMsg('L\'image de contrôle n\'a pas pu être faite (' + (e && e.message || e) + ').'); } finally { CTRL.on = false; window.ROBE_ON = ed; }
+        }
         // --- l'écran de la meute ---
         const PC_THUMB = {};
         function openMeute() { document.getElementById('meute-lib').style.display = 'block'; mrOpen().then(renderMeute); }
