@@ -12273,7 +12273,7 @@ void main() { vP = pcoord;
             const f = re => anims.find(a => re.test(a.name));
             return { idle: f(/^idle$/i) || f(/idle|stand|breath/i), low: f(/head.?low|graze|eat/i), walk: f(/^walk$/i) || f(/walk/i), trot: f(/^trot$/i) || f(/trot/i),
                      gallop: f(/^gallop$/i) || f(/^run$/i) || f(/gallop|run|canter|sprint/i), death: f(/death|die/i),
-                     sniff: f(/^sniff$/i), lie: f(/^lie$/i), lieSide: f(/^lieside$/i), lieRest: f(/^lierest$/i), sit: f(/^sit$/i), wind: f(/^wind$/i), rise: f(/^rise$/i), hang: f(/^hang$/i) };   // le chien capturé : la quête nez à terre ; couché en sphinx, sur le flanc, endormi
+                     sniff: f(/^sniff$/i), lie: f(/^lie$/i), lieSide: f(/^lieside$/i), lieRest: f(/^lierest$/i), sit: f(/^sit$/i), wind: f(/^wind$/i), rise: f(/^rise$/i), bond: f(/^bond$/i), hang: f(/^hang$/i) };   // le chien capturé : la quête nez à terre ; couché en sphinx, sur le flanc, endormi
         }
         function fixMaterials(root) {   // ce jeu travaille « en couleurs d'écran » : on y ramène les couleurs du glTF, qui sont linéaires
             root.traverse(o => { if (!o.isMesh) return;
@@ -12450,6 +12450,39 @@ void main() { vP = pcoord;
             for (const [o, q, p] of rest) { o.quaternion.copy(q); o.position.copy(p); } g.scene.updateMatrixWorld(true);
         }
         // fin lieTuck
+        // (v10.60) LE DÉBOULÉ : la bête remise que les chiens surprennent ne s'agenouille pas, elle jaillit. Elle se ramasse, les quatre pieds se prennent sous elle, les postérieurs poussent à fond,
+        // le devant se lève et le premier bond part. D'après ses propres poses (couchée, debout, au galop) : à chaque instant, la hauteur et l'inclinaison du corps sont celles qui posent les pieds au sol ;
+        // l'avance du corps (clip.rm) est celle que donnent les postérieurs plantés qui se détendent : rien ne glisse. d : la durée ; ar : l'arrière d'abord (les ruminants : la croupe se lève la première, les antérieurs se déplient aussitôt après) ; plat : le sanglier part bas
+        const BOND = { RedDeerStag: { d: 0.74, ar: 1 }, RoeHind: { d: 0.62, ar: 1 }, WildBoar: { d: 0.6, plat: 1 }, WolfDog: { d: 0.55 }, FoxT: { d: 0.5 } };
+        function bondClip(g, K) {
+            const cl = n => g.animations.find(a => a.name.toLowerCase() === n), aL = cl('lie'), aS = cl('idle'), aG = cl('gallop') || cl('run'); if (!K || !aL || !aS || !aG) return;
+            const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1, 0, 0), B = {}, keep = []; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isBone) { B[o.name] = o; keep.push([o, o.quaternion.clone(), o.position.clone()]); } });
+            if (!B.Hips || !B.ThighL || !B.UpperArmL || !B.Chest) return;
+            const tpl = { scene: g.scene }, pts = n => tplPoints(tpl, new RegExp('^' + n + '$')).map(p => B[n].worldToLocal(g.scene.localToWorld(p.clone()))), sk = L => L.filter(n => B[n]).map(n => [B[n], pts(n)]);
+            const hind = [sk(['ShinL', 'FootL']), sk(['ShinR', 'FootR'])], fore = [sk(['ForearmL', 'PawL']), sk(['ForearmR', 'PawR'])], tronc = sk(['Hips', 'Spine', 'Chest']), v = V(0, 0, 0);
+            const low = S0 => { let y = 1e9, z = 0; for (const [b, P] of S0) for (const q of P) { v.copy(q); b.localToWorld(v); if (v.y < y) { y = v.y; z = v.z; } } return [y, z]; };
+            const sabot = S0 => { let y = 1e9, z = 0; const [b, P] = S0[1]; for (const q of P) { v.copy(q); b.localToWorld(v); if (v.y < y) { y = v.y; z = v.z; } } return z; };   // où est le pied lui-même
+            const pose = (a, t) => { const o = {}; for (const k of a.tracks) { const m = /^(.*)\.(quaternion|position)$/.exec(k.name); if (!m || !B[m[1]] || (m[2] === 'position' && m[1] !== 'Hips')) continue; const n = m[2] === 'position' ? 3 : 4; o[k.name] = Array.from(k.createInterpolant(new Float32Array(n)).evaluate(t)).slice(0, n); } return o; };
+            const base = () => { for (const [o, q, p] of keep) { o.quaternion.copy(q); o.position.copy(p); } }, put = o => { base(); for (const k in o) { const i = k.lastIndexOf('.'), b = B[k.slice(0, i)]; b[k.slice(i + 1)].fromArray(o[k]); } g.scene.updateMatrixWorld(true); };
+            // le galop : l'instant où les postérieurs finissent de pousser, le plus loin derrière
+            let tp = 0, bz = 1e9; for (let i = 0; i < 32; i++) { const t = aG.duration * i / 32; put(pose(aG, t)); const h = B.Hips.getWorldPosition(V(0, 0, 0)).z, z = Math.max(sabot(hind[0]), sabot(hind[1])) - h + 0.5 * (low(hind[0])[0] + low(hind[1])[0]) * 0.3; if (z < bz) { bz = z; tp = t; } }
+            const L = pose(aL, 0), St = pose(aS, 0), G = pose(aG, tp); put(St); const gy = Math.min(...hind.concat(fore).map(q => low(q)[0])), wy = B.Hips.getWorldPosition(V(0, 0, 0)).y; put(G); const Gy = B.Hips.getWorldPosition(V(0, 0, 0)).y; put(L); const Lz = B.Hips.getWorldPosition(V(0, 0, 0)).z;
+            const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, isH = n => /^(Thigh|Shin|Foot|Toe)/.test(n), isF = n => /^(Shoulder|UpperArm|Forearm|Paw)/.test(n), isN = n => /^(Neck|Head|Ear|Jaw)/.test(n);
+            const names = keep.map(k => k[0].name).filter(n => L[n + '.quaternion'] && St[n + '.quaternion'] && G[n + '.quaternion']), N = 26, T = [], val = {}, posV = [], rm = [], q0 = Q(), q1 = Q(), q2 = Q(); for (const n of names) val[n] = [];
+            let e = 0, eK = null, z0 = null; const dz = Math.abs(B.Chest.getWorldPosition(V(0, 0, 0)).z - B.Hips.getWorldPosition(V(0, 0, 0)).z) * 1.25 || 1;
+            for (let i = 0; i <= N; i++) { const u = i / N, aH = sm(0, K.ar ? 0.36 : 0.46, u), aF = K.ar ? sm(0.06, 0.42, u) : sm(0, 0.4, u), aT = sm(0, 0.42, u), aN = sm(0, 0.25, u), bH = sm(K.ar ? 0.36 : 0.42, 0.86, u), bF = sm(K.plat ? 0.5 : 0.44, 1, u), bT = sm(0.46, 1, u); base();
+                for (const n of names) { const k = n + '.quaternion', a = isH(n) ? aH * 0.8 : isF(n) ? aF * 0.92 : isN(n) ? aN : aT, b = isH(n) ? bH : isF(n) ? bF : bT; q0.fromArray(L[k]); q1.fromArray(St[k]); q2.fromArray(G[k]); B[n].quaternion.copy(q0.slerp(q1, a).slerp(q2, b)); }
+                const hp = V(0, 0, 0).fromArray(L['Hips.position'] || B.Hips.position.toArray()).lerp(v.fromArray(St['Hips.position'] || B.Hips.position.toArray()), aT).lerp(v.fromArray(G['Hips.position'] || B.Hips.position.toArray()), bT); B.Hips.position.copy(hp); g.scene.updateMatrixWorld(true);
+                const bq = B.Hips.quaternion.clone(), pw = B.Hips.parent.getWorldQuaternion(Q()), up = B.Hips.getWorldPosition(V(0, 0, 0)), appli = () => { B.Hips.quaternion.copy(pw.clone().invert().multiply(q1.setFromAxisAngle(X, e)).multiply(pw)).multiply(bq); B.Hips.position.copy(B.Hips.parent.worldToLocal(up.clone())); B.Hips.updateMatrixWorld(true); };
+                const av = 1 - sm(0.4, 0.62, u), ar = 1 - sm(0.72, 0.98, u); if (av < 1) { if (eK === null) eK = e; e = eK * (1 - sm(0.42, 1, u)); }
+                let y1 = up.y; for (let j = 0; j < 7; j++) { appli(); const h = gy - Math.min(low(hind[0])[0], low(hind[1])[0]), f = gy - Math.min(low(fore[0])[0], low(fore[1])[0]), b = gy - low(tronc)[0]; if (av === 1) e -= Math.max(-0.12, Math.min(0.12, (f - h) / dz)); up.y += Math.max(h, b); }
+                e = Math.max(-0.5, Math.min(K.ar ? 0.3 : 0.5, e)); y1 = up.y; up.y = Gy + (y1 - Gy) * ar; appli();
+                const zh = (sabot(hind[0]) + sabot(hind[1])) / 2 - B.Hips.getWorldPosition(v).z; rm.push((rm.length ? rm[rm.length - 1] : 0) + (z0 === null ? 0 : Math.max(0, z0 - zh) * (K.ar ? sm(0.24, 0.4, u) : 1))); z0 = zh;   // (tant que le poitrail est à terre, rien n'avance : ce sont les postérieurs qui viennent sous lui)
+                T.push(u * K.d); for (const n of names) val[n].push(...B[n].quaternion.toArray()); posV.push(...B.Hips.position.toArray()); }
+            const tr = names.map(n => new THREE.QuaternionKeyframeTrack(n + '.quaternion', T, val[n])); tr.push(new THREE.VectorKeyframeTrack('Hips.position', T, posV)); const c = new THREE.AnimationClip('Bond', K.d, tr); c.rm = rm; c.tp = tp; g.animations.push(c);
+            for (const [o, q, p] of keep) { o.quaternion.copy(q); o.position.copy(p); } g.scene.updateMatrixWorld(true); }
+        // l'avance permise par les pieds, en m/s, au temps u du déboulé ; à la fin, l'animal est à son train (V)
+        function bondV(G, V) { const a = G.acts.bond, c = a.getClip(), D = c.duration / (G.bondK || 1), u = Math.max(0, Math.min(1, 1 - G.riseT / D)), n = c.rm.length - 1, x = Math.min(n - 1e-3, u * n), i = Math.floor(x), k = (G.root ? G.root.scale.x : 1) * (G.mesh ? G.mesh.scale.z : 1), r = (c.rm[i + 1] - c.rm[i]) * n / D * k, w = Math.max(0, Math.min(1, (u - 0.62) / 0.36)); return r * (1 - w) + Math.max(V, r) * w; }
         // (v10.30) LE LIÈVRE (et le lapin, même modèle) : le galop et le gîte refaits, pied par pied.
         // Le galop, en trois foulées de même rythme, courte (C), moyenne (A, galop de chasse), à pleine extension (B, à fond) ; le jeu passe de l'une à l'autre selon la vitesse (hareStretch).
         // Il touche terre des antérieurs, l'un après l'autre ; le dos se voûte, les postérieurs passent en dehors et se posent devant la trace des antérieurs ; ils poussent, et il s'envole
@@ -12737,6 +12770,7 @@ void main() { vP = pcoord;
                     try { lieTuck(g, LIE_TUCK[n]); } catch (e) { console.warn('couché', n, e); }
                     if (n === 'Hare') try { hareThigh(g.scene); hareToes(g.scene); hareClips(g); } catch (e) { console.warn('galop du lièvre', e); }
                     if (RUN[n]) try { runClips(g, RUN[n]); } catch (e) { console.warn('allures', n, e); }
+                    if (BOND[n]) try { bondClip(g, BOND[n]); } catch (e) { console.warn('déboulé', n, e); }
                     const E = EMBED[n], S = MODEL_SLOTS[E.slot];
                     const tpl = { hare: g.hare, run: g.run, bal: g.bal, scene: g.scene, clips: clipsOf(g.animations), k: E.k, rotY: E.rotY || 0, S, embed: n, cfg: E };
                     if (E.wm) for (const nm of ['canter', 'sprint']) tpl.clips[nm] = g.animations.find(a => a.name === nm) || null;
@@ -12774,6 +12808,7 @@ void main() { vP = pcoord;
             if ((CR_MAX[tpl.embed] || tpl.embed === 'WildBoar') && acts.gallop) { const G = wrap.userData.gltf; canidRig(G, root, tpl, wrap); if (G.cr && !CR_MAX[tpl.embed]) G.cr.nr = true; }   // (v10.32) nr : le sanglier n'a besoin du repère que pour ses signes de fatigue
             if (tpl.embed === 'Hare' && wrap.userData.gltf.cr && acts.idle) { const G = wrap.userData.gltf; G.hr = { sp: boneOf(root, /^Spine$/), nk: boneOf(root, /^Neck$/), w: 0 };
                 if (tpl.hare) { const H = tpl.hare, b = n => boneOf(root, new RegExp('^' + n + '$')); G.hz = { k: 0, f: 0, ph: 0, det: 0.5, dec: Math.random() * 6.28, nk: b('Neck'), th: [b('ThighL'), b('ThighR')], N: H.N, ext: H.ext, B: H.ext.map(T => H.names.map(n => [b(n), T[n]])), hips: b('Hips'), earB: [b('EarL'), b('EarR')], ears: H.ears, ear0: [b('EarL').quaternion.clone(), b('EarR').quaternion.clone()], earP: [b('EarL').position.clone(), b('EarR').position.clone()], back: H.back.map(([n, p]) => [b(n), p]) }; } }   // (v9.71) le lièvre, le lapin arrêtés : l'avant relevé, les antérieurs droits
+            if (acts.bond) { acts.bond.setLoop(THREE.LoopOnce); acts.bond.clampWhenFinished = true; }
             if (acts.rise) { acts.rise.setLoop(THREE.LoopOnce); acts.rise.clampWhenFinished = true; }
             if (acts.death) { acts.death.setLoop(THREE.LoopOnce); acts.death.clampWhenFinished = true; }   // mis bas : il s'effondre une fois, et reste à terre   // se relever : une fois, de l'arrière d'abord (cervidés), de l'avant (sanglier)
             return { wrap, root };
@@ -12869,10 +12904,11 @@ void main() { vP = pcoord;
             if (!G.acts[want]) want = G.acts.walk ? 'walk' : G.cur;
             // remis, il part : le cervidé et le sanglier se relèvent d'abord (clip « rise », joué jusqu'au bout) ; le lièvre déboule d'un coup
             if (pose === 'LIE' || G.limp) G.riseT = 0;
-            else if (G.riseT > 0) { G.riseT -= dt; want = 'rise'; ts = 1; }
+            else if (G.riseT > 0) { G.riseT -= dt; want = G.acts.bond ? 'bond' : 'rise'; ts = G.acts.bond ? G.bondK || 1 : 1; if (G.riseT <= 0 && G.acts.bond) { want = G.acts.gallop && vs > G.tr ? 'gallop' : G.acts.trot && vs > 1 ? 'trot' : 'idle'; ts = 1; } }
+            else if (/^lie/.test(G.cur) && G.acts.bond && !/^lie/.test(want) && !G.swimT) { want = 'bond'; ts = G.bondK = 1 - 0.35 * Math.min(1, G.fat || 0); G.riseT = G.acts.bond.getClip().duration / ts; }   // (v10.60) il jaillit ; sur ses fins, plus lourdement
             else if (G.cur === 'lie' && G.acts.rise && want !== 'lie') { want = 'rise'; ts = 1; G.riseT = G.acts.rise.getClip().duration; }
-            if (want && want !== G.cur) { const a = G.acts[want], b = G.acts[G.cur], ws = b ? fadeFrom(G, a) : null; a.enabled = true; a.setEffectiveTimeScale(1); if (want === 'rise' || want === 'death') a.reset(); a.play();
-                if (b) G.xf = { a, ws, t: 0, d: want === 'rise' ? 0.12 : want === 'death' ? 0.15 : want === 'hang' ? 0.45 : G.cur === 'rise' ? 0.25 : G.cur === 'lie' && G.quickUp ? 0.12 : /^(lie|sit)/.test(want) || /^(lie|sit)/.test(G.cur) ? 0.9 : 0.3 }; G.cur = want; }   // se coucher, se relever (le chien) : sans hâte
+            if (want && want !== G.cur) { const a = G.acts[want], b = G.acts[G.cur], ws = b ? fadeFrom(G, a) : null; a.enabled = true; a.setEffectiveTimeScale(1); if (want === 'rise' || want === 'death' || want === 'bond') a.reset(); a.play(); if (G.cur === 'bond' && want === 'gallop') a.time = G.acts.bond.getClip().tp;   // le galop reprend à l'instant de la poussée
+                if (b) G.xf = { a, ws, t: 0, d: want === 'rise' ? 0.12 : want === 'bond' ? 0.05 : G.cur === 'bond' ? 0.1 : want === 'death' ? 0.15 : want === 'hang' ? 0.45 : G.cur === 'rise' ? 0.25 : G.cur === 'lie' && G.quickUp ? 0.12 : /^(lie|sit)/.test(want) || /^(lie|sit)/.test(G.cur) ? 0.9 : 0.3 }; G.cur = want; }   // se coucher, se relever (le chien) : sans hâte
             const A = G.acts[G.cur]; let amp = 1;
             if (G.mc && G.swB && !G.swimT && (G.cur === 'gallop' || G.cur === 'trot')) {   // (v9.53) la foulée s'allonge avec la vitesse : amplitude et cadence se partagent la vitesse
                 const g = G.cur === 'gallop', r = rf / G.ref[g ? 2 : 1]; amp = Math.max(g ? 0.82 : 0.85, Math.min(g ? 1.3 : 1.2, r ** (g ? 0.4 : 0.35)));
@@ -25619,7 +25655,7 @@ void main() { vP = pcoord;
         function updateAnimal(dt) {
             const G = animObj && animObj.mesh && animObj.mesh.userData.gltf;
             if (G) { if (G.riseT > 0 && !state.prise) { G.riseHold = (G.riseHold || 0) + dt; if (G.riseHold > 1.6) G.riseT = 0; } else G.riseHold = 0; }   // garde-fou : jamais plus de 1,6 s
-            if (G && G.riseT > 0 && !state.prise) { G.rdt = dt; try { updateAnimalCore(dt * 0.12); } finally { G.rdt = 0; } }
+            if (G && G.riseT > 0 && !state.prise) { G.rdt = dt; const kB = G.acts.bond ? Math.min(1, Math.max(0.02, bondV(G, state.animSpeed || 8) / Math.max(3, state.animSpeed || 8))) : 0.02; try { updateAnimalCore(dt * kB); } finally { G.rdt = 0; } }
             else updateAnimalCore(dt);
         }
         function updateAnimalCore(dt) {
