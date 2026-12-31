@@ -15153,20 +15153,32 @@ void main() { vP = pcoord;
                 gltfGait(G, 0, dt);
                 if (!G.desync && G.acts.idle) { G.desync = true; G.acts.idle.time = Math.random() * G.acts.idle.getClip().duration; } }
         }
+        // (v10.58) En l'air, il ne galope plus : la foulée s'arrête, et le saut a ses trois temps (d'après la biomécanique du saut : appel des postérieurs, planer, réception sur les antérieurs l'un après l'autre).
+        //  l'appel : l'avant-main se lève, les antérieurs se REPLIENT (l'avant-bras à l'horizontale, le canon dessous), les postérieurs poussent, tendus en arrière ;
+        //  le vol : les antérieurs restent serrés, l'encolure s'allonge et descend (la bascule), les postérieurs se replient à leur tour ;
+        //  la descente : les antérieurs se TENDENT vers le sol, l'un devant l'autre, l'encolure se relève, les postérieurs suivent, encore pliés, et reviennent sous la masse.
+        const HJ = { t: [0, 0.12, 0.26, 0.42, 0.56, 0.7, 0.84, 1],
+            fu: [-0.1, -0.42, -0.62, -0.62, -0.54, -0.5, -0.56, -0.46], fl: [-0.12, -0.55, -0.82, -0.8, -0.6, -0.4, -0.28, -0.12], fh: [0.25, 1.35, 2.15, 2.1, 1.35, 0.45, 0.02, 0],   // le bras, l'avant-bras, le canon
+            hu: [0.1, 0.42, 0.4, 0.1, -0.3, -0.42, -0.35, -0.3], hl: [0.05, 0.12, 0.28, 0.6, 0.85, 0.8, 0.55, 0.2], hf: [-0.1, -0.1, 0.05, -0.15, -0.45, -0.5, -0.3, 0],   // la cuisse, la jambe, le canon postérieur
+            nk: [-0.18, -0.1, 0.06, 0.2, 0.22, 0.12, -0.06, -0.12], hd: [0.05, 0.02, 0, 0.06, 0.1, 0.06, 0, 0] };
+        function hjAt(n, k) { const T = HJ.t, V = HJ[n]; if (k <= T[0]) return V[0]; for (let i = 1; i < T.length; i++) if (k <= T[i]) { const u = (k - T[i - 1]) / (T[i] - T[i - 1]), e = u * u * (3 - 2 * u); return V[i - 1] + (V[i] - V[i - 1]) * e; } return V[V.length - 1]; }
+        function horseStand(G) {   // le cheval d'aplomb : la première image de son animation au repos (par os : l'orientation, la position)
+            if (G.std) return G.std; const a = G.acts && G.acts.idle, L = []; if (!a) return (G.std = L);
+            const root = a.getRoot(); for (const t of a.getClip().tracks) { const i = t.name.lastIndexOf('.'), n = t.name.slice(0, i), k = t.name.slice(i + 1); if (k === 'scale') continue; const o = THREE.PropertyBinding.findNode(root, n); if (!o) continue;
+                const v = t.createInterpolant(new Float32Array(t.getValueSize())).evaluate(0); L.push(k === 'quaternion' ? { o, q: new THREE.Quaternion().fromArray(v).normalize() } : { o, p: new THREE.Vector3().fromArray(v) }); }
+            return (G.std = L); }
         function horseJumpPose(G, wrap, B) {
-            const k = G.jumpK, dt = Math.min(0.1, G.dt || 0.016); G.jw = (G.jw || 0) + ((k != null ? 1 : 0) - (G.jw || 0)) * Math.min(1, dt * 12); const w = G.jw; if (w < 0.01) return;
-            const kk = k != null ? k : 1, bell = (a, b, x) => x <= a || x >= b ? 0 : Math.sin(Math.PI * (x - a) / (b - a));
-            const tuck = bell(0.02, 0.75, kk), reach = bell(0.55, 1.08, kk), push = bell(-0.2, 0.35, kk), htuck = bell(0.25, 0.95, kk), bas = bell(0.15, 0.85, kk);
-            for (const s of ['L', 'R']) {
-                rotAbsMulti(G, 'jfu' + s, wrap, B['fu' + s], [[AX_X, w * (-0.55 * tuck - 0.35 * reach)]]);   // l'avant-bras remonte vers l'avant
-                rotAbsMulti(G, 'jfl' + s, wrap, B['fl' + s], [[AX_X, w * (0.2 * tuck - 0.15 * reach)]]);
-                rotAbsMulti(G, 'jfh' + s, wrap, B['fh' + s], [[AX_X, w * (1.7 * tuck - 0.2 * reach)]]);    // le genou plié : le canon replié sous le poitrail
-                rotAbsMulti(G, 'jhu' + s, wrap, B['hu' + s], [[AX_X, w * (0.45 * push - 0.45 * htuck)]]);   // la poussée, puis les postérieurs ramenés
-                rotAbsMulti(G, 'jhl' + s, wrap, B['hl' + s], [[AX_X, w * (-0.2 * push + 0.55 * htuck)]]);
-                rotAbsMulti(G, 'jhf' + s, wrap, B['hf' + s], [[AX_X, w * (0.25 * push - 0.9 * htuck)]]);
-            }
-            rotAbsMulti(G, 'jn1', wrap, B.nk1, [[AX_X, w * 0.22 * bas]]); rotAbsMulti(G, 'jn3', wrap, B.nk3, [[AX_X, w * 0.18 * bas]]); rotAbsMulti(G, 'jhd', wrap, B.hd, [[AX_X, w * 0.12 * bas]]);
+            const k = G.jumpK, dt = Math.min(0.1, G.dt || 0.016); G.jw = (G.jw || 0) + ((k != null ? 1 : 0) - (G.jw || 0)) * Math.min(1, dt * (k != null ? 18 : 11)); const w = G.jw; if (w < 0.01) return;
+            const kk = k != null ? k : 1, S = G._ra || (G._ra = {});
+            for (const n in S) if (n[0] === 'j' && S[n] && B[HJ_OS[n]] && B[HJ_OS[n]].quaternion.equals(S[n].w)) B[HJ_OS[n]].quaternion.copy(S[n].base);   // (l'image d'avant)
+            for (const e of horseStand(G)) if (e.q) e.o.quaternion.slerp(e.q, w); else e.o.position.lerp(e.p, w);   // la foulée du galop s'efface
+            const dec = { L: G.jpied === 1 ? 0.05 : -0.05, R: G.jpied === 1 ? -0.05 : 0.05 };   // un antérieur se plie, se tend et se pose un peu avant l'autre
+            for (const s of ['L', 'R']) { const kf = Math.max(0, Math.min(1, kk + dec[s])), kh = Math.max(0, Math.min(1, kk + dec[s] * 0.5));
+                rotAbsMulti(G, 'jfu' + s, wrap, B['fu' + s], [[AX_X, w * hjAt('fu', kf)]]); rotAbsMulti(G, 'jfl' + s, wrap, B['fl' + s], [[AX_X, w * hjAt('fl', kf)]]); rotAbsMulti(G, 'jfh' + s, wrap, B['fh' + s], [[AX_X, w * hjAt('fh', kf)]]);
+                rotAbsMulti(G, 'jhu' + s, wrap, B['hu' + s], [[AX_X, w * hjAt('hu', kh)]]); rotAbsMulti(G, 'jhl' + s, wrap, B['hl' + s], [[AX_X, w * hjAt('hl', kh)]]); rotAbsMulti(G, 'jhf' + s, wrap, B['hf' + s], [[AX_X, w * hjAt('hf', kh)]]); }
+            const nk = hjAt('nk', kk); rotAbsMulti(G, 'jn1', wrap, B.nk1, [[AX_X, w * nk]]); rotAbsMulti(G, 'jn3', wrap, B.nk3, [[AX_X, w * nk * 0.8]]); rotAbsMulti(G, 'jhd', wrap, B.hd, [[AX_X, w * hjAt('hd', kk)]]);
         }
+        const HJ_OS = { jfuL: 'fuL', jfuR: 'fuR', jflL: 'flL', jflR: 'flR', jfhL: 'fhL', jfhR: 'fhR', jhuL: 'huL', jhuR: 'huR', jhlL: 'hlL', jhlR: 'hlR', jhfL: 'hfL', jhfR: 'hfR', jn1: 'nk1', jn3: 'nk3', jhd: 'hd' };
         // le cavalier au saut : en suspension, le buste couché vers l'encolure, les mains qui avancent avec la bouche du cheval ; il se redresse un peu à la réception
         function riderJump(A, G, dt, nk) {
             const k = G.jumpK; A.jw = (A.jw || 0) + ((k != null ? 1 : 0) - (A.jw || 0)) * Math.min(1, dt * 10); const w = A.jw; if (w < 0.01) return 0;
