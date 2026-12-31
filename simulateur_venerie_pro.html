@@ -7287,7 +7287,7 @@ void main() { vP = pcoord;
                 foot:  { fcRest: 62, fcMax: 190, speeds: [[40,1.4],[50,2.2],[60,3.0],[70,3.7],[80,4.4],[90,5.0],[100,5.6]], sprint: 7.3,
                          anaerDur: 16, anaerRec: 14, fondT100: 800, thr: 86, rest: 0.12, effort0: 65 },
                 horse: { fcRest: 36, fcMax: 220, speeds: [[40,1.7],[50,3.4],[58,4.8],[65,6.8],[72,11.8],[80,13.0],[90,14.2],[100,15.2]], sprint: 18,
-                         anaerDur: 25, anaerRec: 20, fondT100: 1200, thr: 87, rest: 0.06, effort0: 70 },
+                         anaerDur: 25, anaerRec: 20, fondT100: 1200, thr: 87, rest: 0.025, effort0: 70 },
             },
             voiceRange: 70, voiceTrailDist: 10, lostRange: 120,
             // --- AUTRES ANIMAUX ---
@@ -17446,6 +17446,9 @@ void main() { vP = pcoord;
             b.effort = Math.max(40, Math.min(100, Math.round((b.effort + delta) / 5) * 5));
         }
         // Une seconde de vie de l'organisme. effortNow : % FC max visé (0 = à l'arrêt) ; sprint : réserve anaérobie en cours d'usage.
+        // (v10.58) le fond du cheval : à l'arrêt, il se refaisait trois fois plus vite qu'il ne s'usait au galop (mesuré, chasses entières : 95 % au soir d'un lièvre de 6 km, 57 % au soir d'un cerf de 12 km).
+        // Le galop l'use davantage, plus encore sur les grands parcours (cerf, loup, sanglier), et l'arrêt ne le refait plus qu'un peu : une halte fait redescendre le cœur, pas la fatigue de la journée
+        const HORSE_USURE = { LIEVRE: 1.3, RENARD: 1.3, CHEVREUIL: 1.4, SANGLIER: 1.45, CERF: 1.45, LOUP: 1.45 };
         function physioTick(b, dt, effortNow, sprint) {
             const C = b.C, restPct = C.fcRest / C.fcMax * 100;
             if (b.bout) { sprint = false; effortNow = Math.min(effortNow, 42); }   // à bout : on ne peut plus que marcher
@@ -17456,7 +17459,7 @@ void main() { vP = pcoord;
             if (b.kind === 'horse') horseSouffle(b, dt);   // (v10.33) la sueur, le souffle
             // énergie de fond
             const x = Math.max(0, (b.hr - 40) / 60);
-            let dFond = -dt * (100 / C.fondT100) * Math.pow(x, 2.5);
+            let dFond = -dt * (100 / C.fondT100) * Math.pow(x, 2.5) * (b.kind === 'horse' ? HORSE_USURE[selectedAnimal] || 1.3 : 1);
             if (sprint) dFond -= dt * (100 / C.fondT100) * 1.2;
             if (b.kind === 'horse' && (state.thirst || 0) > 1 && dFond < 0) dFond *= 1 + 0.4 * Math.min(1, state.thirst - 1);   // un cheval qui a soif s'use plus vite
             if (b.hr < 48 && !sprint) dFond += dt * C.rest * (effortNow === 0 ? 1 : 0.5);
@@ -19952,6 +19955,8 @@ void main() { vP = pcoord;
                 const IL = indLectureRep(state.indJug); if (IL.txt) { out.piqueux.push(IL.txt); dRep += IL.d; }
                 const PL = piedLectureRep(state.piedJug, state.piedRap); if (PL.txt) { out.piqueux.push(PL.txt); dRep += PL.d; }   // (v9.68) le pied, lui aussi
             }
+            if (state.blesse && !night) {   // (v10.59) mal servi : l'animal est compté pris, mais l'équipage n'en est pas fier ; blessé et perdu, c'est bien pire
+                const B = state.blesse, d = win ? -Math.min(3, B.n) : -4; dRep += d; out.piqueux.push(`<span class="car-bad">🗡 ${win ? `Mal servi ${B.n > 1 ? `(${B.n} mauvais coups : ` : '('}${B.ou.join(', ')}) avant d'être achevé` : `${GAME_TYPES[R.animal].le[0].toUpperCase() + GAME_TYPES[R.animal].le.slice(1)}, blessé (${B.ou.join(', ')}), n'a pas été retrouvé`} (${d} renommée).</span>`); }
             if (win && state.honneurs && !night) {   // les honneurs du pied : l'assistance juge le choix ; l'élu s'en souvient, l'oublié aussi
                 const Hn = state.honneurs, c = Hn.c, top = Hn.top, V = Hn.verdict;
                 const touch = (x, d, note) => { const e = x.eff || {}; if (e.ami) amiAdd(C, e.ami, d); else if (e.p) { const p = carGensAll(C).find(q => q.id === e.p.id) || e.p; gRel(C, p, d, note); } else if (e.staff) { const p = carGensAll(C).find(q => q.id === e.staff.id) || e.staff; gMoral(p, d); if (note) gNote(C, p, note); } };
@@ -20045,7 +20050,8 @@ void main() { vP = pcoord;
                 out.cheval.push(`Forme au retour : ${Math.round(100 - H.fat)}%${H.fat > 60 ? ' — <span class="car-bad">il faudra le ménager</span>' : ''}.`);
                 // blessures : boiterie après une chute, tendinite s'il a été mené jusqu'à être fourbu
                 let inj = null;
-                if (S.horseInjury) inj = Math.random() < 0.15 ? { why: 'claquage après la chute', days: Math.round(40 + Math.random() * 20), sev: 'GRAVE' } : (d => ({ why: 'boiterie après la chute', days: d, sev: d <= 10 ? 'LEGER' : 'SERIEUX' }))(Math.round(6 + Math.random() * 14));
+                if (S.horseInjury === 'decousu') inj = (d => ({ why: `décousu par ${GAME_TYPES[R.animal].le}, recousu par le vétérinaire`, days: d, sev: d <= 14 ? 'SERIEUX' : 'GRAVE' }))(Math.round(9 + Math.random() * 14));
+                else if (S.horseInjury) inj = Math.random() < 0.15 ? { why: 'claquage après la chute', days: Math.round(40 + Math.random() * 20), sev: 'GRAVE' } : (d => ({ why: 'boiterie après la chute', days: d, sev: d <= 10 ? 'LEGER' : 'SERIEUX' }))(Math.round(6 + Math.random() * 14));
                 const sol = (HORSE_BREEDS[horseBreedOf(H)] || {}).solide || 1;
                 if (!inj && !S.horseInjury && Math.random() < 0.05 * Math.max(0, 1.2 - sol) * (['SEC', 'GELEE'].includes(state.weather && state.weather.key) ? 2 : 1)) inj = { why: 'pied sensible, échauffé sur sol dur', days: Math.round(4 + Math.random() * 6), sev: 'LEGER' };   // les pieds fragiles du pur-sang
                 if (!inj && (S.minFond ?? 100) <= 0 && Math.random() < 0.4 / sol) inj = Math.random() < 0.2 ? { why: 'tendon claqué (mené fourbu)', days: Math.round(45 + Math.random() * 25), sev: 'GRAVE' } : { why: 'tendinite (mené fourbu)', days: Math.round(12 + Math.random() * 13), sev: 'SERIEUX' };
@@ -20072,7 +20078,7 @@ void main() { vP = pcoord;
                     else out.piqueux.push(carHoundFound(C, E, 0.6 + Math.min(0.2, 0.03 * (C.retrouves || 0)) + (Rz && Rz.searched ? 0.1 : 0), 0)); }
             }
             if (state.rejoins) out.piqueux.push(`<span class="car-bad">Vous avez perdu la chasse et dû la rejoindre ${state.rejoins} fois en vous faisant renseigner : l'équipage le remarque${win ? ' (moins de réputation)' : ''}.</span>`);
-            if (state.horseRide && state.horseRide.stats.piqInjury) { P.injury = { why: 'entorse', days: Math.round(5 + Math.random() * 7) }; out.piqueux.push(`<span class="car-bad">🩹 Entorse en tombant : ${P.injury.days} jours, forme limitée à 50 %.</span>`); }
+            if (state.horseRide && state.horseRide.stats.piqInjury) { const dc = state.horseRide.stats.piqInjury === 'decousu'; P.injury = dc ? { why: 'décousu à la cuisse', days: Math.round(10 + Math.random() * 12) } : { why: 'entorse', days: Math.round(5 + Math.random() * 7) }; out.piqueux.push(`<span class="car-bad">🩹 ${dc ? `Vous avez été décousu par ${GAME_TYPES[R.animal].le} : points de suture` : 'Entorse en tombant'} : ${P.injury.days} jours, forme limitée à 50 %.</span>`); }
             const nh = state.aboisHits || 0, ab = GAME_TYPES[R.animal].le;   // aux abois : renversé par l'animal
             const auF = R.animal === 'SANGLIER' ? 'au ferme' : 'aux abois';   // le sanglier tient le ferme
             if (nh >= 2 && !(P.injury && P.injury.days > 10)) { P.injury = nh >= 3 ? { why: `blessé par ${ab} ${auF}`, days: Math.round(12 + Math.random() * 10) } : { why: `contusions (renversé par ${ab})`, days: Math.round(3 + Math.random() * 4) };
@@ -21336,7 +21342,7 @@ void main() { vP = pcoord;
         // =====================================================================
         const START_HTML = document.getElementById('start-screen').innerHTML;
         function resetRun() {
-            Object.assign(state, makeState()); state.rj = null; state.battuVu = null; state.battuCk = null; state.battuFrais = null; state.battuDir = null; state.battuT = 0; state.battuFin = null; state.canton = null; BATTU.t = -1; BATTU.H = [];
+            plaiesOff(); SANG.k = 0; if (SANG.I) SANG.I.count = 0; state.blesse = state.mort = null; state.chevalDecousu = state.aboisDecousu = false; Object.assign(state, makeState()); state.rj = null; state.battuVu = null; state.battuCk = null; state.battuFrais = null; state.battuDir = null; state.battuT = 0; state.battuFin = null; state.canton = null; BATTU.t = -1; BATTU.H = [];
             FEED.length = 0; FEED_ALL.length = 0; renderFeed();
             // les compteurs ajoutés au fil des versions : propres à chaque chasse
             for (const k of ['packLeadMax', 'vvRun', 'vvS', 'tempDay', 'tempShown', 'taiautOk', 'taiautFaux', 'taiautT', 'sonneJuste', 'sonneFaux', 'sonne', 'hallaliT', 'tonUntil', 'relanceT', 'launchT', 'lastHeard', 'fanfareAsk',
@@ -23707,7 +23713,7 @@ void main() { vP = pcoord;
             if (window.ADV_ON && state.rj && state.hasLaunched) tiredScent *= rjVoie(state.rj);   // (v10.42) là où la voie manquait ce jour-là
             if (state.troupeau) { const T = state.troupeau, ap = animalGroup.position; if (state.elapsed > T.until) state.troupeau = null; else if (Math.hypot(ap.x - T.x, ap.z - T.z) < T.r) tiredScent *= 0.12; }   // au milieu du bétail, sa voie se perd   // il retient son odeur
             const f = emitScentPair(animalGroup.position, state.hareDist, selectedAnimal, tiredScent);
-            if (f > 0) { logTrail(mainLog, animalGroup.position.x, animalGroup.position.z, state.hareDist, f); const lt = mainLog[mainLog.length - 1]; if (dbl) lt.dbl = true; lt.e = state.enduAnim / (state.enduAnimMax || 100);
+            if (f > 0) { logTrail(mainLog, animalGroup.position.x, animalGroup.position.z, state.hareDist, state.blesse ? f * 1.35 : f); const lt = mainLog[mainLog.length - 1]; if (dbl) lt.dbl = true; lt.e = state.enduAnim / (state.enduAnimMax || 100);
                 if (lie && state.hasLaunched) { const o = oldVoieNear(lt.x, lt.z, 5, 100);   // (v9.87) sur sa voie déjà chassée : la bonne voie y est mêlée à la vieille et au sentiment de la meute qui l'a foulée
                     if (o >= 0) { lt.vv = o; lt.factor *= 0.8; if (!state.vvRun) { state.vvRun = true; state.vvS = (state.vvS || 0) + 1; bstat('lièvre-sur-vieille-voie'); } lt.vvS = state.vvS; } else state.vvRun = false; } }   // (v9.54) e : son fond à ce pas-là (le pied du chassé se lit)
             state.lastEmitPos.copy(animalGroup.position);
@@ -24095,7 +24101,7 @@ void main() { vP = pcoord;
                 state.drinkT = (state.drinkT || 0) + dt;
                 if (state.drinkT > 3 && state.thirst > 0.15) {
                     if (!state.drinking) { state.drinking = true; showBanner(`🐎 ${nm} boit au ruisseau…`, 3); }
-                    state.thirst = Math.max(0, state.thirst - dt * 0.12); hb.fond = Math.min(100, hb.fond + dt * 1.0); hb.hr = Math.max(40, hb.hr - dt * 1.5);
+                    state.thirst = Math.max(0, state.thirst - dt * 0.12); hb.fond = Math.min(100, hb.fond + dt * 0.25); hb.hr = Math.max(40, hb.hr - dt * 1.5);
                     if (state.thirst <= 0.02) { state.drinking = false; state.drinkT = -6; showBanner(`🐎 ${nm} a bu tout son soûl : il repart mieux.`, 3); chron('boire', `${nm[0].toUpperCase() + nm.slice(1)} boit au ruisseau`, c.x, c.z); }
                 }
             } else { if (state.drinking && state.thirst > 0.02) { state.drinking = false; chron('boire', `${nm[0].toUpperCase() + nm.slice(1)} boit un peu`, c.x, c.z); } state.drinkT = 0; }
@@ -25433,7 +25439,7 @@ void main() { vP = pcoord;
                     L.hit = true;
                     if (d < 3.2) {
                         hp.x += dx / d * 2.5; hp.z += dz / d * 2.5; L.h.dartTimer = 0;   // le chien est culbuté
-                        if (Math.random() < (LUNGE[selectedAnimal] || 0.08)) { injureHound(L.h, GAME_TYPES[selectedAnimal].biteLabel || 'blessé'); if (state.inAbois) { state.aboisHurt = (state.aboisHurt || 0) + 1;
+                        if (Math.random() < Math.min(0.5, (LUNGE[selectedAnimal] || 0.08) * (state.blesse ? 1.25 * rageK() : 1))) { injureHound(L.h, GAME_TYPES[selectedAnimal].biteLabel || 'blessé'); if (state.inAbois) { state.aboisHurt = (state.aboisHurt || 0) + 1;
                             if (state.aboisHurt === 1 && ['SANGLIER', 'CERF', 'LOUP'].includes(selectedAnimal)) setTimeout(() => { if (state.inAbois) showBanner(`${L.h.name} est blessé. S'il continue à découdre vos chiens, vous pouvez le servir au fusil de vénerie (F) : à quelques mètres, la ligne libre de chiens.`, 7); }, 1500); } }
                     }
                 }
@@ -25442,7 +25448,7 @@ void main() { vP = pcoord;
             }
             state.lungeT = (state.lungeT ?? 2) - dt;
             if (state.lungeT <= 0) {
-                state.lungeT = 2.5 + Math.random() * 3.5;
+                state.lungeT = (2.5 + Math.random() * 3.5) / Math.sqrt(rageK());
                 const near = pack.filter(h => h.mode === 'ABOIS' && h.mesh.position.distanceTo(a) < 6);
                 if (near.length) { const h = near[Math.floor(Math.random() * near.length)]; state.lunge = { h, t: 0.45, hit: false }; lookFlat(animalGroup, h.mesh.position.x, h.mesh.position.z); }
             }
@@ -29255,7 +29261,7 @@ void main() { vP = pcoord;
             const cam = camera.position;
             rebuildAirGrid();
             let counts = { VOIE: 0, DEFAUT: 0, QUETE: 0, RALLIE: 0, ABOIS: 0, REPOS: 0, TENU: 0, CAMION: 0, BOTTE: 0, HAIE: 0, ARRETE: 0, PRISE: 0, PERDU: 0 }, wrong = 0;
-            recriInfoCd -= dt; contreTick(dt); botteHint(dt);
+            recriInfoCd -= dt; contreTick(dt); botteHint(dt); if (state.plaies) plaiesTick(dt); if (state.blesse) { sangTick(); chargeCheval(dt); } if (!state.inAbois && window._viseR && window._viseR.style.display !== 'none') window._viseR.style.display = 'none';
             if (state.holdTimer > 0) {
                 state.holdTimer -= dt;
                 if (state.holdTimer <= 0) { // on découple : les chiens prennent la voie du renard au terrier
@@ -30073,6 +30079,7 @@ void main() { vP = pcoord;
         function aboisHit(type) {
             const n = state.aboisHits = (state.aboisHits || 0) + 1, Le = type.le[0].toUpperCase() + type.le.slice(1), c = camera.position;
             playThud(1); document.getElementById('dodge-prompt').style.display = 'none';
+            if (Math.random() < (state.blesse ? 0.5 : 0.1) && !state.aboisDecousu) { state.aboisDecousu = true; if (state.horseRide && !state.horseRide.stats.piqInjury) state.horseRide.stats.piqInjury = 'decousu'; state.body.foot.fond = Math.max(0, state.body.foot.fond - 20); bstat('piqueux-décousu'); setTimeout(() => showBanner(`🩹 ${Le} vous a décousu : vous perdez du sang, vous marcherez moins bien.`, 5), 1200); }
             if (n >= 3) { endGame(false, `${Le} vous a chargé une troisième fois : vous êtes sérieusement blessé, il faut renoncer.`); return true; }
             const bx = c.x + state.chargeDir.x * 2.2, bz = c.z + state.chargeDir.z * 2.2;   // projeté dans le sens de la charge, et de côté
             const sg = Math.random() < 0.5 ? 1 : -1, tx = bx - state.chargeDir.z * sg * 1.5, tz = bz + state.chargeDir.x * sg * 1.5;
@@ -30136,8 +30143,97 @@ void main() { vP = pcoord;
             const aimed = fwd.dot(dir) > Math.cos(16 * Math.PI / 180);
             return { r, ang, aimed, flank: ang >= 45 && ang <= 135, inRange: r <= CONFIG.serveRange * (aboisWeapon() === 'EPIEU' ? 1.45 : 1) };
         }
+        // =====================================================================
+        // --- (v10.59) LE COUP PORTÉ : dans toutes les chasses, il est jugé là où la lame entre. Au défaut de l'épaule, l'animal tombe ; ailleurs, on le blesse :
+        //  l'os détourne la lame et il charge ; la panse, l'échine, la cuisse : il rompt et repart, ou se retourne, furieux. Blessé, il est bien plus dangereux pour les chiens, les chevaux et les hommes.
+        //  L'entaille se voit : elle est posée sur la peau, à l'endroit exact du coup, et suit l'animal.
+        // =====================================================================
+        const PLAIE_M = { bord: new THREE.MeshStandardMaterial({ color: 0x641210, roughness: 0.4, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), fond: new THREE.MeshStandardMaterial({ color: 0x1c0302, roughness: 0.25, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }), sang: new THREE.MeshStandardMaterial({ color: 0x4a0a08, roughness: 0.25, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) };
+        // la peau de l'animal, telle qu'elle est à cet instant (les sommets suivis par les os), et le premier triangle que touche une droite
+        function plaiePeau(q) {
+            let sk = null; q.updateWorldMatrix(true, false); q.updateMatrixWorld(true); q.traverse(o => { if (!o.isSkinnedMesh || !o.geometry.attributes.skinIndex) return; let z = o; while (z && z !== q) { if (!z.visible) return; z = z.parent; } if (!sk || o.geometry.attributes.position.count > sk.geometry.attributes.position.count) sk = o; }); if (!sk) return null;
+            const P = sk.geometry.attributes.position, n = P.count, W = new Float32Array(n * 3), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { skinnedWorld(sk, i, v); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; }
+            const ix = sk.geometry.index; return { sk, W, n: ix ? ix.count : n, ix: ix ? ix.array : null }; }
+        const _plR = new THREE.Ray(), _plA = new THREE.Vector3(), _plB = new THREE.Vector3(), _plC = new THREE.Vector3(), _plH = new THREE.Vector3();
+        function plaieHit(S, o, d, near, R) {   // near, R : seulement les triangles à moins de R de near
+            _plR.origin.copy(o); _plR.direction.copy(d); let best = null, bd = 1e9; const W = S.W;
+            for (let t = 0; t < S.n; t += 3) { const a = S.ix ? S.ix[t] : t, b = S.ix ? S.ix[t + 1] : t + 1, c = S.ix ? S.ix[t + 2] : t + 2; if (near && Math.abs(W[a * 3] - near.x) + Math.abs(W[a * 3 + 1] - near.y) + Math.abs(W[a * 3 + 2] - near.z) > R) continue;
+                _plA.fromArray(W, a * 3); _plB.fromArray(W, b * 3); _plC.fromArray(W, c * 3); if (!_plR.intersectTriangle(_plA, _plB, _plC, false, _plH)) continue; const q = _plH.distanceToSquared(o); if (q < bd) { bd = q; best = { p: _plH.clone(), n: _plB.clone().sub(_plA).cross(_plC.clone().sub(_plA)).normalize(), v: a }; } }
+            if (best && best.n.dot(d) > 0) best.n.negate(); return best; }
+        // l'entaille : une fente en amande, ses lèvres, et le sang qui descend le long du poil. o, d : d'où vient la lame ; W : l'arme
+        function entaille(o, d, W, leger) {
+            const q = animObj && animObj.mesh, S = q && plaiePeau(q); if (!S) return null; let H = plaieHit(S, o, d);
+            if (!H) {   // la bête s'est ramassée ou relevée sous le coup : la lame entre au plus près de la ligne visée, un peu vers le corps
+                const W0 = S.W, v = new THREE.Vector3(), c = new THREE.Vector3(); let bi = -1, bd = 0.16; for (let i = 0; i < W0.length; i += 3) { v.fromArray(W0, i); const t = v.sub(o).dot(d); if (t < 0 || t > 5) continue; const e = v.addScaledVector(d, -t).lengthSq(); if (e < bd) { bd = e; bi = i; } }
+                if (bi >= 0) { animObj.mesh.localToWorld(c.set(0, (ADV_CORPS[selectedAnimal] || ADV_CORPS.SANGLIER).cy, 0)); v.fromArray(W0, bi); for (const k of [0.04, 0.12, 0.25]) if (!H) H = plaieHit(S, o, v.clone().lerp(c, k).sub(o).normalize()); } }
+            if (!H || H.p.distanceTo(o) > 5) return null;
+            const sk = S.sk, g = sk.geometry.attributes; let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = [g.skinWeight.getX(H.v), g.skinWeight.getY(H.v), g.skinWeight.getZ(H.v), g.skinWeight.getW(H.v)][k]; if (w > bw) { bw = w; bi = [g.skinIndex.getX(H.v), g.skinIndex.getY(H.v), g.skinIndex.getZ(H.v), g.skinIndex.getW(H.v)][k]; } }
+            const bone = sk.skeleton.bones[bi], inv = bone.matrixWorld.clone().invert(), G = new THREE.Group(); G.matrixAutoUpdate = false; G.matrix.copy(inv);
+            const N = H.n, up = new THREE.Vector3(0, 1, 0), dn = up.clone().addScaledVector(N, -up.dot(N)).normalize().negate(), sd = N.clone().cross(dn).normalize(), ep = W === 'EPIEU', L = (ep ? 0.095 : 0.055) * (leger ? 1.5 : 1), l = (ep ? 0.03 : 0.016) * (leger ? 0.55 : 1), tl = leger ? 1.1 : 0.35;   // sur l'os, la lame dérape : une estafilade longue et fine
+            const ax = dn.clone().multiplyScalar(Math.cos(tl)).addScaledVector(sd, Math.sin(tl)), ay = N.clone().cross(ax).normalize();
+            const poser = (p, n) => { const r = plaieHit(S, p.clone().addScaledVector(N, 0.12), N.clone().negate(), H.p, 1.1); return r && Math.abs(r.p.clone().sub(p).dot(N)) < 0.1 ? { p: r.p, n: r.n } : { p: p.clone(), n: N }; };   // le point ramené sur la peau
+            const amande = (a, b, e, m) => { const V = [], n = 14, I = []; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, w = b * Math.pow(Math.max(0, 1 - u * u), 0.8); for (const s of [-1, 1]) { const c = poser(H.p.clone().addScaledVector(ax, u * a).addScaledVector(ay, s * w)); c.p.addScaledVector(N, e); V.push(c.p.x, c.p.y, c.p.z); } if (i < n) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); ge.setIndex(I); ge.computeVertexNormals(); const M = new THREE.Mesh(ge, m); M.frustumCulled = false; G.add(M); return M; };
+            amande(L * 0.62, l * 0.95, 0.003, PLAIE_M.bord); amande(L * 0.5, l * 0.45, 0.005, PLAIE_M.fond);
+            // les coulées : elles naissent au bas de l'entaille et suivent la peau vers le bas
+            const run = []; for (let c = 0; c < (leger ? 2 : 4); c++) { const len = (leger ? 0.05 : 0.11) + Math.random() * (ep ? 0.2 : 0.13), w0 = (ep ? 0.009 : 0.0065) * (0.6 + Math.random() * 0.7), n = 9, V = [], I = []; let p = H.p.clone().addScaledVector(ax, L * 0.4 * (0.9 - c * 0.45)).addScaledVector(sd, (Math.random() - 0.5) * 0.008), nn = N; const wob = Math.random() * 6;
+                for (let i = 0; i <= n; i++) { const r = poser(p, nn), t = i / n, w = w0 * (1 - 0.55 * t) * (i === n ? 0.35 : 1), sdw = r.n.clone().cross(dn).normalize(); for (const s of [-1, 1]) V.push(r.p.x + r.n.x * 0.0035 + sdw.x * w * s, r.p.y + r.n.y * 0.0035 + sdw.y * w * s, r.p.z + r.n.z * 0.0035 + sdw.z * w * s); if (i < n) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+                    const bas = new THREE.Vector3(0, -1, 0).addScaledVector(r.n, r.n.y).normalize(); p = r.p.clone().addScaledVector(bas, len / n).addScaledVector(sd, Math.sin(wob + i * 0.9) * 0.0025); nn = r.n; }
+                const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); ge.setIndex(I); ge.computeVertexNormals(); ge.setDrawRange(0, 0); const M = new THREE.Mesh(ge, PLAIE_M.sang); M.frustumCulled = false; G.add(M); run.push({ ge, n: I.length, t0: 0.25 + c * 0.25 + Math.random() * 0.3, d: 1.6 + Math.random() * 1.6 }); }
+            bone.add(G); G.updateMatrixWorld(true); const P = { G, run, t: 0, cote: (corpsM(), Math.sign(H.p.clone().applyMatrix4(_cpI).x)) || 1, p: H.p, n: N }; (state.plaies || (state.plaies = [])).push(P); return P; }
+        function plaiesTick(dt) { if (state.plaies) for (const P of state.plaies) { if (P.fin) continue; P.t += dt; let k = 1; for (const r of P.run) { const u = Math.max(0, Math.min(1, (P.t - r.t0) / r.d)); if (u < 1) k = 0; r.ge.setDrawRange(0, Math.floor(r.n / 6 * u) * 6); } if (k) P.fin = true; } }
+        function plaiesOff() { if (state.plaies) for (const P of state.plaies) if (P.G.parent) { P.G.traverse(o => { if (o.geometry) o.geometry.dispose(); }); P.G.parent.remove(P.G); } state.plaies = null; }
+        const plaieMire = () => [camera.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion)];
+        // le repère du corps : celui du modèle, incliné comme lui par la pente et par ses appuis
+        const _cpM = new THREE.Matrix4(), _cpI = new THREE.Matrix4(), _cpU = new THREE.Vector3(1, 1, 1);
+        function corpsM() { const m = animObj.mesh, k = m.children[0]; m.updateWorldMatrix(true, false); _cpM.copy(m.matrixWorld); if (k && Math.abs(k.rotation.x) < 0.8 && Math.abs(k.rotation.z) < 0.8 && Math.abs(k.rotation.y) < 0.8) _cpM.multiply(_cpI.compose(k.position, k.quaternion, _cpU)); _cpI.copy(_cpM).invert(); return _cpM; }
+        const jugeCoup = () => !!ADV_CORPS[selectedAnimal];
+        // le point à viser : le défaut de l'épaule, du côté où l'on se tient (les essais automatiques s'en servent)
+        function viseCoeur() { const K = ADV_CORPS[selectedAnimal]; if (!K || !animObj.mesh) return null; corpsM(); const o = camera.getWorldPosition(new THREE.Vector3()).applyMatrix4(_cpI); return new THREE.Vector3(Math.sign(o.x) * K.lg * 0.85, K.cy, K.ep[0] - K.r).applyMatrix4(_cpM); }
+        const rageK = () => state.blesse ? Math.min(2.6, 1.6 + 0.5 * (state.blesse.n - 1) + 0.2 * (state.blesse.os || 0)) : 1;
+        // --- il tombe : quelques secondes pour voir l'entaille et l'animal s'affaisser, puis l'hallali
+        function aboisMort(msg, P) {
+            state.aboisPhase = 'SERVI'; state.lunge = null; state.dodgeMove = null; state.fusilUp = false; state.mort = { t: 0, msg, cote: P ? P.cote : 1, yaw: state.aboisYaw != null ? state.aboisYaw : animalGroup.rotation.y }; document.getElementById('dodge-prompt').style.display = 'none';
+            setHud('abois-message', 'text', "SERVI AU DÉFAUT DE L'ÉPAULE"); document.getElementById('crosshair').classList.remove('abois-active'); playThud(0.5); }
+        function aboisMortTick(dt) {
+            const M = state.mort, a = animalGroup.position; M.t += dt; plaiesTick(dt); state.strikeT = Math.max(0, state.strikeT || 0); updateDagger(dt, false, false);
+            const k = Math.max(0, Math.min(1, (M.t - 1.1) / 0.85)), e = k * k * (2.2 - 1.2 * k), y = animateGait(animObj, M.t < 0.9 ? 0.7 : 0, dt, null);   // il chancelle, un pas ou deux, puis les jarrets cèdent et il tombe sur le flanc
+            if (M.t < 0.9) { const f = 0.35 * dt; a.x -= Math.sin(M.yaw) * f; a.z -= Math.cos(M.yaw) * f; }
+            animalGroup.rotation.set(0, M.yaw, 0); animalGroup.rotation.z = M.cote * (e * Math.PI / 2 + (k < 1 ? Math.sin(M.t * 9) * 0.03 * (1 - k) : 0)); const gy = groundHeight(a.x, a.z); a.y = gy + (1 - e) * y;
+            if (e > 0) { const c = ADV_CORPS[selectedAnimal]; a.y += Math.sin(e * Math.PI / 2) * (c ? c.lg : 0.15) * animObj.mesh.scale.x; }
+            if (k >= 1 && !M.sol) { M.sol = true; playThud(1); }
+            setHud('abois-prompt', 'text', M.t < 1.2 ? "Au défaut de l'épaule : il est touché à mort…" : 'Il tombe.'); setHud('abois-prompt', 'color', '#ffcc88');
+            if (M.t > 3.6) { state.mort = null; endGame(true, M.msg); } }
+        // --- blessé : on l'a manqué
+        function blesserAnimal(k) {
+            const Le = GAME_TYPES[selectedAnimal].le[0].toUpperCase() + GAME_TYPES[selectedAnimal].le.slice(1), B = state.blesse || (state.blesse = { n: 0, os: 0, ou: [], t: state.elapsed }), a = animalGroup.position, os = k === 'EPAULE' || k === 'TETE', le = GAME_TYPES[selectedAnimal].le;
+            B.n++; B.t = state.elapsed; B.ou.push(ADV_ZN[k]); if (os) B.os++; bstat('servir:blessé-' + k.toLowerCase()); for (const h of pack) if (h.mode === 'ABOIS') h.dartTimer = 0.4;
+            if (B.n >= 3) { chron('charge', `Trois mauvais coups : le maître d'équipage fait achever ${le} au fusil`, a.x, a.z); playShot(); endGame(true, `Trois mauvais coups de ${aboisWeapon() === 'EPIEU' ? 'fer' : 'lame'} : le maître d'équipage vous arrête et fait achever ${le} au fusil. L'animal est pris, mais l'équipage n'en est pas fier.`); return; }
+            chron('charge', os ? `La lame glisse sur l'os (${ADV_ZN[k]}) : ${le}, blessé, devient furieux` : `Mal servi (${ADV_ZN[k]}) : ${le} est blessé`, a.x, a.z);
+            const part = !os && Math.random() < (B.n === 1 ? 0.65 : 0.5) && !state.bayDeep;
+            if (part) {   // il rompt : une seconde chance, plus loin
+                state.lunge = null; state.dodgeMove = null; state.inAbois = false; if (state.aboisDown) { state.aboisDown = null; camera.rotation.z = 0; } ['top-hud', 'bottom-hud'].forEach(id => document.getElementById(id).style.display = ''); ['abois-ui', 'dodge-prompt'].forEach(id => document.getElementById(id).style.display = 'none'); document.getElementById('crosshair').classList.remove('abois-active');
+                state.enduAnim = Math.min(state.enduAnim, k === 'CUISSE' ? 10 : 16); breakBay('ROULANT', `BLESSÉ (${ADV_ZN[k].toUpperCase()}) : IL ROMPT ET REPART !`); state.sprintAnim = Math.max(state.sprintAnim, 35); state.bayCooldown = 22 + Math.random() * 16;
+                showBanner(`🩸 ${Le} est blessé : il ne lâchera plus rien. Suivez les chiens au plus vite, il tiendra encore${isHorseHunt() ? ' — et gardez votre cheval à distance' : ''}.`, 7); return; }
+            showAlert(k === 'EPAULE' ? "SUR L'OS DE L'ÉPAULE : LA LAME GLISSE — IL SE RETOURNE SUR VOUS !" : k === 'TETE' ? 'TROP EN AVANT, DANS LE COU — FURIEUX, IL CHARGE !' : `BLESSÉ (${ADV_ZN[k].toUpperCase()}) — FURIEUX, IL CHARGE !`); state.aboisFocus = null; startCharge(); state.aboisTimer = -0.45;
+            setTimeout(() => { if (state.inAbois && state.blesse) showBanner(`🩸 Blessé, ${le} est bien plus dangereux : pour vous, pour les chiens, pour les chevaux. Reprenez du champ, attendez qu'ils l'occupent${fusilOk().ok ? ', ou prenez le fusil (F)' : ''}.`, 6); }, 2500); }
+        // le sang au sol, derrière l'animal blessé qui fuit
+        const SANG = { I: null, k: 0, x: 0, z: 0, s: 3 };
+        function sangTick() {
+            if (!state.blesse || !['TIRED', 'FLUSH', 'RUNNING', 'BAYED'].includes(state.animalState) && !state.inAbois) return; const a = animalGroup.position; if (Math.hypot(a.x - SANG.x, a.z - SANG.z) < SANG.s) return; SANG.x = a.x; SANG.z = a.z; SANG.s = 2 + Math.random() * 5; if (getTerrainData(a.x, a.z).water) return;
+            if (!SANG.I) { const g = new THREE.CircleGeometry(0.05, 7); g.rotateX(-Math.PI / 2); SANG.I = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x5a0a08, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 240); SANG.I.frustumCulled = false; SANG.I.count = 0; }
+            if (SANG.I.parent !== scene) scene.add(SANG.I); const D = new THREE.Object3D(); for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) { const x = a.x + (Math.random() - 0.5) * 0.5, z = a.z + (Math.random() - 0.5) * 0.5, e = 0.05, gx = (groundHeight(x + e, z) - groundHeight(x - e, z)) / (2 * e), gz = (groundHeight(x, z + e) - groundHeight(x, z - e)) / (2 * e); D.position.set(x, groundHeight(x, z) + 0.012, z); D.rotation.set(Math.atan(gz), 0, -Math.atan(gx)); D.scale.set(0.4 + Math.random() * 0.9, 1, 0.4 + Math.random() * 0.9); D.updateMatrix(); SANG.I.setMatrixAt(SANG.k % 240, D.matrix); SANG.k++; } SANG.I.count = Math.min(240, SANG.k); SANG.I.instanceMatrix.needsUpdate = true; }
+        // --- blessé, il en veut aussi aux chevaux : à cheval trop près du ferme, ou le cheval laissé à quelques pas
+        const RUADE_CH = { t: 0 };
+        function chargeCheval(dt) {
+            if (!state.blesse || !isHorseHunt() || !(state.inAbois || state.animalState === 'BAYED') || state.lunge || state.aboisPhase === 'CHARGE' && state.inAbois || state.aboisPhase === 'SERVI') return; RUADE_CH.t -= dt; if (RUADE_CH.t > 0) return; const a = animalGroup.position, mt = isMounted(), H = mt ? camera.position : parkedHorse.visible ? parkedHorse.position : null; if (!H) return; const d = Math.hypot(H.x - a.x, H.z - a.z); if (d > (mt ? 11 : 13)) { RUADE_CH.t = 0.5; return; }
+            RUADE_CH.t = 1; if (Math.random() > (mt ? 0.22 : 0.05)) return; RUADE_CH.t = 25; if (fenceBetween(a.x, a.z, H.x, H.z) || !obsSegFree(a.x, a.z, H.x, H.z, 0.35)) return;
+            const R = state.horseRide, nm = R ? R.name : 'Votre cheval', le = GAME_TYPES[selectedAnimal].le, dx = (H.x - a.x) / (d || 1), dz = (H.z - a.z) / (d || 1), k = Math.max(0, d - 1.8); a.x += dx * k * 0.6; a.z += dz * k * 0.6; playSound('flush'); playThud(0.9);
+            const touche = Math.random() < 0.4; if (touche && !state.chevalDecousu) { if (R && !R.stats.horseInjury) R.stats.horseInjury = 'decousu'; state.chevalDecousu = true; const HB = state.body.horse; HB.C = Object.assign({}, HB.C, { speeds: HB.C.speeds.map(([p, v]) => [p, v * 0.65]), sprint: HB.C.sprint * 0.6 }); }
+            bstat('blessé-charge-cheval' + (touche ? ':touché' : '')); chron('charge', touche ? `Blessé, ${le} charge ${nm} et le découd` : `Blessé, ${le} charge ${nm}, qui s'écarte à temps`, a.x, a.z);
+            const sx = -dz, sz = dx; for (const s of [1, -1]) { const x = H.x + (sx * s + dx) * 2.2, z = H.z + (sz * s + dz) * 2.2; if (!isBlocked(x, z, 1.3, true)) { H.x = x; H.z = z; if (!mt) H.y = groundHeight(x, z); break; } } if (mt) state.spd = Math.max(state.spd || 0, 5);
+            showAlert(touche ? `${GAME_TYPES[selectedAnimal].le.toUpperCase()} A DÉCOUSU ${R ? nm.toUpperCase() : 'VOTRE CHEVAL'} ! ÉLOIGNEZ-LE` : `IL CHARGE ${R ? nm.toUpperCase() : 'VOTRE CHEVAL'}, QUI FAIT UN ÉCART ! ÉLOIGNEZ-LE DU FERME`); }
         function tryServe() {
-            if (!state.inAbois || state.serveCooldown > 0) return;
+            if (!state.inAbois || state.serveCooldown > 0 || state.aboisPhase === 'SERVI') return;
             const W = aboisWeapon(), Lv = selectedLevel, a = animalGroup.position, c = camera.position;
             // tenu à l'oreille : on l'enfourche ; à cheval sur lui : on sert à la dague
             if (state.aboisPhase === 'OREILLE') { state.serveCooldown = 0.4;
@@ -30145,14 +30241,14 @@ void main() { vP = pcoord;
                 state.aboisPhase = 'CHEVAUCHE'; state.aboisTimer = 0; playThud(0.6); showAlert("VOUS L'ENFOURCHEZ !"); return; }
             if (state.aboisPhase === 'CHEVAUCHE') { state.strikeT = 0.28; state.serveCooldown = 0.45; playSound('strike');
                 if (state.aboisTimer < 0.35) { showAlert("TENEZ-VOUS D'ABORD !"); return; }
-                endGame(true, `Servi ! Vous avez pris ${GAME_TYPES[selectedAnimal].le} à l'oreille, l'avez chevauché et servi à la dague. HALLALI !`); return; }
+                { const T = viseCoeur() || animalGroup.position.clone(), f = new THREE.Vector3(Math.cos(state.aboisYaw), 0.9, -Math.sin(state.aboisYaw)).normalize(), P = entaille(T.clone().addScaledVector(f, 1.2), f.clone().negate(), 'DAGUE'); aboisMort(`Servi ! Vous avez pris ${GAME_TYPES[selectedAnimal].le} à l'oreille, l'avez chevauché et servi à la dague. HALLALI !`, P); } return; }
             // recevoir la charge à l'épieu : le bon moment, quand il arrive à 2,5-4,5 m, l'épieu pointé sur lui
             if (state.aboisPhase === 'CHARGE') {
                 if (W !== 'EPIEU') return;
                 state.strikeT = 0.28; state.serveCooldown = 0.6; playSound('strike');
                 const d = Math.hypot(c.x - a.x, c.z - a.z), s0 = serveStatus(), good = d > 2.2 && d < 4.8 && state.aboisTimer > 0;
                 const p = (good ? 0.9 : 0.35) * (s0.aimed ? 1 : 0.4) * ({ DEBUTANT: 1, INTERMEDIAIRE: 0.92, EXPERT: 0.82 }[Lv] || 0.9);
-                if (Math.random() < p) { endGame(true, `Reçu à l'épieu ! ${GAME_TYPES[selectedAnimal].le[0].toUpperCase() + GAME_TYPES[selectedAnimal].le.slice(1)} s'est enferré dans sa charge, l'arrêt a tenu. HALLALI !`); return; }
+                if (Math.random() < p) { const P = entaille(...plaieMire(), W); aboisMort(`Reçu à l'épieu ! ${GAME_TYPES[selectedAnimal].le[0].toUpperCase() + GAME_TYPES[selectedAnimal].le.slice(1)} s'est enferré dans sa charge, l'arrêt a tenu. HALLALI !`, P); setHud('abois-message', 'text', "REÇU À L'ÉPIEU"); return; }
                 showAlert(good ? "L'ÉPIEU GLISSE SUR L'ÉPAULE — ÉCARTEZ-VOUS !" : (d >= 4.8 ? "TROP TÔT : IL N'EST PAS ENCORE SUR VOUS !" : "TROP TARD !")); return;
             }
             const s = serveStatus();
@@ -30164,6 +30260,11 @@ void main() { vP = pcoord;
             }
             state.strikeT = 0.28; state.serveCooldown = 0.45; playSound('strike');
             if (!s.inRange) { showAlert("TROP LOIN POUR SERVIR"); return; }
+            if (jugeCoup() && s.ang >= 45 && s.ang <= 135) {   // (v10.59) le coup est jugé là où il porte
+                const Z = advZone(), dg = lineDogNear(); if (dg && Z.k !== 'RIEN') { showAlert(`RETENEZ VOTRE COUP : ${dg.name.toUpperCase()} EST DEVANT`); return; }
+                if (Z.k === 'RIEN') { showAlert('LE COUP PASSE À CÔTÉ'); return; }
+                const P = entaille(...plaieMire(), W, Z.k === 'EPAULE' || Z.k === 'TETE');
+                if (Z.k === 'COEUR') aboisMort(`Servi ! Vous avez servi ${GAME_TYPES[selectedAnimal].le} ${W === 'EPIEU' ? "à l'épieu" : 'à la dague'}, au défaut de l'épaule${state.blesse ? `, ${state.blesse.n > 1 ? 'au troisième coup' : 'au second coup'}` : ''}. HALLALI !`, P); else blesserAnimal(Z.k); return; }
             if (!s.aimed) { showAlert("VISEZ LE DÉFAUT DE L'ÉPAULE"); return; }
             if (s.flank) {
                 endGame(true, `Servi ! Vous avez servi ${GAME_TYPES[selectedAnimal].le} ${aboisWeapon() === 'EPIEU' ? "à l'épieu" : 'à la dague'}, au défaut de l'épaule. HALLALI !`);
@@ -30209,6 +30310,7 @@ void main() { vP = pcoord;
                 setHud('abois-prompt', 'color', '#44ff44'); document.getElementById('crosshair').classList.toggle('abois-active', true);
                 return;
             }
+            if (state.aboisPhase === 'SERVI') { viseRond(null); aboisMortTick(dt); return; }
             if (state.aboisDown) {   // renversé : on roule au sol, puis on se relève
                 const D = state.aboisDown; D.t += dt; const k = Math.min(1, D.t / D.dur), g = groundHeight(c.x, c.z), low = g + 0.4, eye = playerEyeY(c.x, c.z);
                 c.y = k < 0.2 ? D.y0 + (low - D.y0) * (k / 0.2) : k < 0.65 ? low : low + (eye - low) * ((k - 0.65) / 0.35);
@@ -30243,7 +30345,7 @@ void main() { vP = pcoord;
             if (state.inBoat) { state.inBoat.x = c.x; state.inBoat.z = c.z; state.inBoat.mesh.position.set(c.x, waterLevel(c.x, c.z), c.z); }
             r = Math.hypot(c.x - a.x, c.z - a.z);
             const wantYaw = Math.atan2(-(a.x - c.x), -(a.z - c.z));
-            if (advOn('SERVIR') && r < 5 && state.advYaw != null && state.aboisPhase !== 'CHARGE') camera.rotation.y += wrapAngle(wantYaw - state.advYaw);   // (v10.41) tout près, on tourne autour de lui sans que le regard soit ramené au milieu du corps : on vise
+            if ((advOn('SERVIR') || jugeCoup()) && r < 5 && state.advYaw != null && state.aboisPhase !== 'CHARGE') camera.rotation.y += wrapAngle(wantYaw - state.advYaw);   // (v10.41) tout près, on tourne autour de lui sans que le regard soit ramené au milieu du corps : on vise
             else camera.rotation.y += wrapAngle(wantYaw - camera.rotation.y) * Math.min(1, dt * 3);
             state.advYaw = wantYaw;
             // les chiens font diversion
@@ -30255,7 +30357,7 @@ void main() { vP = pcoord;
                 const h = bayers[Math.floor(Math.random() * bayers.length)];
                 h.dartTimer = 0.9;
                 state.dartTimer = (1.0 + Math.random() * 1.6) * 3 / Math.max(3, Math.min(10, bayers.length));
-                if (state.aboisPhase === 'HOLD' && !playerThreat && Math.random() < CONFIG.diversionChance) { state.aboisFocus = h; state.aboisFocusTimer = 1.5 + Math.random() * 1.5; }
+                if (state.aboisPhase === 'HOLD' && !playerThreat && Math.random() < CONFIG.diversionChance / Math.sqrt(rageK())) { state.aboisFocus = h; state.aboisFocusTimer = 1.5 + Math.random() * 1.5; }
             }
             state.aboisFocusTimer -= dt;
             if (state.aboisFocusTimer <= 0) { state.aboisFocus = null; state.aboisFocusTimer = 1.2 + Math.random() * 1.5; }
@@ -30275,12 +30377,12 @@ void main() { vP = pcoord;
                 else {
                     if (!state.aboisFocus && r < 10 && Math.abs(angP) < 0.5) state.aboisFrontTime += dt;
                     else state.aboisFrontTime = Math.max(0, state.aboisFrontTime - dt);
-                    if (state.aboisFrontTime > CONFIG.chargeDelay && !state.aboisDown) startCharge();
+                    if (state.aboisFrontTime > CONFIG.chargeDelay / rageK() && !state.aboisDown) startCharge();
                 }
             } else if (state.aboisPhase === 'CHARGE') {
                 state.aboisTimer += dt;
                 if (state.aboisTimer > 0) {
-                    const st = (type.chargeSpeed || 12) * dt, nx = a.x + state.chargeDir.x * st, nz = a.z + state.chargeDir.z * st;
+                    const st = (type.chargeSpeed || 12) * (state.blesse ? 1.12 : 1) * dt, nx = a.x + state.chargeDir.x * st, nz = a.z + state.chargeDir.z * st;
                     if (!obsSegFree(a.x, a.z, nx + state.chargeDir.x * 0.5, nz + state.chargeDir.z * 0.5, 0.35)) {   // un tronc (ou un rocher) sur sa route : il bute dessus, la charge est rompue
                         state.aboisPhase = 'RECOVER'; state.aboisTimer = -0.8; document.getElementById('dodge-prompt').style.display = 'none'; playThud(0.7);
                         const behind = !obsSegFree(a.x, a.z, c.x, c.z, 0.3); showAlert(behind ? "IL BUTE CONTRE LE TRONC — VOUS ÉTIEZ À L'ABRI !" : 'IL BUTE CONTRE UN TRONC !'); if (behind) chron('abri', "À l'abri derrière un arbre, la charge s'y brise", c.x, c.z);
@@ -30295,7 +30397,7 @@ void main() { vP = pcoord;
 
             // la dague et l'invite
             const s = serveStatus();
-            const canServe = s.inRange && s.flank && s.aimed && state.aboisPhase !== 'CHARGE';
+            const zk = jugeCoup() && s.r < 4.5 ? advZone().k : null, canServe = s.inRange && s.flank && (zk == null ? s.aimed : selectedLevel === 'DEBUTANT' ? zk === 'COEUR' : zk !== 'RIEN') && state.aboisPhase !== 'CHARGE';
             updateDagger(dt, canServe, s.ang < 45 && s.r < 6);
             let txt, col;
             if (state.aboisPhase === 'CHARGE') { txt = aboisWeapon() === 'EPIEU' ? "IL CHARGE ! RECEVEZ-LE À L'ÉPIEU (ESPACE, À 3-4 M) OU ÉCARTEZ-VOUS" : ''; col = '#ffdd44'; }
@@ -30306,7 +30408,9 @@ void main() { vP = pcoord;
             else if (s.flank) { txt = !s.inRange ? "Au flanc — approchez encore (Z)" : s.aimed ? `AU FLANC — ESPACE : SERVIR ${aboisWeapon() === 'EPIEU' ? "À L'ÉPIEU" : 'À LA DAGUE'} !` : "Au flanc — visez le défaut de l'épaule"; col = '#44ff44'; }
             else if (canEar() && s.r < 2.1 && s.ang > 135 && s.ang < 170) { txt = "PAR DERRIÈRE — ESPACE : ATTRAPEZ-LE PAR L'OREILLE !"; col = '#44ff44'; }
             else { txt = canEar() ? "Trop en arrière — approchez tout près pour l'oreille, ou revenez vers l'épaule" : "Trop en arrière — revenez vers l'épaule"; col = '#ffdd44'; }
-            if (advOn('SERVIR') && state.aboisPhase !== 'CHARGE') { const v = advVise(s); if (v) { txt = v[0]; col = v[1]; } }
+            if ((advOn('SERVIR') || zk != null) && state.aboisPhase !== 'CHARGE') { const v = advVise(s); if (v) { txt = v[0]; col = v[1]; } else if (s.flank && s.inRange) { txt = "Au flanc — juste derrière l'épaule, au tiers bas"; col = '#ffffff'; } }
+            if (state.blesse && s.r > 4 && state.aboisPhase !== 'CHARGE') { txt = `BLESSÉ ET FURIEUX — ${state.aboisFocus ? `il fait tête à ${state.aboisFocus.name} : vite, son flanc !` : 'ne vous attardez pas devant lui'}`; col = '#ff8a5a'; }
+            if (!window.ADV_ON) viseRond(s);
             if (state.aboisDown) { txt = 'À TERRE — RELEVEZ-VOUS…'; col = '#ff8844'; }
             else if (state.fusilUp && state.aboisPhase !== 'CHARGE') { const dg = lineDog(), d = Math.hypot(a.x - c.x, a.z - c.z);
                 if (dg) { txt = `NE TIREZ PAS — ${dg.name} EST DANS LA LIGNE`; col = '#ff4444'; } else if (d > 9) { txt = `FUSIL ÉPAULÉ — TROP LOIN (${Math.round(d * DIST_K)} M) : APPROCHEZ À QUELQUES MÈTRES`; col = '#ffdd44'; }
@@ -33675,16 +33779,18 @@ void main() { vP = pcoord;
             A.fini = false; advFin(bon && dit !== null && !yest ? Math.min(st, 1) : st, !bon ? 'Fausse brisée' : st === 3 ? 'Un rapport de maître' : 'Rapport fait', N.concat([advBoisVrai(A)]), rep, false, advBoisCarte(A));
         }
         // ---------------------------------------------------------------- 3. SERVIR
-        // Le corps de profil, dans le repère du modèle (m) : le coup est jugé là où la lame traverse le plan du milieu du corps, où sont le cœur et les poumons.
+        // Le corps de profil, dans le repère du modèle (m) : le coup est jugé là où la lame touche le flanc (v10.59 ; avant, au milieu du corps : vu d'en haut, l'entaille se trouvait bien plus haut que la zone visée).
         //   ep : l'avant-bras et l'épaule (l'os) ; r : le rayon de la bonne zone ; cy : sa hauteur ; ve, dos : le dessous et le dessus du corps ; cu : la cuisse ; cr : la croupe
-        const ADV_CORPS = { SANGLIER: { ep: [0.19, 0.36], r: 0.105, cy: 0.43, ve: 0.27, dos: 0.76, cu: -0.1, cr: -0.47, tete: 0.85 }, CERF: { ep: [0.37, 0.64], r: 0.15, cy: 0.74, ve: 0.53, dos: 1.08, cu: -0.26, cr: -0.7, tete: 1.15 } };
+        const ADV_CORPS = {   // (v10.59) mesurés sur la peau du modèle, debout ; lg : la demi-largeur du corps
+            SANGLIER: { ep: [0.19, 0.36], r: 0.105, cy: 0.46, ve: 0.29, dos: 0.84, cu: -0.12, cr: -0.6, tete: 0.95, lg: 0.19 }, CERF: { ep: [0.37, 0.64], r: 0.15, cy: 0.85, ve: 0.64, dos: 1.27, cu: -0.26, cr: -0.75, tete: 1.2, lg: 0.25 },
+            LOUP: { ep: [0.24, 0.42], r: 0.09, cy: 0.55, ve: 0.42, dos: 0.81, cu: -0.3, cr: -0.62, tete: 0.8, lg: 0.14 }, CHEVREUIL: { ep: [0.14, 0.32], r: 0.08, cy: 0.51, ve: 0.38, dos: 0.73, cu: -0.12, cr: -0.33, tete: 0.5, lg: 0.15 } };
         const ADV_ZN = { COEUR: "le défaut de l'épaule", EPAULE: "l'épaule : l'os", HAUT: "trop haut : l'échine", PANSE: 'la panse', CUISSE: 'la cuisse', TETE: 'la tête et le cou', RIEN: 'à côté' };
         const _avA = new THREE.Vector3(), _avB = new THREE.Vector3();
         function advZone() {
-            const m = animObj.mesh, K = ADV_CORPS[selectedAnimal] || ADV_CORPS.SANGLIER; m.updateMatrixWorld(true); camera.updateMatrixWorld(true);
-            const o = m.worldToLocal(_avA.copy(camera.position)), d = m.worldToLocal(_avB.set(0, 0, -1).applyQuaternion(camera.quaternion).add(camera.position)).sub(o);
-            if (Math.abs(d.x) < 1e-4) return { k: 'RIEN' }; const t = -o.x / d.x; if (t <= 0) return { k: 'RIEN' }; const y = o.y + d.y * t, z = o.z + d.z * t;
-            let k; if (z > K.tete || z < K.cr || y < K.ve || y > K.dos + (z > K.ep[1] ? 0.5 : 0)) k = 'RIEN'; else if (z > K.ep[1]) k = 'TETE'; else if (Math.hypot(z - (K.ep[0] - K.r), y - K.cy) < K.r) k = 'COEUR'; else if (z > K.ep[0]) k = 'EPAULE'; else if (z > K.ep[0] - 2.1 * K.r) k = y > K.cy ? 'HAUT' : 'COEUR'; else k = z > K.cu ? 'PANSE' : 'CUISSE';
+            const m = animObj.mesh, K = ADV_CORPS[selectedAnimal] || ADV_CORPS.SANGLIER; corpsM(); camera.updateMatrixWorld(true);
+            const o = _avA.copy(camera.position).applyMatrix4(_cpI), d = _avB.set(0, 0, -1).applyQuaternion(camera.quaternion).add(camera.position).applyMatrix4(_cpI).sub(o);
+            if (Math.abs(d.x) < 1e-4) return { k: 'RIEN' }; const t = (Math.sign(o.x) * K.lg * 0.85 - o.x) / d.x; if (t <= 0) return { k: 'RIEN' }; const y = o.y + d.y * t, z = o.z + d.z * t;
+            let k; if (z > K.tete || z < K.cr || y < K.ve || y > K.dos + (z > K.ep[1] ? 0.5 : 0)) k = 'RIEN'; else if (z > K.ep[1]) k = 'TETE'; else if (Math.hypot(z - (K.ep[0] - K.r), y - K.cy) < K.r * ({ DEBUTANT: 1.3, INTERMEDIAIRE: 1.12 }[selectedLevel] || 1)) k = 'COEUR'; else if (z > K.ep[0]) k = 'EPAULE'; else if (z > K.ep[0] - 2.1 * K.r) k = y > K.cy ? 'HAUT' : 'COEUR'; else k = z > K.cu ? 'PANSE' : 'CUISSE';
             return { k, y, z };
         }
         function advServir() {
@@ -33710,7 +33816,8 @@ void main() { vP = pcoord;
             if (s.ang < 45) { showAlert('IL VOUS FAIT FACE !'); startCharge(); return; }
             A.z = Z.k;
             if (Z.k === 'RIEN') { showAlert('LE COUP PASSE À CÔTÉ'); return; }
-            if (Z.k === 'COEUR') { endGame(true, `Servi d'un coup ${aboisWeapon() === 'EPIEU' ? "à l'épieu" : 'à la dague'}, au défaut de l'épaule.`); return; }
+            const Pl = entaille(...plaieMire(), aboisWeapon(), Z.k === 'EPAULE' || Z.k === 'TETE');
+            if (Z.k === 'COEUR') { aboisMort( `Servi d'un coup ${aboisWeapon() === 'EPIEU' ? "à l'épieu" : 'à la dague'}, au défaut de l'épaule.`, Pl); return; }
             if (Z.k === 'EPAULE' || Z.k === 'TETE') { A.os = (A.os || 0) + 1; showAlert(Z.k === 'EPAULE' ? "SUR L'OS DE L'ÉPAULE : LA LAME GLISSE — IL FAIT VOLTE-FACE !" : 'TROP EN AVANT — IL VOUS CHARGE !'); state.aboisFocus = null; startCharge(); return; }
             A.blesse++; A.ou = ADV_ZN[Z.k]; state.lunge = null; state.dodgeMove = null; chron('charge', `Blessé (${A.ou}) : il repart`, a.x, a.z);
             if (A.blesse >= 3) { endGame(false, `Trois mauvais coups : le maître d'équipage vous arrête et sert lui-même ${GAME_TYPES[selectedAnimal].le} au fusil.`); return; }
@@ -33722,10 +33829,17 @@ void main() { vP = pcoord;
         function advServirTick(A, dt) {
             state.lostTimer = 0; if (state.inAbois && A.t0 == null) A.t0 = A.t; A.zt = (A.zt || 0) - dt;
             if (A.ab !== state.inAbois) { A.ab = state.inAbois; A.txt = advServirTxt(A); }
-            const ring = advEl('adv-rond', 'position:fixed;border:2px dashed #7dff7d;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:30;display:none;box-shadow:0 0 6px rgba(0,0,0,.6)');
-            let on = false; if (state.inAbois && selectedLevel === 'DEBUTANT' && !state.fusilUp && state.aboisPhase !== 'CHARGE' && !state.aboisDown) { const s = serveStatus(); if (s.r < 5 && s.flank) { const K = ADV_CORPS[selectedAnimal], m = animObj.mesh, p = m.localToWorld(_avA.set(0, K.cy, K.ep[0] - K.r)), dist = p.distanceTo(camera.position), q = p.project(camera);
+            advServirLim(A);
+            viseRond(state.inAbois ? serveStatus() : null);
+        }
+        // le rond vert du débutant : le défaut de l'épaule, sur l'animal
+        function viseRond(s) {
+            const ring = window._viseR && window._viseR.isConnected ? window._viseR : (window._viseR = advEl('adv-rond', 'position:fixed;border:2px dashed #7dff7d;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:30;display:none;box-shadow:0 0 6px rgba(0,0,0,.6)'));
+            let on = false; if (s && state.inAbois && ADV_CORPS[selectedAnimal] && selectedLevel === 'DEBUTANT' && !state.fusilUp && state.aboisPhase !== 'CHARGE' && state.aboisPhase !== 'SERVI' && !state.aboisDown) { if (s.r < 5 && s.flank) { const K = ADV_CORPS[selectedAnimal], m = animObj.mesh, p = _avA.copy(viseCoeur()), dist = p.distanceTo(camera.position), q = p.project(camera);
                 if (q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1) { on = true; const d = 2 * K.r * m.scale.x / dist / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight; ring.style.left = (q.x + 1) / 2 * innerWidth + 'px'; ring.style.top = (1 - q.y) / 2 * innerHeight + 'px'; ring.style.width = ring.style.height = d + 'px'; } } }
             if ((ring.style.display !== 'none') !== on) ring.style.display = on ? 'block' : 'none';
+        }
+        function advServirLim(A) {
             if (A.t > A.lim) advFin(0, 'Il est resté trop longtemps aux abois', ['Le maître d\'équipage l\'a fait servir au fusil. Un animal sur ses fins ne doit pas attendre.'], -0.5, false);
         }
         // ce que le réticule couvre, dit pendant qu'on vise (débutant : la zone ; intermédiaire : juste ou non ; expert : rien)

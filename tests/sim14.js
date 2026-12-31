@@ -142,7 +142,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
           const a = animalGroup.position, s = serveStatus();
           // viser le corps
           const ty = a.y + animObj.mesh.userData.baseY; const dx = a.x - c.x, dz = a.z - c.z, hd = Math.hypot(dx, dz);
-          camera.rotation.y = Math.atan2(-dx, -dz); camera.rotation.x = Math.atan2(ty - c.y, hd);
+          camera.rotation.y = Math.atan2(-dx, -dz); camera.rotation.x = Math.atan2(ty - c.y, hd); { const T = typeof viseCoeur === 'function' && viseCoeur(); if (T && s.r < 4.5) { camera.rotation.y = Math.atan2(-(T.x - c.x), -(T.z - c.z)); camera.rotation.x = Math.atan2(T.y - c.y, Math.hypot(T.x - c.x, T.z - c.z)); } camera.updateMatrixWorld(true); }   // (v10.59) au défaut de l'épaule
           if (state.aboisPhase === 'CHARGE') { if (s.r < 7 && !window._dodged) { handleDodge(1); window._dodged = true; } }
           else { window._dodged = false;
             if (s.ang < 60) { keys.d = true; if (s.r < 7) keys.s = true; }
