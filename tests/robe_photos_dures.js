@@ -9,6 +9,7 @@ const FILE = process.argv[2] || path.join(__dirname, '..', 'simulateur_venerie_p
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 1400, height: 950 } }); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); p.on('console', m => { if (/robe|Error/.test(m.text())) console.log('console:', m.text().slice(0, 200)); });
   await p.goto('file://' + FILE, { timeout: 240000 }); await p.waitForFunction(() => window.MODELS_OK, null, { timeout: 300000 });
+  await p.evaluate(() => { try { renderer.render = () => {}; } catch (e) {} });   // (v10.63) l'accueil ne dessine plus : l'essai va plus vite
   const res = await p.evaluate(async ([SC, ALL]) => {
     const W = 640, H = 420, rnd = mulberry32(7);
     const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setSize(W, H, false); R.setClearColor(0x000000, 0);
