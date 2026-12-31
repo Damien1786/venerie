@@ -209,6 +209,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
           const onV = pack.filter(h => h.mode === 'VOIE' && !h.prey);
           let tx, tz;
           if (state.animalState === 'BAYED') { tx = animalGroup.position.x; tz = animalGroup.position.z; }
+          else if (!state.hasLaunched && state.quete && state.quete.giteHint) { tx = animalGroup.position.x; tz = animalGroup.position.z; if (rTimer <= 0 && onV.length && Math.hypot(onV[0].mesh.position.x - c.x, onV[0].mesh.position.z - c.z) > 45) { callPack(); rTimer = 25; add('rappel-vers-le-gîte'); } }   // (v10.61) l'homme du pays a dit où il est gîté : on y va, en rappelant les chiens
           else if (onV.length) { tx = onV.reduce((s,h)=>s+h.mesh.position.x,0)/onV.length; tz = onV.reduce((s,h)=>s+h.mesh.position.z,0)/onV.length; window._lastV = { x: tx, z: tz }; }
           else if (!state.hasLaunched) { const lv = state.quete && state.quete.giteHint ? animalGroup.position : window._lastV || (state.quete ? state.quete : c); tx = lv.x; tz = lv.z; if (state.quete && !window._lastV && !window._qArr && Math.hypot(tx - c.x, tz - c.z) < 30) { window._qArr = 1; add('gagnage@' + Math.round(t) + 's'); } }   // (v9.79) en quête : le robot mène la meute au gagnage
           else { const rep = state.reports.filter(r => r.genuine && state.elapsed - r.t < 90).pop();

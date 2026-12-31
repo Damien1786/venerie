@@ -6188,6 +6188,9 @@
                 if (y - top[x] < 2 || !M[i - 1] || !M[i + 1] || !M[i - w] || !M[i + w] || N && (!M[i - 2] || !M[i + 2] || !M[i - 2 * w] || !M[i + 2 * w])) continue;   // (v9.51) le liseré de la silhouette, mêlé au ciel ou au pré, n'est pas une couleur de robe (le blanc le long du dos)
                 const r = Math.min(255, Math.round(rgb[i * 4] * G[0])), g = Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), b = Math.min(255, Math.round(rgb[i * 4 + 2] * G[2])), c = pcLab(r, g, b);
                 KK[i] = pcClass(c[0], c[1], c[2], th); KL[i] = c[0]; KC.set([r, g, b, c[1], c[2]], i * 5); }
+            if (N) {   // (v10.61) le collier (rouge, bleu, vert, orange fluo) n'est pas de la robe : la couleur du poil voisin le remplace
+                const co = []; for (let i = 0; i < w * h; i++) if (KK[i] !== 255) { const a = KC[i * 5 + 3], b = KC[i * 5 + 4], C = Math.hypot(a, b), hu = Math.atan2(b, a) * 57.3; if (C > 32 && (hu < 48 || hu > 106) || C > 85) co.push(i); }
+                for (const i of co) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const j = i + dy * w + dx; if (j >= 0 && j < w * h) KK[j] = 255; } }
             {   // (v9.53) l'ombre n'est pas une tache : une plage « noire » dont même les pixels les plus sombres restent gris (ventre, dessous, cuisse à contre-jour) redevient blanche ; le vrai poil noir descend presque au noir pur
                 const seen = new Uint8Array(w * h), kd = th.kd || 17, grey = [], near = new Float32Array(w * h);
                 for (let i0 = 0; i0 < w * h; i0++) { if (KK[i0] !== 1 || seen[i0]) continue; const st = [i0], mb = []; seen[i0] = 1;
@@ -30066,7 +30069,7 @@ void main() { vP = pcoord;
                 // le rapprocher qui n'aboutit pas (la voie coupée par l'eau, trop fine, les chiens qui tournent au gagnage) : au bout d'un moment, un homme du pays a vu le lièvre se gîter
                 const a = animalGroup.position, T2 = { DEBUTANT: 140, INTERMEDIAIRE: 210, EXPERT: 300 }[selectedLevel] || 210;   // (v10.57) plus tôt
                 if (state.elapsed > (Q.gT || Q.foundT + T2) && !pack.some(h => h.mode !== 'CAMION' && h.mode !== 'REPOS' && h.mesh.position.distanceTo(a) < 60)) { Q.gT = state.elapsed + 180; Q.giteHint = (Q.giteHint || 0) + 1; bstat('quête:aide-gîte');
-                    showBanner(`Un homme du pays vous hèle : « Votre lièvre ? J'en ai vu un se gîter au petit jour${QUETE_LIEU[getTerrainData(a.x, a.z).key] ? ' dans ' + QUETE_LIEU[getTerrainData(a.x, a.z).key] : ''}, ${queteWhere(selectedLevel !== 'EXPERT', a)}. »`, 9); }
+                    showBanner(`Un homme du pays vous hèle : « Votre lièvre ? J'en ai vu un se gîter au petit jour${QUETE_LIEU[getTerrainData(a.x, a.z).key] ? ' dans ' + QUETE_LIEU[getTerrainData(a.x, a.z).key] : ''}, ${queteWhere(selectedLevel !== 'EXPERT' || Q.giteHint > 1, a)}. » Ralliez vos chiens (${keyLabel(KEYMAP.KeyR || 'KeyR')}) et portez-les là-bas.`, 10); }
                 else if (!Q.lostSaid && state.elapsed > (Q.voieT || Q.foundT) + 25 && LVL().hudModes) { Q.lostSaid = true; bstat('quête:voie-perdue'); showBanner(selectedLevel === 'DEBUTANT' ? "Les chiens ont perdu la voie de la nuit. Portez-les en avant, dans le sens où ils allaient, ou remettez-les à la voix (V) là où ils l'avaient encore." : "Les chiens ont perdu la voie de la nuit : à vous de les porter en avant.", 7); }
                 return; }
             if (pack.some(h => voieNuit(h))) { Q.found = true; Q.foundT = state.elapsed; bstat('quête:voie-trouvée'); const h = pack.find(k => voieNuit(k)), c = camera.position; chron('quete', 'Les chiens prennent la voie de la nuit', h.mesh.position.x, h.mesh.position.z);
@@ -30076,7 +30079,7 @@ void main() { vP = pcoord;
             const T1 = isTrad() ? 200 : { DEBUTANT: 90, INTERMEDIAIRE: 120, EXPERT: 130 }[selectedLevel] || 120, sur = selectedLevel !== 'EXPERT' || Q.hints >= 1;
             if (state.nuit && state.nuit.K < 0.6 && Q.hints >= 2 && state.elapsed > (Q.hintT || T1)) {   // rien au gagnage ce matin : qu'on aille fouler le gîte
                 const a = animalGroup.position; Q.hintT = state.elapsed + 150; Q.hints++; bstat('quête:aide-gîte');
-                showBanner(`Un homme du pays : « Par ce temps, vos chiens n'auront rien au gagnage. J'en ai vu un se gîter au petit jour${QUETE_LIEU[getTerrainData(a.x, a.z).key] ? ' dans ' + QUETE_LIEU[getTerrainData(a.x, a.z).key] : ''}, ${queteWhere(true, a)}. Foulez par là. »`, 10); }
+                showBanner(`Un homme du pays : « Par ce temps, vos chiens n'auront rien au gagnage. J'en ai vu un se gîter au petit jour${QUETE_LIEU[getTerrainData(a.x, a.z).key] ? ' dans ' + QUETE_LIEU[getTerrainData(a.x, a.z).key] : ''}, ${queteWhere(true, a)}. Foulez par là. » Ralliez vos chiens (${keyLabel(KEYMAP.KeyR || 'KeyR')}) et portez-les là-bas.`, 10); }
             else if (state.elapsed > (Q.hintT || T1)) { Q.hintT = state.elapsed + (isTrad() ? 140 : 95); Q.hints = (Q.hints || 0) + 1; bstat('quête:aide');
                 showBanner(`Un homme du pays, au bord du champ : « Des lièvres ? Ils mangent la nuit dans ${queteLieu(Q.key, Q.name)}, ${queteWhere(sur)}${Q.hints > 2 ? ' ; tenez, c\'est là-bas, au bout de mon bras' : ''}. »`, 9); }
         }
