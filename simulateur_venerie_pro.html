@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.56</title>
+    <title>Simulateur Vénerie Pro — v10.61</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4573,7 +4573,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.56</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.61</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 26px"><button class="btn" id="bambino-btn" onclick="bbOpen()" style="border-color:#ff9a1f;background:#7a4410;font-size:1.15rem">🧸 MODE BAMBINO <span style="font-weight:normal;font-size:0.75em;color:#ffe0b0">— dès 3 ans : une seule touche, tout le reste se fait seul</span></button></div>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
@@ -4654,7 +4654,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.56)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.61)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4719,6 +4719,7 @@
     <!-- MODÈLES 3D -->
     <div id="models-lib" class="overlay-screen">
         <h2 style="color:#ffaa00; margin-top:0;">🦌 Modèles 3D animés</h2>
+        <p style="font-size:0.85rem; color:#ccc;">La lecture des robes sur vos photos reconnaît le chien grâce à un petit réseau libre, <b>DeepLab v3</b> (Google, licence Apache 2.0), contenu dans ce fichier : vos photos ne quittent pas votre ordinateur.</p>
         <p style="font-size:0.85rem; color:#ccc;">Les animaux sont animés avec des modèles libres : le lièvre, le sanglier, les chiens courants, le renard, le cerf et la biche viennent du projet <b>Terra</b> (licence MIT, © 2026 The Terra Authors) ; la biche servant aussi au chevreuil, et le chien servant aussi au loup ; les veneurs et les suiveurs sont habillés sur un corps humain créé avec <b>MakeHuman</b> (licence CC0), et marchent et courent d'après de vraies captures de mouvement (<b>CMU Graphics Lab Motion Capture Database</b>, mocap.cs.cmu.edu — base créée grâce au financement NSF EIA-0196217) ; les chiens (et le loup) vont au pas, au trot et au galop, quêtent le nez à terre, prennent le vent, s'asseyent et se couchent d'après la capture de mouvement d'un vrai chien, transposée aussi sur le renard (<b>MANN</b> — Zhang, Starke, Komura, Saito, SIGGRAPH 2018 ; licence CC BY-NC 4.0, usage non commercial) ; le cheval, « Realistic Animated Horse » de <b>WildMesh 3D</b> (Sketchfab, licence CC BY 4.0), allégé et repeint selon la robe ; les vaches et les moutons, d'après ceux du projet <b>Hollowpeak</b> (licence MIT, © 2026 Martin Rodriguez, modèles faits avec Tripo AI), remodelés, animés et repeints par race. La robe des chiens est repeinte selon la race de la meute.
         Vous pouvez remplacer chacun par un modèle animé de votre choix, au format <b>.glb</b> (par exemple téléchargé sur Sketchfab ou CGTrader, en respectant sa licence) : le jeu règle sa taille, et utilise ses animations de repos, de pas et de galop s'il en a. Les modèles importés restent enregistrés dans ce navigateur.</p>
         <div style="display:flex; gap:14px; align-items:center; margin:8px 0">
@@ -4809,7 +4810,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.56</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.61</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -5969,7 +5970,9 @@
             const { w, h, L, A, B } = P, n = w * h, D = N.D, H = N.H, K = w / 480, S = new Uint8Array(n), bx = box ? [box[0] * w, box[1] * h, box[2] * w, box[3] * h] : null;   // 1 chien sûr, 2 fond sûr, 0 à trancher
             for (let i = 0; i < n; i++) { const x = i % w, y = (i - x) / w; S[i] = bx && (x < bx[0] || x > bx[2] || y < bx[1] || y > bx[3]) ? 2 : D[i] > 0.86 ? 1 : D[i] < 0.045 || H[i] > 0.9 && D[i] < 0.1 ? 2 : 0; }
             {   // la peau (la main sous la gorge, au flanc) n'est pas du chien : rose, ni blanche, ni noire, ni feu
-                for (let i = 0; i < n; i++) { const C = Math.hypot(A[i], B[i]), hu = Math.atan2(B[i], A[i]) * 57.3; if (S[i] !== 2 && C > 13 && hu > -20 && hu < 52 && L[i] > 28 && L[i] < 85) S[i] = 3; }   // 3 : ne sert ni d'exemple de chien, ni de fond
+                const q = Math.max(8, Math.round(24 * K)), qw = Math.ceil(w / q), qh = Math.ceil(h / q), pm = new Uint8Array(qw * qh); for (let i = 0; i < n; i++) if (H[i] > 0.3) pm[Math.floor(Math.floor(i / w) / q) * qw + Math.floor((i % w) / q)] = 1;   // seulement près d'une personne : la tête d'un chien fauve n'est pas une main
+                const pres = i => { const X = Math.floor((i % w) / q), Y = Math.floor(Math.floor(i / w) / q); for (let v = Math.max(0, Y - 1); v <= Math.min(qh - 1, Y + 1); v++) for (let u = Math.max(0, X - 1); u <= Math.min(qw - 1, X + 1); u++) if (pm[v * qw + u]) return true; return false; };
+                for (let i = 0; i < n; i++) { const C = Math.hypot(A[i], B[i]), hu = Math.atan2(B[i], A[i]) * 57.3; if (S[i] !== 2 && pres(i) && C > 13 && C < 34 && hu > -20 && hu < 48 && L[i] > 28 && L[i] < 85) S[i] = 3; }   // 3 : ne sert ni d'exemple de chien, ni de fond
             }
             // des exemples par petites cases de 12 px : chien et fond, au plus 3 couleurs de chaque
             const G = Math.max(6, Math.round(12 * K)), gw = Math.ceil(w / G), gh = Math.ceil(h / G), ex = [null, [], []]; for (const s of [1, 2]) for (let c = 0; c < gw * gh; c++) ex[s].push([]);
@@ -5977,7 +5980,7 @@
             const U = new Float32Array(n);
             for (let i = 0; i < n; i++) { if (S[i] === 1) { U[i] = 8; continue; } if (S[i] === 2) { U[i] = -8; continue; } const x = i % w, y = (i - x) / w, cx = Math.floor(x / G), cy = Math.floor(y / G), d = [0, 1e9, 1e9];
                 for (const s of [1, 2]) for (let r = 0; r <= 4; r++) { for (let Y = Math.max(0, cy - r); Y <= Math.min(gh - 1, cy + r); Y++) for (let X = Math.max(0, cx - r); X <= Math.min(gw - 1, cx + r); X++) { if (Math.max(Math.abs(X - cx), Math.abs(Y - cy)) !== r) continue; for (const q of ex[s][Y * gw + X]) if (q[3] > 2) d[s] = Math.min(d[s], Math.sqrt((q[0] - L[i]) ** 2 + 2 * (q[1] - A[i]) ** 2 + 2 * (q[2] - B[i]) ** 2) + r * 2.5); } }
-                const p = Math.max(0.02, Math.min(0.98, D[i])); U[i] = Math.max(-3.5, Math.min(3.5, (d[2] - d[1]) * 0.22)) + 0.75 * (Math.log(p / (1 - p)) + 0.5) - (S[i] === 3 ? 3.5 : 0); }
+                const p = Math.max(0.02, Math.min(0.98, D[i])); U[i] = Math.max(-3.5, Math.min(3.5, (d[2] - d[1]) * 0.22)) + 0.75 * (Math.log(p / (1 - p)) + 0.2) - (S[i] === 3 ? 3.5 : 0); }
             const cd = (i, j) => (L[i] - L[j]) ** 2 + 2 * (A[i] - A[j]) ** 2 + 2 * (B[i] - B[j]) ** 2, wR = new Float32Array(n), wD = new Float32Array(n); for (let i = 0; i < n; i++) { if (i % w < w - 1) wR[i] = Math.exp(-cd(i, i + 1) / 90); if (i + w < n) wD[i] = Math.exp(-cd(i, i + w) / 90); }
             let M = null; for (let tour = 0; tour < 2; tour++) {
             if (tour) {   // la ligne du dos : ce que le réseau a donné au manteau de celui qui tient le chien (un creux dans le dessus du corps) est remis en jeu, la couleur tranche
@@ -5993,8 +5996,8 @@
             const mx = Math.max(0, ...T); for (let i = 0; i < n; i++) M[i] = M[i] && T[lab[i]] >= mx * 0.06 ? 1 : 0;   // un membre séparé du corps par une main reste au chien
             return M; }
         // (v10.61) LE CALAGE : des repères du corps trouvés sur la photo, et les mêmes sur le chien 3D (relevés sur sa silhouette) ; la photo est déformée en souplesse de l'un à l'autre
-        const PC_REP = { fesse: [0.255, 0.63], croupe: [0.3, 0.785], rein: [0.42, 0.81], dos: [0.58, 0.797], garrot: [0.715, 0.8], crane: [0.87, 0.995], nez: [0.985, 0.83], gorge: [0.895, 0.745], poitrail: [0.862, 0.53], flanc: [0.41, 0.49], ventre: [0.55, 0.475], coude: [0.7, 0.415],
-            av1: [0.745, 0.27], av2: [0.748, 0.12], av3: [0.785, 0.02], ar1: [0.315, 0.38], ar2: [0.25, 0.24], ar3: [0.247, 0.1], ar4: [0.27, 0.02] };
+        const PC_REP = { fesse: [0.265, 0.525], croupe: [0.318, 0.78], rein: [0.436, 0.805], dos: [0.584, 0.789], garrot: [0.703, 0.793], crane: [0.882, 0.986], nez: [0.984, 0.812], gorge: [0.907, 0.757], poitrail: [0.833, 0.497], flanc: [0.38, 0.415], ventre: [0.539, 0.484], coude: [0.705, 0.418],
+            av1: [0.757, 0.27], av2: [0.76, 0.12], av3: [0.788, 0.02], ar1: [0.278, 0.38], ar2: [0.267, 0.24], ar3: [0.252, 0.08], ar4: [0.27, 0.025] };
         function pcReperes(P, M, head) {   // les repères sur la photo ; x compté vers la tête (retourné si elle est à gauche) → { nom : [x, y] } en pixels, ou null si le chien ne se lit pas ainsi
             const { w, h } = P; { const o = new Uint8Array(w * h), st = []; const p = i => { if (!M[i] && !o[i]) { o[i] = 1; st.push(i); } }; for (let x = 0; x < w; x++) { p(x); p((h - 1) * w + x); } for (let y = 0; y < h; y++) { p(y * w); p(y * w + w - 1); } while (st.length) { const i = st.pop(), x = i % w; if (x > 0) p(i - 1); if (x < w - 1) p(i + 1); if (i >= w) p(i - w); if (i + w < w * h) p(i + w); } M = o.map(v => 1 - v); }   // une main posée sur le flanc y fait un trou : bouché, pour la forme seulement
             const at = (x, y) => M[y * w + (head === 'L' ? w - 1 - x : x)]; let x0 = w, x1 = -1, y0 = h, y1 = -1; const tp = new Int32Array(w).fill(-1), rb = new Int32Array(w).fill(-1);
@@ -6006,14 +6009,14 @@
             if (!best || best[1] - best[0] < Wd * 0.1) return null; const [xa, xb] = best, med = a => a.sort((p, q) => p - q)[a.length >> 1], sl = (A, a, b) => { const r = []; for (let x = Math.round(a); x <= b; x++) if (A[x] >= 0) r.push(A[x]); return r.length ? med(r) : null; };
             const e = Math.max(2, (xb - xa) * 0.12), yFl = sl(rb, xa, xa + e), yCo = sl(rb, xb - e, xb), yVe = sl(rb, (xa + xb) / 2 - e, (xa + xb) / 2 + e), th0 = yVe - sl(tp, xa, xb);   // l'épaisseur du corps
             // la fesse : le plus en arrière, à mi-hauteur du corps, là où le corps est épais (le fouet, mince, ne compte pas)
-            let xf = null; { const r = []; for (let y = Math.round(yFl - th0 * 0.55); y <= yFl + th0 * 0.05; y++) { let x = x0; while (x < xa && !(at(x, y) && tp[x] >= 0 && rb[x] - tp[x] > th0 * 0.45)) x++; r.push(x); } xf = med(r); }
+            let xf = null; { const r = []; for (let y = Math.round(yFl - th0 * 0.5); y <= yFl + th0 * 0.1; y++) { let x = Math.round(xa); while (x > x0 && at(x - 1, y)) x--; while (x < xa && tp[x] >= 0 && rb[x] - tp[x] < th0 * 0.45) x++; r.push(x); } r.sort((p, q) => p - q); xf = r[Math.floor(r.length * 0.7)]; }   // le vide entre le fouet et la cuisse arrête la recherche
             // le poitrail : le plus en avant, au bas de l'épaule
             let xp; { const r = []; for (let y = Math.round(yCo - th0 * 0.42); y <= yCo - th0 * 0.12; y++) { let x = xb; while (x < x1 && at(x + 1, y)) x++; r.push(x); } xp = med(r); if (xp < xb + 4) return null; }
             // la tête : le crâne (le plus haut, en avant de l'épaule) et le bout du nez
             let xc = -1, yc = h; for (let x = Math.round(xb + (xp - xb) * 0.35); x <= x1; x++) if (tp[x] >= 0 && tp[x] < yc) { yc = tp[x]; xc = x; } { let k = xc; while (k < x1 && tp[k + 1] >= 0 && tp[k + 1] <= yc + 0.03 * th0) k++; xc = Math.round((xc + k) / 2); }
             const xn = x1, ny = []; for (let y = 0; y < h; y++) for (let x = Math.round(xn - th0 * 0.06); x <= xn; x++) if (at(x, y)) ny.push(y); const yn = med(ny); if (xn - xc < th0 * 0.25) return null;
             const R = { fesse: [xf, yFl - th0 * 0.35], flanc: [xa, yFl], ventre: [(xa + xb) / 2, yVe], coude: [xb, yCo], poitrail: [xp, yCo - th0 * 0.27], crane: [xc, yc], nez: [xn - th0 * 0.04, yn] };
-            const lg = xp - xf, dessus = (n, z) => { const x = xf + lg * (z - 0.255) / (0.862 - 0.255); const t = sl(tp, x - 3, x + 3); if (t != null) R[n] = [x, t]; }; dessus('croupe', 0.31); dessus('rein', 0.43); dessus('dos', 0.58); dessus('garrot', 0.7);
+            const lg = xp - xf, dessus = (n, z) => { const x = xf + lg * (z - 0.255) / (0.833 - 0.255); const t = sl(tp, x - 3, x + 3); if (t != null) R[n] = [x, t]; }; dessus('croupe', 0.31); dessus('rein', 0.43); dessus('dos', 0.58); dessus('garrot', 0.7);
             if (R.croupe && R.dos) for (const k of ['rein']) if (R[k]) R[k][1] = Math.min(R[k][1], (R.croupe[1] + R.dos[1]) / 2 + 0.06 * th0);   // un creux du dos est un défaut du détourage
             { const xg = xc + (xn - xc) * 0.2; if (rb[Math.round(xg)] > 0) { let y = Math.round(yn); const x = Math.round(xc + (xn - xc) * 0.45); while (y < h - 1 && at(x, y + 1)) y++; if (y < yc + (yCo - yc) * 0.8) R.gorge = [xg, y]; } }
             // un membre : on part du pied le plus bas de l'arrière-main (de l'avant-main), et on remonte
@@ -6182,7 +6185,7 @@
             const KL = new Float32Array(w * h), KK = new Uint8Array(w * h).fill(255), KC = new Float32Array(w * h * 5);   // (v9.53) d'abord les classes, pixel par pixel
             for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (!M[i]) continue;
                 if (x < lo || x > hi) { if (cls) cls[i] = 254; continue; }   // la queue
-                if (y - top[x] < 2 || !M[i - 1] || !M[i + 1] || !M[i - w] || !M[i + w]) continue;   // (v9.51) le liseré de la silhouette, mêlé au ciel ou au pré, n'est pas une couleur de robe (le blanc le long du dos)
+                if (y - top[x] < 2 || !M[i - 1] || !M[i + 1] || !M[i - w] || !M[i + w] || N && (!M[i - 2] || !M[i + 2] || !M[i - 2 * w] || !M[i + 2 * w])) continue;   // (v9.51) le liseré de la silhouette, mêlé au ciel ou au pré, n'est pas une couleur de robe (le blanc le long du dos)
                 const r = Math.min(255, Math.round(rgb[i * 4] * G[0])), g = Math.min(255, Math.round(rgb[i * 4 + 1] * G[1])), b = Math.min(255, Math.round(rgb[i * 4 + 2] * G[2])), c = pcLab(r, g, b);
                 KK[i] = pcClass(c[0], c[1], c[2], th); KL[i] = c[0]; KC.set([r, g, b, c[1], c[2]], i * 5); }
             {   // (v9.53) l'ombre n'est pas une tache : une plage « noire » dont même les pixels les plus sombres restent gris (ventre, dessous, cuisse à contre-jour) redevient blanche ; le vrai poil noir descend presque au noir pur
@@ -6195,7 +6198,7 @@
             const VP = PT ? new Float32Array(PC_W * PC_H * 4) : null;   // (v9.60) les voix des retouches, case par case
             let RP = N ? pcReperes(P, M, head) : null; if (RP) { const M2 = M.slice(), yl = RP.coude[1] + (yb - RP.coude[1]) * 0.1; let c = 0; for (let y = Math.max(0, Math.round(yl)); y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (M2[i] && KK[i] !== 0 && KK[i] !== 2 && N.D[i] < 0.9 && KL[i] < 55) { M2[i] = 0; c++; } } if (c > 20) RP = pcReperes(P, pcMorph(pcMorph(M2, w, h, 0), w, h, 1), head) || RP; }   // les bottes ôtées, on reprend les repères
             const TP = RP ? pcPlaque(RP, 0.002) : null;
-            if (N) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (KK[i] === 1 && RP && y > RP.coude[1] + (yb - RP.coude[1]) * 0.12 && KL[i] > 12 && N.D[i] < 0.93) KK[i] = 255; }   // (v10.61) sous le ventre, une botte ou l'ombre entre les membres n'est pas une robe noire
+            if (N) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (KK[i] === 2 && N.D[i] < 0.86) KK[i] = 255; if (KK[i] === 1 && RP && y > RP.coude[1] + (yb - RP.coude[1]) * 0.12 && KL[i] > 12 && N.D[i] < 0.93) KK[i] = 255; }   // (v10.61) sous le ventre, une botte ou l'ombre entre les membres n'est pas une robe noire
             if (TP) { for (let i = 0; i < w * h; i++) { const k = KK[i]; if (k > 3) continue; if (cls) cls[i] = k; const p = pal[k]; const ch = Math.hypot(KC[i * 5 + 3], KC[i * 5 + 4]); if (!(k === 0 && ch > 12) && !(k === 2 && ch < 24)) { p[0] += KC[i * 5]; p[1] += KC[i * 5 + 1]; p[2] += KC[i * 5 + 2]; p[3]++; } }
                 for (let cy = 0; cy < PC_H; cy++) for (let cz = 0; cz < PC_W; cz++) for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) { const [fx, fy] = TP(PC_Z0 + (cz + (sx + 0.5) / 3) / PC_W * (1 - PC_Z0), (cy + (sy + 0.5) / 3) / PC_H); let x = Math.round(fx); const y = Math.round(fy); if (x < 0 || y < 0 || x >= w || y >= h) continue; if (head === 'L') x = w - 1 - x; const i = y * w + x, pk = PT && M[i] && PT[i] < 4 ? PT[i] : -1, k = pk >= 0 ? pk : KK[i]; if (k > 3) continue;
                     V[(cy * PC_W + cz) * 4 + k] += pk >= 0 ? 3 : 1; if (pk >= 0) VP[(cy * PC_W + cz) * 4 + k] += 1; } }
@@ -6233,7 +6236,7 @@
             const half = [], tanN = [0, 0]; let rows = 0;
             for (let y = Math.round(y0 + H * 0.04); y < y0 + H * 0.5; y++) { let a = -1, b = -1, sx = 0, n = 0; for (let x = x0; x <= x1; x++) if (M[y * w + x]) { if (a < 0) a = x; b = x; sx += x; n++; }
                 if (n < 6) continue; const cx = Math.round(sx / n), hw = (b - a) / 2; if (hw < 4) continue; rows++;
-                const wc = [-0.04, 0, 0.04].filter(f => kOf(y * w + Math.round(cx + f * hw)) === 0).length >= 2, side = [-0.5, 0.5].filter(f => kOf(y * w + Math.round(cx + f * hw)) !== 0).length === 2;
+                const wc = [-0.04, 0, 0.04].filter(f => kOf(y * w + Math.round(cx + f * hw)) === 0).length >= 2, side = [0.5, 0.65].some(g => [-g, g].filter(f => kOf(y * w + Math.round(cx + f * hw)) !== 0).length === 2);
                 if (wc && side) { let L = 0; while (cx - L - 1 > a && kOf(y * w + cx - L - 1) === 0) L++; let R = 0; while (cx + R + 1 < b && kOf(y * w + cx + R + 1) === 0) R++; half.push((L + R) / 2 / hw); }   // blanc au milieu, couleur sur les côtés : la liste
                 for (const x of [cx - hw * 0.3, cx + hw * 0.3]) { tanN[1]++; if (kOf(y * w + Math.round(x)) === 2) tanN[0]++; } }
             half.sort((a, b) => a - b); const md = half.length ? half[Math.floor(half.length / 2)] : 0;
@@ -7187,6 +7190,8 @@ void main() { vP = pcoord;
                 <tr><td><kbd>Échap</kbd></td><td>Pause (et cet écran d'aide, les messages, les touches, le plein écran).</td></tr>
                 <tr><td><kbd>1</kbd>…<kbd>9</kbd></td><td>Dans la liste des fanfares (G), sonner celle du chiffre ; en dialogue avec un suiveur, choisir une réponse.</td></tr>
                 <tr><td><kbd>Entrée</kbd></td><td>Pendant une chasse guidée : passer l'étape.</td></tr>
+                <tr><td>${hk('KeyE')}</td><td>Un chien blessé : à pied près de lui, le panser, puis le prendre dans vos bras ; ${hk('KeyK')} appelle le camion, où un valet l'emmène au vétérinaire.</td></tr>
+                <tr><td><kbd>Maj</kbd> + ${hk('KeyE')}</td><td>Envoyer un valet : au secours du chien blessé, ou rentrer le bétail échappé et voir le propriétaire.</td></tr>
                 <tr><td colspan="2" style="padding-top:8px"><b>Après la prise : les honneurs du pied, puis la curée</b> (Espace pendant l'hallali y mène, Échap va droit au rapport)</td></tr>
                 <tr><td><kbd>1</kbd>…<kbd>6</kbd> (clic)</td><td>Les honneurs du pied : à qui le piqueux, tête nue, présente le pied sur sa bombe. Pesez l'hôte, les terres où l'animal a été pris, le renom (★), la dernière vue ; n'honorez pas deux fois la même personne dans la saison. En carrière, un bon choix fait la renommée ; un impair froisse l'oublié (invitations retirées, voisins fâchés).</td></tr>
                 <tr><td><kbd>Espace</kbd> (clic)</td><td>La curée : « Derrière ! » — tenir la meute à la nappe ; le valet fait passer la flotte devant le nez des plus avancés. Un chien qui atteint la nappe vole la curée.</td></tr>
