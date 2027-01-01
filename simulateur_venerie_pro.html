@@ -15769,7 +15769,7 @@ void main() { vT = uv;
             for (const e of horseStand(G)) if (e.q) e.o.quaternion.slerp(e.q, w); else e.o.position.lerp(e.p, w);   // la foulée du galop s'efface
             const R = (k, b, a) => { rotAbsMulti(G, k, wrap, b, [[AX_X, w * a]]); if (S[k]) S[k].o = b; }, sp = Math.max(0, 1 - Math.abs(p - 1.05) / 0.5);
             for (const s of ['L', 'R']) { const a = s === 'L' ? 1 : -1, l = LG.length ? [LG[s === 'L' ? 0 : 1].b[4], LG[s === 'L' ? 2 : 3].b[4]] : null;   // le gauche se pose d'abord, le droit va plus loin, comme dans ses trois galops (à droite) ; les postérieurs, presque ensemble
-                const pf = p + a * (p > 0.6 && p < 2 ? 0.05 : 0.025), ph = p + a * 0.03;
+                const pf = p + a * (p > 0.6 && p < 2 ? 0.05 : 0.025), ph = p - a * 0.03;
                 R('jfu' + s, B['fu' + s], sautAt('fu', pf) + a * 0.14 * sp); R('jfl' + s, B['fl' + s], sautAt('fl', pf)); R('jfh' + s, B['fh' + s], sautAt('fh', pf)); if (l) R('jfp' + s, l[0], sautAt('fp', pf));
                 R('jhu' + s, B['hu' + s], sautAt('hu', ph)); R('jhl' + s, B['hl' + s], sautAt('hl', ph)); R('jhf' + s, B['hf' + s], sautAt('hf', ph)); if (l) R('jhp' + s, l[1], sautAt('hp', ph)); }
             const nk = sautAt('nk', p); R('jn1', B.nk1, nk); R('jn3', B.nk3, nk * 0.8); R('jhd', B.hd, sautAt('hd', p));
