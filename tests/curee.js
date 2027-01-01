@@ -39,7 +39,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
     fs.writeFileSync(CAPT + 'cu_bombe.png', Buffer.from(d.split(',')[1], 'base64')); } }
   await p.evaluate(() => { let t = 0; while (HAL.hon && !(HAL.honored && HAL.honored.pied) && t < 15) { simStep(1 / 30); t += 1 / 30; } for (let i = 0; i < 20; i++) simStep(1 / 30); }); await shot('cu_recu.png');
   log.push(await p.evaluate(() => { const O = HAL.hon; if (!O || !O.hat) return 'pas de bombe'; const P = O.pq.position, h = O.hat.position; let n = 0; O.hat.traverse(o => { if (o.isMesh) n++; }); return `bombe : (${(h.x - P.x).toFixed(2)}, ${(h.y - P.y).toFixed(2)}, ${(h.z - P.z).toFixed(2)}) du piqueux, ${n} pièces, visible=${O.hat.visible}, dans la scène=${!!O.hat.parent}`; }));
-  log.push(await p.evaluate(() => { let t = 0; while (HAL.on && !HAL.cur && t < 30) { simStep(1 / 30); t += 1 / 30; }
+  log.push(await p.evaluate(() => { let t = 0; while (HAL.on && !HAL.cur && t < 75) { simStep(1 / 30); t += 1 / 30; }
     return `curée commencée ${t.toFixed(1)} s plus tard : ${!!HAL.cur}, tête sur la nappe : ${!!(HAL.cur && HAL.cur.tete)}, chiens : ${HAL.hounds.length}, honneurs=${JSON.stringify(state.honneurs && state.honneurs.who)}`; }));
   // le robot
   await p.evaluate((MODE) => { window._bot = (sec) => { for (let i = 0; i < sec * 30 && HAL.on; i++) { const C = HAL.cur;
