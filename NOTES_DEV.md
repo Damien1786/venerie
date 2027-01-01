@@ -243,7 +243,8 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
   - L'ancien reste au pays avec sa fatigue (`w.endu`) : s'il est revu pendant un défaut, on peut le reprendre, las comme il était.
   - Le soir : une ligne au récit, une au jugement (selon ce qu'il restait de fond à l'ancien), et sa course en rouge éteint sur la carte. Aucune incidence sur la réputation. Le film passe d'un lièvre à l'autre sans qu'un animal traverse le pays d'un trait.
   - Pendant un défaut, un lièvre au gîte peut aussi se dérober au bruit quand le lièvre de chasse est remisé (avant : seulement quand il courait) ; la fréquence n'a pas changé.
-  - Essais : `tests/lievre_frais.js` (nouveau), `change`, `lievre_passages`, `bambino`, `aventure` ; chasses entières du robot avec `FRAIS=1` dans `sim14.js` (@@R).
+  - Essais : `tests/lievre_frais.js` (nouveau), `change`, `lievre_passages`, `bambino`, `aventure` ; chasses entières du robot avec `FRAIS=1` dans `sim14.js` (trois chasses lues : une occasion prise d'elle-même, à 18 min, l'ancien à 29 % de fond, puis la chasse a continué jusqu'au bout des 25 min ; aucune occasion dans les deux autres, dont une finie par la prise).
+  - `lievre_passages.js` n'est pas stable : il faut que le lièvre referme une boucle et reprenne un passage dans le temps donné. Quatre tirages sur chaque version : 1 réussite en v10.70, 3 en v10.71 ; tous les échecs viennent de là, aucune erreur de page. Un échec avec `boucles: 0` ou `pris: 0` ne conclut rien : le relancer avec un autre `HASARD`.
   - Non vérifié : une chasse jouée à la main, et si l'occasion se présente assez souvent ou trop. Le film du soir après un échange n'a pas été regardé.
   - Aperçu : `apercus/apercu_v1071_lievre_frais.png`.
 - **v10.70** : UNE VRAIE CHASSE DE LIÈVRE DANS LE JEU. (Tirée d'un parcours relevé au GPS et de son récit, dans le carnet du joueur ; ni noms, ni lieux, ni tracé ne sont dans le dépôt.)
