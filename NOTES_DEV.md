@@ -243,7 +243,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
   - Les cavaliers de l'équipage s'enlèvent à 1,7 m de l'obstacle (avant : arrivés dessus).
   - **Le petit galop glissait** : son animation gardait la racine du squelette 94 cm en arrière ; à chaque passage entre petit galop, galop et saut, le cheval entier se déplaçait d'un mètre. Racine remise à zéro au chargement.
   - De la selle : la visière de la bombe ne passe plus devant les yeux quand le cavalier se plie.
-  - Essais : `saut_cheval.js` refait (sabots au sol quand ils portent, au-dessus de l'obstacle, postérieurs ensemble, pas d'à-coup). @@ESSAIS68@@
+  - Essais : `saut_cheval.js` refait (sabots au sol quand ils portent, au-dessus de l'obstacle, postérieurs ensemble, pas d'à-coup). Repassés sans échec : film, élan après le saut, conduite automatique, fossés, trompe aux allures, Bambino, cheval en pente, une chasse complète au lièvre à cheval. Vu sur images : haie et fossé en chasse, de côté et de la selle ; haie dans le film ; barrière dans Bambino. `cheval_devers.js` échoue sur un cas (au trot, un sabot 13 cm dans un creux), à l'identique avant cette version.
   - Non vérifié : en temps réel sur un vrai ordinateur ; le ressenti du rythme, à juger en chasse. Les angles sont réglés à l'œil d'après les schémas, pas mesurés sur un cheval.
   - Aperçu : `apercus/apercu_v1068_saut.png`.
 - **v10.67** : LES INDICES D'APRÈS LES PHOTOS DE TERRAIN DU JOUEUR, LES PIEDS DU LIÈVRE, LES ÉTIQUETTES DU DÉBUTANT. (Ses photos ont servi de modèle ; aucune n'est dans le dépôt.)
@@ -255,7 +255,7 @@ Ce qui coûte le plus : la **végétation instanciée** (petites plantes en mill
   - **Les étiquettes** (`ETQ`, `etqTick`) : du texte de la page par-dessus l'image, net quelle que soit la finesse de la vue (avant : de petites images posées dans le décor, floues dès que le jeu baissait la résolution). Fond sombre, taille fixe ; deux étiquettes ne se recouvrent pas.
   - **Un indice approché ne se perd plus** (`IND.vus`) : avant, l'étiquette n'existait qu'à moins de 22 m et pour les quatre plus proches. Elle reste maintenant jusqu'à 120 m, avec la distance et « déjà lu », et l'indice est marqué d'un point jaune sur la petite carte. Débutant seulement.
   - **Le nom du chien visé** : en Débutant, un chien mis au centre de l'écran a son nom encadré jusqu'à 130 m, à cheval comme à pied (on vise large : un dixième de la distance). Le détail de ses récris n'est plus écrit que pour lui.
-  - **Essais** : @@ESSAIS67@@
+  - **Essais** : Une chasse complète au lièvre à cheval (Débutant, bocage) jouée sans erreur, finie sur une voie perdue.
   - **Non vérifié** : l'effet sur la fluidité de l'ordinateur du joueur quand plusieurs boutis sont proches ; les étiquettes pendant une vraie chasse à cheval, sur un petit écran ou une tablette. Le gîte vient d'une seule série de photos (un chaume de maïs, terre humide) : au pré et en terre sèche, c'est une extrapolation.
   - Aperçu : `apercus/apercu_v1067_indices.png`.
 - **v10.65** : L'IMAGE DE CONTRÔLE DE LA MEUTE (« Ajouter ce bouton »).
