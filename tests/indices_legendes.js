@@ -67,7 +67,7 @@ const A = process.env.ANIMAL || 'CERF', MAP = process.env.MAP || 'GRANDE_FORET',
     const ban = lv => { tradition = false; selectedLevel = lv; IND.hintT = -999; IND.seen = new Set(); const s = mkSite('ECORCAGE', 2); s.x = c.x + 0.5; s.z = c.z; IND.dyn.push(s); state.loupe = null; indTick(0.01); IND.dyn.pop(); return document.getElementById('fanfare-banner').textContent; };
     out.banD = ban('DEBUTANT'); out.banI = ban('INTERMEDIAIRE'); ok(/écorçage/i.test(out.banD), 'bandeau débutant : ' + out.banD); ok(/Quelque chose/.test(out.banI) && !/écorçage/i.test(out.banI), 'bandeau intermédiaire : ' + out.banI);
     // les étiquettes sur le terrain : débutant seulement, les quatre plus proches à moins de 22 m
-    const tags = lv => { tradition = lv === 'TRADITION'; selectedLevel = lv === 'TRADITION' ? 'EXPERT' : lv; const S = [0, 1, 2, 3, 4, 5].map(i => Object.assign(mkSite(['CERF', 'ECORCAGE', 'GITE', 'FROT_CHEV', 'BOUTIS', 'LIEVRE'][i], i), { id: 'T' + i, x: c.x + 3 + i * 3, z: c.z - 2 }));
+    const tags = lv => { IND.vus.clear(); tradition = lv === 'TRADITION'; selectedLevel = lv === 'TRADITION' ? 'EXPERT' : lv; const S = [0, 1, 2, 3, 4, 5].map(i => Object.assign(mkSite(['CERF', 'ECORCAGE', 'GITE', 'FROT_CHEV', 'BOUTIS', 'LIEVRE'][i], i), { id: 'T' + i, x: c.x + 3 + i * 3, z: c.z - 2 }));
       IND.dyn.push(...S); NAMES.on = true; state.loupe = null; indTagTick(); IND.dyn.splice(IND.dyn.length - 6, 6); return IND_TAGS.filter(T => T.s.visible).length; };
     out.tags = { D: tags('DEBUTANT'), I: tags('INTERMEDIAIRE'), E: tags('EXPERT'), T: tags('TRADITION') };
     ok(out.tags.D === 4 && out.tags.I === 0 && out.tags.E === 0 && out.tags.T === 0, 'étiquettes : ' + JSON.stringify(out.tags));
