@@ -9,6 +9,7 @@ const { chromium } = require('playwright'); const path = require('path'), JEU = 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 800, height: 500 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1])); p.on('dialog', d => d.accept());
+  await p.addInitScript(R => { let a = R; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, +process.env.HASARD || 777);
   await p.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html'), { timeout: 240000 }); await p.waitForTimeout(200);
   await p.evaluate(S => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: 'BOCAGE', seed: S, animal: 'LIEVRE', level: 'INTERMEDIAIRE', hareMount: 'CHEVAL', autostart: true })), +process.env.SEED || 5);
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
@@ -30,7 +31,7 @@ const { chromium } = require('playwright'); const path = require('path'), JEU = 
     if (state.rappel) { const R = state.rappel; o.rappel = pack.filter(h => h.rappel).length; o.quart = o.rappel - 1 <= Math.max(1, Math.round(pack.length * 0.25)); const q = R.h.mesh.position.clone(); step(6); o.resteLa = state.rappel === R ? Math.round(R.h.mesh.position.distanceTo(q)) : 'fini'; callPack(); if (state.rappel) { o.tropLoin = true; rappelEnd(false); } o.libres = !state.rappel && !pack.some(h => h.rappel); }
     window.FORCE_RAPPEL = false; state.rappelN = 9;
     // la seconde boucle : la voie tracée devant lui repasse sur la première
-    for (let k = 0; k < 600 && !(state.loop && state.loop.n >= 1) && !state.prise; k++) { if (k % 10 === 0) remet(); state.enduAnim = Math.max(state.enduAnim, 70); step(1); } o.fin = [animalGroup.position.distanceTo(new THREE.Vector3(state.home.x, 0, state.home.z)) | 0, !!state.prise, state.animalState, state.profile.habit];
+    for (let k = 0; k < 600 && !(state.loop && state.loop.n >= 1) && !state.prise; k++) { if (k % 10 === 0) { if (state.animalState === 'HIDE') launchAnimal(true); remet(); } state.enduAnim = Math.max(state.enduAnim, 70); step(1); } o.fin = [animalGroup.position.distanceTo(new THREE.Vector3(state.home.x, 0, state.home.z)) | 0, !!state.prise, state.animalState, state.profile.habit];
     o.boucles = state.loop ? state.loop.n : 0;
     if (o.boucles) { let n = 0, m = 0; for (let k = 0; k < 12 && !state.prise; k++) { rebuildPathFrom(animalGroup.position.x, animalGroup.position.z, new THREE.Vector3(state.paceV ? state.paceV.x : 1, 0, state.paceV ? state.paceV.z : 0)); n++; } o.traces = n; o.pris = (state.bstats || {})['passage:repris'] || 0; }
     // rien d'imprévu en mission
