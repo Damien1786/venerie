@@ -25,8 +25,8 @@ async function run(b, animal) {
     const out = { across: +S.across.toFixed(2) };
     // (1) le suiveur à cheval
     const f = followers.find(q => q.mounted); if (f) { const A = W(S, P.u, P.v), B = W(S, P.u, P.v + 40); for (const o of followers) if (o !== f) { o.x = o.mesh.position.x = 4000; o.z = o.mesh.position.z = 4000; o.mode = 'POSTE'; o.held = true; }
-      f.x = A.x; f.z = A.z; f.mode = 'MOVE'; f.tx = B.x; f.tz = B.z; f.held = true; f.jump = null; let cr = 0, moved = 0, t = 0, reach = null; state.isPaused = false;
-      for (; t < 90 && f.mode === 'MOVE'; t += 1 / 30) { const x0 = f.x, z0 = f.z; f.tx = B.x; f.tz = B.z; simStep(1 / 30); const s1 = vineSysAt(x0, z0); if (s1 === S) cr += crossN(S, x0, z0, f.x, f.z); moved += Math.hypot(f.x - x0, f.z - z0); if (Math.hypot(f.x - B.x, f.z - B.z) < 3 && reach == null) { reach = t; break; } }
+      f.x = A.x; f.z = A.z; f.mode = 'MOVE'; f.tx = B.x; f.tz = B.z; f.held = true; f.jump = null; const droit = () => { if (!f.path || f.path.length !== 1) { f.path = [{ x: B.x, z: B.z }]; f.pi = 0; f.pgoal = B; f.mode = 'MOVE'; } }; droit();   /* (v10.78) les suiveurs passent par les allées : on lui impose ici de traverser la vigne */ let cr = 0, moved = 0, t = 0, reach = null; state.isPaused = false;
+      for (; t < 90 && f.mode === 'MOVE'; t += 1 / 30) { const x0 = f.x, z0 = f.z; f.tx = B.x; f.tz = B.z; if (Math.hypot(f.x - B.x, f.z - B.z) > 4) droit(); simStep(1 / 30); const s1 = vineSysAt(x0, z0); if (s1 === S) cr += crossN(S, x0, z0, f.x, f.z); moved += Math.hypot(f.x - x0, f.z - z0); if (Math.hypot(f.x - B.x, f.z - B.z) < 3 && reach == null) { reach = t; break; } }
       state.isPaused = true; out.suiveur = { rangs: cr, chemin: Math.round(moved), arrive: reach != null ? Math.round(reach) + ' s' : 'non', reste: Math.round(Math.hypot(f.x - B.x, f.z - B.z)) }; }
     // (2) le cerf (ou le chevreuil, témoin) : la voie tracée, lancée en travers   (la carte des vignes est une carte à chevreuil : on prête au jeu l'espèce à tester)
     selectedAnimal = sp;

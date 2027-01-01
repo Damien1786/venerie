@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.77</title>
+    <title>Simulateur Vénerie Pro — v10.78</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -205,6 +205,8 @@
         #film-skip small { color: #9a8a66; margin-left: 8px; }
         #fanfare-banner { position: absolute; bottom: 230px; left: 50%; transform: translateX(-50%); color: #ffd27a; font-style: italic; font-size: 1.1rem;
             background: rgba(0,0,0,0.65); padding: 6px 18px; border-radius: 20px; border: 1px solid #ffaa00; opacity: 0; transition: opacity 0.4s; pointer-events: none; z-index: 60; white-space: nowrap; }
+        #fan-coupe { display: none; position: fixed; right: 16px; top: 64px; z-index: 400; pointer-events: auto; background: rgba(0,0,0,.62); color: #ffd27a; border: 1px solid #b98a2e; border-radius: 18px; padding: 8px 14px; font: .95rem Georgia, serif; cursor: pointer; }
+        #fan-coupe:hover { background: rgba(70,50,20,.85); } #fan-coupe small { border: 1px solid #b98a2e; border-radius: 4px; padding: 0 5px; margin-left: 6px; }
         .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
         /* MINI-CARTE */
@@ -4461,6 +4463,7 @@
 
     <div id="event-alert">LANCÉ !</div>
     <div id="fanfare-banner"></div>
+    <button id="fan-coupe" onclick="fanCoupe()">🔇 Couper la fanfare <small>X</small></button>
 
     <!-- UI LAYER -->
     <div id="ui-layer">
@@ -4583,7 +4586,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.77</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.78</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 26px"><button class="btn" id="bambino-btn" onclick="bbOpen()" style="border-color:#ff9a1f;background:#7a4410;font-size:1.15rem">🧸 MODE BAMBINO <span style="font-weight:normal;font-size:0.75em;color:#ffe0b0">— dès 3 ans, une seule touche ; puis il grandit : le pied, les ruses, les défauts à relever</span></button></div>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
@@ -4623,6 +4626,7 @@
             <label>🔊 Général <input class="vol-slider" data-k="master" type="range" min="0" max="100" oninput="setVolume('master', this.value)"></label>
             <label>🐕 Chiens <input class="vol-slider" data-k="hounds" type="range" min="0" max="100" oninput="setVolume('hounds', this.value)"></label>
             <label>🎺 Trompes <input class="vol-slider" data-k="horns" type="range" min="0" max="200" oninput="setVolume('horns', this.value)"></label>
+            <label title="L'Arrivée au rendez-vous, le Nouveau Départ, et les fanfares du retour. Celles de la chasse sonnent toujours.">🎺 Fanfares du rendez-vous et du retour <input class="fan-eq" type="checkbox" checked onchange="fanEqRegle(this.checked)"></label>
             <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
             <label title="Sans écouteurs : en tendant l'oreille (T, à l'arrêt), une petite flèche montre d'où viennent les voix des chiens et les trompes que vous entendez.">👂 Flèche d'écoute <input class="flecoute-box" type="checkbox" onchange="setFlEcoute(this.checked)"></label>
         </div>
@@ -4640,7 +4644,7 @@
             <label style="cursor:pointer"><input type="checkbox" id="pt-meute" checked onchange="partageInfo()"> 🐕 Ma meute : chiens, jugements, photos, robes et voix</label> <span id="pt-meute-n" style="color:#9ab"></span><br>
             <label style="cursor:pointer"><input type="checkbox" id="pt-sons" checked onchange="partageInfo()"> 🎵 Mes sons importés (fanfares, récris, pibole)</label> <span id="pt-sons-n" style="color:#9ab"></span></div>
             <button class="btn btn-small" id="pt-go" onclick="partageCreer()">💾 Créer le fichier à envoyer</button></div>
-        <div style="border:1px solid #654; border-radius:6px; padding:10px; margin:10px 0;"><b>Recevoir</b><div style="margin:8px 0; color:#ccc; font-size:0.85rem">Ce que contient le fichier remplace la meute ou les sons déjà importés ici. Les carrières ne sont pas touchées.</div>
+        <div style="border:1px solid #654; border-radius:6px; padding:10px; margin:10px 0;"><b>Recevoir</b><div style="margin:8px 0; color:#ccc; font-size:0.85rem">Ce que contient le fichier remplace la meute ou les sons déjà importés ici. Les carrières ne sont pas touchées. Un fichier de voix seules ajoute sa voix à chaque chien, sans rien remplacer.</div>
             <label class="btn btn-small" style="cursor:pointer; display:inline-block">📂 Ouvrir un fichier reçu<input id="pt-file" type="file" accept=".venerie" style="display:none" onchange="partageOuvrir(this.files[0]); this.value=''"></label></div>
         <div id="partage-msg" style="font-size:0.9rem; color:#ffcc66; min-height:1.4em; margin:6px 0; user-select:text; white-space:pre-wrap;"></div>
         <p style="font-size:0.78rem; color:#aaa;">Rien n'est envoyé par le jeu : le fichier est écrit sur votre ordinateur, vous choisissez à qui le donner. Vos carrières et votre carnet de chasse n'y sont pas ; le lieu et la date inscrits par le téléphone dans les photos JPEG sont retirés.</p>
@@ -4664,7 +4668,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.77)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.78)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4821,7 +4825,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.77</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.78</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -4830,6 +4834,7 @@
             <label>🔊 Général <input class="vol-slider" data-k="master" type="range" min="0" max="100" oninput="setVolume('master', this.value)"></label>
             <label>🐕 Chiens <input class="vol-slider" data-k="hounds" type="range" min="0" max="100" oninput="setVolume('hounds', this.value)"></label>
             <label>🎺 Trompes <input class="vol-slider" data-k="horns" type="range" min="0" max="200" oninput="setVolume('horns', this.value)"></label>
+            <label title="L'Arrivée au rendez-vous, le Nouveau Départ, et les fanfares du retour. Celles de la chasse sonnent toujours.">🎺 Fanfares du rendez-vous et du retour <input class="fan-eq" type="checkbox" checked onchange="fanEqRegle(this.checked)"></label>
             <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
             <label title="Sans écouteurs : en tendant l'oreille (T, à l'arrêt), une petite flèche montre d'où viennent les voix des chiens et les trompes que vous entendez.">👂 Flèche d'écoute <input class="flecoute-box" type="checkbox" onchange="setFlEcoute(this.checked)"></label>
         </div>
@@ -5586,7 +5591,7 @@
                 for (let i = 0; i < K.length; i++) { const k = String(K[i]);
                     if (k.startsWith('p:')) { try { MRP[k.slice(2)] = URL.createObjectURL(V[i]); } catch (e) {} }
                     else if (k.startsWith('pv:')) { const [, id, vw] = k.split(':'); try { (MRPV[id] = MRPV[id] || {})[vw] = URL.createObjectURL(V[i]); } catch (e) {} }
-                    else if (k.startsWith('v:')) { const [, id, kind] = k.split(':'); const b = await decode(V[i]); if (b) ((MRV[id] = MRV[id] || {})[kind] = MRV[id][kind] || []).push(b); } }
+                    else if (k.startsWith('v:')) { const [, id, kind] = k.split(':'); const b = await decode(V[i]); if (b) { b._cle = k; ((MRV[id] = MRV[id] || {})[kind] = MRV[id][kind] || []).push(b); } } }
             } catch (e) {}
             renderPackPick && renderPackPick();
         }
@@ -5809,16 +5814,25 @@
             catch (e) { ptMsg('✘ Le fichier n\'a pas pu être créé : ' + (e && e.message || e)); }
         }
         const ptNet = v => typeof v === 'string' ? v.replace(/[<>"`]/g, '') : Array.isArray(v) ? v.map(ptNet) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [ptNet(k), ptNet(x)])) : v;   // un fichier reçu : aucun texte ne peut porter de balise
-        const PT_CLE = { meute: /^(data|p:[\w.-]+|pv:[\w.-]+:\w+|v:[\w.-]+:\w+:[\w.-]+)$/, sons: /^[\w.-]+$/ };
+        const PT_CLE = { meute: /^(data|p:[\w.-]+|pv:[\w.-]+:\w+|v:[\w.-]+:\w+:[\w.-]+)$/, sons: /^[\w.-]+$/, voix: /^[a-z0-9]+:(RECRI|MENEE|VUE|HURLE|BALANCE|ABOIS):\d+$/ };
         async function partageLire(f) {   // tout est lu et vérifié avant de toucher à quoi que ce soit
             const non = 'ce n\'est pas un fichier de partage du jeu, ou il est abîmé (téléchargement incomplet ?)', tout = await f.arrayBuffer(), txt = (i, j) => new TextDecoder().decode(new Uint8Array(tout, i, j - i)); if (tout.byteLength < 12 || txt(0, 8) !== PT_MAGIC) throw new Error(non);
             const hn = new DataView(tout).getUint32(8, false); if (12 + hn > f.size) throw new Error(non); let H; try { H = JSON.parse(txt(12, 12 + hn)); } catch (e) { throw new Error(non); }
-            if (H.format !== 'venerie-partage-1' || !Array.isArray(H.pieces)) throw new Error('ce fichier vient d\'une version plus récente du jeu : demandez aussi le jeu à jour'); let o = 12 + hn; const E = { meute: [], sons: [] };
+            if (H.format !== 'venerie-partage-1' || !Array.isArray(H.pieces)) throw new Error('ce fichier vient d\'une version plus récente du jeu : demandez aussi le jeu à jour'); let o = 12 + hn; const E = { meute: [], sons: [], voix: [] };
             for (const q of H.pieces) { if (!E[q.b] || !(q.n >= 0) || !PT_CLE[q.b].test(q.k) || o + q.n > f.size) throw new Error(non); const i = o; o += q.n;
                 if (q.t === 'json') { if (q.k !== 'data') throw new Error(non); const D = ptNet(JSON.parse(txt(i, o))); if (!Array.isArray(D.dogs) || D.dogs.some(d => !d || !/^[\w.-]+$/.test(d.id) || typeof d.name !== 'string')) throw new Error(non); E.meute.push([q.k, D]); }
                 else { const ab = tout.slice(i, o); E[q.b].push([q.k, q.t === 'blob' ? new Blob([ab], { type: /^(image|audio)\/[\w.+-]+$/.test(q.m) ? q.m : '' }) : ab]); } }
             if (o !== f.size) throw new Error(non); const R = {}; for (const b of ['meute', 'sons']) if (E[b].length) for (const k of PT_LS[b]) if (H.reglages && typeof H.reglages[k] === 'string') try { R[k] = JSON.stringify(ptNet(JSON.parse(H.reglages[k]))); } catch (e) {}
             return { E, R };
+        }
+        // (v10.78) un fichier de VOIX SEULES : chaque enregistrement porte le nom d'un chien ; il s'ajoute au chien de ce nom et ne remplace rien d'autre
+        async function partageVoix(V) {
+            await mrOpen(); if (!mrDB) throw new Error('ce navigateur refuse d\'enregistrer (navigation privée ?)'); if (!MR.dogs.length) return '✘ Importez d\'abord votre meute (écran « Ma meute ») : ces voix se rangent au nom de chaque chien.';
+            const mis = new Map(), sans = new Set();
+            for (const [k, ab] of V) { const [nom, kind, n] = k.split(':'), d = MR.dogs.find(x => mrKey(x.name) === nom); if (!d) { sans.add(nom); continue; }
+                const b = await decode(ab.slice(0)); if (!b) continue; const cle = `v:${d.id}:${kind}:fichier${n}`; const L = ((MRV[d.id] = MRV[d.id] || {})[kind] = MRV[d.id][kind] || []), i = L.findIndex(x => x._cle === cle); b._cle = cle; if (i >= 0) L[i] = b; else L.push(b);
+                mrPut(cle, ab); mis.set(d.name, (mis.get(d.name) || 0) + 1); }
+            renderMeute(); return mis.size ? `✔ ${mis.size} chien${mis.size > 1 ? 's ont' : ' a'} maintenant ${mis.size > 1 ? 'leur' : 'sa'} propre voix : ${[...mis.keys()].join(', ')}.\nVotre meute, vos photos et vos autres sons n'ont pas changé.${sans.size ? `\nPas de chien à ce nom : ${[...sans].join(', ')}.` : ''}` : '✘ Aucun chien de votre meute ne porte ces noms.';
         }
         async function partageRanger({ E, R }) {
             for (const b of ['meute', 'sons']) { if (!E[b].length) continue; const [db, st] = await ptBase(b); if (!db) throw new Error('ce navigateur refuse d\'enregistrer (navigation privée ?)');
@@ -5826,7 +5840,7 @@
             for (const k in R) try { localStorage.setItem(k, R[k]); } catch (e) {}
         }
         async function partageOuvrir(f) {
-            if (!f) return; try { ptMsg('Lecture du fichier…'); const P = await partageLire(f), D = P.E.meute.find(e => e[0] === 'data'), quoi = [D && `${D[1].dogs.length} chiens`, P.E.sons.length && `${P.E.sons.length} enregistrements`].filter(Boolean).join(' et ');
+            if (!f) return; try { ptMsg('Lecture du fichier…'); const P = await partageLire(f); if (P.E.voix.length && !P.E.meute.length && !P.E.sons.length) return ptMsg(await partageVoix(P.E.voix)); const D = P.E.meute.find(e => e[0] === 'data'), quoi = [D && `${D[1].dogs.length} chiens`, P.E.sons.length && `${P.E.sons.length} enregistrements`].filter(Boolean).join(' et ');
                 if (!quoi) return ptMsg('Ce fichier est vide.');
                 const deja = [P.E.meute.length && (await ptLire('meute')).length && 'votre meute', P.E.sons.length && (await ptLire('sons')).length && 'vos sons importés'].filter(Boolean).join(' et ');
                 if (deja && !confirm(`Ce fichier contient ${quoi}.\nIl va remplacer ${deja}. Continuer ?`)) return ptMsg('Rien n\'a été changé.');
@@ -7102,8 +7116,15 @@ void main() { vT = uv;
             }
         }
         let RETOUR_T = 0;
+        // (v10.78) les fanfares de l'équipage au rendez-vous et au retour : un bouton (ou X) les coupe ; un réglage les supprime. Celles de la chasse ne sont pas concernées.
+        let FANEQ = 0; const FANEQ_ON = { v: true }; try { FANEQ_ON.v = localStorage.getItem('venerie-fan-rdv') !== 'non'; } catch (e) {}
+        function fanEqRegle(v) { FANEQ_ON.v = !!v; try { localStorage.setItem('venerie-fan-rdv', v ? 'oui' : 'non'); } catch (e) {} document.querySelectorAll('.fan-eq').forEach(el => { el.checked = !!v; }); if (!v && fanEqSonne()) fanCoupe(); }
+        function fanEqSonne() { return FANEQ > audioCtx.currentTime; }
+        function fanEqTick() { const b = document.getElementById('fan-coupe'), on = fanEqSonne() && !window.BB_ON; if (b && (b.style.display === 'block') !== on) b.style.display = on ? 'block' : 'none'; }
+        function fanCoupe() { if (!fanEqSonne()) return; hornStop(); hornMineEnd = -1e9; if (!state.hasLaunched) { state.rdv = null; state.rdvMute = true; } if (BOIS) BOIS.sonneT = 0; fanEqTick(); const b = document.activeElement; if (b && b.id === 'fan-coupe') b.blur(); }
+        setInterval(fanEqTick, 300); setTimeout(() => document.querySelectorAll('.fan-eq').forEach(el => { el.checked = FANEQ_ON.v; }), 0);
         function hornStop() {
-            clearTimeout(RETOUR_T);
+            clearTimeout(RETOUR_T); FANEQ = 0;
             for (const n of hornNodes) { try { if (n.lv) { const t = audioCtx.currentTime, g = n.lv.gain; g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.25); n.stop(t + 0.27); } else n.stop(); } catch (e) {} }   // (v10.77) un enregistrement interrompu s'éteint en un quart de seconde, sans coupure sèche
             hornNodes = []; hornBusyUntil = 0; hornPriority = 0;
             document.getElementById('fanfare-banner').style.opacity = 0;
@@ -7163,16 +7184,16 @@ void main() { vT = uv;
         // (v10.75) LES TROMPES DE L'ÉQUIPAGE AU RENDEZ-VOUS : L'Arrivée au rendez-vous quand la chasse s'ouvre, Le Nouveau Départ quand on le quitte pour aller attaquer ; le jour de la Saint-Hubert, La Saint-Hubert d'abord.
         // Ce sont les gens de l'équipage qui sonnent, derrière vous ; tout ce que vous sonnez, et tout ce qui se sonne en chasse, les interrompt.
         function trompesRdv(k) {
-            if (window.ADV_ON || window.BB_ON) return; const c = camera.position, y = camera.rotation.y; if (k === 'NOUVEAU_DEPART' && !customSounds[k]) k = selectedAnimal;
-            return playFanfare(k, new THREE.Vector3(c.x + Math.sin(y) * 9 + 3, c.y, c.z + Math.cos(y) * 9), "l'équipage", true, true);
+            if (window.ADV_ON || window.BB_ON || !FANEQ_ON.v || state.rdvMute) return; const c = camera.position, y = camera.rotation.y; if (k === 'NOUVEAU_DEPART' && !customSounds[k]) k = selectedAnimal;
+            const d = playFanfare(k, new THREE.Vector3(c.x + Math.sin(y) * 9 + 3, c.y, c.z + Math.cos(y) * 9), "l'équipage", true, true); if (d) FANEQ = audioCtx.currentTime + d; return d;
         }
         // (v10.77) LE RETOUR : la chasse est faite, la curée dite ; sur le compte rendu, les trompes sonnent la fanfare de l'équipage (le vôtre : la carrière de la Vallée de la Seudre et la chasse libre), puis la Marche de vénerie.
         // Chez un autre équipage, la Marche seule. Tout autre son de trompe, ou le départ pour une autre chasse, les arrête.
         function trompesRetour() {
-            if (window.ADV_ON || window.BB_ON) return; clearTimeout(RETOUR_T);
+            if (window.ADV_ON || window.BB_ON || !FANEQ_ON.v) return; clearTimeout(RETOUR_T);
             const C = CAREER.on ? CAREER.data : null, sien = !C || carReal(C) && !(CAREER.run && CAREER.run.invite), L = [sien && 'EQUIPAGE', 'MARCHE'].filter(k => k && customSounds[k]);
             const suite = i => { if (i >= L.length) return; const w = hornBusyUntil - audioCtx.currentTime; if (w > 0) { RETOUR_T = setTimeout(() => suite(i), w * 1000 + 700); return; }
-                const c = camera.position, d = playFanfare(L[i], new THREE.Vector3(c.x + 7, c.y, c.z - 7), "l'équipage", true, true); if (d) RETOUR_T = setTimeout(() => suite(i + 1), d * 1000 + 900); };
+                const c = camera.position, d = playFanfare(L[i], new THREE.Vector3(c.x + 7, c.y, c.z - 7), "l'équipage", true, true); if (d) { FANEQ = audioCtx.currentTime + d + 1.2; RETOUR_T = setTimeout(() => suite(i + 1), d * 1000 + 900); } };
             RETOUR_T = setTimeout(() => suite(0), 600);
         }
         function rdvTick() {   // on quitte le rendez-vous : 20 m, et l'Arrivée a fini de sonner (ou l'on est déjà loin)
@@ -7373,6 +7394,8 @@ void main() { vT = uv;
         // Limiteur : au plus 4 voix de chien simultanées (5 pour un récri), les plus proches d'abord ;
         // un seul récri toutes les 0,15 s, même quand toute la meute prend la voie d'un coup.
         const MAX_VOICES = 4;
+        let DEF_V = null, DEF_T = 0;   // (v10.78) au défaut, le premier qui se récrie est entendu seul : c'est à sa voix qu'on décide de rallier, ou non
+        let SOLO_T = 0;   // (v10.78) un chien de ma meute dont on a la voix passe devant : la meute enregistrée baisse le temps de son récri, et son nom paraît
         let lastRecriAt = 0;
         // (v10.75) les récris d'un enregistrement : là où le chien donne (au-dessus du quart du niveau franc), les silences de moins de 0,25 s restent dans la phrase ; [début, durée] en secondes
         function voixCoupes(buf) {
@@ -7388,28 +7411,33 @@ void main() { vT = uv;
             // FROID : un coup de gueule bref et sourd sur une voie vieille ; BALANCE : le petit récri hésitant du chien qui balance au défaut ; CHANGE : la voix aiguë et hachée des jeunes chiens qui s'emballent sur le change
             const froid = kind === 'FROID', bal = kind === 'BALANCE', chg = kind === 'CHANGE';
             if (audioCtx.state !== 'running') return false;
-            if (!v.own && !customHoundVoices.length && PACKLOOP.act > 0.05 && PACKLOOP.pos && Math.hypot(pos.x - PACKLOOP.pos.x, pos.z - PACKLOOP.pos.z) < 90) return Math.hypot(pos.x - camera.position.x, pos.z - camera.position.z) <= CONFIG.houndHearRange * HEAR.k;   // la meute enregistrée chante pour eux ; (v9.81) « entendu » seulement à portée de voix (avant : toujours vrai, même à 2 km)
+            const tA0 = audioCtx.currentTime; if (DEF_V && tA0 < DEF_T && v !== DEF_V) return false;   // un chien relève le défaut : les autres attendent qu'il ait fini
+            const seul = !!recri && state.hasLaunched && !window.BB_ON && !howl && !muffled && tA0 > DEF_T + 3 && !pack.some(h => (h.mode === 'VOIE' || h.mode === 'ABOIS') && h.voice !== v);
+            if (!seul && !v.own && !customHoundVoices.length && PACKLOOP.act > 0.05 && PACKLOOP.pos && Math.hypot(pos.x - PACKLOOP.pos.x, pos.z - PACKLOOP.pos.z) < 90) return Math.hypot(pos.x - camera.position.x, pos.z - camera.position.z) <= CONFIG.houndHearRange * HEAR.k;   // la meute enregistrée chante pour eux ; (v9.81) « entendu » seulement à portée de voix (avant : toujours vrai, même à 2 km)
             const now = audioCtx.currentTime;
             voiceSlots = voiceSlots.filter(t => t > now); voiceSlotsC = voiceSlotsC.filter(t => t > now);
             const SL = chg ? voiceSlotsC : voiceSlots;   // (v9.54) les chiens du change ont leurs voix à eux : la menée du bon animal ne les couvre plus
             const c = camera.position, d = Math.hypot(pos.x - c.x, pos.z - c.z);
-            if (d > CONFIG.houndHearRange * HEAR.k) return false;
+            if (d > CONFIG.houndHearRange * HEAR.k * (seul ? 1.3 : 1)) return false;
             const maxV = MAX_VOICES + (vue ? 3 : hot ? 2 : 0);   // à vue, toute la meute donne de la voix
-            if (recri) { if (now - lastRecriAt < 0.15 || SL.length >= maxV + 1) return false; lastRecriAt = now; }
+            if (recri) { if (!seul && (now - lastRecriAt < 0.15 || SL.length >= maxV + 1)) return false; lastRecriAt = now; }
             else if (SL.length >= (chg ? 3 : maxV)) return false;
             else if (SL.length >= 2 && d > 120 && Math.random() < 0.5 - 0.3 * HEAR.listen) return false; // les chiens lointains se fondent dans la menée (qu'on démêle mieux en écoutant)
-            const ch = spatialChain(pos, CONFIG.houndHearRange, houndBus);
+            const ch = spatialChain(pos, CONFIG.houndHearRange * (seul ? 1.3 : 1), houndBus);
             if (ch.fall < 0.004) return false;
+            const finSeul = L => { if (!seul) return; DEF_V = v; DEF_T = now + Math.max(1.6, L) + 0.3; PACKLOOP.cede = { t: DEF_T, k: 0 }; v.soloAt = state.elapsed; bstat('récri-au-défaut'); };
             const out = audioCtx.createGain(); out.gain.value = (0.5 + 0.5 * Math.min(1, intensity)) * (muffled ? 0.45 : 1) * (vue ? 2.3 : hot ? 1.8 : howl ? 1.1 : froid ? 0.75 : bal ? 0.55 : chg ? 1.05 : 1);
             out.connect(ch.input);
             let t = now + 0.01;
             if (v.own) {   // un chien de ma meute, avec sa vraie voix : le bon enregistrement pour ce qu'il fait
+                if (seul) out.gain.value *= 1.9; v.soloOk = !seul && !muffled && !howl && !chg && !bal && d < 170 && now >= SOLO_T && !(window.BB_ON);
                 const O = v.own, pick = (...ks) => { for (const k of ks) if (O[k] && O[k].length) return O[k][Math.floor(Math.random() * O[k].length)]; return null; };
                 const buf = howl ? pick('HURLE', 'ABOIS', 'RECRI', 'MENEE') : vue ? pick('VUE', 'RECRI', 'MENEE') : bal ? pick('BALANCE', 'MENEE', 'RECRI') : froid ? pick('MENEE', 'RECRI') : recri || hot ? pick('RECRI', 'MENEE', 'VUE') : kind === 'ABOIS' ? pick('ABOIS', 'RECRI') : pick('MENEE', 'RECRI', 'VUE');
                 if (buf) { out.gain.value *= soundGain(buf, 'HOUNDS', 0.22); const SG = voixCoupes(buf), sg = SG[Math.floor(Math.random() * SG.length)];   // (v10.75) un long enregistrement porte plusieurs récris : un passage au hasard, jamais toujours le début
                     const s = audioCtx.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.97 + Math.random() * 0.06;   // sa voix à lui : on n'en change pas la hauteur
                     if (muffled) { const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; s.connect(lp); lp.connect(out); } else s.connect(out);
-                    const dur = sg[1] / s.playbackRate.value, cut = bal ? Math.min(dur, 0.5) : froid ? Math.min(dur, 0.9) : Math.min(dur, 4);
+                    const dur = sg[1] / s.playbackRate.value, cut = bal ? Math.min(dur, 0.5) : froid ? Math.min(dur, v.soloOk ? 2.5 : 0.9) : Math.min(dur, 4); finSeul(cut);
+                    if (v.soloOk) { SOLO_T = now + cut + (state.hasLaunched ? 4 + Math.random() * 5 : 1.5 + Math.random() * 2.5); v.soloAt = state.elapsed; out.gain.value *= (froid ? 2.6 : 2.1); const P = PACKLOOP.cede; if (!P || P.t < now + cut) PACKLOOP.cede = { t: now + cut, k: Math.min(0.3, P && P.t > now ? P.k : 1) }; }
                     s.start(t, sg[0]); if (cut < (buf.duration - sg[0]) / s.playbackRate.value - 0.02) { out.gain.setValueAtTime(out.gain.value, t + cut * 0.75); out.gain.linearRampToValueAtTime(0.0001, t + cut); s.stop(t + cut + 0.02); } SL.push(t + cut);
                     return true; }
             }
@@ -7421,7 +7449,7 @@ void main() { vT = uv;
                 s.playbackRate.value = real ? (v.cls === 'JEUNE' ? 1.08 : v.cls === 'VIEUX' ? 0.92 : 1) * (howl ? 0.94 : hot ? 1.03 : chg ? 1.06 : bal ? 0.98 : 1) * (0.98 + Math.random() * 0.04)   // une vraie voix : on n'en tire pas la hauteur au-delà de ±10 %
                     : v.rate * (howl ? 0.72 : hot ? 1.08 : chg ? 1.12 : bal ? 0.95 : 1);
                 if (muffled) { const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; s.connect(lp); lp.connect(out); } else s.connect(out);
-                const dur = buf.duration / s.playbackRate.value, cut = bal ? Math.min(dur, 0.3) : froid ? Math.min(dur, 0.6) : dur;
+                const dur = buf.duration / s.playbackRate.value, cut = bal ? Math.min(dur, 0.3) : froid ? Math.min(dur, 0.6) : dur; if (seul) { out.gain.value *= 1.9; finSeul(cut); }
                 s.start(t); if (cut < dur) { out.gain.setValueAtTime(out.gain.value, t + cut * 0.7); out.gain.linearRampToValueAtTime(0.0001, t + cut); s.stop(t + cut + 0.02); } SL.push(t + cut);
                 return true;
             }
@@ -17602,7 +17630,7 @@ void main() { vT = uv;
                 if ((e.code==='KeyW' || e.code==='ArrowUp') && isMounted() && !(state.gait > 0)) { state.gait = 1; showGait(); }
                 if (e.code==='KeyK') truckKey(e.shiftKey);
                 if (e.code==='KeyH') callHorse();
-                if (e.code==='KeyX') boostKey();
+                if (e.code==='KeyX') { if (fanEqSonne()) fanCoupe(); else boostKey(); }
                 if (e.code==='KeyQ' || e.key === '!' || e.code === 'Slash' || e.code === 'Numpad0' || e.code === 'NumpadEnter') jumpKey();   // A, ou ! (près des flèches), ou 0 du pavé
                 if (e.key === 'm' || e.key === 'M') packMapKey();
                 if (e.code==='KeyJ') joinHunt();
@@ -24477,7 +24505,7 @@ void main() { vT = uv;
             camera.position.set(R.x + 13, groundHeight(R.x, R.z) + 3, R.z); streamWorld(true);
             const el = document.getElementById('assemblee'); el.style.display = 'block';
             setHud('assemblee-text', 'text', '');
-            BOIS.sonneT = playFanfare(BOIS.fan, null, null, false, true) || 6;   // les trompes sonnent : les sonneurs, la trompe à la bouche
+            BOIS.sonneT = FANEQ_ON.v ? playFanfare(BOIS.fan, null, null, false, true) || 6 : 0; if (BOIS.sonneT) FANEQ = audioCtx.currentTime + BOIS.sonneT;   // les trompes sonnent : les sonneurs, la trompe à la bouche
         }
         function assembleeStep(dt) {
             const R = BOIS.R;
@@ -28285,7 +28313,7 @@ void main() { vT = uv;
             for (const o of PP) if (o.f && (o.f.cad !== o || !(cadreLibre(o.f) || o.f.mode === 'RAPPORT') || !followers.includes(o.f))) o.f = null;
             for (const o of PP) { if (o.f || o.vide) continue; let b = null, bt = 1e9;   // les coins d'abord (ils sont en tête), chacun au plus vite rendu
                 for (const f of followers) { if (!cadreLibre(f) || f.cad || (f.cadNon || 0) > now) continue; const d = Math.hypot(f.x - o.x, f.z - o.z), T = d * 1.35 / v(f); if (d < 2600 && T < bt) { bt = T; b = f; } }
-                if (!b) continue; b.cad = o; o.f = b; b.cadT = now + (o.coin ? 1 : 1.8) * (1 + (1 - q) * 30 * Math.random() + (1 - b.skill) * 8); b.cadVu = false;
+                if (!b) continue; b.cad = o; o.f = b; b.cadT = now + (o.coin ? 1 : 1.8) * (1 + (1 - q) * 18 * Math.random() + (1 - b.skill) * 7); b.cadVu = false;
                 const er = Math.random() < (1 - b.skill) * (1.3 - q) ? 35 + 85 * Math.random() : 0; o.but = { x: o.x, z: o.z };   // le novice se poste un peu à côté du coin
                 if (er) { const L = (E.posts.includes(o) ? E : CADRE.S).ring.filter(r => { const d = Math.hypot(r.x - o.x, r.z - o.z); return d > er * 0.7 && d < er * 1.3 && r.w >= 2; }); if (L.length) { const r = L[Math.floor(Math.random() * L.length)]; o.but = { x: r.x, z: r.z }; } } }
             for (const f of followers) { const o = f.cad; if (!o) continue; if (o.f !== f) { f.cad = null; continue; }
@@ -29200,8 +29228,8 @@ void main() { vT = uv;
                 const T = NAMES.tags.get(h), p = h.mesh.position, d = p.distanceTo(c);
                 let vis = false, full = true;
                 if (h.mesh.visible && h.mode !== 'CAMION') {
-                    if (L === 'DEBUTANT') { vis = near.has(h) || h === aim; full = h === aim || d < 16; }   // le jugement, de près ou sur le chien qu'on regarde
-                    else if (L === 'INTERMEDIAIRE') vis = (h === aim && d < 80) || ((h.recriShow || 0) > state.elapsed && d < 60);
+                    if (L === 'DEBUTANT') { vis = near.has(h) || h === aim || (h.voice && state.elapsed - (h.voice.soloAt ?? -9) < 3 && d < 140); full = h === aim || d < 16; }   // le jugement, de près ou sur le chien qu'on regarde
+                    else if (L === 'INTERMEDIAIRE') vis = (h === aim && d < 80) || ((h.recriShow || 0) > state.elapsed && d < 60) || (h.voice && state.elapsed - (h.voice.soloAt ?? -9) < 3 && d < 120);   // (v10.78) sa vraie voix vient de sortir de la menée
                     else { vis = h === aim && d < 35; full = false; }
                 }
                 if (!vis) { if (T && T.s.visible) T.s.visible = false; continue; }
