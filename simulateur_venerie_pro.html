@@ -11126,7 +11126,7 @@ void main() { vT = uv;
             for (let i = 0; i < 2600; i++) { const a = rng() * 6.283, d = 246 * Math.sqrt(rng()), px = 768 + Math.cos(a) * d, py = 256 + Math.sin(a) * d, an = rng() * 6.283, v = 0.34 + 0.7 * rng() * rng() + 0.15 * i / 2600; if (d > 150 && rng() < (d - 150) / 110) continue; x.save(); x.translate(px, py); x.rotate(an); x.fillStyle = x.strokeStyle = g(v); const u = rng();
                 if (d > 228) { x.restore(); continue; } if (u < 0.3) { x.beginPath(); x.ellipse(0, 0, 9 + 7 * rng(), 3 + 3 * rng(), 0, 0, 6.283); x.fill(); } else if (u < 0.45) { x.lineWidth = 1.5; x.beginPath(); x.moveTo(-14, 0); x.quadraticCurveTo(0, 4, 16, 0); x.stroke(); } else for (let k = -12; k < 13; k += 3.4) { const w = 6 * (1 - (k + 12) / 32); x.lineWidth = 2; x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 2, -w); x.moveTo(k, 0); x.lineTo(k + 2, w); x.stroke(); } x.restore(); }
             const t = new THREE.CanvasTexture(c); t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return t; })();
-        const FOUG_MAT = (() => { const m = grassMat(fougTex, 0.025); m.vertexColors = true; m.customProgramCacheKey = () => 'fougere'; return m; })();
+        const FOUG_MAT = (() => { const m = grassMat(fougTex, 0.025); m.vertexColors = true; const f0 = m.onBeforeCompile; m.onBeforeCompile = sh => { f0(sh); sh.fragmentShader = sh.fragmentShader.replace('(0.45 + 0.4 * vUv.y)', '(0.16 + 0.34 * texture2D(map, vUv).g)'); }; m.customProgramCacheKey = () => 'fougere'; return m; })();   /* le givre, la neige : par places, la fronde rousse dessous se voit encore */
         const FOUG_TON = FOUG.vert ? [[0.36, 0.44, 0.17], [0.42, 0.45, 0.18], [0.5, 0.42, 0.18], [0.5, 0.33, 0.16]] : SEASON_KEY === 'AUTOMNE' ? [[0.6, 0.34, 0.16], [0.52, 0.28, 0.13], [0.66, 0.47, 0.26], [0.42, 0.24, 0.13], [0.56, 0.4, 0.22], [0.47, 0.37, 0.18]] : [[0.52, 0.32, 0.18], [0.44, 0.26, 0.15], [0.6, 0.45, 0.28], [0.36, 0.23, 0.14]];
         function fougPen() { const B = { P: [], C: [], U: [], I: [] };
             // une fronde : le pied (x, z), l'azimut, la longueur, l'élévation au départ et au bout, la demi-largeur, la teinte, la torsion
@@ -11154,7 +11154,7 @@ void main() { vT = uv;
         function fougMat4(x, z, an, s, h) { const dm = FOUG.dm, e = 0.45; FOUG.nv.set(groundHeight(x - e, z) - groundHeight(x + e, z), 2 * e, groundHeight(x, z - e) - groundHeight(x, z + e)).normalize(); dm.position.set(x, groundHeight(x, z), z); dm.quaternion.setFromUnitVectors(UP, FOUG.nv).multiply(FOUG.nq.setFromAxisAngle(UP, an)); dm.scale.set(s, h, s); dm.updateMatrix(); return dm.matrix; }
         function fougPose(geo, M, n, x, z, r) { const m = new THREE.InstancedMesh(geo.clone(), FOUG_MAT, n); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, groundHeight(x, z), z), r); M(m); m.receiveShadow = GFX.shadows >= 1; scene.add(m); return m; }
         function fougChunk(ci, cj) { const C = FOUG.C, x0 = ci * C - HALF, z0 = cj * C - HALF, rng = mulberry32((ci * 6271 + cj * 92821 + 5) | 0), L = [[], [], []];
-            for (let k = 0, N = Math.round(C * C * FOUG.n * (SNOW ? 0.6 : 1)); k < N; k++) { const x = x0 + rng() * C, z = z0 + rng() * C, u = rng(), r = rng(); if (Math.abs(x) > HALF - 2 || Math.abs(z) > HALF - 2 || u > fougAt(x, z)) continue; if (FORMES.some(f => f.fo && Math.hypot(f.x - x, f.z - z) < 0.75)) continue; L[Math.floor(r * 2.999)].push([x, z, r]); }
+            for (let k = 0, M = Math.round(C * Math.sqrt(FOUG.n * (SNOW ? 0.6 : 1))), e = C / M; k < M * M; k++) { const x = x0 + (k % M + 0.12 + 0.76 * rng()) * e, z = z0 + (Math.floor(k / M) + 0.12 + 0.76 * rng()) * e, u = rng(), r = rng(); if (Math.abs(x) > HALF - 2 || Math.abs(z) > HALF - 2 || u > fougAt(x, z)) continue; if (FORMES.some(f => f.fo && Math.hypot(f.x - x, f.z - z) < 0.75)) continue; L[Math.floor(r * 2.999)].push([x, z, r]); }
             return L.map((l, i) => l.length ? fougPose(FOUG.G[i], m => { l.forEach(([x, z, r], j) => { const s = 0.75 + 0.5 * (r * 7 % 1); m.setMatrixAt(j, fougMat4(x, z, r * 37, s, s * (0.8 + 0.35 * (r * 13 % 1)))); const q = 0.82 + 0.34 * (r * 29 % 1); m.setColorAt(j, FOUG.col.setRGB(q, q * (0.95 + 0.08 * (r * 5 % 1)), q)); }); m.userData.l = l; }, l.length, x0 + C / 2, z0 + C / 2, C) : null).filter(Boolean); }
         // les frondes du gîte ; celles du couvert qui poussaient dessus s'effacent
         function fougForme(f) { if (!FOUG.G) fougGeos(); const k = Math.floor(hsh(Math.floor(f.x * 10), Math.floor(f.z * 10), 76) * 2.99); for (const ms of FOUG.chunks.values()) for (const m of ms) m.userData.l.forEach((q, j) => { if (Math.hypot(q[0] - f.x, q[1] - f.z) < 0.75) { m.setMatrixAt(j, FOUG.dm.matrix.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; } });
@@ -33375,7 +33375,7 @@ void main() { vT = uv;
             return D;
         }
         // le pied d'honneur : l'antérieur droit, coupé au-dessus du genou. Aux animaux à sabots (cerf, chevreuil, sanglier), il est tressé : la peau du canon
-        // fendue en long, le sabot repassé trois fois dans la fente ; le paturon et le sabot gardent leur poil. Au lapin, au renard : la patte velue.
+        // fendue en long, la patte enroulée trois fois, pas davantage (v10.76) ; le paturon et le sabot gardent leur poil. Au lapin, au renard : la patte velue.
         // (v10.75) Au lièvre aussi, il est tressé (d'après une photo du joueur) : la patte entière au bout, aux doigts serrés, une natte étroite et longue (v10.76 : la peau fendue en long, enroulée trois fois, pas davantage) où le poil, couché vers les doigts, fait
         // des chevrons de part et d'autre d'un sillon, puis la peau non fendue, ébouriffée, par où on le tient. Roux, la pointe des poils claire, les doigts plus bruns. Vingt centimètres en tout.
         const PIED_TOURS = [0.25, 0.5, 0.75], PIED_TRESSE = ['CERF', 'CHEVREUIL', 'SANGLIER'];
@@ -33384,7 +33384,7 @@ void main() { vT = uv;
             SANGLIER: { ong: [0.062, 0.056], boulet: 0.026, pat: 0.042, canon: 0.019, garde: 0.036, garde2: 0.13, ouv: 0.16 }, LIEVRE: { ong: [0.036, 0.021], pat: 0.018, canon: 0.0074, col: 0x9a6a36, natte: { r: 0.0052, l: 0.118, bout: 5.5 } }, LAPIN: { ong: [0.028, 0.025], pat: 0.07, canon: 0.009 },
             RENARD: { ong: [0.048, 0.04], pat: 0.12, canon: 0.013, col: 0x2a1c15 }, LOUP: { ong: [0.085, 0.075], pat: 0.17, canon: 0.024, col: 0x8a8070 } };
         // (v10.13) Le pied d'honneur refait. Ce que disent les textes : l'antérieur droit, levé avec sa peau jusqu'au genou, désossé au-dessus du boulet ; la peau du canon,
-        //  fendue en long, est tressée sur elle-même (une natte plate de trois brins, fermée aux deux bouts), poil dehors ; le boulet, le paturon et le sabot restent entiers.
+        //  fendue en long, est enroulée trois fois sur elle-même, poil dehors (v10.76 : deux bandes, trois croisements ; jusque-là, une natte de trois brins qui faisait trop de tours) ; le boulet, le paturon et le sabot restent entiers.
         //  C'est donc une chose souple : elle se pose sur le DESSUS de la bombe (ou de la casquette) et en épouse la forme, le sabot vers la personne honorée ; une fois
         //  donnée, elle pend du poing. Chaque sommet est rangé par (le long du pied s, le travers x, l'épaisseur n) et posé sur une ligne quelconque : PH.poser(ligne).
         function pelageTex(hex) {   // un poil court, couché dans le sens du pied
@@ -33445,25 +33445,16 @@ void main() { vT = uv;
                     F0 = T * kS; }
                 { let m = 1e9; for (const p of parts) for (let i = 1; i < p.P.length; i += 3) m = Math.min(m, p.P[i]); for (const p of parts) for (let i = 1; i < p.P.length; i += 3) p.P[i] -= m; F0 -= m; }
                 if (natte) H = natte.l * kS;
-                if (natte) {   // (v10.76) au lièvre, dit le joueur : la peau est fendue dans la longueur et la patte enroulée trois fois. Deux bandes côte à côte, un sillon entre elles, et trois croisements seulement
-                    const rC = natte.r * kS, hw = rC * 0.98, th = rC * 0.5, NS = 120, NR = 12, CR = PIED_TOURS, P = [], uv = [], id = [];
+                if (natte || tresse) {   // (v10.76) à tous les pieds d'honneur, dit le joueur : la peau est fendue dans la longueur et la patte enroulée trois fois. Deux bandes côte à côte, un sillon entre elles, et trois croisements seulement
+                    const rC = (natte ? natte.r : D.canon * 0.92) * kS, hw = rC * 0.98, th = rC * (natte ? 0.5 : 0.4), NS = 120, NR = 12, CR = PIED_TOURS, P = [], uv = [], id = [];
                     const at = (t, k) => { let a = k * Math.PI; for (const c of CR) a += Math.PI * st(t, c - 0.085, c + 0.085); const e = Math.min(1, t / 0.07, (1 - t) / 0.08); return [rC * 0.9 * Math.cos(a) * (0.5 + 0.5 * e), F0 - rC * 0.5 + t * H, th * 1.15 * Math.sin(a)]; };
                     for (let k = 0; k < 2; k++) for (let i = 0; i <= NS; i++) { const t = i / NS, c = at(t, k), d1 = at(Math.min(1, t + 0.01), k), d0 = at(Math.max(0, t - 0.01), k); let tx = d1[0] - d0[0], ts = d1[1] - d0[1]; const tl = Math.hypot(tx, ts) || 1; tx /= tl; ts /= tl; const b0 = P.length / 3, g = 1 + 0.14 * Math.cos(6.283 * (t * 4 - 0.5)) - 0.1;   // chaque bande se renfle entre deux croisements
                         for (let r = 0; r <= NR; r++) { const a = r / NR * 2 * Math.PI, u = Math.cos(a) * hw * g, w = Math.sin(a) * th * g; P.push(c[0] + ts * u, c[1] - tx * u, c[2] + w); uv.push(r / NR * 1.2 + k * 0.31, t * H / 0.09); }
                         if (i < NS) for (let r = 0; r < NR; r++) { const p = b0 + r, z = p + NR + 1; id.push(p, z, p + 1, p + 1, z, z + 1); } }
-                    { const b0 = P.length / 3, NL = 10, NC = 14, wl = rC * 1.75; for (let i = 0; i <= NL; i++) { const t = i / NL, wd = wl * (0.9 + 0.1 * t) * (t > 0.8 ? Math.sqrt(Math.max(0.12, 1 - Math.pow((t - 0.8) / 0.2, 2) * 0.75)) : 1); for (let c = 0; c <= NC; c++) { const a = c / NC * 2 * Math.PI; P.push(Math.cos(a) * wd, F0 - rC * 0.5 + H * 0.93 + t * rC * natte.bout, Math.sin(a) * rC * 0.3); uv.push(c / NC * 1.6, t * 0.5); } }
+                    { const b0 = P.length / 3, NL = 10, NC = 14, wl = rC * 1.75; for (let i = 0; i <= NL; i++) { const t = i / NL, wd = wl * (0.9 + 0.1 * t) * (t > 0.8 ? Math.sqrt(Math.max(0.12, 1 - Math.pow((t - 0.8) / 0.2, 2) * 0.75)) : 1); for (let c = 0; c <= NC; c++) { const a = c / NC * 2 * Math.PI; P.push(Math.cos(a) * wd, F0 - rC * 0.5 + H * 0.93 + t * rC * (natte ? natte.bout : 3.2), Math.sin(a) * rC * 0.3); uv.push(c / NC * 1.6, t * 0.5); } }
                       for (let i = 0; i < NL; i++) for (let c = 0; c < NC; c++) { const p = b0 + i * (NC + 1) + c, z = p + NC + 1; id.push(p, z, p + 1, p + 1, z, z + 1); } }
                     parts.push({ P: new Float32Array(P), uv, id, mt: fur });
-                } else if (tresse) {   // la natte : trois brins plats de la peau du canon
-                    const rC = D.canon * kS, Wd = rC * 0.95, hw = rC * 0.78, th = rC * 0.24, NS = 110, NR = 10, turns = Math.max(1.5, H / (rC * 5.2));
-                    const P = [], uv = [], id = [], at = (t, k) => { const a = 2 * Math.PI * (t * turns + k / 3), e = Math.min(1, t / 0.07, (1 - t) / 0.1); return [Wd * Math.sin(a) * (0.55 + 0.45 * e), F0 - rC * 0.5 + t * H, th * 1.5 * Math.sin(2 * a) * e]; };
-                    for (let k = 0; k < 3; k++) for (let i = 0; i <= NS; i++) { const t = i / NS, c = at(t, k), d1 = at(Math.min(1, t + 0.01), k), d0 = at(Math.max(0, t - 0.01), k); let tx = d1[0] - d0[0], ts = d1[1] - d0[1]; const tl = Math.hypot(tx, ts) || 1; tx /= tl; ts /= tl; const b0 = P.length / 3;
-                        for (let r = 0; r <= NR; r++) { const a = r / NR * 2 * Math.PI, u = Math.cos(a) * hw, w = Math.sin(a) * th * (1 + 0.5 * Math.cos(a) * Math.cos(a)); P.push(c[0] + ts * u, c[1] - tx * u, c[2] + w); uv.push(r / NR * 1.2 + k * 0.31, t * H / 0.09); }
-                        if (i < NS) for (let r = 0; r < NR; r++) { const p = b0 + r, z = p + NR + 1; id.push(p, z, p + 1, p + 1, z, z + 1); } }
-                    // en haut, la peau n'est pas fendue : une patte plate, coupée au genou
-                    { const b0 = P.length / 3, NL = 10, NC = 14; for (let i = 0; i <= NL; i++) { const t = i / NL, wd = (Wd + hw) * (0.72 + 0.2 * t) * (t > 0.8 ? Math.sqrt(Math.max(0.12, 1 - Math.pow((t - 0.8) / 0.2, 2) * 0.75)) : 1); for (let c = 0; c <= NC; c++) { const a = c / NC * 2 * Math.PI; P.push(Math.cos(a) * wd, F0 - rC * 0.5 + H * 0.93 + t * rC * 3, Math.sin(a) * th * 1.1); uv.push(c / NC * 1.6, t * 0.5); } }
-                      for (let i = 0; i < NL; i++) for (let c = 0; c < NC; c++) { const p = b0 + i * (NC + 1) + c, z = p + NC + 1; id.push(p, z, p + 1, p + 1, z, z + 1); } }
-                    parts.push({ P: new Float32Array(P), uv, id, mt: fur }); }
+                }
                 const poil = natte ? piedPoil(parts.filter(p => p.mt === fur), F0, F0 + H * 0.93, kS) : null;
                 const g = new THREE.Group(); let L = 0; const NB = 24, bas = new Float32Array(NB).fill(1e9);
                 for (const p of parts) for (let i = 0; i < p.P.length; i += 3) L = Math.max(L, p.P[i + 1]);
@@ -33473,7 +33464,7 @@ void main() { vT = uv;
                 const basAt = s => { const f = Math.max(0, Math.min(NB - 1.001, s / L * NB - 0.5)), i = Math.floor(f); return bas[i] + (bas[i + 1] - bas[i]) * (f - i); };
                 if (poil) parts.push(poil);   // après les mesures : le poil ne soulève pas le pied de la coiffure
                 for (const p of parts) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.P.length), 3)); if (p.col) geo.setAttribute('color', new THREE.Float32BufferAttribute(p.col, 3)); else geo.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); geo.setIndex(p.id); p.geo = geo; const m = new THREE.Mesh(geo, p.mt); m.frustumCulled = false; g.add(m); }
-                const PH = { g, L, F: F0, tresse: tresse || !!natte, tours: natte ? PIED_TOURS.length : 0, rC, dep: natte ? 0.03 : tresse ? 0.075 : Math.min(0.035, L * 0.3) };   // dep : ce qui dépasse du poing
+                const PH = { g, L, F: F0, tresse: tresse || !!natte, tours: natte || tresse ? PIED_TOURS.length : 0, rC, dep: natte ? 0.03 : tresse ? 0.075 : Math.min(0.035, L * 0.3) };   // dep : ce qui dépasse du poing
                 PH.poser = (Lg, s1, pose) => {   // s1 : où tombe le bout du sabot sur la ligne ; pose : posé dessus (le dessous touche), ou centré
                     const v = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), n = Lg.pts.length;
                     for (const p of parts) { const O = p.geo.attributes.position.array;
