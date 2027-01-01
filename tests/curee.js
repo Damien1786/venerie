@@ -41,6 +41,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
   log.push(await p.evaluate(() => { const O = HAL.hon; if (!O || !O.hat) return 'pas de bombe'; const P = O.pq.position, h = O.hat.position; let n = 0; O.hat.traverse(o => { if (o.isMesh) n++; }); return `bombe : (${(h.x - P.x).toFixed(2)}, ${(h.y - P.y).toFixed(2)}, ${(h.z - P.z).toFixed(2)}) du piqueux, ${n} pièces, visible=${O.hat.visible}, dans la scène=${!!O.hat.parent}`; }));
   log.push(await p.evaluate(() => { let t = 0; while (HAL.on && !HAL.cur && t < 75) { simStep(1 / 30); t += 1 / 30; }
     return `curée commencée ${t.toFixed(1)} s plus tard : ${!!HAL.cur}, tête sur la nappe : ${!!(HAL.cur && HAL.cur.tete)}, chiens : ${HAL.hounds.length}, honneurs=${JSON.stringify(state.honneurs && state.honneurs.who)}`; }));
+  await p.evaluate(() => { window._jf = []; const pf = playFanfare; playFanfare = function (k, ...a) { const d = pf(k, ...a); _jf.push(k + (d ? '' : ' (refusée)')); return d; }; });
   // le robot
   await p.evaluate((MODE) => { window._bot = (sec) => { for (let i = 0; i < sec * 30 && HAL.on; i++) { const C = HAL.cur;
       if (C && MODE === 'echap' && C.t > 4) { halKey('Escape'); break; }
@@ -55,12 +56,13 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
   await p.evaluate(() => { const a = HAL.a, c = camera.position; window._camSave = c.clone(); }); 
   if (MODE === 'echap') { console.log(log.concat(await p.evaluate(() => `passée : HAL.on=${HAL.on}, curée=${JSON.stringify(state.curee)} ; rapport : ${(document.querySelector('#start-screen p') || {}).textContent}`)).join('\n')); console.log('erreurs', errs.slice(0, 5)); await b.close(); return; }
   log.push(await p.evaluate(() => { const C = HAL.cur; return `à la nappe (5 s) : ${C.st}, fanfare jusqu'à ${C.fanEnd && C.fanEnd.toFixed(1)} s, ${HAL.hounds.filter(o => o.broke).length} sur la nappe, ${C.whips} coups de fouet`; }));
-  await p.evaluate(() => { for (let k = 0; k < 40 && HAL.cur && HAL.cur.st === 'TENIR'; k++) _bot(0.5); _bot(4); }); await shot('cu_mange.png');
+  await p.evaluate(() => { for (let k = 0; k < 40 && HAL.cur && HAL.cur.st === 'TENIR'; k++) _bot(0.5); window._cs = hornNodes.length > 0 && audioCtx.currentTime < hornBusyUntil; _bot(4); }); await shot('cu_mange.png');
   // (v10.13) la nappe : tirée par le piqueux ; la peau a quitté la curée, rien d'invalide dans le tissu ; ses mains sur les prises pendant qu'il tire (cf. window._tire)
   log.push(await p.evaluate(() => { const C = HAL.cur, D = C.drap, Z = C.piq; if (!D || !Z) return 'PAS DE DRAP'; let bad = 0, d = 0; for (let i = 0; i < D.n * 3; i += 3) { if (!isFinite(D.P[i]) || !isFinite(D.P[i + 1])) bad++; d += Math.hypot(D.P[i] - HAL.a.x, D.P[i + 2] - HAL.a.z) / D.n; } return `la peau : tenue par ${C.tete.quoi}, à ${d.toFixed(1)} m de la curée, ${bad} point invalide ; mains à ${(window._mains || [9]).map(x => (x * 100).toFixed(0)).join('/')} cm des prises au plus`; }));
   log.push(await p.evaluate(() => { const C = HAL.cur; return `nappe levée à ${C.liftT && C.liftT.toFixed(1)} s (${C.byValet ? 'sans attendre l’ordre' : C.volee ? 'forcée par la meute' : 'par le piqueux'}) ; voleurs : ${[...C.voleurs].join(', ') || 'aucun'} ; ${C.whips} coups de fouet (${C.vides} à vide)`; }));
   await p.evaluate(() => { for (let k = 0; k < 40 && HAL.cur && HAL.cur.st === 'MANGE'; k++) _bot(0.5); _bot(2); }); await shot('cu_ensemble.png');
-  log.push(await p.evaluate(() => { _bot(40); return `fin : HAL.on=${HAL.on}, curée=${JSON.stringify(state.curee)}`; }));
+  log.push(await p.evaluate(() => `la Curée, la nappe levée : ${window._cs ? 'sonne encore' : 'tue'}`));
+  log.push(await p.evaluate(() => { _bot(40); const log_f = 'fanfares : ' + _jf.join(', '); return log_f + ' ; ' + `fin : HAL.on=${HAL.on}, curée=${JSON.stringify(state.curee)}`; }));
   log.push(await p.evaluate(() => 'rapport : ' + (document.querySelector('#start-screen p') || {}).textContent));
   console.log(log.join('\n')); console.log('erreurs', errs.slice(0, 5)); await b.close();
 })();
