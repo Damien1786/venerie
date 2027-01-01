@@ -13294,6 +13294,7 @@ void main() { vT = uv;
                     if (RUN[n]) try { runClips(g, RUN[n]); } catch (e) { console.warn('allures', n, e); }
                     if (BOND[n]) try { bondClip(g, BOND[n]); } catch (e) { console.warn('déboulé', n, e); }
                     const E = EMBED[n], S = MODEL_SLOTS[E.slot];
+                    if (E.wm) for (const c of g.animations) for (const t of c.tracks) if (/^root[^.]*\.position$/.test(t.name)) t.values.fill(0);   // (v10.68) le petit galop gardait la racine du squelette 94 cm en arrière : tout le cheval glissait d'un mètre à chaque changement d'allure, et au saut
                     const tpl = { hare: g.hare, run: g.run, bal: g.bal, scene: g.scene, clips: clipsOf(g.animations), k: E.k, rotY: E.rotY || 0, S, embed: n, cfg: E };
                     if (E.wm) for (const nm of ['canter', 'sprint']) tpl.clips[nm] = g.animations.find(a => a.name === nm) || null;
                     if (n === 'RedDeerStag' && !MODELS.BICHE) MODELS.BICHE = Object.assign({}, tpl, { k: 0.95 });   // la biche : le même cervidé, sans bois, plus léger
@@ -14712,7 +14713,7 @@ void main() { vT = uv;
             rotModelAxis(wrap, b[4], AX_X, -sum); b[4].updateMatrixWorld(true);
         }
         function buildWMHorse(tpl, hex, opts) {
-            const { wrap, root } = instModel(tpl), HB = HORSE_BREEDS[(opts && opts.breed) || 'SF'] || HORSE_BREEDS.SF, sc = HB.H / 1.62;
+            const { wrap, root } = instModel(tpl), HB = HORSE_BREEDS[(opts && opts.breed) || 'SF'] || HORSE_BREEDS.SF, sc = HB.H / 1.62, rest0 = []; root.traverse(o => { if (o.isBone) rest0.push({ o, q: o.quaternion.clone(), p: o.position.clone() }); });
             root.scale.multiplyScalar(sc); root.position.multiplyScalar(sc); wrap.userData.horseBreed = HB.name;
             const info = HORSE_COATS[hex] || { pts: 0x15100c }, pie = HORSE_PIE[hex];
             const marks = (opts && opts.plain) || pie ? 0 : Math.random() < 0.55 ? 1 + Math.floor(Math.random() * 31) : 0;
@@ -14732,7 +14733,7 @@ void main() { vT = uv;
             const JB = {}; for (const [k, re] of [['fuL', /^upperarm_l_/], ['fuR', /^upperarm_r_/], ['flL', /^lowerarm_l_/], ['flR', /^lowerarm_r_/], ['fhL', /^hand_l_/], ['fhR', /^hand_r_/],
                 ['huL', /^upperleg_l_/], ['huR', /^upperleg_r_/], ['hlL', /^lowerleg_l_/], ['hlR', /^lowerleg_r_/], ['hfL', /^foot_l_/], ['hfR', /^foot_r_/], ['nk1', /^neck_01_/], ['nk3', /^neck_03_/], ['hd', /^head_016$/], ['sp', /^spine_03_/]]) JB[k] = boneOf(root, re);
             JB.nas = []; root.traverse(o => { if (o.isBone && /^(inner|outer)nostril_[lr]_0/.test(o.name)) JB.nas.push(o); });
-            const G = wrap.userData.gltf; G.coatU = meshes.Body && meshes.Body.material.userData.coat; G.ladder = [['walk', 0, 1.27 * sc], ['trot', 2.6, 3.0 * sc], ['canter', 4.6, 4.83 * sc], ['gallop', 8.3, 7.2 * sc], ['sprint', 11.3, 10.4 * sc]];
+            const G = wrap.userData.gltf; G.rest = rest0; G.sc = sc; G.coatU = meshes.Body && meshes.Body.material.userData.coat; G.ladder = [['walk', 0, 1.27 * sc], ['trot', 2.6, 3.0 * sc], ['canter', 4.6, 4.83 * sc], ['gallop', 8.3, 7.2 * sc], ['sprint', 11.3, 10.4 * sc]];
             // de loin, les crins, les yeux et le harnachement fin ne se voient plus : on les laisse tomber (beaucoup de sommets)
             const fine = [meshes.Hair, meshes.material, meshes.Saddle_2].filter(Boolean), wp = new THREE.Vector3(), fw = new THREE.Vector3();
             wrap.rotation.order = 'YXZ';
@@ -14745,7 +14746,7 @@ void main() { vT = uv;
                     // (v10.51) le dévers : le corps reste droit, à peine incliné ; ce sont les membres qui rattrapent (horseStance). Avant (v10.02), il se couchait avec le terrain, cavalier compris
                     const sx = fw.z * 0.3 / (0.8 * HB.H / 1.62), sz = -fw.x * 0.3 / (0.8 * HB.H / 1.62), rl = Math.atan2(groundHeight(wp.x + sx, wp.z + sz) - groundHeight(wp.x - sx, wp.z - sz), 0.6);
                     G.roll = snap || G.roll == null ? rl : G.roll + (rl - G.roll) * Math.min(1, (G.dt || 0.016) * 8); wrap.rotation.z = Math.max(-0.35, Math.min(0.35, G.roll)) * HORSE_ROLL; } }
-                if (G.jumpK != null || (G.jw || 0) > 0.01) horseJumpPose(G, wrap, JB); else if (!far) horseIdlePose(G, wrap, JB);
+                if (G.jp != null || (G.jw || 0) > 0.01) horseJumpPose(G, wrap, JB); else if (!far) horseIdlePose(G, wrap, JB);
                 if (!far) horseFatigue(G, wrap, JB);
                 // (v10.11) l'ajustement se fait DANS le modèle (root), jamais sur wrap : la hauteur de wrap, c'est l'endroit où est le cheval
                 if (G.ry0 == null) G.ry0 = root.position.y; if (!far) { const b = G.jumpK != null || (G.jw || 0) > 0.01 || ditchD(wp.x, wp.z) < 0.03 ? 0 : chevalSol(wp.x, wp.z, fw.x, fw.z) - window_gH(wp.x, wp.z); G.br = b > 0 ? Math.max(0, Math.min(b, 0.9, chevalSol(wp.x, wp.z, fw.x, fw.z) - wp.y)) : 0; }
@@ -15711,41 +15712,77 @@ void main() { vT = uv;
                 gltfGait(G, 0, dt);
                 if (!G.desync && G.acts.idle) { G.desync = true; G.acts.idle.time = Math.random() * G.acts.idle.getClip().duration; } }
         }
-        // (v10.58) En l'air, il ne galope plus : la foulée s'arrête, et le saut a ses trois temps (d'après la biomécanique du saut : appel des postérieurs, planer, réception sur les antérieurs l'un après l'autre).
-        //  l'appel : l'avant-main se lève, les antérieurs se REPLIENT (l'avant-bras à l'horizontale, le canon dessous), les postérieurs poussent, tendus en arrière ;
-        //  le vol : les antérieurs restent serrés, l'encolure s'allonge et descend (la bascule), les postérieurs se replient à leur tour ;
-        //  la descente : les antérieurs se TENDENT vers le sol, l'un devant l'autre, l'encolure se relève, les postérieurs suivent, encore pliés, et reviennent sous la masse.
-        const HJ = { t: [0, 0.12, 0.26, 0.42, 0.56, 0.7, 0.84, 1],
-            fu: [-0.1, -0.42, -0.62, -0.62, -0.54, -0.5, -0.56, -0.46], fl: [-0.12, -0.55, -0.82, -0.8, -0.6, -0.4, -0.28, -0.12], fh: [0.25, 1.35, 2.15, 2.1, 1.35, 0.45, 0.02, 0],   // le bras, l'avant-bras, le canon
-            hu: [0.1, 0.42, 0.4, 0.1, -0.3, -0.42, -0.35, -0.3], hl: [0.05, 0.12, 0.28, 0.6, 0.85, 0.8, 0.55, 0.2], hf: [-0.1, -0.1, 0.05, -0.15, -0.45, -0.5, -0.3, 0],   // la cuisse, la jambe, le canon postérieur
-            nk: [-0.18, -0.1, 0.06, 0.2, 0.22, 0.12, -0.06, -0.12], hd: [0.05, 0.02, 0, 0.06, 0.1, 0.06, 0, 0] };
-        function hjAt(n, k) { const T = HJ.t, V = HJ[n]; if (k <= T[0]) return V[0]; for (let i = 1; i < T.length; i++) if (k <= T[i]) { const u = (k - T[i - 1]) / (T[i] - T[i - 1]), e = u * u * (3 - 2 * u); return V[i - 1] + (V[i] - V[i - 1]) * e; } return V[V.length - 1]; }
+        // (v10.68) LE SAUT EN SIX TEMPS, d'après un schéma d'équitation et la planche de Muybridge : l'abord, la battue d'appel, la phase ascendante, le planer, la phase descendante, la réception.
+        //  p, l'heure du saut : -1 → 0 l'abord et l'appel (les antérieurs se posent et se relèvent, les deux postérieurs s'engagent ENSEMBLE sous la masse et poussent), 0 → 1 en l'air,
+        //  1 → 2 la réception (un antérieur, puis l'autre ; les postérieurs, repliés sous la croupe depuis le planer, s'engagent et se posent) et la première foulée.
+        //  Une base d'aplomb complète (horseStand), puis, aux heures t, les angles de chaque articulation ; entre deux, une courbe sans à-coup.
+        const SAUT = { av: 0.36, ap: 0.34,
+            t:  [-1, -0.75, -0.5, -0.25, 0, 0.12, 0.28, 0.45, 0.6, 0.75, 0.88, 1, 1.2, 1.45, 1.7, 2],
+            // le tangage du corps (nez en l'air : moins)
+            tg: [0, 0.05, 0.02, -0.16, -0.36, -0.40, -0.30, -0.10, 0.07, 0.2, 0.27, 0.26, 0.18, 0.07, 0, 0],
+            // l'antérieur : bras, avant-bras, canon, paturon
+            fu: [-0.15,-0.28, 0.0, -0.1, -0.45, -0.6, -0.66, -0.66, -0.62, -0.58, -0.56, -0.5, -0.25, 0.1, 0.15, -0.1],
+            fl: [-0.1, -0.2, 0.1, -0.15, -0.6, -0.78, -0.82, -0.78, -0.62, -0.42, -0.24, -0.1, 0.05, 0.25, 0.1, -0.3],
+            fh: [0, 0, 0.05, 0.7, 1.6, 2.1, 2.2, 2.05, 1.4, 0.55, 0.05, 0, 0, 0.1, 0.9, 1.1],
+            fp: [0, -0.25, -0.2, 0.5, 0.8, 0.8, 0.8, 0.8, 0.6, 0.3, 0.1, -0.2, -0.35, -0.1, 0.6, 0.5],
+            // le postérieur : cuisse, jambe, canon, paturon
+            hu: [-0.15, -0.42, -0.55, -0.3, 0.3, 0.52, 0.5, 0.3, -0.05, -0.36, -0.52, -0.55, -0.55, -0.5, -0.38, -0.25],
+            hl: [0.15, 0.1, 0.05, 0.05, 0.05, 0.1, 0.25, 0.55, 0.95, 1.25, 1.35, 1.28, 0.95, 0.38, 0.1, 0.05],
+            hf: [-0.1, -0.05, -0.1, -0.05, 0, 0, 0, -0.15, -0.45, -0.75, -0.85, -0.8, -0.5, -0.2, 0, -0.05],
+            hp: [0, -0.2, -0.25, -0.1, 0.4, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.6, 0.5, 0.2, -0.2, -0.1],
+            nk: [0, -0.05, -0.12, -0.14, -0.04, 0.04, 0.1, 0.16, 0.14, 0.02, -0.14, -0.22, -0.16, -0.05, 0.03, 0],
+            hd: [0, 0.08, 0.1, 0.08, 0.04, 0.02, 0.02, 0.04, 0.04, 0, -0.04, -0.04, 0, 0.02, 0, 0],
+            // la hauteur à donner au corps pour que les sabots posés restent au sol (le corps penché descend l'arrière-main, puis l'avant-main) : petit saut, grand saut
+            ot: [-1, -0.85, -0.7, -0.55, -0.4, -0.25, -0.15, -0.08, 0, 1, 1.1, 1.2, 1.35, 1.5, 1.7, 1.85, 2],
+            o0: [-0.014, -0.05, -0.06, -0.012, 0.03, 0.003, 0.111, 0.195, 0.222, 0.016, 0.016, 0.003, 0.013, -0.007, -0.095, -0.07, -0.048],
+            o1: [-0.014, -0.06, -0.055, -0.004, 0.024, -0.043, 0.165, 0.303, 0.4, 0.113, 0.077, 0.034, 0.049, -0.003, -0.095, -0.07, -0.048],
+            // le cavalier : son buste se ferme sur l'encolure quand le cheval s'enlève, et se redresse dès qu'il descend
+            bu: [0.05, 0.1, 0.2, 0.42, 0.75, 0.95, 0.95, 0.85, 0.62, 0.4, 0.28, 0.24, 0.24, 0.18, 0.1, 0.05],
+            re: { canter: 0.42, gallop: 0.42, sprint: 0.35 } };   // où la foulée reprend : les postérieurs qui se posent
+        function sautAt(n, p, t) { const T = SAUT[t || 't'], V = SAUT[n], m = V.length - 1; if (p <= T[0]) return V[0]; if (p >= T[m]) return V[m]; let i = 1; while (p > T[i]) i++;
+            const d = (a, b) => (V[b] - V[a]) / (T[b] - T[a]), h = T[i] - T[i - 1], u = (p - T[i - 1]) / h, g = j => { if (j <= 0 || j >= m) return 0; const a = d(j - 1, j), b = d(j, j + 1); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+            return V[i - 1] * (1 + 2 * u) * (1 - u) * (1 - u) + V[i] * u * u * (3 - 2 * u) + h * u * (1 - u) * ((1 - u) * g(i - 1) - u * g(i)); }
+        const sautS = h => Math.max(0.6, Math.min(1.2, 0.45 + 0.65 * (h || 1))), sautSm = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+        // mène l'heure du saut : k (0 à 1) en l'air, pre (0 à 1) à l'abord, sinon rien ; la réception va d'elle-même. P : l'heure imposée (le film, qu'on peut remonter)
+        function sautMene(G, k, pre, dt, h, P) {
+            if (!G) return; const q = G.jp; dt = Math.min(0.1, dt || 0.016); if (h) G.jh = h; G.jumpK = k;
+            let fin = 1; if (P !== undefined) G.jp = P; else if (k != null) G.jp = k; else if (pre != null && (q == null || q < 0)) G.jp = Math.max(pre - 1, q == null ? -1 : q);
+            else if (q != null) { if (q > 0.6) { G.jp = Math.max(1, q + (q >= 1 ? dt / SAUT.ap : 0)); if (G.jp >= 2) G.jp = null; } else fin = 0; }   // (l'abord rompu : il refuse, la pose s'efface)
+            const p = G.jp, w = p == null ? 0 : sautSm(p, -1, -0.5) * (1 - sautSm(p, 1.5, 2)) * fin, w0 = G.jw || 0; G.jw = P !== undefined ? w : w0 + Math.max(-dt * (p == null || fin ? 14 : 6), Math.min(dt * 14, w - w0)); if (!fin && G.jw < 0.02) G.jp = null;
+            if (q != null && p != null && q < 1.5 && p >= 1.5 && SAUT.re[G.cur]) { const a = G.acts[G.cur]; if (a) a.time = SAUT.re[G.cur] * a.getClip().duration; }
+        }
+        // ce que le corps entier fait : il bascule autour du passage de sangle, et se hausse pour que les sabots posés tiennent le sol
+        function sautHaut(G) { const p = G.jp; if (p == null || !(G.jw > 0)) return 0; const s = (sautS(G.jh) - 0.6) / 0.6, o = q => sautAt('o0', q, 'ot') * (1 - s) + sautAt('o1', q, 'ot') * s; return G.jw * (G.sc || 1) * (p <= 0 || p >= 1 ? o(p) : o(0) * (1 - sautSm(p, 0.05, 0.5)) + o(1) * sautSm(p, 0.5, 0.97)); }
+        function sautCorps(H, G, dy, rz) {
+            const w = G.jp == null ? 0 : G.jw || 0, pc = w ? w * sautAt('tg', G.jp) * sautS(G.jh) : 0; H.rotation.set(pc, 0, rz || 0); H.position.set(0, 1.15 - 1.15 * Math.cos(pc) + (dy != null ? dy : sautHaut(G)), -1.15 * Math.sin(pc)); }
         function horseStand(G) {   // le cheval d'aplomb : la première image de son animation au repos (par os : l'orientation, la position)
             if (G.std) return G.std; const a = G.acts && G.acts.idle, L = []; if (!a) return (G.std = L);
             const root = a.getRoot(); for (const t of a.getClip().tracks) { const i = t.name.lastIndexOf('.'), n = t.name.slice(0, i), k = t.name.slice(i + 1); if (k === 'scale') continue; const o = THREE.PropertyBinding.findNode(root, n); if (!o) continue;
                 const v = t.createInterpolant(new Float32Array(t.getValueSize())).evaluate(0); L.push(k === 'quaternion' ? { o, q: new THREE.Quaternion().fromArray(v).normalize() } : { o, p: new THREE.Vector3().fromArray(v) }); }
+            // (v10.68) l'animation au repos ne mène pas tous les os (la jambe gauche, le canon droit, les paturons) : ils gardaient la pose du galop à l'instant de l'appel, et chaque membre partait de son côté. Ils reprennent ici leur place de construction
+            const V = new Set(L.map(e => e.o.uuid + (e.q ? 'q' : 'p'))); for (const r of G.rest || []) { if (!V.has(r.o.uuid + 'q')) L.push({ o: r.o, q: r.q }); if (!V.has(r.o.uuid + 'p')) L.push({ o: r.o, p: r.p }); }
             return (G.std = L); }
         function horseJumpPose(G, wrap, B) {
-            const k = G.jumpK, dt = Math.min(0.1, G.dt || 0.016); G.jw = (G.jw || 0) + ((k != null ? 1 : 0) - (G.jw || 0)) * Math.min(1, dt * (k != null ? 18 : 11)); const w = G.jw; if (w < 0.01) return;
-            const kk = k != null ? k : 1, S = G._ra || (G._ra = {});
-            for (const n in S) if (n[0] === 'j' && S[n] && B[HJ_OS[n]] && B[HJ_OS[n]].quaternion.equals(S[n].w)) B[HJ_OS[n]].quaternion.copy(S[n].base);   // (l'image d'avant)
+            const p = G.jp, w = G.jw || 0, S = G._ra || (G._ra = {}), LG = horseLegs(G);
+            for (const n in S) if (n[0] === 'j' && S[n] && S[n].o && S[n].o.quaternion.equals(S[n].w)) S[n].o.quaternion.copy(S[n].base);   // (l'image d'avant)
+            if (p == null || w < 0.01) return;
             for (const e of horseStand(G)) if (e.q) e.o.quaternion.slerp(e.q, w); else e.o.position.lerp(e.p, w);   // la foulée du galop s'efface
-            const dec = { L: G.jpied === 1 ? 0.05 : -0.05, R: G.jpied === 1 ? -0.05 : 0.05 };   // un antérieur se plie, se tend et se pose un peu avant l'autre
-            for (const s of ['L', 'R']) { const kf = Math.max(0, Math.min(1, kk + dec[s])), kh = Math.max(0, Math.min(1, kk + dec[s] * 0.5));
-                rotAbsMulti(G, 'jfu' + s, wrap, B['fu' + s], [[AX_X, w * hjAt('fu', kf)]]); rotAbsMulti(G, 'jfl' + s, wrap, B['fl' + s], [[AX_X, w * hjAt('fl', kf)]]); rotAbsMulti(G, 'jfh' + s, wrap, B['fh' + s], [[AX_X, w * hjAt('fh', kf)]]);
-                rotAbsMulti(G, 'jhu' + s, wrap, B['hu' + s], [[AX_X, w * hjAt('hu', kh)]]); rotAbsMulti(G, 'jhl' + s, wrap, B['hl' + s], [[AX_X, w * hjAt('hl', kh)]]); rotAbsMulti(G, 'jhf' + s, wrap, B['hf' + s], [[AX_X, w * hjAt('hf', kh)]]); }
-            const nk = hjAt('nk', kk); rotAbsMulti(G, 'jn1', wrap, B.nk1, [[AX_X, w * nk]]); rotAbsMulti(G, 'jn3', wrap, B.nk3, [[AX_X, w * nk * 0.8]]); rotAbsMulti(G, 'jhd', wrap, B.hd, [[AX_X, w * hjAt('hd', kk)]]);
+            const R = (k, b, a) => { rotAbsMulti(G, k, wrap, b, [[AX_X, w * a]]); if (S[k]) S[k].o = b; }, sp = Math.max(0, 1 - Math.abs(p - 1.05) / 0.5);
+            for (const s of ['L', 'R']) { const a = (s === 'L') === (G.jpied === 1) ? 1 : -1, l = LG.length ? [LG[s === 'L' ? 0 : 1].b[4], LG[s === 'L' ? 2 : 3].b[4]] : null;   // un antérieur se pose avant l'autre, qui va plus loin ; les postérieurs, presque ensemble
+                const pf = p + a * (p > 0.6 && p < 2 ? 0.05 : 0.025), ph = p + a * 0.03;
+                R('jfu' + s, B['fu' + s], sautAt('fu', pf) + a * 0.14 * sp); R('jfl' + s, B['fl' + s], sautAt('fl', pf)); R('jfh' + s, B['fh' + s], sautAt('fh', pf)); if (l) R('jfp' + s, l[0], sautAt('fp', pf));
+                R('jhu' + s, B['hu' + s], sautAt('hu', ph)); R('jhl' + s, B['hl' + s], sautAt('hl', ph)); R('jhf' + s, B['hf' + s], sautAt('hf', ph)); if (l) R('jhp' + s, l[1], sautAt('hp', ph)); }
+            const nk = sautAt('nk', p); R('jn1', B.nk1, nk); R('jn3', B.nk3, nk * 0.8); R('jhd', B.hd, sautAt('hd', p));
         }
-        const HJ_OS = { jfuL: 'fuL', jfuR: 'fuR', jflL: 'flL', jflR: 'flR', jfhL: 'fhL', jfhR: 'fhR', jhuL: 'huL', jhuR: 'huR', jhlL: 'hlL', jhlR: 'hlR', jhfL: 'hfL', jhfR: 'hfR', jn1: 'nk1', jn3: 'nk3', jhd: 'hd' };
-        // le cavalier au saut : en suspension, le buste couché vers l'encolure, les mains qui avancent avec la bouche du cheval ; il se redresse un peu à la réception
-        function riderJump(A, G, dt, nk) {
-            const k = G.jumpK; A.jw = (A.jw || 0) + ((k != null ? 1 : 0) - (A.jw || 0)) * Math.min(1, dt * 10); const w = A.jw; if (w < 0.01) return 0;
-            const kk = k != null ? k : 1, land = Math.max(0, (kk - 0.72) / 0.28), sl = A.sonL || 0, fold = w * (1.1 - 0.5 * land) * (1 - 0.35 * sl);   // (v10.08) la trompe en main, il se plie moins et garde la nuque dans le geste : le tube mordait la bombe, l'embouchure quittait les lèvres
+        // le cavalier au saut : en suspension, le buste qui se ferme vers l'encolure, les mains qui avancent avec la bouche du cheval ; il se redresse dans la descente
+        const RJ_OS = ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'];
+        function riderJump(A, G, w, nk) {   // (v10.68) mêlé à la pose de l'allure selon w (avant : d'un coup, à mi-chemin)
+            const p = G.jp, sl = A.sonL || 0, b = A._rj || (A._rj = RJ_OS.map(() => new THREE.Quaternion())), O = RJ_OS.map(n => A.b[n] && A.b[n].b), y = A.body ? A.body.position.y : 0, z = A.body ? A.body.position.z : 0; O.forEach((o, i) => { if (o) b[i].copy(o.quaternion); });
+            const fold = sautAt('bu', p) * (1 - 0.35 * sl), su = sautSm(p, -0.6, 0) * (1 - sautSm(p, 0.95, 1.6));   // (v10.08) la trompe en main, il se plie moins et garde la nuque dans le geste ; su : debout sur ses étriers
             hset(A, 'spine_01', -fold * 0.5); hset(A, 'spine_02', -fold * 0.3); hset(A, 'spine_03', -fold * 0.2); hset(A, 'neck_01', fold * 0.65 * (1 - 0.8 * sl) * (nk ? 1 - nk[2] : 1) + (nk ? nk[0] : 0), 0, nk ? nk[1] : 0); hset(A, 'pelvis', -fold * 0.15);
-            for (const s of ['l', 'r']) { hset(A, 'thigh_' + s, w * 0.18); hset(A, 'calf_' + s, -w * 0.25); hset(A, 'foot_' + s, w * 0.3);   // les talons bas, les genoux qui amortissent
-                hset(A, 'upperarm_' + s, w * (0.55 - 0.25 * land)); hset(A, 'lowerarm_' + s, -w * 0.35); }
-            if (A.body) { A.body.position.y = A.y0 + w * 0.1; A.body.position.z = A.z0 + w * (0.16 - 0.16 * land); }
-            return w;
+            for (const s of ['l', 'r']) { hset(A, 'thigh_' + s, su * 0.18); hset(A, 'calf_' + s, -su * 0.25); hset(A, 'foot_' + s, su * 0.3); hset(A, 'upperarm_' + s, 0.25 * su + 0.35 * fold); hset(A, 'lowerarm_' + s, -su * 0.35); hset(A, 'hand_' + s, 0); }   // les talons bas, les genoux qui amortissent
+            if (A.body) { A.body.position.y = y + (A.y0 + su * 0.1 - y) * w; A.body.position.z = z + (A.z0 + su * 0.16 * Math.min(1, fold) - z) * w; }
+            O.forEach((o, i) => { if (o) o.quaternion.copy(b[i].slerp(o.quaternion, w)); });
         }
         // le cavalier suit son cheval : au pas, le bassin accompagne le dos ; au trot, il trotte enlevé (il se lève et se rassoit à chaque foulée) ;
         // au galop de chasse, il reste assis, le buste suit le balancier et les mains l'encolure ; au grand galop, il se met en suspension, penché en avant
@@ -15773,7 +15810,6 @@ void main() { vT = uv;
             const w = A.w || (A.w = { walk: 0, trot: 0, canter: 0, gal: 0 }), tg = { walk: cur === 'walk', trot: cur === 'trot', canter: cur === 'canter', gal: cur === 'gallop' || cur === 'sprint' };
             for (const k in w) w[k] += ((tg[k] ? 1 : 0) - w[k]) * Math.min(1, dt * 4);
             A.sonL = (A.sonL || 0) + (sw - (A.sonL || 0)) * Math.min(1, dt * 4); const nk = SN && LF.nk ? LF.nk : null;
-            if (G.jumpK != null || (A.jw || 0) > 0.02) { if (riderJump(A, G, dt, nk) > 0.5) { if (SN) riderSonne(A, SN, sw); riderReins(g, A, SN, sw); return; } }
             const post = w.trot * Math.max(0, Math.sin(f)), rock = Math.sin(f);
             const up = post * 0.08 + w.gal * 0.11 + w.canter * 0.018 * (rock + 1) + w.walk * 0.006 * Math.sin(f * 2);
             const fwd = post * 0.05 + w.gal * 0.09 + w.canter * 0.02 * rock;
@@ -15788,6 +15824,7 @@ void main() { vT = uv;
                 if (SN && SN.sd === s) riderSonne(A, SN, sw);
             }
             if (A.body) { A.body.position.y = A.y0 + up; A.body.position.z = A.z0 + fwd; }
+            if (G.jp != null && G.jw > 0.01) { riderJump(A, G, Math.min(1, G.jw), nk); if (SN) riderSonne(A, SN, sw); }
             // les rênes partent des mains (en sonnant, toutes deux de la main qui ne sonne pas)
             riderReins(g, A, SN, sw);
         }
@@ -18308,12 +18345,13 @@ void main() { vT = uv;
         // un cavalier de l'équipage arrive sur une haie, une barrière, un fossé : il saute (comme vous) — l'abord, le planer, la bascule, la réception
         function npcJumpCheck(o, dx, dz, sp) {
             if (o.jump || sp < 2.5 || (o.jumpCd || 0) > 0 || jumpKindAt(o.x, o.z)) return false;
-            for (let d = 1.2; d <= 3.2; d += 0.4) { const k = jumpKindAt(o.x + dx * d, o.z + dz * d); if (!k || k === 'eau1') continue;
+            for (let d = 1.2; d <= Math.max(3.2, 1.7 + sp * SAUT.av); d += 0.4) { const k = jumpKindAt(o.x + dx * d, o.z + dz * d); if (!k || k === 'eau1') continue;
                 let w = 0; for (let e = d; e <= d + JUMP_LMAX; e += 0.3) { if (!jumpKindAt(o.x + dx * e, o.z + dz * e)) break; w = e - d; }
                 if (buildings.length && occSeg(o.x, o.z, o.x + dx * (d + w + 1.2), o.z + dz * (d + w + 1.2), 2)) return false;   // jamais d'un saut par-dessus (ou dans) un bâtiment
                 const dur = ({ haie: 0.75, barriere: 0.7, fosse: 0.6, ruisseau: 0.55 }[k] || 0.65) * (sp < 6 ? 1.1 : 1);
-                { const L = d + Math.max(sp, (d + w + 1.5) / dur * 0.55) * dur; for (let e = d + w + 0.3; e <= L + 0.6; e += 0.5) if (isBlocked(o.x + dx * e, o.z + dz * e, 1.5, true)) return false; }   // (v10.03) pas de réception dans un fourré, un tronc, l'eau profonde
-                o.jump = { t: -d / Math.max(sp, 3), dur, h: JUMP_H[k] * (0.85 + Math.min(0.3, sp / 60)), dx, dz, sp: Math.max(sp, (d + w + 1.5) / dur * 0.55), kind: k }; return true; }
+                { const L = Math.max(0, d - 1.7) + Math.max(sp, (Math.min(d, 1.7) + w + 1.3) / dur) * dur; for (let e = d + w + 0.3; e <= L + 0.6; e += 0.5) if (isBlocked(o.x + dx * e, o.z + dz * e, 1.5, true)) return false; }   // (v10.03) pas de réception dans un fourré, un tronc, l'eau profonde
+                const ap = Math.min(d, 1.7);   // (v10.68) il s'enlève à 1,7 m de l'obstacle (avant : arrivé dessus)
+                o.jump = { t: -(d - ap) / Math.max(sp, 3), dur, h: JUMP_H[k] * (0.85 + Math.min(0.3, sp / 60)), dx, dz, sp: Math.max(sp, (ap + w + 1.3) / dur), kind: k }; return true; }
             return false;
         }
         function footJumpCheck(o, dx, dz, sp) {
@@ -18349,13 +18387,10 @@ void main() { vT = uv;
         }
         // à chaque image : la hauteur au-dessus du sol (0 hors saut) ; le cheval bascule, le cavalier se met en suspension
         function npcJumpStep(o, horse, dt) {
-            o.jumpCd = Math.max(0, (o.jumpCd || 0) - dt); const J = o.jump, G = horse && horse.userData.gltf;
-            if (!J) { if (horse && horse.rotation.x) { horse.rotation.x *= Math.max(0, 1 - dt * 8); if (Math.abs(horse.rotation.x) < 1e-3) { horse.rotation.x = 0; horse.position.set(0, 0, 0); } else { const pc = horse.rotation.x; horse.position.set(0, 1.15 - 1.15 * Math.cos(pc), -1.15 * Math.sin(pc)); } } if (G) G.jumpK = null; return 0; }
-            J.t += dt; if (J.t < 0) { if (G) G.jumpK = null; return 0; }   // l'abord : encore une foulée
-            const k = J.t / J.dur; if (k >= 1) { o.jump = null; o.jumpCd = 0.8; if (G) G.jumpK = null; return 0; }
-            if (G) G.jumpK = k;
-            if (horse) { const pc = 0.4 * Math.min(1.2, J.h) * Math.sin(Math.PI * (k - 0.5)); horse.rotation.x = pc; horse.position.set(0, 1.15 - 1.15 * Math.cos(pc), -1.15 * Math.sin(pc)); }
-            return Math.sin(Math.PI * k) * J.h + (o.x != null ? ditchFly(o.x, o.z, k) : 0);
+            o.jumpCd = Math.max(0, (o.jumpCd || 0) - dt); const J = o.jump, G = horse && horse.userData.gltf; let k = null, pre = null, y = 0;
+            if (J) { J.t += dt; if (J.t < 0) { if (J.t > -SAUT.av) pre = 1 + J.t / SAUT.av; } else { k = J.t / J.dur; if (k >= 1) { k = null; o.jump = null; o.jumpCd = 0.8; } else y = Math.sin(Math.PI * k) * J.h + (o.x != null ? ditchFly(o.x, o.z, k) : 0); } }
+            if (G) { sautMene(G, k, pre, dt, J && J.h); if (G.jp != null || horse.rotation.x || horse.position.y) sautCorps(horse, G); }
+            return y;
         }
         function obstacleAheadDist(move, maxD) {
             const c = camera.position, here = jumpKindAt(c.x, c.z);
@@ -18928,11 +18963,8 @@ void main() { vT = uv;
             VIEW.g.rotation.set(0, hd + Math.PI, 0);
             if (MA) { VIEW.g.position.set(MA.x, MA.y, MA.z); VIEW.g.rotation.set(0, MA.yaw + Math.PI, 0); VIEW.footHd = MA.yaw; if (MA.P) mountPoseApply(VIEW.g, VIEW.footG, MA.P); }   // (v9.89) l'avatar qui monte, qui descend : le cheval est celui de la scène
             const jk = mounted && state.jumpT > 0 ? 1 - state.jumpT / state.jumpDur : null;
-            if (VIEW.horseG) { const H = VIEW.horseG; VIEW.pitch = VIEW.pitch || 0;
-                const want = jk != null ? 0.4 * Math.min(1.2, state.jumpH / 1.0) * Math.sin(Math.PI * (jk - 0.5)) : 0;   // nez en l'air à l'abord, nez en bas à la réception
-                VIEW.pitch += (want - VIEW.pitch) * Math.min(1, dt * (jk != null ? 14 : 6)); const pc = VIEW.pitch, PY = 1.15;
-                H.rotation.set(pc, 0, mounted ? (state.lean || 0) : 0); H.position.set(0, PY - PY * Math.cos(pc), -PY * Math.sin(pc)); }
-            if (mounted && VIEW.gl) { VIEW.gl.jumpK = jk; chevalVu(VIEW.gl, state.body.horse); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} }
+            if (VIEW.horseG && VIEW.gl) { sautMene(VIEW.gl, jk, mounted && jk == null ? state.jumpPre : null, dt, jk != null || state.jumpPre != null ? state.jumpH : 0); sautCorps(VIEW.horseG, VIEW.gl, null, mounted ? state.lean || 0 : 0); }
+            if (mounted && VIEW.gl) { chevalVu(VIEW.gl, state.body.horse); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} }
             if (sub) { selleRendu(dt, v, jk); return; }
             // la caméra : derrière et un peu au-dessus, selon le regard (souris) ; elle se rapproche si un arbre la gêne
             const yaw = camera.rotation.y, pitch = Math.max(-0.55, Math.min(0.4, camera.rotation.x)), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
@@ -19094,7 +19126,7 @@ void main() { vT = uv;
             }
             state.jumpCd = Math.max(0, (state.jumpCd || 0) - dt);
             if (v > 0.3) state.moveDir = { x: move.x, z: move.z };
-            if (!(mounted && v > 2.5 && !(state.jumpT > 0) && !state.fallAnim)) jumpGauge(null);
+            state.jumpPre = null; if (!(mounted && v > 2.5 && !(state.jumpT > 0) && !state.fallAnim)) jumpGauge(null);
             if (mounted && v > 2.5 && !(state.jumpT > 0) && !state.fallAnim) {
                 // l'obstacle qui vient : on l'annonce (sauf en expert) ; si on ne demande pas le saut, le cheval pile devant
                 const ob = obstacleAheadDist(move, Math.max(6, v * 1.4)), W = JUMP_WIN[selectedLevel] || JUMP_WIN.INTERMEDIAIRE;
@@ -19106,6 +19138,7 @@ void main() { vT = uv;
                         const wf = ob.kind === 'fosse' ? fosseLarge(camera.position.x, camera.position.z, move.x, move.z, ob.d) : 0, x1 = camera.position.x + move.x * (ob.d + wf / 2), z1 = camera.position.z + move.z * (ob.d + wf / 2);
                         if (wf > 1.8 && v < fosseTrain(wf) && !state.autoRide) { if (ditchRaide(x1, z1)) { state.jumpCd = 1; state.spd = Math.min(state.spd, 1.5); showAlert(`FOSSÉ DE ${Math.round(wf)} M : IL N'A PAS LE TRAIN POUR LE SAUTER — AU GALOP, OU CHERCHEZ UN PASSAGE`); } else state.spd = Math.min(state.spd, 3); }   // il descend au pas dans le passage et remonte
                         else autoJump(ob, v, move); }
+                    else if (v > 3.2 && state.jumpCd <= 0) { const dt0 = (ob.d - 0.9 - v * 0.09) / v; if (dt0 < SAUT.av && !(ob.kind === 'fosse' && !state.autoRide && (w => w > 1.8 && v < fosseTrain(w))(fosseLarge(camera.position.x, camera.position.z, move.x, move.z, ob.d)))) { state.jumpPre = 1 - Math.max(0, dt0) / SAUT.av; state.jumpH = JUMP_H[ob.kind] || 1; } }   // (v10.68) la dernière foulée : il se rassemble, ses postérieurs s'engagent
                 } else jumpGauge(null);
             }
             let jumpY = 0, fx = 0;
@@ -32059,6 +32092,7 @@ void main() { vT = uv;
             return { A, B, k: hi > lo ? (t - A[0]) / (B[0] - A[0]) : 0, dAB: hi > lo ? B[0] - A[0] : 1 };
         }
         // (v10.62) à l'instant t, le piqueux est-il en plein saut ? k : 0 à l'appel, 1 à la réception
+        function filmSautP(t) { const J = FILM.rec && FILM.rec.J; if (J) for (const j of J) if (t >= j.t - SAUT.av && t <= j.t + j.dur + SAUT.ap) return { h: j.h, p: t < j.t ? (t - j.t) / SAUT.av : t <= j.t + j.dur ? (t - j.t) / j.dur : 1 + (t - j.t - j.dur) / SAUT.ap }; return null; }   // (v10.68) l'heure du saut, de l'abord à la réception
         function filmSaut(t) { const J = FILM.rec && FILM.rec.J; if (J) for (const j of J) if (t >= j.t && t <= j.t + j.dur) return { k: (t - j.t) / j.dur, h: j.h, j }; return null; }
         const fL = (F, i) => F.A[i] + (F.B[i] - F.A[i]) * F.k;
         const fAng = (F, i) => { const d = F.B[i] - F.A[i]; return F.A[i] + Math.atan2(Math.sin(d), Math.cos(d)) * F.k; };
@@ -32369,10 +32403,9 @@ void main() { vT = uv;
             if (pm < 2) { viewAvatar(pm === 1); const x = fL(F, 8), z = fL(F, 9), v = fL(F, 11);
                 const sj = pm === 1 ? filmSaut(t) : null;   // (v10.62) le saut, comme au jeu : il s'enlève, bascule, se reçoit, antérieurs repliés puis tendus
                 VIEW.g.position.set(x, groundHeight(x, z) + (sj ? (Math.sin(Math.PI * sj.k) * sj.h + ditchFly(x, z, sj.k)) * 0.9 : 0), z); VIEW.g.rotation.set(0, fAng(F, 12) + Math.PI, 0);
-                { const w = sj ? 0.4 * Math.min(1.2, sj.h) * Math.sin(Math.PI * (sj.k - 0.5)) : 0; FILM.pit = (FILM.pit || 0) + (w - (FILM.pit || 0)) * Math.min(1, dt * (sj ? 14 : 6)); if (pm !== 1) FILM.pit = 0; }
-                if (VIEW.horseG) { const pc = FILM.pit; VIEW.horseG.rotation.set(pc, 0, 0); VIEW.horseG.position.set(0, 1.15 - 1.15 * Math.cos(pc), -1.15 * Math.sin(pc)); }
+                if (VIEW.horseG && VIEW.gl) { const sp = pm === 1 ? filmSautP(t) : null; sautMene(VIEW.gl, sj ? sj.k : null, null, dt, sp && sp.h, sp ? sp.p : null); sautCorps(VIEW.horseG, VIEW.gl); }
                 if (pm === 1) try { filmGeste(t, dt, true); } catch (e) {}
-                if (pm === 1 && VIEW.gl) { VIEW.gl.jumpK = sj ? sj.k : null; chevalVu(VIEW.gl, { fond: A[20], sue: A[21], souf: A[22] }); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) { humanAnim(VIEW.footG, ep > 0 ? FARM.vp || 0 : v, dt); if (!(ep > 0) && FILM_ST[A[7]] !== 'BAYED') try { filmGeste(t, dt, false); } catch (e) {} } }
+                if (pm === 1 && VIEW.gl) { chevalVu(VIEW.gl, { fond: A[20], sue: A[21], souf: A[22] }); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} } else if (pm === 0 && VIEW.footG) { humanAnim(VIEW.footG, ep > 0 ? FARM.vp || 0 : v, dt); if (!(ep > 0) && FILM_ST[A[7]] !== 'BAYED') try { filmGeste(t, dt, false); } catch (e) {} } }
             { const ok = !isNaN(F.A[17]) && !isNaN(F.B[17]); parkedHorse.visible = ok || !isNaN(A[17]);   // (v10.02) le cheval à terre, là où il était à cet instant (avant : là où on l'avait laissé à la fin, déjà à la prise quand les chiens coiffaient)
               if (parkedHorse.visible) { chevalVu(parkedHorse.userData.gltf, { fond: A[20], sue: A[21], souf: A[22] }); const x = ok ? fL(F, 17) : A[17], z = ok ? fL(F, 18) : A[18]; parkedHorse.position.set(x, groundHeight(x, z), z); parkedHorse.rotation.set(0, ok ? fAng(F, 19) : A[19], 0); } }
             try { filmArme(F, A, ep, dt); } catch (e) { if (!FARM.err) { FARM.err = true; console.warn('film : arme', e); } }
@@ -34376,8 +34409,8 @@ void main() { vT = uv;
               for (const o of H) { if (!o.g) continue; const q = bbCav(o.s, o.lat), d = q.d, j = o.v > 3 ? bbBond(o.s, o.moi) : null, big = o.moi && j && j.b.e && j.b.e.big; let x = q.x, z = q.z; if (o.lat || tour) { let wx = 0, wz = 0; obsEach(x, z, t => { const ex = x - t.x, ez = z - t.z, l = Math.hypot(ex, ez) || 0.01, r = t.r + 0.9; if (l < r) { wx += ex / l * (r - l); wz += ez / l * (r - l); } }); o.ox = (o.ox || 0) + (wx - (o.ox || 0)) * Math.min(1, dt * 7); o.oz = (o.oz || 0) + (wz - (o.oz || 0)) * Math.min(1, dt * 7); x += o.ox; z += o.oz; }
                 o.g.visible = o.s > -30; o.g.position.set(x, bbPieds(null, x, z, 1.3, 1.24) + (j ? j.y * (big ? 1.9 : 1.05) * (bbPied() ? 0.62 : 1) : 0), z); o.g.rotation.set(0, Math.atan2(d.x, d.z), 0);
                 if (bbPied()) { const pe = o.moi ? VIEW.footG : o.pers, A = pe && pe.userData.anim; if (A) { A.jumpK = j ? j.k : null; A.jumpKind = 'fosse'; humanAnim(pe, o.v, dt); } if (o.moi) { if (!j && B.wasJ) playThud(0.35); B.wasJ = j ? 1 : 0; } continue; }
-                const pc = j ? -0.42 * Math.cos(Math.PI * j.k) : 0; o.pc = (o.moi ? B.pcM || 0 : o.pc || 0); o.pc += (pc - o.pc) * Math.min(1, dt * 12); if (o.moi) B.pcM = o.pc; o.g.rotateX(o.pc);
-                if (o.gl) { o.gl.jumpK = j ? j.k : null; try { chevalVu(o.gl, { fond: 80, sue: Math.min(0.6, B.t / 300), souf: 0.35 }); gltfGait(o.gl, o.v, dt); } catch (e) {} }
+                const jz = !j && o.v > 3 && bbBond(o.s + o.v * SAUT.av, o.moi);   // (v10.68) le saut qui vient dans moins d'une foulée
+                if (o.gl) { let pre = null; if (jz) for (let q = 1; q < 7 && pre == null; q++) if (bbBond(o.s + o.v * SAUT.av * q / 6, o.moi)) pre = 1 - (q - 0.5) / 6; sautMene(o.gl, j ? j.k : null, pre, dt, 1.05); const pc = (o.gl.jw || 0) * (o.gl.jp == null ? 0 : sautAt('tg', o.gl.jp) * sautS(1.05)); o.g.rotateX(pc); o.g.position.y += 1.15 - 1.15 * Math.cos(pc) + sautHaut(o.gl); o.g.position.x -= d.x * 1.15 * Math.sin(pc); o.g.position.z -= d.z * 1.15 * Math.sin(pc); try { chevalVu(o.gl, { fond: 80, sue: Math.min(0.6, B.t / 300), souf: 0.35 }); gltfGait(o.gl, o.v, dt); } catch (e) {} }
                 if (o.moi && !j && B.wasJ) playThud(B.wasJ > 1 ? 0.9 : 0.5); if (o.moi) B.wasJ = j ? (big ? 2 : 1) : 0; if (o.v > 6 && !j) { o.hf = (o.hf || 0) + dt * 5; if (o.hf > 1) { o.hf = 0; bbJet(x, z, 2, 1.7, true); } } }
               if (VIEW.horseG) { VIEW.horseG.visible = !bbPied(); VIEW.horseG.rotation.set(0, 0, 0); VIEW.horseG.position.set(0, 0, 0); } if (VIEW.footG) VIEW.footG.visible = bbPied();
               if (VIEW.sonneT > 0 || BB.sonW) { let r = bbPied() ? VIEW.footG : null; if (VIEW.horseG && !r) VIEW.horseG.traverse(o => { if (!r && o.userData && o.userData.human && o.userData.anim) r = o; }); if (r) { const WL = r.userData.life; lifeTick(r, dt, { look: null, cont: VIEW.sonneT > 0 ? 'SONNE' : null, arms: true }); BB.sonW = VIEW.sonneT > 0 || (WL && (WL.trDirty || WL.cw > 0.02)); } VIEW.sonneT = Math.max(0, VIEW.sonneT - dt); } }
