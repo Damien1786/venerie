@@ -10866,7 +10866,7 @@ void main() { vT = uv;
         const matBark = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
         // --- LE FEUILLAGE : des bouquets de feuilles peints sur des plans, autour d'un cœur feuillu ; éclairés comme un houppier entier ---
         // (les normales partent du centre de la couronne : la lumière tourne autour de l'arbre au lieu de facettes) ; le vent les agite, le soleil les traverse
-        const WINDU = { uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWind: { value: 1 }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) } };
+        const WINDU = { uDeg: { value: 0 }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 }, uWind: { value: 1 }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) } };
         function foliageAtlas(kind) {
             const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'), rng = mulberry32(kind === 'LEAF' ? 91 : 92);
             const sh = k => { const v = Math.max(0, Math.min(255, Math.round(255 * k))); return `rgb(${v},${v},${Math.round(v * 0.97)})`; };
@@ -10966,7 +10966,7 @@ void main() { vT = uv;
                     transformed.x += sin(uTime * 1.3 + ph) * hk; transformed.z += cos(uTime * 1.1 + ph * 1.3) * hk * 0.7;
                     transformed += normal * sin(uTime * 4.5 + dot(transformed, vec3(2.1, 1.7, 2.9)) + ph) * 0.02 * uWind;`)
                     .replace('#include <project_vertex>', '#include <project_vertex>\n vVP = mvPosition.xyz;');
-                sh.fragmentShader = 'uniform vec3 uSunV, uSunC;\nvarying vec3 vVP;\n' + sh.fragmentShader
+                sh.fragmentShader = 'uniform vec3 uSunV, uSunC;\nuniform float uDeg;\nvarying vec3 vVP;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', 'if (-vVP.z < uDeg) discard;\n#include <alphatest_fragment>')   /* (v10.76) uDeg : aux honneurs du pied, le feuillage plus près que la scène s'efface */
                     .replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'vIndirectFront').replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront')
                     .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'outgoingLight += diffuseColor.rgb * uSunC * pow(max(dot(normalize(vVP), uSunV), 0.0), 4.0) * 0.6;\n\tgl_FragColor = vec4( outgoingLight, diffuseColor.a );');
             };
@@ -33257,7 +33257,7 @@ void main() { vT = uv;
                 const ck = ho && ho.pied ? 'R' : 'B'; if (O.closeKey !== ck) { O.closeKey = ck; O.closeAt = honCloseCam(T, P, tg, ck === 'R' ? 1.4 : 1.15); }
                 want = new THREE.Vector3(O.closeAt.x, T.y + (ck === 'R' ? 0.4 : 0.72), O.closeAt.z); lookAt = T.clone(); lookAt.y -= 0.02; }
             if (O.fov0 == null) O.fov0 = camera.fov; { const fw = O.st === 'PRESENTE' && !large ? 38 : O.fov0; if (Math.abs(camera.fov - fw) > 0.05) { camera.fov += (fw - camera.fov) * Math.min(1, dt * 2.2); camera.updateProjectionMatrix(); } }   // on resserre le plan sur la bombe
-            O.cam = O.cam || camera.position.clone(); O.cam.lerp(want, Math.min(1, dt * (O.st === 'PRESENTE' ? 2.4 : 1.8))); O.look = O.look || lookAt.clone(); O.look.lerp(lookAt, Math.min(1, dt * 3)); camera.position.copy(O.cam); camera.lookAt(O.look);
+            O.cam = O.cam || camera.position.clone(); O.cam.lerp(want, Math.min(1, dt * (O.st === 'PRESENTE' ? 2.4 : 1.8))); O.look = O.look || lookAt.clone(); O.look.lerp(lookAt, Math.min(1, dt * 3)); camera.position.copy(O.cam); camera.lookAt(O.look); { const dv = O.cam.distanceTo(O.look) + 0.8; WINDU.uDeg.value += (dv - WINDU.uDeg.value) * Math.min(1, dt * 4); }
             honUnmask(camera.position, O.look);
             if (O.st === 'MARCHE') {   // il va à pas comptés, le pied sur sa bombe
                 const d = Math.hypot(O.to.x - P.x, O.to.z - P.z), st = Math.min(d, 1.25 * dt);
@@ -33281,7 +33281,7 @@ void main() { vT = uv;
         // le pied remis : la personne honorée le garde ; le piqueux se recouvre
         function honFin() {
             { const O = HAL.hon; if (O && O.fov0 != null) { camera.fov = O.fov0; camera.updateProjectionMatrix(); } }
-            const H = HAL, O = H.hon; if (!O) return; H.hon = null;
+            const H = HAL, O = H.hon; WINDU.uDeg.value = 0; if (!O) return; H.hon = null;
             document.getElementById('hon-choix').style.display = 'none';
             for (const g of O.hid || []) g.visible = true;
             const pq = O.pq; setHat(pq, true); if (pq.userData.anim) { const A = pq.userData.anim; for (const n of ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r']) hset(A, n, 0, 0, 0); humanAnim(pq, 0, 0.1); }
