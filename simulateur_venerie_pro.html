@@ -7741,13 +7741,13 @@ void main() { vT = uv;
             // et gagne les terriers de sa garenne (on passe alors le furet). Le premier échelon d'une carrière.
             'LAPIN':     { name: "Lapin", article: "un lapin", le: "le lapin", scentStr: 1.15, mount: 'PIED', ruse: "TERRIER",
                            sprintMps: 11, cruiseMps: 4.1, trotMps: 2.4, tiredMps: 3.0, sprintDur: 3, fondDur: 110,
-                           timeLimit: 900, timeK: 1, lostLimit: 120, pack: 10, followers: [1, 4], doubleRate: 1.3, doubleLen: [5, 25], remiseChance: 0.85, blasts: 2, prise: 'TERRE' },
+                           timeLimit: 900, timeK: 1, lostLimit: 120, pack: 10, followers: [3, 6], doubleRate: 1.3, doubleLen: [5, 25], remiseChance: 0.85, blasts: 2, prise: 'TERRE' },
             'LIEVRE':    { name: "Lièvre", article: "un lièvre", le: "le lièvre", scentStr: 1.3, mount: 'PIED', ruse: "CHANGE",
                            sprintMps: 19.4, cruiseMps: 9.5, trotMps: 5.5, tiredMps: 6.5, sprintDur: 12, fondDur: 340,
-                           timeLimit: 1500, timeK: 1, lostLimit: 150, pack: 18, packRange: [15, 20], followers: [2, 5], doubleRate: 0.9, doubleLen: [10, 60], remiseChance: 0.7, blasts: 2, prise: 'TERRE' },
+                           timeLimit: 1500, timeK: 1, lostLimit: 150, pack: 18, packRange: [15, 20], followers: [5, 9], doubleRate: 0.9, doubleLen: [10, 60], remiseChance: 0.7, blasts: 2, prise: 'TERRE' },
             'RENARD':    { name: "Renard", article: "un renard", le: "le renard", scentStr: 1.8, mount: 'CHEVAL', ruse: "TERRIER",
                            sprintMps: 13.5, cruiseMps: 8.5, trotMps: 5, tiredMps: 6.3, sprintDur: 15, fondDur: 520,
-                           timeLimit: 1200, timeK: 1, lostLimit: 150, pack: 20, followers: [4, 8], doubleRate: 0.2, doubleLen: [10, 40], remiseChance: 0.6, blasts: 3, prise: 'TERRE' },
+                           timeLimit: 1200, timeK: 1, lostLimit: 150, pack: 20, followers: [5, 9], doubleRate: 0.2, doubleLen: [10, 40], remiseChance: 0.6, blasts: 3, prise: 'TERRE' },
             'CHEVREUIL': { name: "Chevreuil", article: "un chevreuil", le: "le chevreuil", scentStr: 1.2, mount: 'CHEVAL', ruse: "NONE",
                            sprintMps: 24, cruiseMps: 10.5, trotMps: 6, tiredMps: 7, sprintDur: 10, fondDur: 350,
                            timeLimit: 1500, timeK: 1, lostLimit: 180, pack: 25, followers: [6, 10], doubleRate: 0.45, doubleLen: [10, 50], remiseChance: 0.4, blasts: 4, prise: 'TERRE' },
@@ -28110,12 +28110,12 @@ void main() { vT = uv;
             const type = GAME_TYPES[selectedAnimal];
             const RS = CAREER.on && CAREER.run ? CAREER.run : null, kF = RS ? (RS.special === 'STHUBERT' ? 1.8 : RS.special === 'OUVERTURE' || RS.invite ? 1.3 : 1) : 1;
             const FQ = state.fq = followerQuality();
-            const n = Math.max(1, Math.round((type.followers[0] + Math.floor(Math.random() * (type.followers[1] - type.followers[0] + 1))) * kF * FQ.n));
+            const n = Math.max(FQ.q < 0.35 ? 3 : 4, Math.round((type.followers[0] + Math.floor(Math.random() * (type.followers[1] - type.followers[0] + 1))) * kF * FQ.n));
             const c = camera.position, names = FOLLOWER_NAMES.slice().sort(() => Math.random() - 0.5);
             for (let tries = 0; followers.length < n && tries < 9000; tries++) {
                 const x = c.x + (Math.random() - 0.5) * 1100, z = c.z + (Math.random() - 0.5) * 1100;   // les suiveurs sont autour du rendez-vous
                 if (Math.abs(x) > HALF - 40 || Math.abs(z) > HALF - 40) continue;
-                if (AG.nb > 200 ? !(agAt(x, z) && (tries > 3000 || agVue(x, z) > 0.45)) : (!isRoadOrEdge(x, z) && Math.random() < 0.92)) continue;   // (v9.80) sur une allée (route, chemin, lisière, bordure de champ), là où la vue porte
+                if (AG.nb > 200 ? !(agAt(x, z) >= (tries > 4000 ? 1 : 2) && (tries > 2500 || agVue(x, z) > 0.45)) : (!isRoadOrEdge(x, z) && Math.random() < 0.92)) continue;   // (v9.80) sur une allée (route, chemin, lisière, bordure de champ), là où la vue porte
                 const mounted = isHorseHunt() ? Math.random() < 0.7 : Math.random() < 0.15;
                 if (isBlocked(x, z, 3, mounted) || LT[getLandId(x, z)].water) continue;
                 if (Math.hypot(x - c.x, z - c.z) < 50) continue;
@@ -28136,7 +28136,7 @@ void main() { vT = uv;
                     repost: 40 + Math.random() * 80, cooldown: Math.random() * 10, flash: 0, seen: new Set(), sight: null, pitch: 650 + Math.random() * 250, phase: 0, moving: 0 });
             }
         }
-        function clearFollowers() { for (const f of followers) scene.remove(f.mesh); followers.length = 0; closeDialog(); }
+        function clearFollowers() { for (const f of followers) scene.remove(f.mesh); followers.length = 0; CADRE.E = CADRE.S = CADRE.pr = null; CADRE.t = CADRE.sT = 0; CADRE.dit = -999; closeDialog(); }
         function closestFollower(maxD, notFollowing) {
             const c = camera.position; let best = null, bd = maxD;
             for (const f of followers) { if (notFollowing && f.mode === 'SUIVRE') continue; const d = Math.hypot(f.x - c.x, f.z - c.z); if (d < bd) { bd = d; best = f; } }
@@ -28211,6 +28211,93 @@ void main() { vT = uv;
             const v = pack.filter(h => h.mode === 'VOIE' || h.mode === 'ABOIS'); if (!v.length) return null;
             return { x: v.reduce((s, h) => s + h.mesh.position.x, 0) / v.length, z: v.reduce((s, h) => s + h.mesh.position.z, 0) / v.length };
         }
+        // (v10.78) CADRER L'ENCEINTE. L'enceinte : le bois d'un seul tenant entre ses allées, ses routes et ses lisières ; en plaine, le pays entre les chemins.
+        // Dès que les chiens (à défaut, le piqueux) y sont, un suiveur à chaque coin : de là il enfile deux allées. Les autres gardent les grands côtés, ou gagnent l'enceinte d'après.
+        // Selon la renommée de l'équipage et le niveau (FQ.q) : le temps de comprendre, le coin juste ou à côté, un coin oublié, ce qu'il voit.
+        const CADRE = { E: null, t: 0, mark: null, ring: null, gen: 0, dit: -999 };
+        function cadreBois(x, z) { const T = getTerrainData(x, z); return !!T.wood || (T.cover >= 0.6 && T !== T_.HAIE && !T.water); }
+        function cadreEnceinte(x, z) {
+            const n = AG.n, N = n * n, W = AG.w, M = CADRE.mark || (CADRE.mark = new Uint32Array(N)), Rg = CADRE.ring || (CADRE.ring = new Uint32Array(N)), cx = i => i * 8 - HALF + 4;
+            let [ci, cj] = agCell(x, z), s = -1;   // le point de départ : la case la plus proche qui n'est pas un chemin
+            for (let r = 0; r <= 4 && s < 0; r++) { let bd = 1e9; for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const i = ci + di, j = cj + dj; if (i < 1 || j < 1 || i >= n - 1 || j >= n - 1 || W[j * n + i] >= 2) continue; const d = Math.hypot(cx(i) - x, cx(j) - z) - (cadreBois(cx(i), cx(j)) ? 10 : 0); if (d < bd) { bd = d; s = j * n + i; } } }
+            if (s < 0) return null;
+            const plein = (bois, R, large) => {
+                const gen = ++CADRE.gen, Q = [s], ring = [], x0 = cx(s % n), z0 = cx((s / n) | 0); M[s] = gen; let sx = 0, sz = 0, nb = 0, cap = 0;
+                for (let q = 0; q < Q.length; q++) { const k = Q[q], i = k % n, j = (k / n) | 0; sx += cx(i); sz += cx(j); nb++;
+                    for (const [di, dj] of CADRE_V) { const ii = i + di, jj = j + dj; if (ii < 1 || jj < 1 || ii >= n - 1 || jj >= n - 1) continue; const kk = jj * n + ii; if (M[kk] === gen || Rg[kk] === gen) continue;
+                        const X = cx(ii), Z = cx(jj), loin = Math.hypot(X - x0, Z - z0) > R;
+                        if (W[kk] >= (large && !loin ? 3 : 2) || (bois && !cadreBois(X, Z) && !(large && W[kk] === 2)) || loin) { if (loin) cap++; if (W[kk]) { Rg[kk] = gen; ring.push({ x: X, z: Z, w: W[kk] }); } continue; }
+                        if (di && dj) continue;   // (on ne passe pas d'une case à l'autre par un coin : une allée en biais ferme l'enceinte)
+                        M[kk] = gen; Q.push(kk); } }
+                return { bois, ring, gen, Q, nb, cap, x: sx / nb, z: sz / nb, x0, z0 }; };
+            const sb = cadreBois(cx(s % n), cx((s / n) | 0)); let E = sb ? plein(true, 620) : null;
+            if (E && E.nb < 400 && E.ring.some(p => p.w >= 2)) { const L = plein(true, 170, true); if (L.nb > E.nb * 1.3) E = L; }   // autour d'une étoile, des triangles de quelques ares : on en prend plusieurs d'un coup, et l'on garde les allées qui en sortent
+            if (!E || E.nb < 90 || E.ring.length < 8) { E = plein(false, 480); if (E.nb < 300) E = plein(false, 230, true); }   // un bosquet de moins de 60 ares n'est pas une enceinte
+            // un côté du pays sans chemin : les lisières et les bords de champs, à bonne distance
+            if (!E.bois) { const sec = new Uint8Array(12), S = (X, Z) => Math.floor((Math.atan2(Z - E.z0, X - E.x0) / 6.2832 + 1) * 12) % 12; for (const p of E.ring) sec[S(p.x, p.z)] = 1;
+                const add = []; for (let j = 1; j < n - 1; j += 2) for (let i = 1; i < n - 1; i += 2) { const k = j * n + i; if (W[k] !== 1 || M[k] !== E.gen) continue; const X = cx(i), Z = cx(j), d = Math.hypot(X - E.x0, Z - E.z0); if (d > 190 && d < 480 && !sec[S(X, Z)]) add.push({ x: X, z: Z, w: 1 }); } E.ring.push(...add); }
+            return E.ring.length ? E : null;
+        }
+        const CADRE_V = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+        // d'ici, voit-on jusque-là ? Les troncs et le couvert arrêtent le regard, la butte aussi : un chemin tournant cache ce qui passe après le coude
+        function cadreVoit(ax, az, bx, bz, oeil, H, plat) {
+            const d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / (plat ? 9 : 6))), ya = plat ? 0 : groundHeight(ax, az) + (oeil || 1.7), yb = plat ? 0 : groundHeight(bx, bz) + (H || 0.5); let m = 0;
+            for (let i = 1; i < n; i++) { const u = i / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u, T = getTerrainData(x, z); if (T.wood) m += 1; else if (T.cover > 0.5) m += 0.6; if (m > 1.5) return false; if (!plat && groundHeight(x, z) > ya + (yb - ya) * u + 0.15) return false; }
+            return true;
+        }
+        // les postes : le coin d'où l'on voit le plus de pourtour, puis les points les plus loin de ceux déjà gardés
+        function cadrePostes(E, N) {
+            const lim = HALF - 40, R = E.ring.filter(p => Math.abs(p.x) < lim && Math.abs(p.z) < lim && !LT[getLandId(p.x, p.z)].water && !isBlocked(p.x, p.z, 2, true)), P = []; if (!R.length) return P;
+            const route = R.some(p => p.w >= 2), vu = p => { let c = 0; const st = Math.max(1, Math.floor(R.length / 16)); for (let i = 0; i < R.length; i += st) { const q = R[i], d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 230 && cadreVoit(p.x, p.z, q.x, q.z, 1.7, 0.5, true)) c += st; } return c; };
+            for (let k = 0; k < N; k++) { let b = null, bs = -1;
+                for (const p of R) { let d = k ? 1e9 : Math.hypot(p.x - E.x, p.z - E.z); for (const q of P) d = Math.min(d, Math.hypot(p.x - q.x, p.z - q.z)); if (k && d < 70) continue; const s = d * (route && p.w < 2 ? 0.75 : 1); if (s > bs) { bs = s; b = p; } }
+                if (!b) break;
+                if (k < 4) { let bv = -1, bb = b, c = 0; for (const p of R) { if (c >= 7) break; const d = Math.hypot(p.x - b.x, p.z - b.z); if (d > 30 || (route && p.w < 2 && b.w >= 2)) continue; c++; const v = vu(p) - d * 0.05; if (v > bv) { bv = v; bb = p; } } b = bb; }
+                P.push({ x: b.x, z: b.z, coin: k < 4, f: null }); }
+            return P;
+        }
+        function cadreLibres() { let n = 0; for (const f of followers) if (cadreLibre(f) && !(f.cad && CADRE.E && CADRE.E.posts.indexOf(f.cad) < 4 && CADRE.E.posts.includes(f.cad))) n++; return n; }
+        const cadreLibre = f => (f.mode === 'POSTE' || f.mode === 'MOVE') && !f.held && state.dialog !== f;
+        function cadreTick(dt) {
+            if ((CADRE.t -= dt) > 0 || !followers.length || AG.nb < 200) return; CADRE.t = 2.5;
+            // où est la chasse : les chiens en voie, sinon ceux qui quêtent, sinon le piqueux
+            const actif = pack.filter(h => h.mode === 'VOIE' || h.mode === 'ABOIS'), quete = actif.length ? actif : pack.filter(h => h.mode === 'QUETE'); if (!quete.length && !state.hasLaunched) return;
+            const c = camera.position, mid = A => { const X = A.map(h => h.mesh.position.x).sort((a, b) => a - b), Z = A.map(h => h.mesh.position.z).sort((a, b) => a - b); return { x: X[X.length >> 1], z: Z[Z.length >> 1] }; }, p = quete.length ? mid(quete) : { x: c.x, z: c.z };
+            const E0 = CADRE.E, q = (state.fq && state.fq.q) || 0.6, now = state.elapsed;
+            // on ne change pas d'enceinte pour une pointe sur l'allée : il faut que la chasse en soit sortie depuis un moment
+            if (E0) { const k = agCell(p.x, p.z), dedans = CADRE.mark[k[1] * AG.n + k[0]] === E0.gen || AG.w[k[1] * AG.n + k[0]] >= 2 || Math.hypot(p.x - E0.px, p.z - E0.pz) < 40; E0.hors = dedans && !(E0.cap && !E0.bois && Math.hypot(p.x - E0.px, p.z - E0.pz) > 190) ? 0 : (E0.hors || 0) + 2.5; }
+            if (!E0 || E0.hors > (E0.bois ? 2 : 6) + 9 * (1 - q)) { const Sv = CADRE.S, kp = agCell(p.x, p.z), ks = kp[1] * AG.n + kp[0]; if (Sv) for (const k of Sv.Q) CADRE.mark[k] = Sv.gen; const passe = Sv && (CADRE.mark[ks] === Sv.gen || Math.hypot(p.x - Sv.px, p.z - Sv.pz) < 60);   // l'enceinte d'après, déjà cadrée : la chasse y est
+                const E = passe ? Sv : cadreEnceinte(p.x, p.z); if (!E) { if (E0) E0.hors = 0; return; }
+                CADRE.S = null; CADRE.sT = now + 5; E.px = p.x; E.pz = p.z; E.t = now; if (passe) { E.hors = 0; CADRE.E = E; bstat('cadre:anticipée'); } else { E.posts = cadrePostes(E, Math.min(9, 4 + Math.floor(followers.filter(cadreLibre).length * 0.3)));
+                for (const o of E.posts) if (o.coin && E.posts.indexOf(o) >= 2 && Math.random() < 0.5 * (0.75 - q)) o.vide = true;   // un équipage peu suivi : un coin oublié
+                for (const f of followers) if (f.cad) { const o = E.posts.find(o => !o.f && !o.vide && Math.hypot(o.x - f.cad.x, o.z - f.cad.z) < 60); f.cad = o || null; if (o) { o.f = f; o.but = { x: o.x, z: o.z }; f.cadT = now; } }   // celui qui garde déjà ce coin y reste
+                CADRE.E = E; bstat(E.bois ? 'cadre:bois' : 'cadre:plaine'); } }
+            // l'enceinte d'après : là où l'animal se porte, tant qu'il reste du monde pour la garder (un équipage suivi lit la chasse, un autre la suit)
+            else if (state.hasLaunched && now > (CADRE.sT || 0) && q > 0.3) { CADRE.sT = now + 7 + 8 * (1 - q); const P0 = CADRE.pr, a = animalGroup.position, n = AG.n; CADRE.pr = { x: p.x, z: p.z }; const dx = a.x - p.x + (P0 ? p.x - P0.x : 0), dz = a.z - p.z + (P0 ? p.z - P0.z : 0), dl = Math.hypot(dx, dz);
+                if (dl > 25) { for (const k of E0.Q) CADRE.mark[k] = E0.gen; let P = null; for (let u = 60; u <= 420 && !P; u += 30) { const x = a.x + dx / dl * u, z = a.z + dz / dl * u; if (Math.abs(x) > HALF - 60 || Math.abs(z) > HALF - 60) break; const k = agCell(x, z); if (AG.w[k[1] * n + k[0]] < 2 && CADRE.mark[k[1] * n + k[0]] !== E0.gen) P = { x: x + dx / dl * 12, z: z + dz / dl * 12 }; }
+                    if (P && CADRE.S) { for (const k of CADRE.S.Q) CADRE.mark[k] = CADRE.S.gen; const k = agCell(P.x, P.z); if (CADRE.mark[k[1] * n + k[0]] === CADRE.S.gen) P = null; for (const j of E0.Q) CADRE.mark[j] = E0.gen; }   // (la même qu'avant)
+                    if (P && cadreLibres() >= 3) { const E = cadreEnceinte(P.x, P.z); for (const k of E0.Q) CADRE.mark[k] = E0.gen; if (E) { E.px = P.x; E.pz = P.z; E.t = now; E.posts = cadrePostes(E, 4).filter(o => !E0.posts.some(w => w.f && Math.hypot(w.x - o.x, w.z - o.z) < 45)); for (const f of followers) if (f.cad && CADRE.S && CADRE.S.posts.includes(f.cad)) { f.cad.f = null; f.cad = null; } CADRE.S = E; bstat('cadre:suivante'); } } } }
+            const E = CADRE.E, v = f => f.speed * (f.mounted ? 1.1 : 1.2), PP = CADRE.S ? E.posts.slice(0, 4).concat(CADRE.S.posts, E.posts.slice(4)) : E.posts;
+            for (const o of PP) if (o.f && (o.f.cad !== o || !(cadreLibre(o.f) || o.f.mode === 'RAPPORT') || !followers.includes(o.f))) o.f = null;
+            for (const o of PP) { if (o.f || o.vide) continue; let b = null, bt = 1e9;   // les coins d'abord (ils sont en tête), chacun au plus vite rendu
+                for (const f of followers) { if (!cadreLibre(f) || f.cad || (f.cadNon || 0) > now) continue; const d = Math.hypot(f.x - o.x, f.z - o.z), T = d * 1.35 / v(f); if (d < (f.mounted ? 1500 : 600) && T < bt) { bt = T; b = f; } }
+                if (!b) continue; b.cad = o; o.f = b; b.cadT = now + (o.coin ? 1 : 1.8) * (1 + (1 - q) * 16 * Math.random() + (1 - b.skill) * 6); b.cadVu = false;
+                const er = Math.random() < (1 - b.skill) * (1.3 - q) ? 35 + 85 * Math.random() : 0; o.but = { x: o.x, z: o.z };   // le novice se poste un peu à côté du coin
+                if (er) { const L = (E.posts.includes(o) ? E : CADRE.S).ring.filter(r => { const d = Math.hypot(r.x - o.x, r.z - o.z); return d > er * 0.7 && d < er * 1.3 && r.w >= 2; }); if (L.length) { const r = L[Math.floor(Math.random() * L.length)]; o.but = { x: r.x, z: r.z }; } } }
+            for (const f of followers) { const o = f.cad; if (!o) continue; if (o.f !== f) { f.cad = null; continue; }
+                if (!cadreLibre(f) || now < f.cadT || (f.mode === 'MOVE' && f.pgoal === o.but)) continue;
+                const d = Math.hypot(f.x - o.but.x, f.z - o.but.z); if (d < 14) { if (!o.la) { o.la = now; if (o.coin) bstat('cadre:coin-tenu'); } continue; }
+                if (followerRoute(f, o.but.x, o.but.z, 16) && f.plen < (f.mounted ? 2200 : 800)) { f.pgoal = o.but; f.mode = 'MOVE'; f.moveT = now; } else { f.path = null; f.tx = f.x; f.tz = f.z; f.mode = 'POSTE'; f.cad = null; o.f = null; f.cadNon = now + 60; } }
+            const coins = E.posts.filter(o => o.coin), tenus = coins.filter(o => o.la && o.f).length;
+            if (!E.dit && coins.length === 4 && tenus === 4 && LVL().hudModes && now - CADRE.dit > 240) { E.dit = true; CADRE.dit = now; showBanner(`👥 L'enceinte est cadrée : un suiveur à chaque coin.`, 5); }
+        }
+        // ce que voit un suiveur : tout près comme avant ; et, du coin, l'animal qui saute l'allée, aussi loin qu'elle est droite
+        function suiveurVoit(f, x, z, K) {
+            const d = Math.hypot(f.x - x, f.z - z), T = getTerrainData(x, z), R = CONFIG.followerSight * ((state.fq && state.fq.sight) || 1) * (0.8 + 0.4 * f.skill) * (1 - 0.7 * T.cover); if (d < R) return true;
+            if (T.wood || T.cover > 0.45) return false; const q = (state.fq && state.fq.q) || 0.6, L = ({ DEBUTANT: 270, INTERMEDIAIRE: 220, EXPERT: 170 }[selectedLevel] || 150) * (0.65 + 0.5 * q) * (/LIEVRE|LAPIN/.test(selectedAnimal) ? 0.7 : selectedAnimal === 'RENARD' ? 0.8 : 1);
+            if (d > L || f.moving && d > L * 0.5) return false; const now = state.elapsed, V = f.vig || (f.vig = {}), e = V[K] || (V[K] = { t: -99 }); if (now - e.t > 7) { e.ok = Math.random() < 0.3 + 0.4 * f.skill + 0.3 * q; } e.t = now;   // distrait, il regardait ailleurs : une fois par passage
+            if (!e.ok || (e.n = (e.n || 0) + 1) % 6) return false; return cadreVoit(f.x, f.z, x, z, f.mounted ? 2.6 : 1.7, 0.5);
+        }
         // Cadrer la chasse : se poster en avant de la meute, sur un chemin ou en lisière, là où l'animal risque de passer
         function followerChooseCadre(f) {
             const pc = packCentroid() || { x: camera.position.x, z: camera.position.z }, C = [];
@@ -28221,7 +28308,7 @@ void main() { vT = uv;
             if (state.hasLaunched && typeof mainCurve !== 'undefined' && mainCurve && Math.random() < f.skill * 0.85) {
                 const L0 = mainCurve.getLength(), ahead = Math.min(1, (state.hareDist - state.curveOffset + 120 + 200 * Math.random()) / L0), P = mainCurve.getPointAt(ahead), spread = 160 * (1.2 - f.skill);
                 for (let k = 0; k < 60 && C.length < 5; k++) { const x = P.x + (Math.random() - 0.5) * spread * 2, z = P.z + (Math.random() - 0.5) * spread * 2;
-                    if (ok(x, z, 60)) C.push({ x, z, v: agVue(x, z) + 0.2 }); }
+                    if (ok(x, z, 60)) C.push({ x, z, v: agVue(x, z) + 0.2 + (agAt(x, z) >= 2 ? 0.5 : 0) }); }
             }
             if (C.length < 3) {
                 const err = (Math.random() - 0.5) * 1.6 * (1.25 - f.skill), ca = Math.cos(err), sa = Math.sin(err);
@@ -28229,7 +28316,7 @@ void main() { vT = uv;
                 for (let k = 0; k < 50 && C.length < 6; k++) {
                     const d = 150 + Math.random() * 300, side = (Math.random() - 0.5) * 220;
                     const x = pc.x + ux * d - uz * side, z = pc.z + uz * d + ux * side;
-                    if (ok(x, z, k < 35 ? 50 : 0)) C.push({ x, z, v: agVue(x, z) }); }
+                    if (ok(x, z, k < 35 ? 50 : 0)) C.push({ x, z, v: agVue(x, z) + (agAt(x, z) >= 2 ? 0.5 : 0) }); }
             }
             // (v9.80) le poste où la vue porte le mieux, et que l'on gagne par les allées (routes, chemins, lisières, bordures de champs) — jamais à travers l'enceinte
             C.sort((p, q) => q.v - p.v);
@@ -28239,7 +28326,7 @@ void main() { vT = uv;
         }
         // (v9.80) PAR LES ALLÉES. L'itinéraire d'un suiveur jusqu'au point d'allée le plus proche de (x, z) ; faux s'il n'y en a pas.
         function followerRoute(f, x, z, rGoal) {
-            const a = agNearest(f.x, f.z, 3), b = agNearest(x, z, Math.ceil((rGoal || 12) / 8)); if (!a || !b) return false;   // (rayons en cases de 8 m)
+            const a = agNearest(f.x, f.z, 15), b = agNearest(x, z, Math.ceil((rGoal || 12) / 8)); if (!a || !b) return false;   // (rayons en cases de 8 m)
             const R = agPath(a, b); if (!R) return false;
             f.path = R.pts; f.pi = 0; f.plen = R.len; f.pgoal = { x, z }; const e = R.pts[R.pts.length - 1];
             if (Math.hypot(e.x - x, e.z - z) < 7) { e.x = x; e.z = z; }   // le but est sur l'allée : on y va au mètre près
@@ -28278,9 +28365,9 @@ void main() { vT = uv;
             state.followerGlobalCd -= dt;
             const a = animalGroup.position, st = state.animalState, c = camera.position;
             const visible = animalGroup.visible && (st === 'FLUSH' || st === 'TIRED' || st === 'DOUBLE' || st === 'RABAT' || st === 'REMISE' || st === 'BAYED' || st === 'BAT_EAU' || st === 'HARDE');
-            const coverAt = getTerrainData(a.x, a.z).cover;
             const suiv = followers.filter(f => f.mode === 'SUIVRE'), hy = camera.rotation.y, bx = Math.sin(hy), bz = Math.cos(hy);   // derrière vous
             { const PV = state.pv || (state.pv = { x: c.x, z: c.z, vx: 0, vz: 0 }); if (dt > 0) { const k = Math.min(1, dt / 1.5), ux = (c.x - PV.x) / dt, uz = (c.z - PV.z) / dt; if (Math.hypot(ux, uz) < 18) { PV.vx += (ux - PV.vx) * k; PV.vz += (uz - PV.vz) * k; } PV.x = c.x; PV.z = c.z; } }   // (v9.80) où va le piqueux : sa vitesse lissée sur 1,5 s
+            cadreTick(dt);
             followers.forEach((f, idx) => {
                 f.cooldown -= dt; f.flash -= dt; f.repost -= dt;
                 if (f.mode === 'SUIVRE' && f.followUntil && state.elapsed > f.followUntil) { f.followUntil = 0; f.mode = 'POSTE'; f.repost = 0; }
@@ -28288,8 +28375,7 @@ void main() { vT = uv;
                     followerSuivreRoute(f, c.x + (bx * ca - bz * sa) * r, c.z + (bx * sa + bz * ca) * r); }
                 f.moving = 0;
                 if (f.mode === 'GUIDE') {   // il vous mène là où il a vu l'animal, en vous attendant — (v9.80) par les allées, jusqu'au bord de l'enceinte
-                    if (!f.path && !f.gDirect) f.gDirect = !followerRoute(f, f.guide.x, f.guide.z, 20);
-                    if (f.gDirect) { f.tx = f.guide.x; f.tz = f.guide.z; }
+                    if (!f.path && !followerRoute(f, f.guide.x, f.guide.z, 20) && !followerRoute(f, f.guide.x, f.guide.z, 160)) { f.tx = f.x; f.tz = f.z; }   // (v10.78) sans allée qui y mène, il montre du bras : il n'entre pas dans l'enceinte
                     const dp = Math.hypot(f.x - c.x, f.z - c.z);
                     if (Math.hypot(f.tx - f.x, f.tz - f.z) < 3) {
                         const gd = Math.hypot(f.guide.x - f.x, f.guide.z - f.z);
@@ -28307,12 +28393,12 @@ void main() { vT = uv;
                 }
                 if (f.mode === 'MOVE' || f.mode === 'SUIVRE' || f.mode === 'ARRETER' || f.mode === 'RAPPORT' || (f.mode === 'GUIDE' && Math.hypot(f.x - c.x, f.z - c.z) <= 30)) {
                     if (f.mode === 'MOVE' && !f.path && !followerRoute(f, f.tx, f.tz, 6)) { f.mode = 'POSTE'; f.tx = f.x; f.tz = f.z; }
-                    const W = f.mode !== 'ARRETER' && !(f.mode === 'GUIDE' && f.gDirect) ? followerWaypoint(f) : null, gx = W ? W.x : f.tx, gz = W ? W.z : f.tz;   // (v9.80) le prochain point de passage sur l'allée
+                    const W = followerWaypoint(f), gx = W ? W.x : f.tx, gz = W ? W.z : f.tz;   // (v9.80) le prochain point de passage sur l'allée
                     const dx = gx - f.x, dz = gz - f.z, d = Math.hypot(f.tx - f.x, f.tz - f.z), dw = Math.hypot(dx, dz) || 1;
                     if (f.mode === 'SUIVRE') f.going = f.going ? d > 2.5 : d > 7;   // il ne repart que si vous vous éloignez (pas de piétinement)
                     if (f.mode === 'SUIVRE' ? f.going : d > 2) {
                         const t = getTerrainData(f.x, f.z);
-                        let sp = f.speed * (t.water ? 1 : Math.max(f.mode === 'ARRETER' ? 0.6 : 0.3, f.mounted ? t.horse : t.speed)) * (f.mode === 'SUIVRE' && d > 60 ? 1.8 : f.mode === 'ARRETER' ? 2.2 : f.mode === 'GUIDE' ? (f.mounted ? 1.3 : 1.5) : f.mode === 'RAPPORT' ? (f.mounted ? 1.35 : 1.6) : 1);
+                        let sp = f.speed * (t.water ? 1 : Math.max(f.mode === 'ARRETER' ? 0.6 : 0.3, f.mounted ? t.horse : t.speed)) * (f.mode === 'SUIVRE' && d > 60 ? 1.8 : f.mode === 'ARRETER' ? 2.2 : f.mode === 'GUIDE' ? (f.mounted ? 1.3 : 1.5) : f.mode === 'RAPPORT' ? (f.mounted ? 1.35 : 1.6) : f.mode === 'MOVE' && f.cad && d > 40 ? (f.mounted ? 1.35 : 1.3) : 1);
                         if (t.water && !(f.jump && f.jump.t >= 0)) sp = wadeV(f.x, f.z, f.mounted ? 1.3 : 1.25, sp, f.mounted ? SWIM_V.CHEVAL : SWIM_V.HOMME, f.mounted ? 14 : 6);   // v9.45 : dans l'eau, selon la profondeur   // (pour arrêter : au grand galop, par les traverses)
                         const vaim = f.mounted && VINES.size ? vineAim(f.x, f.z, gx, gz) : null, atx = vaim ? vaim.x : gx, atz = vaim ? vaim.z : gz;   // (v9.71) dans la vigne, à cheval : par le bout des rangs
                         const fa = bldAim(f.bav || (f.bav = {}), { x: f.x, z: f.z }, atx, atz, true), fax = fa ? fa.x - f.x : atx - f.x, faz = fa ? fa.z - f.z : atz - f.z, fal = Math.hypot(fax, faz) || 1;   // une maison entre deux : il en fait le tour
@@ -28344,7 +28430,7 @@ void main() { vT = uv;
                             if (!ok && (onObs || inObs) && !(inObs ? loose(nx0, nz0) : isBlocked(nx0, nz0, 1.5, f.mounted))) { nx = nx0; nz = nz0; ok = true; }   // pas d'autre issue : il passe quand même
                             if (!ok) { nx = f.x; nz = f.z; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 4 && f.mode === 'MOVE') { f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.stuck = 0; } else if (f.stuck > 3 && f.path && f.mode !== 'MOVE') { f.path = null; f.planT = 0; f.stuck = 0; } }
                         }
-                        { let px = nx, pz = nz; for (const o of followers) { if (o === f) continue; const ex = px - o.x, ez = pz - o.z, e = Math.hypot(ex, ez); if (e < 3.2 && e > 1e-3) { px += ex / e * (3.2 - e) * 0.5; pz += ez / e * (3.2 - e) * 0.5; } }
+                        { let px = nx, pz = nz; for (const o of followers) { if (o === f) continue; const ex = px - o.x, ez = pz - o.z, e = Math.hypot(ex, ez); if (e < 3.2 && e > 1e-3) { const k = (3.2 - e) * 0.5; let qx = ex / e * k, qz = ez / e * k; const ux = dx / dw, uz = dz / dw, al = qx * ux + qz * uz; if (al < 0) { qx -= ux * al - uz * al; qz -= uz * al + ux * al; } px += qx; pz += qz; } }   /* (v10.78) deux cavaliers nez à nez se croisent par la droite, au lieu de se pousser en arrière */
                           if ((px !== nx || pz !== nz) && ((f.jump && f.jump.t >= 0) || !fb(px, pz))) { nx = px; nz = pz; } }   // (v10.03) écartés l'un de l'autre, mais pas dans une clôture ni un tronc   // pas deux cavaliers au même endroit
                         if (f.mounted && VINES.size && !(f.jump && f.jump.t >= 0)) { const r = vineHorse(f.x, f.z, nx, nz); if (r) { nx = r.x; nz = r.z; } }   // (v9.71) à cheval, le suiveur suit les rangs de vigne comme le piqueux : jamais au travers
                         if (Math.hypot(nx - f.x, nz - f.z) > 0.01) { if (fa) f.mesh.lookAt(fa.x, f.mesh.position.y, fa.z); else f.mesh.lookAt(gx, f.mesh.position.y, gz); f.moving = sp; }
@@ -28353,13 +28439,13 @@ void main() { vT = uv;
                         if (W && !t.water && !(f.jump && f.jump.t >= 0)) { f.pwT = (f.pwT || 0) + dt;   // (pas dans l'eau : au gué, on avance lentement)
                             if (f.pwT > 5) { const pd = Math.hypot(gx - nx, gz - nz);
                                 if (f.pwP === f.path && f.pwPi === f.pi && pd > f.pwD - 2.5) { bstat('suiveur:piétine');
-                                    if (f.mode === 'MOVE') { f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.moving = 0; f.repost = 20 + Math.random() * 30; } else { f.path = null; f.planT = 0; } }
+                                    if (f.mode === 'MOVE') { f.mode = 'POSTE'; f.path = null; f.tx = f.x; f.tz = f.z; f.moving = 0; f.repost = 20 + Math.random() * 30; if (f.cad) { f.cad.f = null; f.cad = null; f.cadNon = state.elapsed + 45; } (window.PIET || (window.PIET = [])).push([f.mounted, f.x | 0, f.z | 0, gx | 0, gz | 0, +pd.toFixed(1)]); } else { f.path = null; f.planT = 0; } }
                                 f.pwT = 0; f.pwD = pd; f.pwP = f.path; f.pwPi = f.pi; } }
                     } else if (f.mode === 'ARRETER') { f.moving = 0; f.mesh.lookAt(H0x(), f.mesh.position.y, H0z()); }   // au point de coupe : il attend les chiens
                     else if (f.mode === 'MOVE') { f.mode = 'POSTE'; f.path = null; f.repost = CONFIG.followerRepost[0] + Math.random() * (CONFIG.followerRepost[1] - CONFIG.followerRepost[0]); }
                 }
                 // les cavaliers se reportent d'eux-mêmes en avant pour cadrer la chasse
-                if (f.mode === 'POSTE' && !f.held && state.hasLaunched && f.repost <= 0) {
+                if (f.mode === 'POSTE' && !f.held && !f.cad && state.hasLaunched && f.repost <= 0) {
                     f.repost = (CONFIG.followerRepost[0] + Math.random() * (CONFIG.followerRepost[1] - CONFIG.followerRepost[0])) * (1.55 - 0.75 * f.skill);
                     if (f.mounted || Math.random() < 0.3 + 0.4 * f.skill) followerChooseCadre(f);
                 }
@@ -28378,13 +28464,13 @@ void main() { vT = uv;
                 }
                 // ce qu'il voit
                 if (f.cooldown > 0 || state.followerGlobalCd > 0) return;
-                if (visible && state.elapsed - (f.lastLui ?? -999) > 120 && Math.hypot(f.x - a.x, f.z - a.z) < CONFIG.followerSight * ((state.fq && state.fq.sight) || 1) * (0.8 + 0.4 * f.skill) * (1 - 0.7 * coverAt)) { followerSignal(f, a.x, a.z, 'LUI', null); return; }
+                if (visible && state.elapsed - (f.lastLui ?? -999) > 120 && suiveurVoit(f, a.x, a.z, 'L')) { followerSignal(f, a.x, a.z, 'LUI', null); return; }
                 const pcx = packCentroid();
                 for (const w of wildlife) {
                     if (!w.same || w.mode !== 'FLEE' || f.seen.has(w)) continue;
                     const wp = w.mesh.position;
                     if (pcx && Math.hypot(wp.x - pcx.x, wp.z - pcx.z) > 350) continue;   // un change loin de la chasse n'intéresse personne
-                    if (Math.hypot(f.x - wp.x, f.z - wp.z) < CONFIG.followerSight * (1 - 0.7 * getTerrainData(wp.x, wp.z).cover)) { f.seen.add(w); followerSignal(f, wp.x, wp.z, 'CHANGE', w); break; }
+                    if (Math.hypot(f.x - wp.x, f.z - wp.z) < 300 && suiveurVoit(f, wp.x, wp.z, w.cadK || (w.cadK = 'W' + Math.random()))) { f.seen.add(w); followerSignal(f, wp.x, wp.z, 'CHANGE', w); break; }
                 }
             });
             if (state.dialog && Math.hypot(state.dialog.x - c.x, state.dialog.z - c.z) > Math.max(25, ((state.fq && state.fq.hail) || 15) + 12)) closeDialog();
@@ -28556,15 +28642,17 @@ void main() { vT = uv;
                 // le chien de tête du change, et le point où lui couper la route (devant lui, d'autant plus loin qu'on en est loin)
                 const w = H[0].prey, P = new THREE.Vector3();
                 let lead = H[0], dist = 1e9; for (const h of H) { const d = Math.hypot(h.mesh.position.x - f.x, h.mesh.position.z - f.z); if (d < dist) { dist = d; lead = h; } }
-                // il coupe au-devant : un point de la fuite du change où il arrivera avant les chiens (il connaît le pays, il prend les traverses)
+                // il coupe au-devant : un point de la fuite du change où il arrivera avant les chiens (il connaît le pays)
                 if (!f.cut || state.elapsed > f.cutT) { f.cutT = state.elapsed + 3; f.cut = null;
                     if (w && w.curve) { const L = w.curveLen, lp = lead.mesh.position; let uh = 0, bd = 1e9;
                         for (let k = 0; k <= 40; k++) { w.curve.getPointAt(k / 40, P); const d = Math.hypot(P.x - lp.x, P.z - lp.z); if (d < bd) { bd = d; uh = k / 40; } }
                         const vf = f.speed * 2.2 * 0.8, vh = 11;
                         for (let k = 1; k <= 30; k++) { const u = Math.min(1, uh + k / 30 * (1 - uh)); w.curve.getPointAt(u, P); const tf = Math.hypot(P.x - f.x, P.z - f.z) / vf, th = (u - uh) * L / vh;
-                            if (tf < th * 0.9) { f.cut = { x: P.x, z: P.z }; break; } } } }
-                if (f.cut) { f.tx = f.cut.x; f.tz = f.cut.z; } else { const lp = lead.mesh.position, hd = headingOf(lead.mesh); f.tx = lp.x + hd.x * 40; f.tz = lp.z + hd.z * 40; }
-                if (dist < 40) {   // le fouet claque : « Derrière ! »
+                            if (tf * 1.25 < th * 0.9 && agNearest(P.x, P.z, 2)) { f.cut = { x: P.x, z: P.z }; break; } } }
+                    // (v10.78) par les allées, jusqu'à celle que les chiens vont sauter ; seul le piqueux entre dans l'enceinte
+                    let g = f.cut; if (!g) { const lp = lead.mesh.position, hd = headingOf(lead.mesh); g = { x: lp.x + hd.x * 40, z: lp.z + hd.z * 40 }; }
+                    if (!followerRoute(f, g.x, g.z, 24) && !followerRoute(f, g.x, g.z, 240)) { f.path = null; f.tx = f.x; f.tz = f.z; } }
+                if (dist < 50) {   // le fouet claque : « Derrière ! »
                     playWhip(Math.hypot(f.x - camera.position.x, f.z - camera.position.z)); const nb = H.filter(h => h.mesh.position.distanceTo(new THREE.Vector3(f.x, h.mesh.position.y, f.z)) < 60);
                     const got = f.stopFail ? nb.filter(() => Math.random() < 0.35) : nb;
                     for (const h of got) { h.mode = 'ARRETE'; h.holder = f; h.prey = null; h.arreteT = state.elapsed; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; h.chgStop = true; }
@@ -29747,7 +29835,7 @@ void main() { vT = uv;
                 for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
                     if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
                     const kk = jj * n + ii, wv = W[kk]; if (!wv || cl[kk] === gen) continue;
-                    const ng = g[k] + (di && dj ? 1.414 : 1) * (wv === 3 ? 0.8 : wv === 2 ? 0.85 : 1.15);
+                    const ng = g[k] + (di && dj ? 1.414 : 1) * (wv === 3 ? 0.8 : wv === 2 ? 0.85 : 2.4);   /* (v10.78) la lisière, le bord d'un champ : seulement s'il n'y a pas de chemin (1,15 avant) */
                     if (st[kk] !== gen || ng < g[kk]) { g[kk] = ng; st[kk] = gen; came[kk] = k; push(ng + hf(kk), kk); }
                 }
             }
