@@ -36,7 +36,7 @@ Certains scripts acceptent un autre fichier avec la variable `FILE` (par exemple
 | `prise_contact.js` | (v10.09) la gueule au contact : distance du creux de la gueule à la peau de l'animal, saisi puis à terre, au jeu et dans le film. `ANIMAL=LIEVRE` (défaut), `LAPIN`, `RENARD`, `CHEVREUIL` ; tolérance de 2 cm de plus pour les deux derniers. `PENTE=0.12` (v10.10) : sur un sol en pente d'au moins 12 %, hors eau et ponts. Planche `captures/prise_contact_<ANIMAL>.png` | 1 à 2 min (v10.60) `VA=CROCHET\|CULBUTE\|SAUT\|DOUBLE\|NET` : la variante |
 | `temps_vent.js` | (v10.57) la part de chaque temps selon la saison et la distance à la mer, la durée des averses, la journée de pluie, le vent entendu en plaine, à la lisière et au bois. `MAP=`, `SAISON=`, `IMG=1` |
 | `nuit_lievre.js` | (v10.57) la nuit du lièvre : ce qui reste au gagnage et sur la retirée, les voies des autres lièvres, le lien entre rapprocher et menée. Argument : la nuit en JSON |
-| `saut_cheval.js` | (v10.58) le saut du cheval en trois temps, de profil : appel, vol, réception |
+| `saut_cheval.js` | (v10.68) le saut du cheval en six temps, joué au galop : sabots au sol quand ils portent, au-dessus de l'obstacle, postérieurs ensemble, pas d'à-coup (`H=` hauteur, `V=` vitesse, `PH=` instant de la foulée ; planche de douze images) |
 | `servir.js` | (v10.59) servir l'animal : défaut de l'épaule, coup manqué, entaille, animal blessé. Argument : l'animal |
 | `chien_blesse.js` | (v10.59) le chien blessé pansé, porté au camion, ou ramené par un valet |
 | `betail_chasse.js` | (v10.60) le bétail au passage : indifférent, au galop, échappé puis rentré, qui charge. Argument : les cas ; `ESPECE=` |
