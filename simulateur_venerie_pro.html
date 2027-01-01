@@ -16670,9 +16670,9 @@ void main() { vT = uv;
                 : m === 'moyenne' ? "Le valet : « Voie ordinaire : ça tiendra dans l'herbe et le couvert, moins sur la terre nue et les chemins. »"
                 : m === 'médiocre' ? "Le valet fait la moue : « Ça ne sent guère. Ils vont peiner même au pré ; il faudra les aider aux défauts. »"
                 : "Le valet secoue la tête : « Mauvaise voie : elle ne tiendra presque nulle part, un peu mieux dans le fourré et les cultures hautes. Il faudra beaucoup les aider. »"; }
-        // (v10.74) LA VOIE, PLUS SOUVENT MAUVAISE au lièvre (et au lapin), d'après une vraie saison : 17 journées notées, la menée bonne ou excellente 2 fois seulement, le rapprocher presque toujours mauvais.
-        //  Saison sèche : on n'en prend qu'une partie, en Expert et en Tradition ; un peu en Intermédiaire ; rien ne change en Débutant, en mission, dans la chasse guidée.
-        const VOIE_DURE = { DEBUTANT: 0, INTERMEDIAIRE: 0.06, EXPERT: 0.15 };
+        // (v10.74) LA VOIE DU JOUR au lièvre (et au lapin) : à peine plus dure en Expert et en Tradition, inchangée ailleurs, en mission et dans la chasse guidée.
+        //  Ne pas la durcir davantage d'après un seul début de saison : les années ordinaires, les voies sont bien meilleures.
+        const VOIE_DURE = { DEBUTANT: 0, INTERMEDIAIRE: 0, EXPERT: 0.04 };
         function tirerVoieJour() {
             const d = (selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN') && !window.ADV_ON && !window.BB_ON && !(BOOT && BOOT.tuto) ? VOIE_DURE[selectedLevel] || 0 : 0;
             return (state.voieJour = 0.85 + Math.random() * 0.3 - d * (0.6 + 0.8 * Math.random())); }
