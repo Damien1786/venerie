@@ -34,7 +34,7 @@ const JEU = 'file://' + path.resolve(__dirname, '..') + '/', FILE = process.env.
     let t = 0;
     while (state.gameStarted && t < DUREE) { if (isMounted()) state.autoRide = true; simStep(1 / 30); t += 1 / 30;
       state.isPaused = false; packLoopTick(1 / 30); state.isPaused = true;
-      if (state.hasLaunched) { st.loopT += 1 / 30; const o = PACKLOOP.L.MEUTE_MENEE; if (o && o.cur > 0.05) st.loopOn += 1 / 30; if (pack.some(h => h.mode === 'VOIE' && !h.prey)) st.menant += 1 / 30; } }
+      if (state.hasLaunched) { st.loopT += 1 / 30; const on = ["MEUTE_MENEE", "MEUTE_LOIN", "MEUTE_FORLONGE"].reduce((v, k) => v + (PACKLOOP.L[k] ? PACKLOOP.L[k].cur : 0), 0); if (on > 0.05) st.loopOn += 1 / 30; if (pack.some(h => h.mode === 'VOIE' && !h.prey)) st.menant += 1 / 30; } }
     // une balance et un hurlement au perdu forcés, près du piqueux
     const c = camera.position, h0 = pack[0]; const pr = { x: c.x + 20, z: c.z + 10 }; PACKLOOP.act = 0;
     await new Promise(r => setTimeout(r, 300)); playHoundVoice(pr, h0.voice, 1, false, false, 'BALANCE'); await new Promise(r => setTimeout(r, 900)); playHoundVoice(pr, h0.voice, 1, false, false, 'HURLE');
