@@ -240,6 +240,7 @@
         .level-opt.selected { border-color: #ffaa00; opacity: 1; background: #3a2e1c; }
         .animal-sub { font-size: 0.7rem; color: #aaa; margin-top: 3px; }
         .btn-small { font-size: 0.9rem; padding: 10px 18px; }
+        .adv-dif { gap: 8px; margin-top: 8px; } .adv-dif .btn { margin: 0; padding: 8px 11px; font-size: 0.85rem; }
         #meute-lib { display: none; z-index: 60; max-height: 92vh; width: min(1320px, 96vw); max-width: 96vw; overflow: auto; text-align: left; }
         .mr-def { display: inline-block; font-size: 0.66rem; padding: 0 4px; margin: 1px; border: 1px solid #444; border-radius: 8px; cursor: pointer; color: #999; user-select: none; } .mr-def.on { background: #5a2a1a; border-color: #d0704a; color: #ffd0b0; } .mr-def.role.on { background: #1f4a24; border-color: #6ac070; color: #d0ffd0; } .mr-pv { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; margin: 2px 2px 0 0; cursor: zoom-in; } .mr-pvb { position: relative; display: inline-block; } .mr-pvb b { position: absolute; left: 1px; bottom: 1px; font-size: 0.55rem; background: rgba(0,0,0,0.65); color: #fff; padding: 0 2px; border-radius: 2px; }
         .mr-tab { border-collapse: collapse; font-size: 0.75rem; } .mr-tab th, .mr-tab td { border-bottom: 1px solid #333; padding: 2px 4px; vertical-align: middle; } .mr-tab th { color: #ffcc66; position: sticky; top: 0; background: #1b1b1b; }
@@ -17128,7 +17129,7 @@ void main() { vT = uv;
         // K : ce qui reste de la voie de la nuit (1 : une nuit ordinaire).
         // =====================================================================
         function tirerNuit() {
-            const w = state.weather || {}, i = Math.max(0, ['AUTOMNE_DEBUT', 'AUTOMNE', 'HIVER', 'FIN_HIVER'].indexOf(SEASON_KEY)), N = Object.assign({}, window.FORCE_NUIT);
+            const w = state.weather || {}, i = Math.max(0, ['AUTOMNE_DEBUT', 'AUTOMNE', 'HIVER', 'FIN_HIVER'].indexOf(SEASON_KEY)), N = Object.assign({}, window.ADV_ON && ADV.k === 'LANCER' ? advV().nuit : null, window.FORCE_NUIT);   // (v10.72) la nuit de la mission
             N.pluie = N.pluie ?? (w.rain ? Math.random() < 0.75 : !['GELEE', 'SEC', 'NEIGE'].includes(w.key) && Math.random() < 0.13);
             N.gel = N.gel ?? (w.key === 'GELEE' && Math.random() < 0.8);
             N.lune = N.lune ?? Math.random() < 0.2; N.bouq = N.bouq ?? Math.random() < [0, 0.06, 0.4, 0.7][i];
@@ -22281,7 +22282,7 @@ void main() { vT = uv;
             // (v9.79) LA QUÊTE (lièvre) : on ne découple plus sur sa voie. Son gagnage de la nuit est à quelques centaines de mètres du rendez-vous, dans une culture
             // ou une herbe ; son gîte plus loin encore, au bout de la retirée. Les chiens quêtent autour du piqueux : à lui de les mener au gagnage.
             let QT = null, qg = null; state.nuit = null;
-            if (QUETE_SPECIES.includes(selectedAnimal) && !carry && !PEN && !state.tutoRun && !window.NO_QUETE && !window.ADV_ON) {
+            if (QUETE_SPECIES.includes(selectedAnimal) && !carry && !PEN && !state.tutoRun && !window.NO_QUETE && (!window.ADV_ON || ADV.k === 'LANCER')) {
                 const k = { DEBUTANT: [160, 260], INTERMEDIAIRE: [230, 380], EXPERT: [300, 480] }[selectedLevel] || [230, 380], fk = huntMount() === 'PIED' ? 0.6 : 1;
                 QT = findGagnage(px, pz, k[0] * fk, k[1] * fk);
                 if (QT) { let bd = -1;   // le gîte, au bout d'une retirée qui ne repasse pas par le rendez-vous
@@ -31250,7 +31251,7 @@ void main() { vT = uv;
         const jugeCoup = () => !!ADV_CORPS[selectedAnimal];
         // le point à viser : le défaut de l'épaule, du côté où l'on se tient (les essais automatiques s'en servent)
         function viseCoeur() { const K = ADV_CORPS[selectedAnimal]; if (!K || !animObj.mesh) return null; corpsM(); const o = camera.getWorldPosition(new THREE.Vector3()).applyMatrix4(_cpI); return new THREE.Vector3(Math.sign(o.x) * K.lg * 0.85, K.cy, K.ep[0] - K.r).applyMatrix4(_cpM); }
-        const rageK = () => state.blesse ? Math.min(2.6, 1.6 + 0.5 * (state.blesse.n - 1) + 0.2 * (state.blesse.os || 0)) : 1;
+        const rageK = () => state.blesse ? Math.min(2.6, 1.6 + 0.5 * (state.blesse.n - 1) + 0.2 * (state.blesse.os || 0)) : advOn('SERVIR') ? advV().rage || 1 : 1;   // (v10.72) dans la mission, selon l'animal qu'on sert
         // --- il tombe : quelques secondes pour voir l'entaille et l'animal s'affaisser, puis l'hallali
         function aboisMort(msg, P) {
             state.aboisPhase = 'SERVI'; state.lunge = null; state.dodgeMove = null; state.fusilUp = false; state.mort = { t: 0, msg, cote: P ? P.cote : 1, yaw: state.aboisYaw != null ? state.aboisYaw : animalGroup.rotation.y }; document.getElementById('dodge-prompt').style.display = 'none';
@@ -34676,36 +34677,86 @@ void main() { vT = uv;
         //   BRISEE  : au petit jour, le limier en laisse : trouver la rentrée au bord du gagnage, briser, fermer l'enceinte EN MARCHANT, dire s'il y est.
         //   SERVIR  : un sanglier ou un cerf au ferme : le servir d'un coup, au défaut de l'épaule. Ailleurs, on le blesse : il repart, et la renommée en souffre.
         //   REJEU   : (v10.42) une chasse du carnet : le lièvre refait le parcours relevé ce jour-là.
+        // (v10.72) cinq missions de plus, et des variantes partout, rangées en trois difficultés que le niveau de la carrière et les réussites ouvrent peu à peu :
+        //   CHANGE  : la harde, la compagnie, l'écuyer ou un lièvre frais ont partagé la meute : arrêter les chiens du change et les ramener sur l'animal de chasse.
+        //   RELAIS  : six chiens frais à la botte : se porter au passage, laisser passer l'animal ET les chiens de meute, puis découpler sur la voie, au plus près.
+        //   EAU     : l'animal a battu l'eau : trouver où il en est sorti.
+        //   LANCER  : de la voie de la nuit au gîte du lièvre : rapprocher et mettre debout.
+        //   TERRIER : le renard s'est mis à l'abri : le faire sortir, ou savoir renoncer.
         // =====================================================================
-        const ADV = window.ADV = { k: null, st: null, ui: null };
+        const ADV = window.ADV = { k: null, st: null, ui: null, v: null };
+        const advGrand = () => { const v = CAREER.data && carMeute(CAREER.data); return ['CERF', 'SANGLIER', 'CHEVREUIL'].includes(v) ? v : ['CERF', 'CERF', 'SANGLIER', 'CHEVREUIL'][Math.floor(Math.random() * 4)]; };
         const ADV_M = {
             REJEU:  { ic: '📖', n: 'Revivre une chasse', an: () => 'LIEVRE', d: '', t: 2400 },
             DEFAUT: { ic: '🔍', n: 'Relever le défaut', an: () => 'LIEVRE', d: "La meute chassait bien ; elle s'est tue. À vous de comprendre ce que le lièvre a fait, et de mettre les chiens où il faut.", t: 540 },
             BRISEE: { ic: '🌿', n: 'La brisée et l\'enceinte', an: () => { const v = CAREER.data && carMeute(CAREER.data); return v === 'CERF' || v === 'SANGLIER' ? v : Math.random() < 0.5 ? 'CERF' : 'SANGLIER'; }, d: "Au petit jour, le limier en laisse : trouvez la rentrée au bord du gagnage, faites la brisée, puis le tour de l'enceinte à pied, et dites au rapport s'il y est.", t: 720 },
-            SERVIR: { ic: '🗡', n: 'Servir proprement', an: () => { const v = CAREER.data && carMeute(CAREER.data); return v === 'CERF' ? 'CERF' : v === 'SANGLIER' ? 'SANGLIER' : Math.random() < 0.7 ? 'SANGLIER' : 'CERF'; }, d: "Les chiens tiennent l'animal. Prenez le flanc et servez-le d'un seul coup, au défaut de l'épaule. Un mauvais coup le blesse : il repart, et votre renommée en souffre.", t: 480 }
+            SERVIR: { ic: '🗡', n: 'Servir proprement', an: () => { const v = CAREER.data && carMeute(CAREER.data); return v === 'CERF' ? 'CERF' : v === 'SANGLIER' ? 'SANGLIER' : Math.random() < 0.7 ? 'SANGLIER' : 'CERF'; }, d: "Les chiens tiennent l'animal. Prenez le flanc et servez-le d'un seul coup, au défaut de l'épaule. Un mauvais coup le blesse : il repart, et votre renommée en souffre.", t: 480 },
+            CHANGE: { ic: '🦌', n: 'Le change', an: () => { const v = CAREER.data && carMeute(CAREER.data); return v === 'LIEVRE' ? v : advGrand(); }, d: "Votre animal s'est jeté au milieu des siens, et la meute s'est partagée. Arrêtez les chiens qui chassent le change, et ramenez-les sur la bonne voie.", t: 420 },
+            RELAIS: { ic: '🐕', n: 'Donner le relais', an: advGrand, d: "Vous tenez six chiens frais à la botte. Portez-vous là où l'animal va passer, laissez passer les chiens de meute, et découplez sur la voie, au plus près.", t: 300 },
+            EAU:    { ic: '💧', n: 'La sortie de l\'eau', an: advGrand, d: "L'animal a battu l'eau, et la voie s'arrête au bord. Trouvez par où il en est sorti, et menez-y les chiens.", t: 540 },
+            LANCER: { ic: '🐇', n: 'Lancer le lièvre', an: () => 'LIEVRE', d: "De la voie de la nuit jusqu'au gîte : trouvez le gagnage, aidez les chiens à rapprocher, et mettez le lièvre debout.", t: 1080 },
+            TERRIER: { ic: '🦊', n: 'Le renard à l\'abri', an: () => 'RENARD', d: "Le renard s'est mis à l'abri devant les chiens. Faites-le sortir, avec Pirate, la bêche ou vos mains… ou sachez renoncer.", t: 600 }
         };
+        // les variantes : d la difficulté (1 simple, 2 moyenne, 3 difficile) ; an l'animal, quand elle n'existe que pour lui. Leur nom n'est dit qu'une fois la mission jouée :
+        // comprendre ce qui se passe fait partie de la mission.
+        const ADV_V = {
+            DEFAUT: { CHEMIN: { d: 1, n: 'le chemin' }, FERME: { d: 1, n: 'la cour de ferme' }, FUMIER: { d: 1, n: 'le fumier' }, ROUTE: { d: 2, n: 'la route' }, DOUBLE: { d: 2, n: 'la double' }, LABOUR: { d: 2, n: 'le grand labour' },
+                CHEMIN2: { d: 3, n: 'le chemin pris et repris' }, DOUBLE2: { d: 3, n: 'la longue double' }, RASE: { d: 3, n: 'rasé au bout de la double' } },
+            BRISEE: { SEULE: { d: 1, n: 'une seule rentrée', riots: 2, sorti: 0.25 }, VIDE: { d: 2, n: 'entré… et ressorti ?', riots: 4, sorti: 0.5 }, COMP: { d: 2, n: 'accompagné', riots: 3, sorti: 0.3, comp: true },
+                DEUX: { d: 3, n: 'deux animaux rentrés', riots: 3, sorti: 0.35, deux: true }, FOULE: { d: 3, n: 'des voies partout', riots: 8, sorti: 0.5, tk: 0.8 } },
+            SERVIR: { RAGOT: { d: 1, an: 'SANGLIER', n: 'un ragot', cls: 'RAGOT', rage: 0.8 }, LAIE: { d: 1, an: 'SANGLIER', n: 'une laie', cls: 'LAIE', rage: 0.9 }, TIERS: { d: 2, an: 'SANGLIER', n: 'un tiers-an', cls: 'TIERS', rage: 1.15 }, QUART: { d: 2, an: 'SANGLIER', n: 'un quartanier', cls: 'QUART', rage: 1.3 },
+                SOLI: { d: 3, an: 'SANGLIER', n: 'un vieux solitaire', cls: 'SOLI', rage: 1.7 }, PEU: { d: 3, an: 'SANGLIER', n: 'un tiers-an devant cinq chiens', cls: 'TIERS', rage: 1.35, chiens: 5 },
+                T2: { d: 1, an: 'CERF', n: 'un jeune cerf', cls: 'T2', rage: 0.8 }, DCJ: { d: 2, an: 'CERF', n: 'un dix-cors jeunement', cls: 'DCJ', rage: 1.15 }, GVC: { d: 3, an: 'CERF', n: 'un grand vieux cerf', cls: 'GVC', rage: 1.6 }, PEUC: { d: 3, an: 'CERF', n: 'un dix-cors devant cinq chiens', cls: 'DC', rage: 1.3, chiens: 5 } },
+            CHANGE: { BICHES: { d: 1, an: 'CERF', n: 'quelques biches', cls: 'DC', avec: ['BICHE', 'BICHE', 'BICHE'], part: 0.34, ang: 1.5, loin: 650 }, HARDE: { d: 2, an: 'CERF', n: 'la grande harde', cls: 'DCJ', avec: ['BICHE', 'BICHE', 'DAGUET', 'BICHE', 'T2', 'BICHE'], part: 0.5, ang: 1.1, loin: 850 }, ECUYER: { d: 3, an: 'CERF', n: 'le vieux cerf et son écuyer', cls: 'GVC', avec: ['T2'], part: 0.7, ang: 0.65, loin: 950, ec: 'un jeune cerf' },
+                ROUSSES: { d: 1, an: 'SANGLIER', n: 'quelques bêtes rousses', cls: 'TIERS', avec: ['ROUSSE', 'ROUSSE', 'ROUSSE'], part: 0.34, ang: 1.5, loin: 550 }, COMPAGNIE: { d: 2, an: 'SANGLIER', n: 'la compagnie', cls: 'RAGOT', avec: ['LAIE', 'ROUSSE', 'LAIE', 'ROUSSE', 'ROUSSE', 'ROUSSE'], part: 0.5, ang: 1.1, loin: 700 }, PAGE: { d: 3, an: 'SANGLIER', n: 'le solitaire et son page', cls: 'SOLI', avec: ['RAGOT'], part: 0.7, ang: 0.65, loin: 800, ec: 'un ragot' },
+                CHEVRETTE: { d: 1, an: 'CHEVREUIL', n: 'une chevrette', cls: 'BROC6', avec: ['CHEVRETTE'], part: 0.34, ang: 1.5, loin: 420 }, DEUXCH: { d: 2, an: 'CHEVREUIL', n: 'les chevreuils à deux', cls: 'BROC4', avec: ['CHEVRETTE', 'BROC_D'], part: 0.5, ang: 1.1, loin: 550 }, BROCARDS: { d: 3, an: 'CHEVREUIL', n: 'un brocard pour un autre', cls: 'BROC6', avec: ['BROC4'], part: 0.7, ang: 0.65, loin: 650, ec: 'un autre brocard' },
+                FRAIS: { d: 1, an: 'LIEVRE', n: 'un lièvre frais', avec: [null], part: 0.34, ang: 1.5, loin: 150 }, FRAIS2: { d: 2, an: 'LIEVRE', n: 'un lièvre frais, la meute coupée en deux', avec: [null], part: 0.5, ang: 1.1, loin: 200 }, FRAIS3: { d: 3, an: 'LIEVRE', n: 'presque toute la meute au change', avec: [null], part: 0.7, ang: 0.75, loin: 250 } },
+            RELAIS: { PASSAGE: { d: 1, n: 'au passage', cote: 30, suite: 55 }, FORLONGE: { d: 2, n: 'un animal forlongé', cote: 45, suite: 170 }, OREILLE: { d: 2, n: 'à l\'oreille', cote: 120, suite: 70 }, FAUX: { d: 3, n: 'un autre passe d\'abord', cote: 45, suite: 80, faux: true }, LOIN: { d: 3, n: 'loin du passage, l\'animal forlongé', cote: 170, suite: 150 } },
+            EAU: { ETANG: { d: 1, n: 'l\'étang traversé' }, RU: { d: 2, n: 'le ruisseau suivi' }, ETANG_COTE: { d: 2, n: 'l\'étang, sorti de côté' }, RU_LONG: { d: 3, n: 'le long ruisseau' }, ETANG_RETOUR: { d: 3, n: 'ressorti du même bord' } },
+            LANCER: { BONNE: { d: 1, n: 'une bonne nuit', nuit: { pluie: false, gel: false, lune: false, bouq: false, inv: false, K: 1.25 } }, GELEE: { d: 2, n: 'la gelée blanche', nuit: { pluie: false, gel: true, lune: false, bouq: false, inv: false, K: 0.7 } }, PLUIE: { d: 2, n: 'la pluie sur le pied', nuit: { pluie: true, gel: false, lune: false, bouq: false, inv: false, K: 0.6 } },
+                BOUQUINAGE: { d: 3, n: 'pleine lune et bouquinage', nuit: { pluie: false, gel: false, lune: true, bouq: true, inv: false, K: 0.75 } }, MAIGRE: { d: 3, n: 'presque rien au gagnage', nuit: { pluie: true, gel: false, lune: true, bouq: false, inv: true, K: 0.42 } } },
+            TERRIER: { GUEULE: { d: 1, n: 'le terrier peu profond', kind: 'TERRIER' }, TAS: { d: 1, n: 'le tas de bois', kind: 'TAS' }, RACINE: { d: 2, n: 'les racines', kind: 'TERRIER' }, SOUCHE: { d: 2, n: 'sous la souche', kind: 'SOUCHE' }, PROFOND: { d: 3, n: 'le terrier profond', kind: 'TERRIER' }, ROCHER: { d: 3, n: 'le rocher', kind: 'TERRIER' } }
+        };
+        const ADV_D = [null, { n: 'Simple', s: '●○○', rep: 0.75, t: 1.15 }, { n: 'Moyenne', s: '●●○', rep: 1, t: 1 }, { n: 'Difficile', s: '●●●', rep: 1.5, t: 0.9 }];
+        const advV = () => ADV.k && ADV_V[ADV.k] && ADV_V[ADV.k][ADV.v] || {}, advDif = () => advV().d || 2;
+        const advBest = (C, k, v) => { const R = ((C.adv || {}).res || {})[k]; return R && R.v ? R.v[v] : undefined; };
+        // les variantes que l'équipage peut jouer : son animal à lui d'abord ; s'il n'a pas d'aventure à lui, toutes
+        function advListe(C, k) {
+            const V = ADV_V[k] || {}, an = C && carMeute(C), L = Object.keys(V), m = an ? L.filter(v => V[v].an === an) : []; return m.length ? m : L.filter(v => !(V[v].an === 'LIEVRE')); }
+        // ce que le niveau ouvre : Débutant les simples, Intermédiaire les moyennes aussi, Expert tout. Deux situations réussies à deux étoiles ouvrent la difficulté suivante, quel que soit le niveau.
+        function advOuvert(C, k) {
+            let m = { DEBUTANT: 1, INTERMEDIAIRE: 2, EXPERT: 3 }[C.level] || 2; const L = advListe(C, k), V = ADV_V[k];
+            while (m < 3) { const q = L.filter(v => V[v].d === m), n = q.filter(v => advBest(C, k, v) >= 2).length; if (n < Math.min(2, q.length)) break; m++; } return m; }
+        function advTirer(C, k, d) {   // une situation de cette difficulté : plutôt une qu'on n'a pas encore jouée, ou pas encore réussie, et pas deux fois la même de suite
+            const V = ADV_V[k], last = ((C.adv || {}).last || {})[k]; let L = advListe(C, k).filter(v => V[v].d === d); if (!L.length) return null; if (L.length > 1) L = L.filter(v => v !== last);
+            const w = L.map(v => { const b = advBest(C, k, v); return b == null ? 4 : b < 2 ? 3 : b < 3 ? 2 : 1; }); let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) { r -= w[i]; if (r <= 0) return L[i]; } return L[L.length - 1]; }
         const advOn = k => !!window.ADV_ON && (!k || ADV.k === k);
         const advDay = C => (C.season || 1) + '-' + (C.day || 1) + '-' + ((C.cal && C.cal.i) || 0);
         const advStars = n => '★★★'.slice(0, n) + '<span style="opacity:.3">' + '★★★'.slice(0, 3 - n) + '</span>';
         function carTabAdv(C) {
             const A = C.adv || {}, cpt = A.day !== advDay(C);
-            return `<p class="car-note" style="font-size:0.9rem">Des situations précises, de cinq à dix minutes. Elles n'entament pas votre journée de chasse. ${cpt ? '<b style="color:#ffcc66">La prochaine mission compte pour la renommée</b> ; les suivantes seront de l\'entraînement, jusqu\'à votre prochaine journée.' : 'Une mission a déjà compté pour cette journée : celles-ci sont de l\'entraînement, sans effet sur la renommée.'}</p>
+            return `<p class="car-note" style="font-size:0.9rem">Des situations précises, de cinq à vingt minutes. Elles n'entament pas votre journée de chasse. Chaque mission a plusieurs situations : le niveau de la carrière en ouvre de plus ou moins difficiles, et deux situations réussies à deux étoiles ouvrent la difficulté suivante. ${cpt ? '<b style="color:#ffcc66">La prochaine mission compte pour la renommée</b> ; les suivantes seront de l\'entraînement, jusqu\'à votre prochaine journée.' : 'Une mission a déjà compté pour cette journée : celles-ci sont de l\'entraînement, sans effet sur la renommée.'}</p>
                 <div class="car-cards">${Object.keys(ADV_M).filter(k => k !== 'REJEU').map(k => { const M = ADV_M[k], R = (A.res || {})[k];
-                    return `<div class="car-card"><h3>${M.ic} ${M.n}</h3><div class="car-line">${M.d}</div><div class="car-note">${R ? `Jouée ${R.n} fois — meilleur résultat ${advStars(R.best)}` : 'Jamais jouée'} · ${Math.round(M.t / 60)} min au plus</div><div class="btn-row"><button class="btn btn-small" onclick="goClick(this, () => advGo('${k}'))">PARTIR</button></div></div>`; }).join('')}</div>${rjSection()}`;
+                    const V = ADV_V[k], L = advListe(C, k), mx = advOuvert(C, k), vu = L.filter(v => advBest(C, k, v) != null);
+                    return `<div class="car-card"><h3>${M.ic} ${M.n}</h3><div class="car-line">${M.d}</div><div class="car-note">${R ? `Jouée ${R.n} fois — meilleur résultat ${advStars(R.best)}` : 'Jamais jouée'} · ${Math.round(M.t / 60)} min environ</div>
+                        <div class="car-note">Situations rencontrées : ${vu.length} sur ${L.length}${vu.length ? ' — ' + vu.map(v => `${V[v].n} ${advStars(advBest(C, k, v))}`).join(', ') : ''}</div>
+                        <div class="btn-row adv-dif">${[1, 2, 3].filter(d => L.some(v => V[v].d === d)).map(d => d <= mx ? `<button class="btn btn-small" onclick="goClick(this, () => advGo('${k}', ${d}))">${ADV_D[d].s} ${ADV_D[d].n}</button>` : `<button class="btn btn-small" disabled style="opacity:.45;cursor:not-allowed" title="Réussissez à deux étoiles ${L.filter(v => V[v].d === d - 1).length > 1 ? 'deux situations' : 'la situation'} de la difficulté précédente, ou montez de niveau">🔒 ${ADV_D[d].n}</button>`).join('')}</div></div>`; }).join('')}</div>${rjSection()}`;
         }
-        function advGo(k) {
+        function advGo(k, d, v) {
             const C = CAREER.data; if (!C || !ADV_M[k]) return;
-            const lv = C.level && LEVELS[C.level] ? C.level : (CAREER.ui && CAREER.ui.level) || 'DEBUTANT', an = ADV_M[k].an(), ui = Object.assign({}, CAREER.ui, { tab: 'adv' });
+            d = d || advOuvert(C, k); v = v || advTirer(C, k, d); const V = (ADV_V[k] || {})[v] || {};
+            const lv = C.level && LEVELS[C.level] ? C.level : (CAREER.ui && CAREER.ui.level) || 'DEBUTANT', an = V.an || ADV_M[k].an(), ui = Object.assign({}, CAREER.ui, { tab: 'adv' });
             selectedAnimal = an; selectedLevel = lv; tradition = false; hareMount = 'PIED'; chosenMap = 'AUTO'; CAREER.on = false; CAREER.run = null;
             document.getElementById('start-screen').classList.remove('career'); if (window.ROOM) ROOM.open = false;
-            bootReload({ adv: { k, ui }, career: null, chosenMap: 'AUTO' });
+            bootReload({ adv: { k, v, ui }, career: null, chosenMap: 'AUTO' });
         }
         // au retour du rechargement : la carrière en main, la mission à l'écran
-        function advBoot(B) { window.ADV_ON = true; ADV.k = B.k; ADV.ui = B.ui; ADV.rj = B.rj || null; ADV.reel = !!B.reel; ADV.st = null; CAREER.data = loadCareer(); CAREER.on = false; CAREER.run = null; }
+        function advBoot(B) { window.ADV_ON = true; ADV.k = B.k; ADV.v = B.v || null; ADV.ui = B.ui; ADV.rj = B.rj || null; ADV.reel = !!B.reel; ADV.st = null; CAREER.data = loadCareer(); CAREER.on = false; CAREER.run = null; }
         function advReady() {
             const s = document.getElementById('start-screen'), M = ADV_M[ADV.k], C = CAREER.data, cpt = C && (C.adv || {}).day !== advDay(C);
             s.classList.remove('career'); s.style.display = 'block'; if (ADV.k === 'REJEU') { rjReady(s); return; }
             s.innerHTML = `<h1 style="color:#ffaa00;margin-top:0">🧭 ${M.n}</h1><p style="max-width:640px;margin:8px auto">${M.d}</p><p style="color:#d8c8a0">${GAME_TYPES[selectedAnimal].name} — ${esc(MAP.name)} — ${SEASON.icon} ${SEASON.name} — ${LVL().name}</p>
+                <p style="color:#ffcc66;margin:4px">${ADV_D[advDif()].s} Situation ${ADV_D[advDif()].n.toLowerCase()}</p>
                 <p class="car-note" style="text-align:center">${cpt ? 'Cette mission compte pour la renommée.' : 'Entraînement : sans effet sur la renommée.'}</p>
                 <div class="btn-row"><button class="btn" onclick="goClick(this, advStart)">COMMENCER</button><button class="btn" onclick="advQuit()">RETOUR</button></div>`;
         }
@@ -34731,7 +34782,7 @@ void main() { vT = uv;
             if (e.style.display !== 'block') e.style.display = 'block';
         }
         // --- les missions, posées une fois le pays prêt ---
-        function advNew(o) { ADV.st = Object.assign({ t: 0, lim: ADV_M[ADV.k].t, fini: false, trace: [], trT: 0, notes: [] }, o); return ADV.st; }
+        function advNew(o) { ADV.st = Object.assign({ t: 0, lim: Math.round(ADV_M[ADV.k].t * (ADV.k === 'REJEU' ? 1 : ADV_D[advDif()].t * (advV().tk || 1))), fini: false, trace: [], trT: 0, notes: [] }, o); return ADV.st; }
         function advClean() {   // rien de la chasse ordinaire : ni voie de la nuit, ni autres animaux, ni temps qui presse
             clearWildlife(); clearFollowers(); clearTerrierDog(); state.hardeGroup = null; state.hardeRun = null; state.inHarde = null; state.quete = null; state.nightFrom = null; state.nightPts = null; state.nightVia = null;
             state.timeRemaining = state.dayTotal = 2400; state.refugeTried = true; state.useTruck = false; truck.active = false; truck.mesh.visible = false; state.derobe = { will: false, dist: 0 }; state.foxWillGoToGround = false;
@@ -34740,8 +34791,8 @@ void main() { vT = uv;
         }
         function advPlace(x, z, tx, tz) { const c = camera.position; c.set(x, groundHeight(x, z) + playerCfg().eye, z); camera.rotation.order = 'YXZ'; camera.rotation.set(0, Math.atan2(-(tx - x), -(tz - z)), 0); state.hd = null; streamWorld(true); }
         function advSetup() {
-            advClean();
-            const ok = ADV.k === 'REJEU' ? rjSetup() : ADV.k === 'DEFAUT' ? advDefaut() : advServir();
+            if (ADV.k !== 'LANCER') advClean();
+            const ok = ({ REJEU: rjSetup, DEFAUT: advDefaut, EAU: advDefaut, CHANGE: advChange, RELAIS: advRelais, LANCER: advLancer, TERRIER: advTerrier }[ADV.k] || advServir)();
             if (!ok) { ADV.st = advNew({}); advFin(0, 'La mission ne peut pas se jouer ici', ['Ce pays ne s\'y prête pas : reprenez la mission, un autre territoire sera tiré.'], null, true); }
         }
         // ---------------------------------------------------------------- 1. LE DÉFAUT
@@ -34750,56 +34801,79 @@ void main() { vT = uv;
             ROUTE:  { n: 'la route', dit: (S) => `Il a suivi le goudron sur ${S.m} m avant de sauter de côté. Sur la route, presque rien ne reste : il fallait la longer des deux côtés, jusqu'à la sortie.` },
             FUMIER: { n: 'le fumier', dit: () => `Il a traversé le champ où l'on a épandu le fumier : l'odeur couvre tout. Il fallait prendre les devants, en faisant le tour du champ, pour retrouver la voie de l'autre côté.` },
             FERME:  { n: 'la cour de ferme', dit: () => `Il est passé au ras des bâtiments, où la voie se perd. Il fallait faire le tour de la ferme, au large, pour retrouver la sortie.` },
-            DOUBLE: { n: 'la double', dit: (S) => `Il est revenu sur ses pas pendant ${S.m} m, dans sa propre voie, puis a fait un grand bond de côté. Il fallait prendre le retour : revenir en arrière avec les chiens, de chaque côté de la voie.` }
+            DOUBLE: { n: 'la double', dit: (S) => `Il est revenu sur ses pas pendant ${S.m} m, dans sa propre voie, puis a fait un grand bond de côté. Il fallait prendre le retour : revenir en arrière avec les chiens, de chaque côté de la voie.` },
+            LABOUR: { n: 'le grand labour', dit: () => `Il a traversé la terre nue, où la voie ne tient pas : elle part avec la terre qui colle à ses pattes. Il fallait prendre les devants, en faisant le tour du champ, pour retrouver la voie dans l'herbe ou le blé, de l'autre côté.` },
+            CHEMIN2: { n: 'le chemin pris et repris', dit: (S) => `Il a suivi le chemin, puis il est revenu dessus avant de se jeter de côté : ${S.m} m de chemin en tout. Aller au bout ne suffisait pas : il fallait longer le chemin des deux côtés, sur toute sa longueur.` },
+            DOUBLE2: { n: 'la longue double', dit: (S) => `Il est revenu sur ses pas pendant ${S.m} m, bien plus loin que d'ordinaire, puis a fait un grand bond de côté. Il fallait prendre le retour et s'y tenir, sans se décourager.` },
+            RASE: { n: 'rasé au bout de la double', dit: (S) => `Il est revenu sur ses pas pendant ${S.m} m, a fait un grand bond de côté… et il s'est rasé à quelques dizaines de mètres. Il fallait prendre le retour, et fouler tout autour.` },
+            ETANG: { n: "l'étang traversé", dit: () => `Il a traversé l'étang à la nage et il en est sorti sur l'autre bord. Il fallait faire le tour de l'eau avec les chiens, sans attendre au bord.` },
+            ETANG_COTE: { n: "l'étang, sorti de côté", dit: () => `Il est entré dans l'étang, et il en est sorti sur le côté, pas en face. Il fallait en faire le tour complet, les chiens au ras du bord.` },
+            ETANG_RETOUR: { n: 'ressorti du même bord', dit: () => `Il a battu l'eau, puis il en est ressorti presque là où il était entré. Il fallait finir le tour de l'étang, et ne pas croire qu'il avait traversé.` },
+            RU: { n: 'le ruisseau suivi', dit: (S) => `Il a suivi le ruisseau, les pieds dans l'eau, sur ${S.m} m. L'eau emporte la voie : il fallait longer les deux bords, jusqu'à la sortie.` },
+            RU_LONG: { n: 'le long ruisseau', dit: (S) => `Il a suivi le fil de l'eau sur ${S.m} m. Il fallait longer les deux bords, loin, d'un côté puis de l'autre, sans revenir au point de départ.` }
         };
+        const advDbl = c => c === 'DOUBLE' || c === 'DOUBLE2' || c === 'RASE', advEau = c => /^(ETANG|RU)/.test(c);
         const advLibre = (x, z) => Math.abs(x) < CONFIG.pathLimit - 40 && Math.abs(z) < CONFIG.pathLimit - 40 && !LT[getLandId(x, z)].water && !isBlocked(x, z, 0.4, false);
         // une course de lièvre à travers la campagne : à peu près droite, qui serpente ; null si elle bute sur l'eau, un mur, une route
         function advCourse(x, z, ang, len, o) {
             const pts = []; let dir = ang, w = 0;
             for (let d = 0; d < len; d += 1.6) { w += (Math.random() - 0.5) * 0.09; w *= 0.96; dir += w * 0.35 + (ang - dir) * 0.02;
                 x += Math.cos(dir) * 1.6; z += Math.sin(dir) * 1.6; const t = getTerrainData(x, z);
-                if (Math.abs(x) > CONFIG.pathLimit - 30 || Math.abs(z) > CONFIG.pathLimit - 30 || t.water || (d > 14 && (t === T_.GOUDRON || t === T_.CHEMIN || t === T_.EPANDAGE)) || (buildings.length && bldInside(x, z, 6)) || (o && o.non && o.non(x, z))) return null; pts.push({ x, z }); }
+                if (Math.abs(x) > CONFIG.pathLimit - 30 || Math.abs(z) > CONFIG.pathLimit - 30 || (o && o.libre ? t.water === 2 : t.water || (d > 14 && (t === T_.GOUDRON || t === T_.CHEMIN || t === T_.EPANDAGE))) || (buildings.length && bldInside(x, z, 6)) || (o && o.non && o.non(x, z))) return null; pts.push({ x, z }); }
             return pts;
         }
         function advDefautPlan(cause) {
             for (let k = 0; k < 4000; k++) {
                 let ent, sor, ux, uz, m = 0, C = null, lon = null, entAng, sorAng;
-                if (cause === 'CHEMIN' || cause === 'ROUTE') {
+                if (cause === 'CHEMIN' || cause === 'ROUTE' || cause === 'CHEMIN2') {
                     const i = Math.floor(Math.random() * roadSegs.length), sg = roadSegs[i]; if (!sg) return null; const L = Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1); if (L < 20) continue;
-                    const tt = L * (0.1 + 0.8 * Math.random()), dir = Math.random() < 0.5 ? 1 : -1, pts = [], run = 130 + Math.random() * 130; roadWalk(i, tt, dir, run, pts); if (pts.length < 40) continue;
+                    const tt = L * (0.1 + 0.8 * Math.random()), dir = Math.random() < 0.5 ? 1 : -1, pts = [], run = cause === 'CHEMIN2' ? 260 + Math.random() * 90 : 130 + Math.random() * 130; roadWalk(i, tt, dir, run, pts); if (pts.length < 40) continue;
                     const key = cause === 'ROUTE' ? 'GOUDRON' : 'CHEMIN', okk = pts.filter(p => getTerrainData(p.x, p.z).key === key).length / pts.length; if (okk < 0.85) continue;
+                    if (cause === 'CHEMIN2') { const n = pts.length, j = Math.round(n * (0.42 + Math.random() * 0.18)); if (Math.hypot(pts[0].x - pts[n - 1].x, pts[0].z - pts[n - 1].z) < 180) continue; for (let i = n - 2; i >= j; i--) pts.push(pts[i]); }   // il va au bout, revient dessus, et saute au milieu
                     ent = pts[0]; const e = pts[pts.length - 1], e0 = pts[pts.length - 4], el = Math.hypot(e.x - e0.x, e.z - e0.z) || 1; ux = (e.x - e0.x) / el; uz = (e.z - e0.z) / el; if (Math.hypot(e.x - ent.x, e.z - ent.z) < 100) continue;
                     const sd = Math.random() < 0.5 ? 1 : -1, J = 9 + Math.random() * 3; sor = { x: e.x - uz * sd * J, z: e.z + ux * sd * J }; sorAng = Math.atan2(ux * sd, -uz * sd) + (Math.random() - 0.5) * 0.7; m = pts.length * 3; lon = pts;
                     const d0 = pts[3], dl = Math.hypot(d0.x - ent.x, d0.z - ent.z) || 1; entAng = Math.atan2((d0.z - ent.z) / dl, (d0.x - ent.x) / dl) + (Math.random() < 0.5 ? 1 : -1) * (1 + Math.random() * 0.5);
-                } else if (cause === 'FUMIER') {
-                    const x = (Math.random() - 0.5) * HALF * 1.7, z = (Math.random() - 0.5) * HALF * 1.7; if (getTerrainData(x, z) !== T_.EPANDAGE) { if (k > 1500) return null; let f = null; for (let q = 0; q < 400 && !f; q++) { const X = (Math.random() - 0.5) * HALF * 1.7, Z = (Math.random() - 0.5) * HALF * 1.7; if (getTerrainData(X, Z) === T_.EPANDAGE) f = { x: X, z: Z }; } if (!f) return null; C = f; } else C = { x, z };
-                    const an = Math.random() * 6.283, dedans = (px, pz) => getTerrainData(px, pz) === T_.EPANDAGE; let a = 0, b = 0; for (; a < 260 && dedans(C.x - Math.cos(an) * a, C.z - Math.sin(an) * a); a += 2); for (; b < 260 && dedans(C.x + Math.cos(an) * b, C.z + Math.sin(an) * b); b += 2);
+                } else if (/^ETANG/.test(cause)) {
+                    const B = ponds.filter(p => Math.max(p.rx, p.rz) >= 15); if (!B.length) return null; const p = B[Math.floor(Math.random() * B.length)], an = Math.random() * 6.283;
+                    const bord = a => { let r = 2; for (; r < 90; r += 1) { const q = s => LT[getLandId(p.x + Math.cos(a) * (r + s), p.z + Math.sin(a) * (r + s))].water; if (!q(0) && !q(3) && !q(6)) break; } return r >= 90 ? null : { x: p.x + Math.cos(a) * (r + 2), z: p.z + Math.sin(a) * (r + 2) }; };
+                    const sa = an + (cause === 'ETANG' ? Math.PI + (Math.random() - 0.5) * 1.1 : (Math.random() < 0.5 ? 1 : -1) * (cause === 'ETANG_COTE' ? 1.5 + Math.random() * 0.6 : 0.8 + Math.random() * 0.45)), e = bord(an), s = bord(sa); if (!e || !s) continue;
+                    ent = e; sor = s; entAng = an + Math.PI; sorAng = sa + (Math.random() - 0.5) * 0.5; C = { x: p.x, z: p.z }; m = Math.round(Math.hypot(s.x - e.x, s.z - e.z));
+                } else if (/^RU/.test(cause)) {
+                    const B = waterways.filter(w => w.pts.length > 200); if (!B.length) return null; const W = B[Math.floor(Math.random() * B.length)].pts, n = Math.round((cause === 'RU' ? 120 + Math.random() * 80 : 270 + Math.random() * 130) / 2), dir = Math.random() < 0.5 ? 1 : -1, i0 = Math.floor(Math.random() * W.length), i1 = i0 + dir * n; if (i1 < 4 || i1 > W.length - 5 || i0 < 4 || i0 > W.length - 5) continue;
+                    const berge = (i, sd) => { const a = W[i - 2], b = W[i + 2], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l * sd, nz = (b.x - a.x) / l * sd; for (let r = 1; r < 26; r += 1) { const q = s => LT[getLandId(W[i].x + nx * (r + s), W[i].z + nz * (r + s))].water; if (!q(0) && !q(3)) return { x: W[i].x + nx * (r + 2), z: W[i].z + nz * (r + 2), a: Math.atan2(nz, nx) }; } return null; };
+                    const e = berge(i0, Math.random() < 0.5 ? 1 : -1), s = berge(i1, Math.random() < 0.5 ? 1 : -1); if (!e || !s) continue;
+                    ent = { x: e.x, z: e.z }; sor = { x: s.x, z: s.z }; entAng = e.a + Math.PI; sorAng = s.a + (Math.random() - 0.5) * 0.6; m = n * 2; lon = []; for (let i = i0; i !== i1; i += dir * 2) { if ((i1 - i) * dir < 0) break; lon.push({ x: W[i].x, z: W[i].z }); }
+                } else if (cause === 'FUMIER' || cause === 'LABOUR') {
+                    const CH = cause === 'LABOUR' ? T_.LABOUR : T_.EPANDAGE, x = (Math.random() - 0.5) * HALF * 1.7, z = (Math.random() - 0.5) * HALF * 1.7; if (getTerrainData(x, z) !== CH) { if (k > 1500) return null; let f = null; for (let q = 0; q < 400 && !f; q++) { const X = (Math.random() - 0.5) * HALF * 1.7, Z = (Math.random() - 0.5) * HALF * 1.7; if (getTerrainData(X, Z) === CH) f = { x: X, z: Z }; } if (!f) return null; C = f; } else C = { x, z };
+                    const an = Math.random() * 6.283, dedans = (px, pz) => getTerrainData(px, pz) === CH; let a = 0, b = 0; for (; a < 260 && dedans(C.x - Math.cos(an) * a, C.z - Math.sin(an) * a); a += 2); for (; b < 260 && dedans(C.x + Math.cos(an) * b, C.z + Math.sin(an) * b); b += 2);
                     if (a + b < 70 || a + b > 300) continue; ent = { x: C.x - Math.cos(an) * (a + 1), z: C.z - Math.sin(an) * (a + 1) }; const sa = an; sor = { x: C.x + Math.cos(sa) * (b + 5), z: C.z + Math.sin(sa) * (b + 5) }; entAng = an; sorAng = sa + (Math.random() - 0.5) * 0.8; m = Math.round(a + b);
                 } else if (cause === 'FERME') {
                     const B = buildings[Math.floor(Math.random() * buildings.length)]; if (!B) return null; const R = 44 + Math.random() * 10, an = Math.random() * 6.283, s2 = an + (Math.random() - 0.5) * 2.2;
                     ent = { x: B.x - Math.cos(an) * R, z: B.z - Math.sin(an) * R }; sor = { x: B.x + Math.cos(s2) * R, z: B.z + Math.sin(s2) * R }; entAng = an; sorAng = s2 + (Math.random() - 0.5) * 0.5; C = { x: B.x, z: B.z, R }; m = Math.round(R * 2);
                 } else {   // la double
-                    const x = (Math.random() - 0.5) * HALF * 1.6, z = (Math.random() - 0.5) * HALF * 1.6; ent = { x, z }; entAng = Math.random() * 6.283; m = 90 + Math.random() * 50; }
-                if (!advLibre(ent.x, ent.z) && cause !== 'CHEMIN' && cause !== 'ROUTE') continue;
+                    const x = (Math.random() - 0.5) * HALF * 1.6, z = (Math.random() - 0.5) * HALF * 1.6; ent = { x, z }; entAng = Math.random() * 6.283; m = cause === 'DOUBLE2' ? 190 + Math.random() * 60 : 90 + Math.random() * 50; }
+                if (!advLibre(ent.x, ent.z) && !/^(CHEMIN|ROUTE)/.test(cause)) continue;
                 // l'arrivée : cent quarante mètres de bonne voie avant le défaut
-                const L0 = cause === 'DOUBLE' ? m + 110 : 140, r0 = advCourse(ent.x, ent.z, entAng + Math.PI, L0, null); if (!r0) continue; const arr = r0.reverse(); arr.push({ x: ent.x, z: ent.z });
-                if (cause === 'DOUBLE') { const j = arr.length - 1 - Math.round(m / 1.6), p = arr[j], q = arr[j + 3]; if (!p || !q) continue; const l = Math.hypot(q.x - p.x, q.z - p.z) || 1, sd = Math.random() < 0.5 ? 1 : -1, J = 9 + Math.random() * 3; ux = (q.x - p.x) / l; uz = (q.z - p.z) / l; sor = { x: p.x - uz * sd * J, z: p.z + ux * sd * J }; sorAng = Math.atan2(ux * sd, -uz * sd) + (Math.random() - 0.5) * 0.4; }
-                if (!advLibre(sor.x, sor.z)) continue; if (cause !== 'DOUBLE' && Math.hypot(sor.x - ent.x, sor.z - ent.z) < ({ FERME: 68, FUMIER: 75 }[cause] || 100)) continue;
-                const fuite = advCourse(sor.x, sor.z, sorAng, 250 + Math.random() * 90, { non: C && C.R ? (x, z) => Math.hypot(x - C.x, z - C.z) < C.R - 6 : cause === 'DOUBLE' ? (x, z) => arr.some((p, i) => i % 6 === 0 && Math.hypot(p.x - x, p.z - z) < 7) : null }); if (!fuite) continue;
+                const L0 = advDbl(cause) ? m + 110 : 140, r0 = advCourse(ent.x, ent.z, entAng + Math.PI, L0, null); if (!r0) continue; const arr = r0.reverse(); arr.push({ x: ent.x, z: ent.z });
+                if (advDbl(cause)) { const j = arr.length - 1 - Math.round(m / 1.6), p = arr[j], q = arr[j + 3]; if (!p || !q) continue; const l = Math.hypot(q.x - p.x, q.z - p.z) || 1, sd = Math.random() < 0.5 ? 1 : -1, J = 9 + Math.random() * 3; ux = (q.x - p.x) / l; uz = (q.z - p.z) / l; sor = { x: p.x - uz * sd * J, z: p.z + ux * sd * J }; sorAng = Math.atan2(ux * sd, -uz * sd) + (Math.random() - 0.5) * 0.4; }
+                if (!advLibre(sor.x, sor.z)) continue; if (!advDbl(cause) && Math.hypot(sor.x - ent.x, sor.z - ent.z) < ({ FERME: 68, FUMIER: 75, LABOUR: 90, ETANG: 38, ETANG_COTE: 32, ETANG_RETOUR: 24 }[cause] || 100)) continue;
+                const fuite = advCourse(sor.x, sor.z, sorAng, cause === 'RASE' ? 56 + Math.random() * 22 : 250 + Math.random() * 90, { non: C && C.R ? (x, z) => Math.hypot(x - C.x, z - C.z) < C.R - 6 : advDbl(cause) ? (x, z) => arr.some((p, i) => i % 6 === 0 && Math.hypot(p.x - x, p.z - z) < 7) : null }); if (!fuite) continue;
                 // la fuite ne repasse pas près de l'endroit où les chiens ont perdu la voie : ils la croiseraient tout seuls
-                if (fuite.some(p => Math.hypot(p.x - ent.x, p.z - ent.z) < ({ DOUBLE: 50, FERME: 68, FUMIER: 75 }[cause] || 100))) continue;
+                if (fuite.some(p => Math.hypot(p.x - ent.x, p.z - ent.z) < ({ DOUBLE: 50, DOUBLE2: 70, RASE: 45, FERME: 68, FUMIER: 75, LABOUR: 85, ETANG: 36, ETANG_COTE: 30, ETANG_RETOUR: 22 }[cause] || 100))) continue;
                 fuite.unshift({ x: sor.x, z: sor.z }); return { cause, ent, sor, arr, fuite, lon, C, m: Math.round(m * DIST_K / 10) * 10 };
             }
             return null;
         }
         function advDefaut() {
-            const L = window.ADV_CAUSE ? [window.ADV_CAUSE] : Object.keys(ADV_CAUSE).sort(() => Math.random() - 0.5), last = ((CAREER.data || {}).adv || {}).cause; if (!window.ADV_CAUSE) L.sort((a, b) => (a === last) - (b === last));
+            // la situation tirée ; si ce pays n'en a pas la place, une autre de même difficulté, puis une autre tout court
+            const W = ADV_V[ADV.k], d0 = advDif(), L = window.ADV_CAUSE ? [window.ADV_CAUSE] : Object.keys(W).sort(() => Math.random() - 0.5).sort((a, b) => (b === ADV.v) - (a === ADV.v) || Math.abs(W[a].d - d0) - Math.abs(W[b].d - d0));
+            if (isHorseHunt()) state.onFoot = false;
             let S = null; for (let n = 0; n < 6 && !S; n++) for (const c of L) { S = advDefautPlan(c); if (S) break; } if (!S) return false;
-            if (CAREER.data) { CAREER.data.adv = CAREER.data.adv || {}; CAREER.data.adv.cause = S.cause; }
+            ADV.v = S.cause;
             const A = advNew({ S, n: 0, relT: null, vieux: new Set() });
             const put = (p, f, x) => { mainLog.add(Object.assign({ x: p.x, z: p.z, dist: 0, t: 0, factor: f }, x || {})); };
             for (const p of S.arr) put(p, 0.55); S.iL = mainLog.length - 1;
-            if (S.cause === 'DOUBLE') { const n = Math.round(S.m / DIST_K / 1.6); for (let i = 1; i <= n && S.arr[S.arr.length - 1 - i]; i++) put(S.arr[S.arr.length - 1 - i], 0.02, { dbl: true }); }
+            if (advDbl(S.cause)) { const n = Math.round(S.m / DIST_K / 1.6); for (let i = 1; i <= n && S.arr[S.arr.length - 1 - i]; i++) put(S.arr[S.arr.length - 1 - i], 0.02, { dbl: true }); }
             S.iX = mainLog.length; for (const p of S.fuite) put(p, 1);
             const g = S.fuite[S.fuite.length - 1]; animalGroup.position.set(g.x, groundHeight(g.x, g.z), g.z); state.lastEmitPos.copy(animalGroup.position); animalGroup.visible = true;
             pathGen = { cx: g.x, cz: g.z, dir: new THREE.Vector3(g.x - S.sor.x, 0, g.z - S.sor.z).normalize() }; mainCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(g.x, 0, g.z)]); extendMainPath(60); state.curveOffset = 0; state.hareDist = 0;
@@ -34808,10 +34882,11 @@ void main() { vT = uv;
             for (const h of pack) { const an = Math.random() * 6.283, r = 2 + Math.random() * 8, x = S.ent.x + Math.cos(an) * r, z = S.ent.z + Math.sin(an) * r; h.mesh.visible = true; h.anchor = null; h.mesh.position.set(x, groundHeight(x, z), z);
                 h.prey = null; h.idx = h.lastIdx = S.iL; h.mode = 'VOIE'; h.lastSpeed = h.voieV = 0; toDefaut(h); h.percer = null; h.surall = null; h.stamina = Math.min(h.stamina, 80); }
             if (S.cause === 'FUMIER') advTas(S);
-            const dit = { CHEMIN: 'au bord d\'un chemin', ROUTE: 'sur la route', FUMIER: 'au bord d\'un champ qui sent fort', FERME: 'en approchant d\'une ferme', DOUBLE: 'en pleine campagne, sans raison apparente' }[S.cause];
-            A.txt = `<b style="color:#ffcc55">Les chiens sont en défaut ${dit}.</b><br>Trouvez où le lièvre est passé, et menez-y la meute.<br><span style="color:#b8a888;font-size:0.8rem">R : rallier les chiens à vous · V : les remettre à la voie · Espace : revoir la voie</span>`;
-            A.aides = selectedLevel === 'EXPERT' ? [] : [[70, { CHEMIN: 'Un lièvre aime la terre battue : elle garde mal son odeur.', ROUTE: 'Le goudron ne garde rien. Où a-t-il pu en descendre ?', FUMIER: 'Le fumier couvre toute autre odeur. Inutile d\'insister dedans.', FERME: 'La cour, les bêtes, le fumier : la voie n\'y tient pas.', DOUBLE: 'Pas de chemin, pas d\'eau, pas de ferme… et pourtant la voie s\'arrête net.' }[S.cause]],
-                [150, { CHEMIN: 'Ralliez les chiens (R) et longez le chemin d\'un côté puis de l\'autre.', ROUTE: 'Ralliez les chiens (R) et longez la route, dans les deux sens s\'il le faut.', FUMIER: 'Ralliez les chiens (R) et faites le tour du champ : il est forcément sorti quelque part.', FERME: 'Ralliez les chiens (R) et faites le tour de la ferme, au large.', DOUBLE: 'Il est peut-être revenu sur ses pas : ralliez les chiens (R) et prenez le retour, à dix pas de la voie.' }[S.cause]]].filter((x, i) => i === 0 || selectedLevel === 'DEBUTANT');
+            const dit = { CHEMIN: 'au bord d\'un chemin', ROUTE: 'sur la route', FUMIER: 'au bord d\'un champ qui sent fort', FERME: 'en approchant d\'une ferme', DOUBLE: 'en pleine campagne, sans raison apparente', LABOUR: 'au bord d\'un grand labour' }[{ CHEMIN2: 'CHEMIN', DOUBLE2: 'DOUBLE', RASE: 'DOUBLE' }[S.cause] || S.cause] || (/^RU/.test(S.cause) ? 'au bord du ruisseau' : 'au bord de l\'étang');
+            const le = GAME_TYPES[selectedAnimal].le, eau = advEau(S.cause), K = S.cause === 'CHEMIN2' ? 'CHEMIN' : S.cause === 'DOUBLE2' || S.cause === 'RASE' ? 'DOUBLE' : /^ETANG/.test(S.cause) ? 'ETANG' : /^RU/.test(S.cause) ? 'RU' : S.cause;
+            A.txt = `<b style="color:#ffcc55">Les chiens sont en défaut ${dit}.</b><br>${eau ? `Trouvez par où ${le} est sorti de l'eau` : `Trouvez où ${le} est passé`}, et menez-y la meute.<br><span style="color:#b8a888;font-size:0.8rem">R : rallier les chiens à vous · V : les remettre à la voie · Espace : revoir la voie</span>`;
+            A.aides = selectedLevel === 'EXPERT' ? [] : [[70, { CHEMIN: 'Un lièvre aime la terre battue : elle garde mal son odeur.', ROUTE: 'Le goudron ne garde rien. Où a-t-il pu en descendre ?', FUMIER: 'Le fumier couvre toute autre odeur. Inutile d\'insister dedans.', FERME: 'La cour, les bêtes, le fumier : la voie n\'y tient pas.', DOUBLE: 'Pas de chemin, pas d\'eau, pas de ferme… et pourtant la voie s\'arrête net.', LABOUR: 'Sur la terre nue, la voie ne tient pas. Mais de l\'autre côté ?', ETANG: 'L\'eau ne garde rien. Il n\'y est plus : il en est forcément sorti quelque part.', RU: 'L\'eau emporte la voie. Il a suivi le ruisseau, d\'un côté ou de l\'autre.' }[K]],
+                [150, { CHEMIN: 'Ralliez les chiens (R) et longez le chemin d\'un côté puis de l\'autre.', ROUTE: 'Ralliez les chiens (R) et longez la route, dans les deux sens s\'il le faut.', FUMIER: 'Ralliez les chiens (R) et faites le tour du champ : il est forcément sorti quelque part.', FERME: 'Ralliez les chiens (R) et faites le tour de la ferme, au large.', DOUBLE: 'Il est peut-être revenu sur ses pas : ralliez les chiens (R) et prenez le retour, à dix pas de la voie.', LABOUR: 'Ralliez les chiens (R) et faites le tour du labour, dans l\'herbe ou le blé qui le borde.', ETANG: 'Ralliez les chiens (R) et faites le tour de l\'eau, au ras du bord, jusqu\'au bout.', RU: 'Ralliez les chiens (R) et longez le ruisseau, un bord puis l\'autre : vers l\'aval, puis vers l\'amont.' }[K]]].filter((x, i) => i === 0 || selectedLevel === 'DEBUTANT');
             return true;
         }
         function advTas(S) {   // le tas de fumier au bord du champ, celui qu'on épand
@@ -34821,38 +34896,48 @@ void main() { vT = uv;
         }
         function advDefautTick(A, dt) {
             const S = A.S, c = camera.position; state.lostTimer = 0;
-            if (!A.pres) for (let i = 0; i < 40 && !A.pres; i += 4) A.pres = Math.hypot(S.fuite[i].x - c.x, S.fuite[i].z - c.z) < 55;
+            if (!A.pres) for (let i = 0; i < 40 && i < S.fuite.length && !A.pres; i += 4) A.pres = Math.hypot(S.fuite[i].x - c.x, S.fuite[i].z - c.z) < (/^ETANG/.test(S.cause) ? 20 : S.cause === 'RASE' ? 35 : 55);   // (v10.72) autour d'un étang, il faut être à la sortie même
             for (let i = S.iX; i < S.iX + S.fuite.length && i < mainLog.length; i++) { const p = mainLog[i]; if (A.relT == null) { p.t = state.elapsed - 25; p.dist = state.hareDist; p.factor = A.pres ? 1 : 0.02; } }   // la voie de la sortie reste bonne, mais les chiens ne la relèvent pas tout seuls : c'est au piqueux de les y mener
             if (A.aides && A.aides.length && A.relT == null && A.t > A.aides[0][0]) { showBanner('💡 ' + A.aides.shift()[1], 7); A.aid = (A.aid || 0) + 1; }
             const on = pack.filter(h => onTrueVoie(h) && h.idx > S.iX + 14).length, rel = (state.relanceT || 0) > 0;
-            if (A.relT == null && (on >= Math.min(3, Math.ceil(pack.length / 4)) || rel)) { A.relT = A.t; A.relX = { x: camera.position.x, z: camera.position.z }; playFanfare('BIEN_ALLER'); showAlert('DÉFAUT RELEVÉ !'); A.txt = '<b style="color:#7dff7d">✔ Défaut relevé : ils l\'ont !</b><br>Suivez-les : le lièvre n\'est pas loin.'; }
+            if (A.relT == null && (on >= Math.min(3, Math.ceil(pack.length / 4)) || rel)) { A.relT = A.t; A.relX = { x: camera.position.x, z: camera.position.z }; playFanfare('BIEN_ALLER'); showAlert('DÉFAUT RELEVÉ !'); A.txt = '<b style="color:#7dff7d">✔ Défaut relevé : ils l\'ont !</b><br>Suivez-les : il n\'est pas loin.'; }
             if (A.relT != null) { A.fin = A.fin ?? 55; if (rel) A.fin = Math.min(A.fin, 9); A.fin -= dt; if (A.fin <= 0) advDefautFin(A, true); }
             else if (A.t > A.lim) advDefautFin(A, false);
         }
         function advDefautFin(A, ok) {
-            const S = A.S, t = A.relT, st = !ok ? 0 : t < 200 ? 3 : t < 350 ? 2 : 1;
-            advFin(st, ok ? 'Défaut relevé' : 'Le défaut n\'a pas été relevé', [ok ? `Vous avez relevé le défaut en <b>${fmtDur(t)}</b>.` : 'Le temps a passé, la voie s\'est refroidie : le lièvre a gagné.', `<b>Ce que le lièvre avait fait : ${ADV_CAUSE[S.cause].n}.</b> ${ADV_CAUSE[S.cause].dit(S)}`], [0, 0.5, 1, 2][st], false,
-                { voies: [[S.arr, '#ffd24a'], [S.lon || (S.cause === 'DOUBLE' ? null : [S.ent, S.sor]), '#ff8a3a', true], [S.fuite, '#7dff7d']], pts: [[S.ent, '✕', '#ff5a4a', 'défaut'], [S.sor, '●', '#7dff7d', 'sortie']] });
+            const S = A.S, t = A.relT, st = !ok ? 0 : t < A.lim * 0.37 ? 3 : t < A.lim * 0.65 ? 2 : 1, le = GAME_TYPES[selectedAnimal].le;
+            advFin(st, ok ? 'Défaut relevé' : 'Le défaut n\'a pas été relevé', [ok ? `Vous avez relevé le défaut en <b>${fmtDur(t)}</b>.` : `Le temps a passé, la voie s'est refroidie : ${le} a gagné.`, `<b>Ce que ${le} avait fait : ${ADV_CAUSE[S.cause].n}.</b> ${ADV_CAUSE[S.cause].dit(S)}`], [0, 0.5, 1, 2][st], false,
+                { voies: [[S.arr, '#ffd24a'], [S.lon || (advDbl(S.cause) ? null : [S.ent, S.sor]), '#ff8a3a', true], [S.fuite, '#7dff7d']], pts: [[S.ent, '✕', '#ff5a4a', 'défaut'], [S.sor, '●', '#7dff7d', 'sortie']] });
         }
         // ---------------------------------------------------------------- 2. LA BRISÉE ET L'ENCEINTE
+        function advVoieBois(r, from) {   // (v10.72) une seconde rentrée, tirée comme celles de la nuit
+            let x = from.x, z = from.z, dir = Math.atan2(r.z - z, r.x - x); const pts = [], cross = []; let was = true;
+            for (let k = 0; k < 600; k++) { const d = Math.hypot(r.x - x, r.z - z); if (d < 2.5) break; dir += wrapAngle(Math.atan2(r.z - z, r.x - x) - dir) * 0.14 + (Math.random() - 0.5) * 0.9; const st = Math.min(d, 2); x += Math.cos(dir) * st; z += Math.sin(dir) * st; pts.push({ x, z }); }
+            for (let i = 4; i < pts.length - 25; i++) { const rd = isRoadAt(pts[i].x, pts[i].z); if (rd && !was) cross.push({ x: pts[i].x, z: pts[i].z, i }); was = rd; } return { pts, cross }; }
         function advBois() {   // appelé par startBois, une fois les voies de la nuit tirées : une seule rentrée de notre animal, quelques voies étrangères
             let best = null, bs = 1e9;
             for (const c of BOIS.cands) { const cr = c.cross.filter(q => Math.hypot(q.x - c.remise.x, q.z - c.remise.z) > 60); if (!cr.length || c.pts.length < 90) continue; const q = cr[cr.length - 1], d = Math.hypot(q.x - c.remise.x, q.z - c.remise.z), n = c.pts.filter((p, i) => i % 10 === 0 && LT[getLandId(p.x, p.z)].water).length, s = Math.abs(d - 120) + n * 40; if (s < bs) { bs = s; best = { c, q }; } }
             if (!best) best = { c: BOIS.cands[0], q: BOIS.cands[0].cross[0] || { x: BOIS.cands[0].pts[20].x, z: BOIS.cands[0].pts[20].z, i: 20 } };
-            const c = best.c; c.id = 0; c.comp = false; c.exited = Math.random() < 0.4; if (window.ADV_SORTI != null) c.exited = !!window.ADV_SORTI; BOIS.cands = [c]; BOIS.sector = sectorOf(best.q.x, best.q.z); BOIS.valets = []; BOIS.limit = ADV_M.BRISEE.t;
+            const c = best.c; V = ADV.k === 'BRISEE' ? advV() : {}; c.id = 0; c.comp = !!V.comp; c.exited = Math.random() < (V.sorti ?? 0.4); if (window.ADV_SORTI != null) c.exited = !!window.ADV_SORTI; BOIS.cands = [c]; let autre = null;
+            if (V.deux) {   // un grand et un jeune, rentrés tout près l'un de l'autre : le maître veut le grand
+                const g = { CERF: ['DC', 'T2'], SANGLIER: ['QUART', 'ROUSSE'] }[selectedAnimal] || ['DC', 'T2'], an = c.pts[Math.max(0, best.q.i - 70)], al = Math.hypot(best.q.x - an.x, best.q.z - an.z) || 1, nx = -(best.q.z - an.z) / al, nz = (best.q.x - an.x) / al, sd = Math.random() < 0.5 ? 1 : -1;
+                c.prof = sameClassProfile(selectedAnimal, { cls: g[0] }); c.spec = piedSpec(selectedAnimal, c.prof);
+                for (let t = 0; t < 30 && !autre; t++) { const e = (t % 2 ? -sd : sd) * (26 + t), rm = { x: c.remise.x + nx * e, z: c.remise.z + nz * e }, V2 = advVoieBois(rm, { x: an.x + nx * e, z: an.z + nz * e }); if (!V2.cross.length && t < 24) continue; const prof = sameClassProfile(selectedAnimal, { cls: g[1] }); autre = { id: 1, prof, comp: false, spec: piedSpec(selectedAnimal, prof), pts: V2.pts, cross: V2.cross, remise: rm, exited: false, autre: true }; }
+                if (autre) BOIS.cands.push(autre); }
+            BOIS.sector = sectorOf(best.q.x, best.q.z); BOIS.valets = []; BOIS.limit = ADV_M.BRISEE.t;
             if (c.exited) {   // il a vidé l'enceinte : sa voie de sortie, de la remise vers un autre bois
                 let pts = null; const a0 = Math.atan2(best.q.z - c.remise.z, best.q.x - c.remise.x); for (let k = 0; k < 40 && !pts; k++) { let x = c.remise.x, z = c.remise.z, dir = a0 + Math.PI + (Math.random() - 0.5) * 3; const L = []; for (let i = 0; i < 230; i++) { dir += (Math.random() - 0.5) * 0.35; x += Math.cos(dir) * 2; z += Math.sin(dir) * 2; if (Math.abs(x) > HALF - 30 || Math.abs(z) > HALF - 30 || LT[getLandId(x, z)].water === 2) break; L.push({ x, z }); } if (L.length > 190) pts = L; }
-                if (pts) BOIS.cands.push({ id: 1, prof: c.prof, comp: false, spec: c.spec, pts, cross: [], remise: pts[pts.length - 1], exited: false, sortie: true }); else c.exited = false; }
-            BOIS.riots = BOIS.riots.filter(r => r.pts.every(p => Math.hypot(p.x - best.q.x, p.z - best.q.z) > 14)).sort((u, v) => Math.hypot(u.pts[0].x - best.q.x, u.pts[0].z - best.q.z) - Math.hypot(v.pts[0].x - best.q.x, v.pts[0].z - best.q.z)).slice(0, 4);
+                if (pts) BOIS.cands.push({ id: BOIS.cands.length, prof: c.prof, comp: false, spec: c.spec, pts, cross: [], remise: pts[pts.length - 1], exited: false, sortie: true }); else c.exited = false; }
+            BOIS.riots = BOIS.riots.filter(r => r.pts.every(p => Math.hypot(p.x - best.q.x, p.z - best.q.z) > 14)).sort((u, v) => Math.hypot(u.pts[0].x - best.q.x, u.pts[0].z - best.q.z) - Math.hypot(v.pts[0].x - best.q.x, v.pts[0].z - best.q.z)).slice(0, V.riots ?? 4);
             // on part du chemin le plus proche du gagnage
             const g = c.pts[Math.max(0, best.q.i - 60)]; let sp = null, sd = 1e9; for (let k = 0; k < 6000; k++) { const x = best.q.x + (Math.random() - 0.5) * 420, z = best.q.z + (Math.random() - 0.5) * 420, d = Math.hypot(x - best.q.x, z - best.q.z); if (d < 110 || !isRoadAt(x, z) || isBlocked(x, z, 1, false)) continue; const s = Math.hypot(x - g.x, z - g.z) + (trouvePres(c, x, z, 40) ? 200 : 0); if (s < sd) { sd = s; sp = { x, z }; } }
-            const A = advNew({ c, q: best.q, sp: sp || { x: best.q.x + 40, z: best.q.z }, ang: 0, a0: null, turn: 0, close: false, vuSortie: false });
+            const A = advNew({ c, autre, q: best.q, sp: sp || { x: best.q.x + 40, z: best.q.z }, ang: 0, a0: null, turn: 0, close: false, vuSortie: false });
             A.dirG = bearingName(best.q.x - A.sp.x, best.q.z - A.sp.z); return A.sp;
         }
         const trouvePres = (c, x, z, r) => c.pts.some((p, i) => i % 5 === 0 && Math.hypot(p.x - x, p.z - z) < r);
         function advBoisTxt() {
             const A = ADV.st, r = BOIS.reports.find(q => q.who === 'vous'), pc = Math.min(100, Math.round(Math.abs(A.turn) / 6.2832 * 100)), o = (ok, t) => `<div style="color:${ok ? '#7dff7d' : '#ffd27a'}">${ok ? '✔' : '▶'} ${t}</div>`;
-            return o(!!r, r ? `Brisée faite : ${r.name}` : `Suivez les chemins : il a mangé cette nuit dans les champs, puis est rentré au bois, ${A.dirG} d'ici. Votre limier vous dira où (F : lire le pied et briser)`)
+            return (A.autre ? `<div style="color:#ffcc55">Le maître d'équipage : « Je veux ${A.c.prof.name}. Un plus jeune est rentré tout près : ne vous trompez pas de pied. »</div>` : '') + o(!!r, r ? `Brisée faite : ${r.name}` : `Suivez les chemins : il a mangé cette nuit dans les champs, puis est rentré au bois, ${A.dirG} d'ici. Votre limier vous dira où (F : lire le pied et briser)`)
                 + (r ? o(A.close, A.close ? 'Enceinte fermée' : `Faites le tour de l'enceinte à pied, le limier devant${selectedLevel === 'EXPERT' ? '' : ` : <b>${pc} %</b>`}`) : '') + (r ? o(false, 'T : faire votre rapport') : '');
         }
         function advBoisTick(A) {
@@ -34877,9 +34962,10 @@ void main() { vT = uv;
         const advBoisVrai = A => `<b>La vérité :</b> c'était ${A.c.prof.name}. ${A.c.exited ? 'L\'animal est bien rentré au bois, mais il en est ressorti de l\'autre côté : l\'enceinte était vide.' : 'L\'animal est rentré au bois, et il y est resté.'}`;
         function advBoisCarte(A) { const so = BOIS.cands.find(c => c.sortie), r = A.r; return { voies: [[A.c.pts, '#ffd24a'], [so && so.pts, '#ff8a3a']], pts: [[A.c.remise, A.c.exited ? '○' : '●', '#7dff7d', 'remise']].concat(r ? [[r.at, '🌿', '#fff', 'brisée']] : []) }; }
         function advJuge(dit) {
-            const A = ADV.st, r = BOIS.reports.find(q => q.who === 'vous'), L = CLASSES[selectedAnimal] || [], i0 = L.findIndex(q => q.key === A.c.prof.cls), i1 = L.findIndex(q => q.key === r.key), bon = !r.riot, cls = bon && Math.abs(i0 - i1) <= 1, yest = dit !== null && dit === !A.c.exited, N = [];
-            N.push(bon ? `✔ Vous avez brisé le bon animal.` : `✘ Vous avez brisé une autre voie que celle de l'animal : l'équipage attaquerait dans le vide.`);
-            if (bon) { N.push(i0 === i1 ? '✔ Vous l\'avez jugé juste, à son pied.' : cls ? `✔ Jugé à peu de chose près (vous disiez ${esc(r.name)}).` : `✘ Mal jugé au pied : vous disiez ${esc(r.name)}.`);
+            const A = ADV.st, r = BOIS.reports.find(q => q.who === 'vous'), L = CLASSES[selectedAnimal] || [], i0 = L.findIndex(q => q.key === A.c.prof.cls), i1 = L.findIndex(q => q.key === r.key), bon = !r.riot && r.cand !== A.autre, comp = bon && advV().comp, cls = bon && Math.abs(i0 - i1) <= 1 && (!comp || r.compSeen), yest = dit !== null && dit === !A.c.exited, N = [];
+            N.push(bon ? `✔ Vous avez brisé le bon animal.` : r.cand === A.autre ? `✘ Vous avez brisé ${A.autre.prof.name}, rentré tout près : ce n'est pas celui que le maître voulait.` : `✘ Vous avez brisé une autre voie que celle de l'animal : l'équipage attaquerait dans le vide.`);
+            if (bon) { if (comp) N.push(r.compSeen ? `✔ Vous avez vu qu'il n'était pas seul.` : `✘ Il n'était pas seul : d'autres pieds se mêlaient au sien, et vous ne l'avez pas dit.`);
+                N.push(i0 === i1 ? '✔ Vous l\'avez jugé juste, à son pied.' : cls ? `✔ Jugé à peu de chose près (vous disiez ${esc(r.name)}).` : `✘ Mal jugé au pied : vous disiez ${esc(r.name)}.`);
                 N.push(dit === null ? '— Vous n\'avez pas voulu dire s\'il y était.' : yest ? (A.close ? '✔ Enceinte fermée, et bon verdict.' : 'Bon verdict, mais au jugé : l\'enceinte n\'était pas fermée.') : `✘ ${dit ? 'Il n\'y était plus : on aurait découplé sur une enceinte vide.' : 'Il y était : on l\'aurait laissé derrière soi.'}`); }
             const st = !bon ? 0 : 1 + (cls ? 1 : 0) + (yest && A.close ? 1 : 0), rep = !bon ? -1 : dit !== null && !yest ? -0.5 : [0, 0.5, 1, 2][st];
             A.fini = false; advFin(bon && dit !== null && !yest ? Math.min(st, 1) : st, !bon ? 'Fausse brisée' : st === 3 ? 'Un rapport de maître' : 'Rapport fait', N.concat([advBoisVrai(A)]), rep, false, advBoisCarte(A));
@@ -34899,8 +34985,10 @@ void main() { vT = uv;
             let k; if (z > K.tete || z < K.cr || y < K.ve || y > K.dos + (z > K.ep[1] ? 0.5 : 0)) k = 'RIEN'; else if (z > K.ep[1]) k = 'TETE'; else if (Math.hypot(z - (K.ep[0] - K.r), y - K.cy) < K.r * ({ DEBUTANT: 1.3, INTERMEDIAIRE: 1.12 }[selectedLevel] || 1)) k = 'COEUR'; else if (z > K.ep[0]) k = 'EPAULE'; else if (z > K.ep[0] - 2.1 * K.r) k = y > K.cy ? 'HAUT' : 'COEUR'; else k = z > K.cu ? 'PANSE' : 'CUISSE';
             return { k, y, z };
         }
+        function advProfil(cls) {   // (v10.72) l'animal de la mission, de l'âge et de la tête qu'il faut
+            if (!cls) return; const q = state.profile = sameClassProfile(selectedAnimal, { cls }), lb = q.label || '', i = lb.indexOf(' — '); q.label = q.name[0].toUpperCase() + q.name.slice(1) + (i >= 0 ? lb.slice(i) : ''); state.huntSpec = null; animObj.mesh = buildAnimal(animalGroup, selectedAnimal, state.profile.look); animObj.phase = 0; }
         function advServir() {
-            let P = null, bs = 1e9;
+            const V = advV(); advProfil(V.cls); let P = null, bs = 1e9;
             for (let k = 0; k < 3000; k++) { const x = (Math.random() - 0.5) * HALF * 1.5, z = (Math.random() - 0.5) * HALF * 1.5, t = getTerrainData(x, z); if (t.water || t === T_.GOUDRON || (t.speed || 0.5) < 0.55 || t.cover > 0.45 || isBlocked(x, z, 1.6, false)) continue;
                 let n = 0; for (let i = 0; i < 16; i++) { const a = i * 0.3927, R = i % 2 ? 3 : 6; if (isBlocked(x + Math.cos(a) * R, z + Math.sin(a) * R, 0.4, false) || getTerrainData(x + Math.cos(a) * R, z + Math.sin(a) * R).water) n++; } const s = n * 2 + Math.abs(woodDensity(x, z) - 0.5) * 6 + Math.abs(groundHeight(x + 5, z) - groundHeight(x - 5, z)) + Math.abs(groundHeight(x, z + 5) - groundHeight(x, z - 5)); if (buildings.length && bldInside(x, z, 50)) continue; if (s < bs) { bs = s; P = { x, z }; } if (bs < 1.2) break; }
             if (!P) return false;
@@ -34908,13 +34996,14 @@ void main() { vT = uv;
             animalGroup.position.set(P.x, groundHeight(P.x, P.z), P.z); animalGroup.visible = true; state.lastEmitPos.copy(animalGroup.position); logTrail(mainLog, P.x, P.z, 0, 1);
             pathGen = { cx: P.x, cz: P.z, dir: new THREE.Vector3(P.x - c.x, 0, P.z - c.z).normalize() }; mainCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(P.x, 0, P.z)]); extendMainPath(60); state.curveOffset = 0; state.hareDist = 0;
             Object.assign(state, { hasLaunched: true, launchT: -900, launchIdx: 0, animalState: 'BAYED', bayTimer: 0, bayHold: 1e9, enduAnim: 10, enduAnimMax: 45, sprintAnim: 5, home: { x: P.x, z: P.z }, heading: { x: 1, z: 0 }, relanceT: 0, inCover: 0, inBush: false });
+            if (V.chiens && pack.length > V.chiens) { for (const h of pack.splice(V.chiens)) scene.remove(h.mesh); }   // les autres sont restés en route
             pack.forEach((h, i) => { const a = i / pack.length * 6.283, r = 3.5 + (i % 3), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; h.mesh.visible = true; h.anchor = null; h.prey = null; h.idx = 0; h.mesh.position.set(x, groundHeight(x, z), z); setHoundAbois(h); });
             advPlace(c.x, c.z, P.x, P.z); const A = advNew({ blesse: 0, coups: 0, t0: null });
             A.txt = advServirTxt(A); return true;
         }
         function advServirTxt(A) {
             const L = GAME_TYPES[selectedAnimal].le; if (A.blesse && !state.inAbois) return `<b style="color:#ff8a5a">Vous l'avez blessé : il est reparti.</b><br>Suivez les chiens et achevez-le au plus vite : ${selectedAnimal === 'SANGLIER' ? 'au prochain ferme' : 'aux prochains abois'}, à l'arme blanche ou au fusil (F).`;
-            return `<b style="color:#ffcc55">Les chiens tiennent ${L}.</b><br>${state.inAbois ? 'Attendez que les chiens l\'occupent, prenez le flanc, visez <b>juste derrière l\'épaule, au tiers bas</b> du corps.<br><span style="color:#b8a888;font-size:0.8rem">Q / D : tourner · Z / S : approcher, reculer · Espace ou clic : servir · F : fusil · s\'il charge : écartez-vous</span>' : 'Approchez à pied.'}`;
+            return `<b style="color:#ffcc55">${advV().chiens ? `Cinq chiens seulement tiennent ${L}, les autres sont loin.` : `Les chiens tiennent ${L}${advV().cls ? ` : ${state.profile.name}` : ''}.`}</b><br>${state.inAbois ? 'Attendez que les chiens l\'occupent, prenez le flanc, visez <b>juste derrière l\'épaule, au tiers bas</b> du corps.<br><span style="color:#b8a888;font-size:0.8rem">Q / D : tourner · Z / S : approcher, reculer · Espace ou clic : servir · F : fusil · s\'il charge : écartez-vous</span>' : 'Approchez à pied.'}`;
         }
         function advServe(s) {   // le coup porté, dans la mission
             const A = ADV.st, Z = advZone(), a = animalGroup.position; A.coups++;
@@ -34958,33 +35047,179 @@ void main() { vT = uv;
         function advOver(win, msg) {   // la chasse s'achève pendant une mission
             const A = ADV.st; if (!A || A.fini) return;
             if (ADV.k === 'REJEU') { rjFin(A, win, msg); return; }
-            if (ADV.k !== 'SERVIR') { if (ADV.k === 'DEFAUT') advDefautFin(A, win || A.relT != null); else advRapport(true); return; }
+            if (ADV.k !== 'SERVIR') { const F = { DEFAUT: () => advDefautFin(A, win || A.relT != null), EAU: () => advDefautFin(A, win || A.relT != null), CHANGE: () => advChangeFin(A, win), RELAIS: () => advRelaisFin(A), LANCER: () => advLancerFin(A, win || state.hasLaunched), TERRIER: () => advTerrierFin(A, win) }[ADV.k]; if (F) F(); else advRapport(true); return; }
             if (!win) { advFin(0, 'Mal servi', [msg], A.blesse ? -2 : -0.5, false); return; }
             const t = A.t, gun = !!state.servedGun, st = A.blesse ? 1 : gun ? 1 : A.os || (state.aboisHits || 0) || t > 240 ? 2 : 3, L = [msg.replace(/ HALLALI !$/, '')];
             if (A.blesse) L.push(`Mais vous l'aviez d'abord blessé (${A.ou}) : ${A.blesse > 1 ? A.blesse + ' mauvais coups' : 'un mauvais coup'}, et une souffrance de trop. L'équipage s'en souviendra.`); else if (gun) L.push('Au fusil : rien à redire si l\'animal devenait dangereux, mais la mission était de le servir à l\'arme blanche.');
             if (A.os) L.push(`${A.os > 1 ? A.os + ' coups ont' : 'Un coup a'} porté trop en avant, sur l'os : c'est juste derrière que la lame entre.`); if (state.aboisHurt) L.push(`${state.aboisHurt} chien${state.aboisHurt > 1 ? 's' : ''} blessé${state.aboisHurt > 1 ? 's' : ''} pendant que vous cherchiez votre place.`);
             advFin(st, st === 3 ? 'Servi proprement' : A.blesse ? 'Servi, mais mal' : 'Servi', L, A.blesse ? -A.blesse : [0, 0.5, 1, 2][st], false);
         }
+        // ---------------------------------------------------------------- (v10.72) UNE CHASSE EN COURS, posée sur un parcours tracé d'avance
+        const advCum = P => { const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z)); return S; };
+        // le parcours devient un « rejeu » : l'animal le suit sans ruser, et redevient lui-même au bout
+        function advRail(pts) { const P = []; for (let i = 0; i < pts.length; i += 4) P.push(new THREE.Vector3(pts[i].x, 0, pts[i].z)); const S = advCum(P); P.forEach((p, i) => { p.f = i / P.length; });
+            return { o: { ev: [], ru: [], r: '' }, inv: true, u: DIST_K, P, S, L: S[S.length - 1], s: 0, i: 0, done: false, ev: [], weak: [], notes: [], prog: [], finD: 0 }; }
+        function advRailSuit(R) {
+            if (R.done) return; const a = animalGroup.position; let bd = 26, s = R.s, nx = 0; for (let i = 0; i < R.P.length; i++) { const q = R.S[i]; if (q < R.s) continue; if (q > R.s + 40 && nx++ > 3) break; const d = Math.hypot(R.P[i].x - a.x, R.P[i].z - a.z); if (d < bd) { bd = d; s = q; } } R.s = s;
+            if (R.s >= R.L - 12) { R.done = true; R.finD = state.hareDist; state.loop = null; state.heading = { x: pathGen.dir.x, z: pathGen.dir.z }; } }
+        function advEcrire(log, pts, n, vit) {   // la voie déjà courue, du début de pts jusqu'au point n
+            for (let i = 0, d = -1.6 * n; i <= n; i++, d += 1.6) log.add({ x: pts[i].x, z: pts[i].z, dist: log === mainLog ? d : null, t: state.elapsed + d / (vit || 9), factor: 1 }); }
+        function advPartir(pts, n, o) {   // l'animal de chasse, au point n de son parcours, en pleine fuite
+            const R = advRail(pts), p = pts[n], a = animalGroup.position; let i = R.S.findIndex(s => s > n * 1.6 + 3); if (i < 1) i = R.P.length - 1; R.i = i; R.s = R.S[i - 1];
+            a.set(p.x, groundHeight(p.x, p.z), p.z); animalGroup.visible = true; state.lastEmitPos.copy(a); state.rj = R; advEcrire(mainLog, pts, n);
+            pathGen = { cx: p.x, cz: p.z, dir: new THREE.Vector3(R.P[i].x - p.x, 0, R.P[i].z - p.z).normalize() }; mainCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(p.x, 0, p.z)]); extendMainPath(40); state.curveOffset = 0; state.hareDist = 0;
+            Object.assign(state, { hasLaunched: true, launchT: -600, launchIdx: 0, animalState: 'FLUSH', giteTimer: 0, enduAnim: 72, enduAnimMax: 85, sprintAnim: 25, inCover: 0.2, inBush: false, home: { x: pts[0].x, z: pts[0].z }, heading: { x: pathGen.dir.x, z: pathGen.dir.z }, ruseFreeT: 1e9, relanceT: 0, coiffeTry: true }, o || {});
+            lookFlat(animalGroup, a.x + pathGen.dir.x, a.z + pathGen.dir.z); return R; }
+        function advChien(h, log, i, prey) {   // un chien en pleine menée, sur le point i de cette voie
+            const p = log[Math.max(0, Math.min(log.length - 1, i))], an = Math.random() * 6.283, r = Math.random() * 1.6, x = p.x + Math.cos(an) * r, z = p.z + Math.sin(an) * r; h.mesh.visible = true; h.anchor = null; h.mesh.position.set(x, groundHeight(x, z), z); h.water = null; h.percer = null; h.field = null; h.rallyTo = null; h.botteHold = false; h.surall = null;
+            startVoie(h, Math.max(0, Math.min(log.length - 1, i)), prey || null, false, true); h.graceT = 4; if (prey) h.chgRefusAt = null; const q = log[Math.min(log.length - 1, i + 4)]; if (q !== p) lookFlat(h.mesh, q.x, q.z); }
+        function advBete(cls, x, z) {   // un congénère
+            const sp = selectedAnimal, prof = cls && CLASSES[sp] ? sameClassProfile(sp, { cls }) : makeProfile(sp), mesh = new THREE.Group(), quad = buildAnimal(mesh, sp, prof.look); scene.add(mesh); mesh.position.set(x, groundHeight(x, z), z);
+            const w = { key: sp, type: GAME_TYPES[sp], same: true, mesh, quad, profile: prof, anim: { mesh: quad, phase: Math.random() }, log: new Trail(), mode: 'FLEE', inBush: false, curve: null, curveLen: 1, along: 0, fleeLeft: 900, stamina: 55, giteTimer: 2, speedNow: 0, lastEmit: new THREE.Vector3(x, 0, z), identified: false, announced: false }; wildlife.push(w); return w; }
+        function advFuite(w, pts, n) {   // … qui fuit le long de ce parcours, déjà rendu au point n
+            const P = []; for (let i = n; i < pts.length; i += 5) P.push(new THREE.Vector3(pts[i].x, 0, pts[i].z)); w.curve = new THREE.CatmullRomCurve3(P); w.curve.arcLengthDivisions = P.length * 10; w.curveLen = Math.max(1, w.curve.getLength()); w.along = 0; w.fleeLeft = w.curveLen; const p = pts[n]; w.mesh.position.set(p.x, groundHeight(p.x, p.z), p.z); w.lastEmit.set(p.x, 0, p.z); w.fi = 0; advEcrire(w.log, pts, n); }
+        // un endroit d'où l'on voit quelque chose : pas au cœur d'un fourré, d'une haie ou d'un maïs debout
+        const advClair = (x, z) => advLibre(x, z) && !isBlocked(x, z, 1.6, false) && ![[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(q => /FOURRE|REGEN|LANDE|HAIE|MAIS|RONC|MARAIS/.test(getTerrainData(x + q[0], z + q[1]).key));
+        const advDir = (a, b) => bearingName(b.x - a.x, b.z - a.z);
+        const advVoie = L => L.filter((p, i) => i % 3 === 0 || i === L.length - 1).map(p => ({ x: p.x, z: p.z }));
+        // ---------------------------------------------------------------- 4. LE CHANGE
+        function advChange() {
+            const V = advV(), sp = selectedAnimal; if (!V.avec) return false; advProfil(V.cls); if (isHorseHunt()) state.onFoot = false; const Lm = sp === 'LIEVRE' ? 700 : 1500; let S = null;
+            for (let k = 0; k < 2500 && !S; k++) { const x = (Math.random() - 0.5) * HALF * 1.3, z = (Math.random() - 0.5) * HALF * 1.3, an = Math.random() * 6.283; if (!advLibre(x, z) || woodDensity(x, z) > 0.75) continue;
+                const o = { libre: true }, r0 = advCourse(x, z, an + Math.PI, 150, o); if (!r0) continue; const M = advCourse(x, z, an, k < 1200 ? Lm : Lm * 0.6, o); if (!M) continue; const sd = Math.random() < 0.5 ? 1 : -1, W = advCourse(x, z, an + sd * V.ang, V.loin, o) || advCourse(x, z, an - sd * V.ang, V.loin, o); if (!W) continue;
+                const e = Math.min(M.length, W.length, 110) - 1; if (Math.hypot(M[e].x - W[e].x, M[e].z - W[e].z) < (V.ang < 1 ? 55 : 90)) continue; S = { H: { x, z }, arr: r0.reverse(), M, W }; }
+            if (!S) return false; const nA = S.arr.length, n = sp === 'LIEVRE' ? 34 : 52, T = S.arr.concat([S.H], S.M); advPartir(T, nA + n); const q = S.W[n], w0 = advBete(V.avec[0], q.x, q.z); advFuite(w0, S.W, n); const L = [w0];
+            const G = { members: [], until: -1, until2: 1e9, lead: w0 }; V.avec.slice(1).forEach((c, i) => { const w = advBete(c, q.x, q.z), row = Math.floor(i / 2) + 1, sd = i % 2 ? 1 : -1; w.mode = 'GROUP'; w.group = G; w.gOff = { side: sd * (1.6 + Math.random() * 1.6), back: row * 2.6 - 0.6 + Math.random() }; const p = S.W[Math.max(0, n - row * 2)]; w.mesh.position.set(p.x + sd * 2, groundHeight(p.x + sd * 2, p.z), p.z); w.lastEmit.copy(w.mesh.position); G.members.push(w); L.push(w); }); state.hardeGroup = G.members.length ? G : null;
+            // les chiens sages tiennent leur animal ; les jeunes et les étourdis sont partis au plus chaud
+            const D = pack.slice().sort((a, b) => ((a.sag ?? (a.young ? 0.2 : 0.5)) - (b.sag ?? (b.young ? 0.2 : 0.5))) + (Math.random() - 0.5) * 0.3), nc = Math.max(1, Math.min(D.length - 2, Math.round(D.length * V.part)));
+            D.forEach((h, i) => { h.stamina = Math.min(h.stamina, 85); if (i < nc) advChien(h, w0.log, n - 14 - Math.floor(Math.random() * 16), w0); else advChien(h, mainLog, nA + n - 14 - Math.floor(Math.random() * 16)); });
+            let b = S.arr[Math.max(0, nA - 16)]; for (let i = nA - 10; i > nA - 45 && i > 0; i--) if (advClair(S.arr[i].x, S.arr[i].z)) { b = S.arr[i]; break; } advPlace(b.x, b.z, S.H.x, S.H.z); state.hardes = []; state.rompreStats = { change: 0, bonne: 0 };
+            advNew({ S, L, w0, nc, n0: D.length, ok: 0, hi: 0 }); ADV.st.aides = selectedLevel === 'EXPERT' ? [] : [[35, V.ec ? 'Les deux voies partent presque ensemble. Mettez pied à terre ou penchez-vous (F) au point de change : le pied vous dira lequel est le vôtre.' : 'Portez-vous à la tête des chiens qui chassent le change, et rompez-les (Maj+C) ou prenez-les à la botte (Maj+R).'], [100, 'Une fois le change arrêté, menez les chiens vers la bonne menée, puis R pour les y faire rallier, ou V sur la voie même.']].filter((x, i) => i === 0 || selectedLevel === 'DEBUTANT');
+            advChangeTxt(ADV.st); return true; }
+        function advChangeTxt(A) {
+            const V = advV(), T = GAME_TYPES[selectedAnimal], a = animalGroup.position, w = A.w0.mesh.position, c = camera.position, le = T.le, k = A.chg, b = A.bon, deb = selectedLevel === 'DEBUTANT', H = A.S.H;
+            const tete = V.ec ? `${le[0].toUpperCase() + le.slice(1)} a mis ${V.ec} devant les chiens.` : selectedAnimal === 'LIEVRE' ? 'Un lièvre frais est parti sous le nez des chiens.' : `${le[0].toUpperCase() + le.slice(1)} s'est jeté au milieu ${{ CERF: 'de la harde', SANGLIER: 'de la compagnie' }[selectedAnimal] || 'des siens'}.`;
+            const ou = selectedLevel === 'EXPERT' ? '' : deb ? `<br>Votre animal (${state.profile.name}) tire <b>${advDir(H, { x: A.S.M[90].x, z: A.S.M[90].z })}</b> ; le change, <b>${advDir(H, { x: A.S.W[90].x, z: A.S.W[90].z })}</b>.` : `<br>Votre animal est <b>${state.profile.name}</b>.`;
+            A.txt = `<b style="color:#ffcc55">${tete} La meute s'est partagée.</b>${ou}${deb && k != null ? `<br>${k ? `<span style="color:#ff9a6a">${k} chien${k > 1 ? 's' : ''} au change</span> · ` : '<span style="color:#7dff7d">✔ Plus un chien au change</span> · '}${b} sur ${A.n0} à votre animal` : ''}<br><span style="color:#b8a888;font-size:0.8rem">Maj+C : rompre · Maj+R : à la botte · R : rallier · V : remettre à la voie · F : lire le pied</span>`; }
+        function advChangeTick(A, dt) {
+            state.lostTimer = 0; advRailSuit(state.rj || { done: true }); const c = pack.filter(h => h.prey && h.mode === 'VOIE').length, b = pack.filter(h => onTrueVoie(h) && h.dir > 0 || h.mode === 'ABOIS').length; A.hi -= dt;
+            if (A.hi <= 0 || c !== A.chg || b !== A.bon) { A.hi = 2; A.chg = c; A.bon = b; advChangeTxt(A); }
+            if (A.aides.length && A.t > A.aides[0][0] && c) { showBanner('💡 ' + A.aides.shift()[1], 7); }
+            A.ok = !c && b >= Math.ceil(A.n0 * 0.7) ? A.ok + dt : Math.max(0, A.ok - dt * 2);
+            if (A.ok > 4) { advChangeFin(A, true); return; } if (A.t > A.lim) advChangeFin(A, false); }
+        function advChangeFin(A, ok) {
+            const le = GAME_TYPES[selectedAnimal].le, f = (state.rompreStats || {}).bonne || 0, g = Math.round((A.bon || 0)), V = advV(); let st = !ok ? 0 : A.t < A.lim * 0.45 ? 3 : A.t < A.lim * 0.72 ? 2 : 1; if (ok && f >= 3) st = Math.max(1, st - 1);
+            const N = [ok ? `En <b>${fmtDur(A.t)}</b>, vous avez arrêté le change et remis la meute sur ${state.profile.name}.` : A.chg ? `${A.chg} chien${A.chg > 1 ? 's chassaient' : ' chassait'} encore le change à la fin du temps.` : `Le change était arrêté, mais la meute n'a pas rallié la bonne voie à temps : ${g} chien${g > 1 ? 's' : ''} sur ${A.n0} y étai${g > 1 ? 'ent' : 't'}.`];
+            if (f) N.push(`Vous avez aussi rompu ${f} chien${f > 1 ? 's' : ''} qui chassai${f > 1 ? 'ent' : 't'} juste : avant le fouet, assurez-vous de la voie.`);
+            N.push(V.ec ? `${le[0].toUpperCase() + le.slice(1)} avait ${V.ec} avec lui : il l'a laissé devant les chiens et s'est dérobé. Seul le pied, ou la vue, permettait de le savoir.` : selectedAnimal === 'LIEVRE' ? 'Un lièvre frais laisse une voie plus chaude que le lièvre déjà couru : les jeunes chiens s\'y laissent prendre.' : 'Les chiens sages se taisent ou balancent quand l\'animal de meute se mêle aux autres ; les jeunes partent au plus chaud. Ce sont ceux-là qu\'il faut arrêter.');
+            const i0 = A.S.arr.length; advFin(st, ok ? 'Le change est arrêté' : 'Le change a gagné', N, [0, 0.5, 1, 2][st], false, { voies: [[A.S.arr, '#ffd24a'], [advVoie(mainLog.slice(i0)), '#7dff7d'], [advVoie(A.w0.log), '#ff7a4a', true]], pts: [[A.S.H, '✕', '#ffcc55', 'le change']], leg: [['#7dff7d', 'votre animal'], ['#ff7a4a', 'le change']] }); }
+        // ---------------------------------------------------------------- 5. LE RELAIS
+        // « Ne pas lâcher les chiens avant que les chiens de meute soient arrivés, mais après qu'ils auront passé » (Goury de Champgrand) ; et s'assurer que c'est bien l'animal de meute.
+        function advRelais() {
+            const V = advV(), lg = selectedAnimal === 'CHEVREUIL' ? 760 : 900; advProfil({ CERF: 'DCJ', SANGLIER: 'TIERS', CHEVREUIL: 'BROC6' }[selectedAnimal]); state.onFoot = false; let S = null;
+            for (let k = 0; k < 2500 && !S; k++) { const x = (Math.random() - 0.5) * HALF * 1.5, z = (Math.random() - 0.5) * HALF * 1.5, an = Math.random() * 6.283, T = advLibre(x, z) && advCourse(x, z, an, k < 1500 ? lg + 500 : lg + 250, { libre: true }); if (!T) continue;
+                const ip = Math.round((lg * 0.62 + Math.random() * 60) / 1.6), p = T[ip], q = T[ip + 6], l = Math.hypot(q.x - p.x, q.z - p.z) || 1, sd = Math.random() < 0.5 ? 1 : -1; let c = null; for (const s of [sd, -sd]) for (const dv of [0, 8, -8, 16]) { const X = p.x - (q.z - p.z) / l * s * (V.cote + dv), Z = p.z + (q.x - p.x) / l * s * (V.cote + dv); if (!c && (k < 1800 ? advClair(X, Z) : advLibre(X, Z)) && !isBlocked(X, Z, 2, false) && woodDensity(X, Z) < 0.6 && !T.some((t, i) => i % 8 === 0 && Math.hypot(t.x - X, t.z - Z) < V.cote * 0.75)) c = { x: X, z: Z }; } if (!c) continue;
+                let F = null; if (V.faux) { for (let t = 0; t < 14 && !F; t++) { const fa = an + (Math.random() - 0.5) * 1.6, qx = c.x + (p.x - c.x) * 0.45, qz = c.z + (p.z - c.z) * 0.45, a = advCourse(qx, qz, fa + Math.PI, 230, { libre: true }), b = a && advCourse(qx, qz, fa, 420, { libre: true }); if (b) F = a.reverse().concat([{ x: qx, z: qz }], b); } if (!F) continue; }
+                S = { T, ip, p, c, F }; }
+            if (!S) return false; const n = Math.round((V.suite + 45) / 1.6); advPartir(S.T, n, { enduAnim: 60, enduAnimMax: 75 });
+            const nr = Math.min(6, Math.max(3, Math.floor(pack.length / 2))), D = pack.slice().sort((a, b) => b.stamina - a.stamina + (Math.random() - 0.5) * 20), RL = D.slice(0, nr), M = D.slice(nr);
+            M.forEach(h => { h.stamina = Math.min(h.stamina, 62); advChien(h, mainLog, Math.round(45 / 1.6) - Math.floor(Math.random() * 22)); });
+            advPlace(S.c.x, S.c.z, S.T[0].x, S.T[0].z); RL.forEach((h, i) => { const a = camera.rotation.y, x = S.c.x + Math.sin(a) * (4 + i % 3) + (i - 2.5) * 0.8 * Math.cos(a), z = S.c.z + Math.cos(a) * (4 + i % 3) - (i - 2.5) * 0.8 * Math.sin(a); h.mesh.visible = true; h.mesh.position.set(x, groundHeight(x, z), z); h.mode = 'BOTTE'; h.botteHold = true; h.botteChk = 3; h.prey = null; h.anchor = null; h.water = h.percer = h.rallyTo = null; h.stamina = h.staminaMax || 100; });
+            const A = advNew({ S, RL, M, nr, lib: null }); if (S.F) { A.faux = advBete({ CERF: 'DAGUET', SANGLIER: 'ROUSSE', CHEVREUIL: 'CHEVRETTE' }[selectedAnimal], S.F[0].x, S.F[0].z); advFuite(A.faux, S.F, 6); }
+            A.aides = selectedLevel === 'EXPERT' ? [] : [[4, 'Écoutez la menée (T, à l\'arrêt) : elle vient à vous. Ne découplez pas devant les chiens de meute : vous couperiez la chasse.']]; advRelaisTxt(A); return true; }
+        function advRelaisTxt(A) {
+            const V = advV(), deb = selectedLevel === 'DEBUTANT', S = A.S; if (A.lib) { A.txt = `<b style="color:#ffcc55">Le relais est donné.</b><br>${A.sur || 0} chien${(A.sur || 0) > 1 ? 's' : ''} frais sur ${A.nr} à la voie. Suivez-les.`; return; }
+            const pass = A.passe ? (A.pm >= 0.5 ? (deb ? '<br><b style="color:#7dff7d">Les chiens de meute sont passés : découplez sur la voie !</b>' : '') : deb ? '<br><b style="color:#ffb36a">Il est passé. Attendez les chiens de meute…</b>' : '') : '';
+            A.txt = `<b style="color:#ffcc55">Vous tenez ${A.nr} chiens frais à la botte.</b><br>La chasse vient ${selectedLevel === 'EXPERT' ? 'à vous' : `<b>${advDir(S.c, S.T[0]).replace(/^au /, 'du ').replace(/^à /, 'de ')}</b>`}${deb ? ` ; il devrait passer à ${Math.round(Math.hypot(S.p.x - S.c.x, S.p.z - S.c.z) * DIST_K / 10) * 10} m, ${advDir(S.c, S.p)}` : ''}. Votre animal : ${state.profile.name}.${pass}<br><span style="color:#b8a888;font-size:0.8rem">V, sur la voie : découpler · Maj+R : découpler là où l'on est · R : les envoyer rallier · T : écouter</span>`; }
+        function advRelaisTick(A, dt) {
+            state.lostTimer = 0; advRailSuit(state.rj || { done: true }); const c = camera.position, a = animalGroup.position;
+            if (A.aides.length && A.t > A.aides[0][0]) showBanner('💡 ' + A.aides.shift()[1], 7);
+            // où en est la chasse, au plus près de vous
+            let bi = -1, bd = 1e9; for (let i = Math.max(0, mainLog.length - 900); i < mainLog.length; i += 2) { const d = Math.hypot(mainLog[i].x - c.x, mainLog[i].z - c.z); if (d < bd) { bd = d; bi = i; } }
+            const passe = bi >= 0 && bi < mainLog.length - 12 && bd < 150, pm = A.M.filter(h => onTrueVoie(h) && h.idx > bi || h.mode === 'ABOIS').length / Math.max(1, A.M.length); A.passe = passe; A.pm = passe ? pm : 0;
+            if (!A.lib) { const f = A.RL.filter(h => h.mode !== 'BOTTE'), ch = f.filter(h => h.prey).length;
+                if (f.length >= Math.ceil(A.nr / 2)) { A.lib = { t: A.t, d: bd, passe, pm, age: passe ? state.elapsed - mainLog[bi].t : 0, faux: ch >= Math.ceil(f.length / 2) || !!(A.faux && !passe && Math.hypot(A.faux.mesh.position.x - c.x, A.faux.mesh.position.z - c.z) < 90), x: c.x, z: c.z }; A.sur = 0; if (bd < 60 || ch) playFanfare('BIEN_ALLER'); }
+                else if (f.length && !A.ech) { A.ech = f.length; }
+                if (passe && pm >= 0.5 && A.pret == null) A.pret = A.t; }
+            else { A.sur = A.RL.filter(h => onTrueVoie(h) && h.dir > 0 && h.idx > A.S.ip * 0.5 || h.mode === 'ABOIS').length; A.surM = Math.max(A.surM || 0, A.sur); A.okT = A.sur >= Math.ceil(A.nr * 0.6) ? (A.okT || 0) + dt : 0; if (A.okT > 5 || A.t - A.lib.t > 60) { advRelaisFin(A); return; } }
+            A.hi = (A.hi || 0) - dt; if (A.hi <= 0) { A.hi = 0.7; advRelaisTxt(A); } if (!A.lib && (A.t > A.lim || A.pret != null && A.t - A.pret > 75)) advRelaisFin(A); }
+        function advRelaisFin(A) {
+            const L = A.lib, le = GAME_TYPES[selectedAnimal].le, N = [], m = L ? Math.round(L.d * DIST_K) : 0, ok = L && (A.okT > 0 || (A.sur || 0) >= Math.ceil(A.nr * 0.5)); let st = 0;
+            if (!L) N.push('La chasse est passée, et votre relais est resté à la botte : les chiens frais n\'ont servi à rien.');
+            else if (L.faux) N.push(`Vous avez donné le relais sur un autre animal : ${A.faux ? A.faux.profile.name : 'un change'} passait le premier. Avant de découpler, on s'assure que c'est bien l'animal de meute, et que les chiens le chassent.`);
+            else { st = ok ? 3 : 1;
+                if (!L.passe) { st = Math.min(st, 1); N.push(`✘ Trop tôt : ${le} n'était pas encore passé. Les chiens frais sont partis au-devant de la chasse.`); }
+                else if (L.pm < 0.5) { st = Math.max(0, st - 1); N.push('✘ Vous avez découplé avant le passage des chiens de meute : le relais a coupé la chasse, et les vieux chiens sont restés derrière.'); }
+                else N.push('✔ Vous avez laissé passer l\'animal, puis les chiens de meute.');
+                if (L.passe) { if (L.d <= 12) N.push(`✔ Découplés sur la voie même (${m} m).`); else { st = Math.max(0, st - (L.d > 45 ? 2 : 1)); N.push(`Découplés à ${m} m de la voie : au plus près, ils l'auraient empaumée tout de suite.`); }
+                    const ret = A.pret != null ? L.t - A.pret : 0; if (ret > 25) { st = Math.max(1, st - 1); N.push(`Un peu tard : les chiens de meute étaient passés depuis ${fmtDur(ret)}, et un relais doit les rejoindre sans s'essouffler.`); } }
+                N.push(ok ? `${Math.max(A.sur || 0, A.surM || 0)} chiens frais sur ${A.nr} ont pris la voie.` : 'Les chiens frais n\'ont pas pris la voie franchement.'); if (!ok) st = Math.min(st, 1); }
+            if (A.ech && !(L && L.faux)) N.push('L\'un de vos chiens s\'est échappé de la botte avant l\'heure.');
+            advFin(st, st === 3 ? 'Un relais donné à point' : st ? 'Le relais est donné' : 'Relais manqué', N, L && L.faux ? -0.5 : [0, 0.5, 1, 2][st], false, { voies: [[advVoie(mainLog), '#ffd24a'], [A.faux && advVoie(A.faux.log), '#ff7a4a', true]], pts: [[A.S.c, '○', '#fff', 'votre poste']].concat(L ? [[L, '✕', '#7dff7d', 'découplé ici']] : []), leg: [['#ffd24a', 'votre animal']].concat(A.faux ? [['#ff7a4a', 'l\'autre']] : []) }); }
+        // ---------------------------------------------------------------- 6. LANCER LE LIÈVRE
+        function advLancer() {
+            if (!state.quete) return false; state.useTruck = false; truck.active = false; truck.mesh.visible = false; state.refugeTried = true; state.derobe = { will: false, dist: 0 }; state.timeRemaining = state.dayTotal = 4000;
+            for (const h of pack) if (h.mode === 'CAMION') { h.mode = 'QUETE'; h.mesh.visible = true; h.mesh.position.set(camera.position.x + (Math.random() - 0.5) * 8, 0, camera.position.z + (Math.random() - 0.5) * 8); }
+            const Q = state.quete, A = advNew({ dep: { x: camera.position.x, z: camera.position.z }, Q: { x: Q.x, z: Q.z }, gite: { x: animalGroup.position.x, z: animalGroup.position.z }, l: null }), dit = nuitDit(); A.nuit = [];
+            camera.rotation.set(0, Math.atan2(-(Q.x - camera.position.x), -(Q.z - camera.position.z)), 0); A.dit = dit; advLancerTxt(A); return true; }
+        function advLancerTxt(A) {
+            const Q = state.quete, c = camera.position, ex = selectedLevel === 'EXPERT'; A.txt = A.l ? '<b style="color:#7dff7d">✔ Il est debout : taïaut !</b>' : `<b style="color:#ffcc55">${A.rap ? 'Les chiens rapprochent sa voie de la nuit.' : 'Trouvez son gagnage, et découplez-y vos chiens.'}</b><br>${A.rap ? 'Suivez-les sans les presser : au bout de la voie, il est au gîte, rasé à vos pieds peut-être.' : `Il a mangé cette nuit dans ${Q && Q.name ? Q.name : 'une culture'}${ex ? '' : `, ${advDir(c, A.Q)}${selectedLevel === 'DEBUTANT' ? `, à ${Math.round(Math.hypot(A.Q.x - c.x, A.Q.z - c.z) * DIST_K / 10) * 10} m` : ''}`}.`}${A.dit && !A.rap ? `<br><span style="color:#d8c8a0;font-size:0.84rem">${A.dit}</span>` : ''}<br><span style="color:#b8a888;font-size:0.8rem">R : rallier les chiens à vous · V : les mettre à la voie · F : lire le pied et les indices</span>`; }
+        function advLancerTick(A, dt) {
+            state.lostTimer = 0; A.hi = (A.hi || 0) - dt; if (A.hi <= 0) { A.hi = 1.5; A.rap = pack.filter(h => h.mode === 'VOIE' && !h.prey).length >= 3; if (A.rap && A.rapT == null) A.rapT = A.t; advLancerTxt(A); if (!state.hasLaunched) A.gite = { x: animalGroup.position.x, z: animalGroup.position.z }; }
+            if (state.hasLaunched && A.l == null) { A.l = A.t; advLancerTxt(A); } if (A.l != null) { if (A.t - A.l > 14) advLancerFin(A, true); } else if (A.t > A.lim) advLancerFin(A, false); }
+        function advLancerFin(A, ok) {
+            const t = A.l ?? A.t, st = !ok ? 0 : t < A.lim * 0.5 ? 3 : t < A.lim * 0.75 ? 2 : 1, N = [ok ? `Lièvre debout en <b>${fmtDur(t)}</b>${A.rapT != null ? `, dont ${fmtDur(t - A.rapT)} de rapproché` : ''}.` : A.rapT != null ? 'Les chiens ont rapproché, mais le lièvre est resté au gîte : la matinée a passé.' : 'Les chiens n\'ont pas trouvé sa voie de la nuit : il fallait les mener au gagnage.'];
+            if (A.dit) N.push(A.dit); N.push('Au gagnage, la voie tourne et se mêle : il a mangé là. La bonne, c\'est celle qui en sort et tire vers le gîte.');
+            const nt = []; for (let i = 0; i < mainLog.length; i += 4) if (mainLog[i].night) nt.push(mainLog[i]); const v = (state.nightPts && state.nightPts.length > 2 ? state.nightPts : nt).map(p => ({ x: p.x, z: p.z }));
+            advFin(st, ok ? 'Lièvre lancé' : 'Lièvre resté au gîte', N, [0, 0.5, 1, 2][st], false, { voies: [[v.length > 2 ? v : null, '#ffd24a', true]], pts: [[A.Q, '●', '#ffd24a', 'gagnage'], [A.gite, '●', '#7dff7d', 'gîte']] }); }
+        // ---------------------------------------------------------------- 7. LE RENARD À L'ABRI
+        function advTerrier() {
+            const V0 = ADV_V.TERRIER, tous = terriers.map(t => Object.assign({ kind: 'TERRIER' }, t)).concat(shelters.filter(o => o.hx != null)), bon = t => !getTerrainData(t.hx, t.hz).water && Math.abs(t.hx) < CONFIG.pathLimit - 30 && Math.abs(t.hz) < CONFIG.pathLimit - 30, plat = t => Math.max(Math.abs(groundHeight(t.x + 3, t.z) - groundHeight(t.x - 3, t.z)), Math.abs(groundHeight(t.x, t.z + 3) - groundHeight(t.x, t.z - 3))) / 6;
+            let L = tous.filter(t => t.kind === (advV().kind || 'TERRIER') && bon(t)); if (!L.length) { const d = advDif(); ADV.v = { 1: 'GUEULE', 2: 'RACINE', 3: 'PROFOND' }[d]; L = tous.filter(t => t.kind === 'TERRIER' && bon(t)); } if (!L.length) return false;   // pas de tas de bois dans ce pays : un terrier
+            if (advV().kind === 'TERRIER') L.sort((a, b) => plat(a) - plat(b)); const t = L[Math.floor(Math.random() * Math.min(L.length, 4))], v = ADV.v; spawnTerrierDog(); let c = null; for (let i = 0; i < 80 && !c; i++) { const a = Math.random() * 6.283, x = t.hx + Math.cos(a) * 16, z = t.hz + Math.sin(a) * 16; if (advLibre(x, z) && !isBlocked(x, z, 0.8, false)) c = { x, z }; } if (!c) c = { x: t.hx + 6, z: t.hz };
+            const back = Math.atan2(t.hz - c.z, t.hx - c.x), v0 = advCourse(t.hx, t.hz, back, 120, { libre: true }); if (v0) for (const p of v0.reverse()) mainLog.add({ x: p.x, z: p.z, dist: 0, t: -20, factor: 1 }); else mainLog.add({ x: t.hx, z: t.hz, dist: 0, t: -20, factor: 1 });
+            Object.assign(state, { hasLaunched: true, launchT: -700, launchIdx: 0, enduAnim: 50, enduAnimMax: 80, home: { x: mainLog[0].x, z: mainLog[0].z }, heading: { x: 1, z: 0 }, terrierTarget: t, terrierUsed: true }); pathGen = { cx: t.hx, cz: t.hz, dir: new THREE.Vector3(Math.cos(back), 0, Math.sin(back)) }; mainCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(t.hx, 0, t.hz)]); extendMainPath(40); state.curveOffset = 0; state.hareDist = 0; state.profile = makeProfile('RENARD');
+            goToGround(); const T = state.terre, r = Math.random; Object.assign(T, { spont: null, fresh: null, imprenable: false, accidente: false, root: null, rock: null }); if (T.kind === 'TERRIER') T.dog = 'ACCULE';
+            if (v === 'GUEULE') T.deep = 55 + r() * 12; else if (v === 'RACINE') { T.deep = 78 + r() * 18; T.root = 30 + r() * 25; } else if (v === 'PROFOND') { T.deep = 115 + r() * 20; T.root = 45 + r() * 30; } else if (v === 'ROCHER') { T.deep = 110; T.rock = 42 + r() * 16; } else if (T.kind === 'TAS') T.logsNeed = 4 + Math.floor(r() * 3);
+            for (const h of pack) { const a = r() * 6.283, d = 1.5 + r() * 3.5, x = t.hx + Math.cos(a) * d, z = t.hz + Math.sin(a) * d; h.mesh.visible = true; h.anchor = null; h.prey = null; h.idx = mainLog.length - 1; h.mesh.position.set(x, groundHeight(x, z), z); setHoundAbois(h); }
+            if (terrierDog) { terrierDog.mode = 'HEEL'; terrierDog.mesh.visible = true; terrierDog.mesh.position.set(c.x + 1.2, groundHeight(c.x + 1.2, c.z), c.z); } advPlace(c.x, c.z, t.hx, t.hz); state.rattaque = 0; advNew({ T, t: 0, trou: { x: t.hx, z: t.hz }, kind: T.kind }); advTerrierTxt(ADV.st); return true; }
+        function advTerrierTxt(A) {
+            const T = state.terre, x = selectedLevel === 'EXPERT'; if (!T) return; const o = (ok, t) => `<div style="color:${ok ? '#7dff7d' : '#ffd27a'}">${ok ? '✔' : '▶'} ${t}</div>`, P = T.phase;
+            A.txt = `<b style="color:#ffcc55">Le renard est ${REFUGE_LBL[T.kind] || 'au terrier'}.</b>` + (x ? '' : P === 'ROC' || P === 'IMPOSSIBLE' ? o(false, `${T.why ? T.why[0].toUpperCase() + T.why.slice(1) + '. ' : ''}T : rappeler le chien et le laisser`)
+                : T.kind === 'TAS' ? o(false, 'F, près du tas : enlever les bûches une à une') : T.kind === 'SOUCHE' ? o(false, 'F, près de la souche : arracher le bois pourri, puis fouiller au bâton')
+                : P === 'ATTENTE' ? o(false, 'T : faire entrer Pirate, et attendre qu\'il se fixe') : P === 'SONDE' ? o(false, 'F, oreille au sol, à plusieurs endroits : là où on l\'entend le mieux. Puis Maj+F : ouvrir la tranchée') : P === 'DIG' ? o(false, 'F : creuser à la bêche') : P === 'GALERIE' ? o(false, 'F : descendre et retirer Pirate') : P === 'PORTE' ? o(false, 'F : le relâcher, loin de la tranchée et des chiens') : o(false, 'Maj+R : les chiens à la botte, reculez, silence… ou Maj+F : les pinces')); }
+        function advTerrierTick(A, dt) {
+            state.lostTimer = 0; A.hi = (A.hi || 0) - dt; if (A.hi <= 0) { A.hi = 0.6; advTerrierTxt(A); } const T = state.terre; if (T && T.phase === 'ROC' && A.roc == null) A.roc = A.t;
+            if (state.rattaque) { advTerrierFin(A, A.roc != null, true); return; } if (!T && state.animalState !== 'TERRE') { A.out = A.out ?? A.t; A.txt = '<b style="color:#7dff7d">✔ Le voilà dehors !</b><br>Remettez-lui les chiens derrière.'; if (A.t - A.out > 9) advTerrierFin(A, true); return; }
+            if (A.t > A.lim) advTerrierFin(A, false); }
+        function advTerrierFin(A, ok, laisse) {
+            const t = laisse ? A.t : A.out ?? A.t, N = []; let st = !ok ? 0 : t < A.lim * 0.5 ? 3 : t < A.lim * 0.75 ? 2 : 1;
+            if (laisse && ok) { const r = A.t - A.roc; st = r < 45 ? 3 : 2; N.push('La bêche a sonné sur le rocher, et vous l\'avez laissé. Savoir renoncer, rappeler le chien de terre et rattaquer ailleurs, c\'est aussi le métier.'); }
+            else if (laisse) N.push('Vous l\'avez laissé, mais il pouvait sortir : il fallait insister encore.'); else N.push(ok ? `Le renard est sorti en <b>${fmtDur(t)}</b>${state.pincesBolt ? ', tiré aux pinces et relâché plus loin' : ''}.` : A.roc != null ? 'La bêche sonnait sur le rocher : il ne servait plus à rien de creuser. Il fallait rappeler le chien (T) et le laisser.' : 'Le temps a passé : le renard est resté à l\'abri.');
+            if (A.kind === 'TERRIER' && !laisse) N.push('L\'oreille au sol, à plusieurs endroits : la tranchée s\'ouvre juste au-dessus du chien, là où on l\'entend le mieux. À côté, on creuse pour rien.');
+            advFin(st, ok ? (laisse ? 'Renoncer à temps' : 'Le renard est dehors') : 'Il est resté à l\'abri', N, [0, 0.5, 1, 2][st], false); }
         // ---------------------------------------------------------------- la mission suit la chasse, et s'achève
         function advTick(dt) {
             const A = ADV.st; if (!advOn() || !A || A.fini || !state.gameStarted || state.isPaused) return; A.t += dt; A.trT -= dt; if (A.trT <= 0) { A.trT = 1; A.trace.push({ x: camera.position.x, z: camera.position.z }); }
-            if (ADV.k === 'REJEU') rjTick(A, dt); else if (ADV.k === 'DEFAUT') advDefautTick(A, dt); else if (ADV.k === 'BRISEE') advBoisTick(A); else advServirTick(A, dt);
+            ({ REJEU: rjTick, DEFAUT: advDefautTick, EAU: advDefautTick, BRISEE: advBoisTick, CHANGE: advChangeTick, RELAIS: advRelaisTick, LANCER: advLancerTick, TERRIER: advTerrierTick }[ADV.k] || advServirTick)(A, dt);
         }
         function advFin(st, titre, L, rep, nul, carte) {
             const A = ADV.st; if (A.fini) return; A.fini = true; A.stars = st; hornStop();
             state.gameStarted = false; state.inAbois = false; closePackMap(); ['pause-screen', 'lost-warning', 'context-prompt', 'dig-ui', 'abois-ui', 'dodge-prompt', 'bois-hud'].forEach(id => document.getElementById(id).style.display = 'none');
             document.getElementById('crosshair').classList.remove('abois-active'); document.getElementById('crosshair').style.display = 'none'; dagger.visible = epieu.visible = false; clearTimeout(alertTimeout); document.getElementById('event-alert').style.opacity = 0; if (document.pointerLockElement) document.exitPointerLock(); document.getElementById('ui-layer').style.display = 'none'; advHud();
             if (A.deco) scene.remove(A.deco);
-            const C = CAREER.data; let rt = '';
+            const C = CAREER.data; let rt = '', ouv = 0;
             if (C && !nul) { const D = C.adv = C.adv || {}, R = (D.res = D.res || {})[ADV.k] = (D.res[ADV.k] || { n: 0, best: 0 }); R.n++; R.best = Math.max(R.best, st);
+                const d0 = ADV.k === 'REJEU' ? 0 : advOuvert(C, ADV.k); if (ADV.v) { const V = R.v = R.v || {}; V[ADV.v] = Math.max(V[ADV.v] || 0, st); (D.last = D.last || {})[ADV.k] = ADV.v; } if (d0 && advOuvert(C, ADV.k) > d0) ouv = advOuvert(C, ADV.k);
+                if (rep > 0 && ADV.v) rep *= ADV_D[advDif()].rep;   // une situation difficile fait plus pour la renommée
                 if (D.day !== advDay(C)) { D.day = advDay(C); const r0 = C.rep; C.rep = Math.round(Math.max(0, Math.min(100, C.rep + (rep || 0))) * 10) / 10; const d = Math.round((C.rep - r0) * 10) / 10; A.rep = d; rt = `<p style="color:${d < 0 ? '#ff8a5a' : '#ffcc66'}"><b>Renommée ${d > 0 ? '+' : d < 0 ? '−' : ''}${fr1(Math.abs(d))}</b> (${fr1(C.rep)}/100)</p>`; } else rt = '<p class="car-note" style="text-align:center">Entraînement : la renommée ne change pas.</p>';
                 saveCareer(); }
             const s = document.getElementById('start-screen'); s.classList.remove('career'); s.style.display = 'block';
             s.innerHTML = `<h1 style="color:${st ? '#44ff44' : '#ff6644'};margin-top:0">${ADV_M[ADV.k].ic} ${titre}</h1>${nul ? '' : `<p style="font-size:1.8rem;color:#ffcc55;margin:4px">${advStars(st)}</p>`}${carte ? '<canvas id="adv-carte" width="560" height="310" style="border:1px solid #555;border-radius:6px;margin:6px auto;display:block;max-width:92vw"></canvas>' : ''}
-                ${L.map(t => `<p style="max-width:660px;margin:7px auto">${t}</p>`).join('')}${rt}<div class="btn-row"><button class="btn" onclick="goClick(this, advRe)">REJOUER LA MISSION</button><button class="btn" onclick="advQuit()">RETOUR À LA CARRIÈRE</button></div>`;
+                ${nul || !ADV.v || ADV.k === 'REJEU' ? '' : `<p class="car-note" style="text-align:center">${ADV_D[advDif()].s} Situation ${ADV_D[advDif()].n.toLowerCase()} : ${advV().n}</p>`}${L.map(t => `<p style="max-width:660px;margin:7px auto">${t}</p>`).join('')}${rt}${ouv ? `<p style="color:#7dff7d"><b>Les situations de difficulté ${ADV_D[ouv].n.toLowerCase()} vous sont ouvertes.</b></p>` : ''}<div class="btn-row"><button class="btn" onclick="goClick(this, advRe)">${ADV.k === 'REJEU' ? 'REJOUER LA MISSION' : 'UNE AUTRE SITUATION'}</button>${C && !nul && ADV.k !== 'REJEU' && st >= 2 && advDif() < advOuvert(C, ADV.k) ? `<button class="btn" onclick="goClick(this, () => { CAREER.ui = ADV.ui; advGo(ADV.k, ${advDif() + 1}); })">PLUS DIFFICILE</button>` : ''}<button class="btn" onclick="advQuit()">RETOUR À LA CARRIÈRE</button></div>`;
             if (carte) advCarte(carte, A); if (st >= 2) playFanfare(ADV.k === 'SERVIR' ? 'HALLALI_TERRE' : 'BIEN_ALLER');
         }
-        function advRe() { const k = ADV.k; CAREER.ui = ADV.ui; if (k === 'REJEU') rjGo(ADV.rj, ADV.reel); else advGo(k); }
+        function advRe() { const k = ADV.k; CAREER.ui = ADV.ui; if (k === 'REJEU') rjGo(ADV.rj, ADV.reel); else advGo(k, advDif()); }
         function advCarte(D, A) {   // le pays vu de dessus : ce que l'animal avait fait, et vos pas
             const cv = document.getElementById('adv-carte'); if (!cv) return; const x = cv.getContext('2d'), W = cv.width, H = cv.height; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const inc = p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); };
             for (const [v] of D.voies) if (v) v.forEach(inc); A.trace.forEach(inc); const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, k = Math.min(W / (x1 - x0 + 60), H / (z1 - z0 + 60)), R = MM.res;
