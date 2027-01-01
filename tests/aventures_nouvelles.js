@@ -1,6 +1,6 @@
 // (v10.72) Les missions d'aventure nouvelles, jouées par un robot sur chaque variante, réussies puis ratées : le change, le relais, le lancer du lièvre, le renard à l'abri ;
 //  et les variantes graduées : ce que le niveau ouvre, ce que les réussites ouvrent, le tirage d'une situation.
-// Usage : node tests/aventures_nouvelles.js GRADES | CHANGE | RELAIS | LANCER | TERRIER [niveau] [animal ou variantes, séparées par des virgules] ; images : captures/adn_*.png
+// Usage : node tests/aventures_nouvelles.js GRADES | POSE | CHANGE | RELAIS | LANCER | TERRIER [niveau] [animal ou variantes, séparées par des virgules] ; images : captures/adn_*.png
 const { chromium } = require('playwright'); const path = require('path'), CAPT = path.resolve(__dirname, '..', 'captures') + '/'; require('fs').mkdirSync(CAPT, { recursive: true });
 const FILE = 'file://' + path.resolve(__dirname, '..', process.env.FILE || 'simulateur_venerie_pro.html'), K = process.argv[2] || 'GRADES', NIV = process.argv[3] || 'DEBUTANT', AN = process.argv[4] || { CHANGE: 'CERF', RELAIS: 'CERF' }[K];
 (async () => {
@@ -11,7 +11,16 @@ const FILE = 'file://' + path.resolve(__dirname, '..', process.env.FILE || 'simu
   await p.goto(FILE, { timeout: 240000 }); await p.waitForFunction(() => typeof openCareer === 'function' && window.MODELS_READY, null, { timeout: 240000 });
   await E(l => { CAREER.ui0 = { mode: 'LIBRE', level: l, eq: 'Rallye Essai' }; careerCreateScreen(); document.getElementById('car-eq').value = 'Rallye Essai'; carCreate(); }, NIV); await W(300);
   await E(l => { carSetLevel(l); CAREER.data.rep = 40; saveCareer(); carTab('adv'); }, NIV); await W(200);
-  if (K === 'GRADES') {
+  if (K === 'POSE') {   // chaque situation trouve-t-elle sa place, sur chaque territoire de l'animal ? (trois essais, et le temps que cela prend)
+    const maps = await E(a => MAP_FOR[a], AN || 'CERF'); let noter = {};
+    for (const M of (process.argv[5] ? process.argv[5].split(',') : maps)) { await E(([M, a, l]) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: M, chosenMap: M, seed: (Math.random() * 1e9) | 0, season: 'AUTOMNE', animal: a, level: l, hareMount: 'PIED', autostart: true, adv: { k: 'CHANGE', v: null, ui: {} } })), [M, AN || 'CERF', NIV]);
+      await p.reload({ timeout: 240000 }); await p.waitForFunction(() => window.ADV && window.ADV_ON && document.querySelector('#start-screen .btn-row'), null, { timeout: 240000 });
+      await E(() => { const L = Object.keys(ADV_V.CHANGE).filter(v => ADV_V.CHANGE[v].an === selectedAnimal); ADV.v = L[0]; window.NO_FILM = true; mapFresh = true; startGame(); }); await p.waitForFunction(() => ADV.st && !START_BUSY, null, { timeout: 120000 });
+      const r = await E(() => { state.isPaused = true; const o = {}, an = selectedAnimal, es = (k, f) => { for (const v of Object.keys(ADV_V[k]).filter(v => !ADV_V[k][v].an || ADV_V[k][v].an === an)) { let n = 0, t = 0; const autres = []; for (let i = 0; i < 3; i++) { ADV.k = k; ADV.v = v; ADV.st = null; clearWildlife(); mainLog.reset(); state.rj = null; const t0 = performance.now(); let b = false; try { b = f(v); } catch (e) { autres.push(e.message); } t = Math.max(t, performance.now() - t0); if (b) n++; } o[v] = n + '/3 ' + Math.round(t) + ' ms' + (autres.length ? ' ' + autres[0] : ''); } };
+        es('CHANGE', () => advChange()); if (an !== 'LIEVRE') { es('RELAIS', () => advRelais()); es('EAU', v => !!advDefautPlan(v)); } else es('DEFAUT', v => !!advDefautPlan(v)); return o; });
+      console.log(M + ' : ' + JSON.stringify(r)); noter[M] = r; }
+    const mal = Object.entries(noter).flatMap(([m, r]) => Object.entries(r).filter(([v, t]) => !/^[1-3]/.test(t) || /[a-z]{5}/.test(t)).map(([v, t]) => m + '/' + v + ' ' + t)); ok('chaque situation se pose (sinon une autre de même difficulté est tirée)', !mal.length, mal.join(' ; '));
+  } else if (K === 'GRADES') {
     const r = await E(() => { const C = CAREER.data, ko = [], t = (c, n) => { if (!c) ko.push(n); }, out = {};
       for (const k in ADV_V) { for (const [v, V] of Object.entries(ADV_V[k])) { t(V.n && V.d >= 1 && V.d <= 3, k + '/' + v + ' sans nom ni difficulté'); if (V.cls) t(CLASSES[V.an] && CLASSES[V.an].some(c => c.key === V.cls), k + '/' + v + ' classe inconnue ' + V.cls); for (const a of V.avec || []) if (a) t(CLASSES[V.an].some(c => c.key === a), k + '/' + v + ' compagnon inconnu ' + a); }
         const L = advListe(C, k); for (const d of [1, 2, 3]) t(L.some(v => ADV_V[k][v].d === d), k + ' : pas de difficulté ' + d); t(ADV_M[k], k + ' sans mission'); }
@@ -59,14 +68,17 @@ const FILE = 'file://' + path.resolve(__dirname, '..', process.env.FILE || 'simu
         const d = await E(() => { const T = state.terre; return T && { v: ADV.v, kind: T.kind, phase: T.phase, dog: T.dog, deep: Math.round(T.deep || 0), root: T.root && Math.round(T.root), rock: T.rock && Math.round(T.rock), pir: !!terrierDog && terrierDog.mode, ab: pack.map(h => h.mode).join(), dl: Math.round(Math.hypot(T.x == null ? 0 : T.x - camera.position.x, T.z == null ? 0 : T.z - camera.position.z)) }; }); ok(v + ' : il est à l\'abri', !!d && d.kind, JSON.stringify(d)); await E(() => pas(1)); await img('TERRIER_' + v);
         const r = await E(() => { pas(20); return { t: !!state.terre, an: state.animalState, fini: ADV.st.fini, ph: state.terre && state.terre.phase }; }); ok(v + ' : il ne sort pas tout seul', r.t && !r.fini, JSON.stringify(r));
         const g = await E(() => { const A = ADV.st, c = camera.position, put = (x, z, lx, lz, pi) => { c.set(x, groundHeight(x, z) + playerCfg().eye, z); camera.rotation.set(pi || 0, Math.atan2(-(lx - x), -(lz - z)), 0, 'YXZ'); }, J = []; let last = '', n = 0, bot = false, t0 = 0;
-          const fige = () => A.fini || !state.terre; if (state.terre.kind === 'TERRIER') sendTerrierDog();
+          const fige = () => A.fini || !state.terre; if (state.terre.kind === 'TERRIER') { const h = state.terrierTarget; put(h.hx + 2.2, h.hz + 1, h.hx, h.hz); pas(3); sendTerrierDog(); pas(4); }
           while (!A.fini && n++ < 3000) { const T = state.terre; if (!T) { pas(1); continue; } if (T.phase !== last) { last = T.phase; J.push(T.phase + '@' + Math.round(A.t)); }
             if (T.canAbandon && (T.phase === 'ROC' || T.phase === 'IMPOSSIBLE')) { pas(6); terreAbandon(); pas(2); continue; }
             if (T.kind !== 'TERRIER') { const h = state.terrierTarget, d = Math.hypot(h.x - h.hx, h.z - h.hz) || 1; put(h.hx + (h.hx - h.x) / d * 1.6 + 0.3, h.hz + (h.hz - h.z) / d * 1.6, h.hx, h.hz, -0.5); terreAction(); pas(1.2); continue; }
             if (T.phase === 'SONDE' && T.spot) { const t = state.terrierTarget, ox = T.spot.x - t.x, oz = T.spot.z - t.z, l = Math.hypot(ox, oz) || 1; put(T.spot.x - ox / l * 1.15, T.spot.z - oz / l * 1.15, T.spot.x, T.spot.z); pas(8); terreShiftF(); pas(0.5); }
             else if (T.phase === 'DIG') { if (!state.terreStroke) terreAction(); pas(0.2); }
             else if (T.phase === 'GALERIE') { const P = T.pit; put(P.x + P.ax * (P.hl - 0.6), P.z + P.az * (P.hl - 0.6), P.x + P.ax * 5, P.z + P.az * 5); pas(1); terreAction(); pas(2.2); }
-            else if (T.phase === 'DEGAGE') { if (!bot) { bot = true; botteKey(); pas(2); const P = T.pit, H = T.holdPt || { x: P.x + 1, z: P.z }, l = Math.hypot(P.x - H.x, P.z - H.z) || 1; put(P.x + (P.x - H.x) / l * 20, P.z + (P.z - H.z) / l * 20, P.x, P.z); } pas(1); }
+            else if (T.phase === 'DEGAGE') { if (!bot) { bot = true; botteKey(); pas(2); const P = T.pit, H = T.holdPt || { x: P.x + 1, z: P.z }, l = Math.hypot(P.x - H.x, P.z - H.z) || 1; put(P.x + (P.x - H.x) / l * 20, P.z + (P.z - H.z) / l * 20, P.x, P.z); } pas(1);
+              if (A.deg != null && A.t - A.deg > 75) { const P = T.pit; put(P.x + P.ax * (P.hl - 0.6), P.z + P.az * (P.hl - 0.6), P.x + P.ax * 5, P.z + P.az * 5); pas(1); botteKey(); pas(3); terreShiftF(); pas(0.5); } }
+            else if (T.phase === 'PINCES') { pas(1 / 15); if (!T.pinGrab && Math.sin(T.pinPh) > 0.85) { terreAction(); pas(0.4); } }
+            else if (T.phase === 'PORTE') { const P = T.pit, H = T.holdPt || { x: P.x - 1, z: P.z }, dx = P.x - H.x, dz = P.z - H.z, l = Math.hypot(dx, dz) || 1; put(P.x + dx / l * 48, P.z + dz / l * 48, P.x + dx / l * 90, P.z + dz / l * 90); pas(0.5); terreAction(); pas(0.5); }
             else pas(1); }
           return { j: J.join(' '), t: Math.round(A.t) }; }); await W(150); const f = await fin(); ok(v + ' : mené au bout', f.fini && f.st >= 1, JSON.stringify(g) + ' ' + f.h); await img('TERRIER_' + v + '_fin');
       }
