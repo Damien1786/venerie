@@ -7723,10 +7723,9 @@ void main() { vT = uv;
         };
         // (v9.69) la dérobade (l'animal part de sa remise avant l'arrivée des rapprocheurs) : moins fréquente en Débutant ;
         //  derobeAide 2 = les rapprocheurs proches empaument tout de suite la voie chaude à la reposée, 1 = les plus près seulement, 0 = ils finissent la voie de la nuit ;
-        //  autoRelais : le valet donne le relais de lui-même dès qu'il est à portée de la chasse
-        Object.assign(LEVELS.DEBUTANT, { derobe: 0.4, derobeAide: 2, autoRelais: true });
-        Object.assign(LEVELS.INTERMEDIAIRE, { derobe: 0.75, derobeAide: 1, autoRelais: false });
-        Object.assign(LEVELS.EXPERT, { derobe: 1, derobeAide: 0, autoRelais: false });
+        Object.assign(LEVELS.DEBUTANT, { derobe: 0.4, derobeAide: 2 });
+        Object.assign(LEVELS.INTERMEDIAIRE, { derobe: 0.75, derobeAide: 1 });
+        Object.assign(LEVELS.EXPERT, { derobe: 1, derobeAide: 0 });
         // (v9.76) le lièvre SUR SES FINS : finSent, ce qu'il lui reste de sentiment une fois forcé ; finRuse, son envie de filer devant les chiens en défaut
         //  (ou de se taper) et la durée où il retient son odeur tapi ; finPasse, la chance qu'un chien qui lui passe dessus le démarre quand même ;
         //  fatK, la part de l'appauvrissement de sa voie au fil de la menée (0 : comme avant la v9.76, 1 : en entier)
@@ -22359,7 +22358,7 @@ void main() { vT = uv;
             showAlert(`${state.weather.name.toUpperCase()} — ${state.weather.note.toUpperCase()}`); setTimeout(() => { if (state.gameStarted) showBanner('🐕 ' + voieJourDit(), 8); }, 4500);   // (v10.00) la voie du jour, dite d'entrée
             if (CAREER.run) carHuntBanner();
             if (!CAREER.run || state.useTruck) setTimeout(() => { if (state.gameStarted && !state.hasLaunched) showBanner(state.useTruck
-                ? `${pack.filter(h => h.rapp).length} rapprocheurs sont découplés à la brisée${state.boisWho ? ' de ' + state.boisWho : ''}${LVL().mapModes ? ' (✕ sur la carte)' : ''} ; le reste de la meute attend au camion : c'est votre relais. Une fois l'animal lancé, le valet suit la chasse par les routes — K pour donner le relais quand il en est près.`
+                ? `${pack.filter(h => h.rapp).length} rapprocheurs sont découplés à la brisée${state.boisWho ? ' de ' + state.boisWho : ''}${LVL().mapModes ? ' (✕ sur la carte)' : ''} ; le reste de la meute attend au camion : c'est votre relais. Une fois l'animal lancé, c'est vous qui commandez : K pour que le camion se rapproche de la chasse (ou Maj+K pour le poster sur la carte), puis K pour découpler.`
                 : state.quete ? queteBanner()
                 : `Les chiens sont découplés à la brisée${state.boisWho ? ' de ' + state.boisWho : ''}${LVL().mapModes ? ' (✕ sur la carte)' : ''} : rapprochez la voie de la nuit jusqu'à la remise.`, state.quete ? 11 : 7); }, CAREER.run ? 6000 : 2500);
             if (CAREER.run && !state.useTruck && state.quete) setTimeout(() => { if (state.gameStarted && !state.hasLaunched) showBanner(queteBanner(), 11); }, 11000);
@@ -24653,8 +24652,8 @@ void main() { vT = uv;
             } else reste = pack.filter(h => behindLaunch(h)).length;
             chron('derobe', rode ? "Parti de lui-même, dérangé par les chiens" : "Il s'est dérobé avant l'arrivée des chiens", H.x, H.z);
             if (!L.hudModes) return false;
-            { if (aide >= 2) showBanner(`🐺 ${quoi} ${n ? `${n} rapprocheur${n > 1 ? 's l\'ont' : ' l\'a'} entendu partir : ils courent à la reposée prendre la voie chaude.` : ''} Suivez la menée ; le valet donnera le relais de lui-même dès que le camion sera à portée.`, 9);
-                else showBanner(`🐺 ${quoi} ${n ? `Les ${n} plus près prennent la voie chaude ; ` : ''}${reste ? `${reste} sont encore sur la voie de la nuit : portez-vous à sa reposée (marquée sur la carte) et V pour les mettre sur la voie chaude. ` : ''}K pour donner le relais quand le camion est à portée.`, 10);
+            { if (aide >= 2) showBanner(`🐺 ${quoi} ${n ? `${n} rapprocheur${n > 1 ? 's l\'ont' : ' l\'a'} entendu partir : ils courent à la reposée prendre la voie chaude.` : ''} Suivez la menée.${relaisDit()}`, 9);
+                else showBanner(`🐺 ${quoi} ${n ? `Les ${n} plus près prennent la voie chaude ; ` : ''}${reste ? `${reste} sont encore sur la voie de la nuit : portez-vous à sa reposée (marquée sur la carte) et V pour les mettre sur la voie chaude.` : ''}${relaisDit()}`, 10);
             }
             return true;
         }
@@ -25111,7 +25110,7 @@ void main() { vT = uv;
             ruse: ['Il ruse', "Chaque animal a son caractère et ses ruses favorites : hourvaris, routes, eau, change… Notez-les : quand vous l'aurez deviné, vous saurez où l'attendre. Le récit du soir vous les rappellera sur la carte."],
             vue: ['Vous l’avez vu !', "Sonnez la vue (G puis 1) : les chiens à portée accourent et reprennent la voie toute chaude. Ne sonnez jamais une vue que vous n'avez pas vue : l'équipage ne le pardonne pas."],
             loin: ['Vous êtes loin', "La chasse s'éloigne. Coupez par les allées et les chemins, écoutez d'où vient la menée, ouvrez la carte (M) et cliquez près des chiens : à cheval, il vous y mène par le plus rapide. En dernier recours, J pour rejoindre la chasse en vous renseignant (cela coûte du temps)."],
-            relais: ['Le relais', "Le camion du relais est à portée : K donne des chiens frais, qui rallient la meute. Gardez-le pour le moment où la meute faiblit, ou quand l'animal prend une grande avance."],
+            relais: ['Le relais', "Le camion du relais est tout près de la chasse : K, et le valet découple des chiens frais, qui rallient la meute. Personne ne le fera à votre place. Gardez-le pour le moment où la meute faiblit, et donnez-le au plus près : de loin, ils mettent longtemps à rallier."],
             abois: ['Aux abois', "L'animal fait tête aux chiens. Approchez à pied, guettez le moment où il présente le flanc, et servez-le à la dague (ESPACE ou clic). Esquivez ses charges avec gauche / droite."],
             valet: ['Les valets', "Maj+K ouvre la carte des valets : postez-en un sur un passage (allée, gué, coulée) où l'animal risque de passer. Il sonnera la vue s'il le voit, et arrêtera les chiens qui chassent le change."],
             obstacle: ['L’obstacle', "Un fossé, une haie : il faut emmener votre cheval. Arrivez droit et au galop de chasse ; appuyez sur ! (ou A) dans la zone verte : il saute franc et repart d'un bond — plus l'appel tombe près du trait blanc, plus l'élan dure (jusqu'à 5 s). Hors du vert, il saute en désordre et perd son train ; très à côté, il refuse ; sans rien demander, il refuse souvent, et au galop il pile et vous tombez. Cheval fourbu, vert ou trop vite, il peut accrocher."]
@@ -25195,7 +25194,7 @@ void main() { vT = uv;
               d: () => `Quand la menée se tait, les chiens sont <b>en défaut</b> : ${tuLe()} a rusé. Approchez-vous et <b>remettez-les à la voie</b> de la voix (${KB('V')}) ; ${KB('R')} rallie ceux qui s'écartent. Dans un fourré, le cheval ne passe pas : ${KB('P')} pour mettre pied à terre, ${KB('H')} pour siffler votre cheval ensuite.`,
               goal: 'Près des chiens, appuyez sur V (ou R).', ok: () => TUTO.ev.voice || TUTO.ev.rally },
             { k: 'cheval', t: 'Ménager son cheval', hl: ['#bars-wrapper'],
-              d: () => `Au galop, le <b>fond</b> de votre cheval baisse ; au pas, il récupère. Il a soif au fil de la journée : passez à un ruisseau. Si l'équipage a un camion, ${KB('K')} près de lui donne le <b>relais</b> (des chiens frais), ou vous fait changer de cheval.`,
+              d: () => `Au galop, le <b>fond</b> de votre cheval baisse ; au pas, il récupère. Il a soif au fil de la journée : passez à un ruisseau. Si l'équipage a un camion, ${KB('K')} le fait se rapprocher de la chasse ; quand il en est tout près, ${KB('K')} encore donne le <b>relais</b> (des chiens frais). À côté de lui, vous pouvez aussi changer de cheval.`,
               goal: 'Lisez, puis continuez la chasse.', ok: () => false, auto: 22, prog: () => Math.min(1, TUTO.stepT / 22) },
             { k: 'fins', t: 'Tenir jusqu\'au bout', hl: ['#hunted-box'],
               d: () => `Restez avec vos chiens : peu à peu ${tuLe()} se fatigue (sa jauge, en haut à gauche).${selectedAnimal === 'CERF' || selectedAnimal === 'CHEVREUIL' ? ' Cela se voit : il tire la langue, la bouche ouverte, et <b>baisse la tête</b> de plus en plus souvent. Un animal frais, la tête haute, est un change.' : selectedAnimal === 'RENARD' || selectedAnimal === 'LAPIN' ? " C'est à son allure qu'on en juge : la foulée raccourcie, le dos rond." : ''} Sur ses fins, la meute le voit et gagne sur lui : c'est l'<b>hallali courant</b>.`,
@@ -29504,7 +29503,7 @@ void main() { vT = uv;
         }
         function placeTruck(x, z) {
             const c = nearestRoadCell(x, z, 15) || rgCell(x, z);
-            truck.x = c[0] * 4 - HALF + 2; truck.z = c[1] * 4 - HALF + 2; truck.path = null; truck.i = 0; truck.active = true;
+            truck.x = c[0] * 4 - HALF + 2; truck.z = c[1] * 4 - HALF + 2; truck.path = null; truck.i = 0; truck.active = true; truck.suit = truck.posted = truck.follow = false; truck.relT = truck.quandT = 0; truck.ditR = false;
             truck.mesh.visible = true; truck.mesh.position.set(truck.x, groundHeight(truck.x, truck.z), truck.z);
         }
         function truckGoTo(x, z) {
@@ -29516,7 +29515,7 @@ void main() { vT = uv;
             return Math.max(1, L);
         }
         function truckComeToMe() {
-            const L = truckGoTo(camera.position.x, camera.position.z); truck.follow = !!L; truck.followT = 8; truck.posted = false;
+            const L = truckGoTo(camera.position.x, camera.position.z); truck.follow = !!L; truck.followT = 8; truck.posted = truck.suit = false;
             showAlert(L ? `🚚 LE CAMION DÉMARRE ET VIENT À VOUS (${Math.round(L * DIST_K)} M, ENVIRON ${Math.max(4, Math.round(L / 18))} S) — K À SON ARRIVÉE POUR DÉCOUPLER` : "AUCUNE ROUTE NE MÈNE JUSQU'À VOUS");
             return L;
         }
@@ -29537,24 +29536,28 @@ void main() { vT = uv;
                 else if (truck.followT <= 0) { truck.followT = 8; const c = camera.position; const tgt = truck.path ? truck.path[truck.path.length - 1] : { x: truck.x, z: truck.z };
                     if (Math.hypot(c.x - tgt.x, c.z - tgt.z) > 40) truckGoTo(c.x, c.z); }
             }
-            // le valet suit la chasse par les routes avec le relais, tant qu'on ne l'a pas posté ailleurs (carte) ou appelé à soi
-            if (state.hasLaunched && !truck.follow && !truck.posted && pack.some(h => h.mode === 'CAMION')) {
+            // (v10.73) sur votre ordre (K), et seulement alors, le valet se rapproche de la chasse par les routes et la suit, chiens au camion ; on peut aussi le poster (carte) ou l'appeler à soi
+            if (state.hasLaunched && truck.suit && !truck.follow && !truck.posted && pack.some(h => h.mode === 'CAMION')) {
                 truck.huntT = (truck.huntT || 0) - dt;
                 if (truck.huntT <= 0) { truck.huntT = 5; const f = huntFront(), tgt = truck.path ? truck.path[truck.path.length - 1] : { x: truck.x, z: truck.z };
                     if (Math.hypot(f.x - tgt.x, f.z - tgt.z) > 70) truckGoTo(f.x, f.z); }
             }
             if (state.hasLaunched && pack.some(h => h.mode === 'CAMION')) {
                 truck.relT = (truck.relT || 0) - dt;
-                if (truckNearHunt() && truck.relT <= 0 && LVL().autoRelais && state.elapsed - (state.launchT || 0) > 20 && pack.some(h => onTrueVoie(h) && h.dir > 0)) { truck.relT = 50; giveRelais(); showBanner('🚚 Le valet a donné le relais de lui-même (niveau Débutant) : les chiens frais rallient la menée.', 5); }
-                else if (truckNearHunt() && truck.relT <= 0 && !LVL().autoRelais) { truck.relT = 50; showBanner(`🚚 Le relais (${pack.filter(h => h.mode === 'CAMION').length} chiens) est à portée de la chasse : K pour le donner — le valet les découple sur la voie.`, 6); }
+                // (v10.73) le valet ne découple jamais de lui-même, à aucun niveau : il dit où il en est, et il attend l'ordre
+                const nC = pack.filter(h => h.mode === 'CAMION').length;
+                if (truckNearHunt() && truck.relT <= 0) { truck.relT = 50; showBanner(`🚚 Le relais (${nC} chiens) est à ${truckDist()} m de la tête de la meute. Il attend votre ordre : K pour découpler.`, 6); }
+                else if (!truck.ditR && !truck.suit && !truck.posted && !truck.follow && state.elapsed - (state.launchT || 0) > 45) { truck.ditR = true; if (LVL().hudModes) showBanner(`🚚 ${nC} chiens frais attendent au camion, à ${truckDist()} m de la chasse.${relaisDit()}`, 8); }
             }
             truck.mesh.position.set(truck.x, groundHeight(truck.x, truck.z), truck.z); truck.mesh.rotation.y = truck.heading;
         }
-        const RELAIS_RANGE = 650;   // à cette distance de la tête, le valet découple et les chiens frais rallient d'eux-mêmes
+        const RELAIS_RANGE = 200;   // (v10.73 ; 650 avant, soit 1 300 m annoncés) le relais est « tout près » : 400 m de la tête, une demi-minute à rallier
+        const truckDist = () => { const f = huntFront(); return Math.round(Math.hypot(f.x - truck.x, f.z - truck.z) * DIST_K / 10) * 10; };
+        const relaisDit = () => state.useTruck && pack.some(h => h.mode === 'CAMION') ? ' K : que le camion se rapproche de la chasse (Maj+K : le poster sur la carte) ; puis K, quand vous le voulez, pour donner le relais.' : '';
         function truckNearHunt() { if (!state.hasLaunched) return false; const f = huntFront(); return Math.hypot(f.x - truck.x, f.z - truck.z) < RELAIS_RANGE; }
         // donner le relais : le valet découple au camion, les chiens rallient ceux qui chassent (ou le ferme), sans que vous ayez à les mener
         function giveRelais() {
-            const f = huntFront(); let lead = null, bd = 1e9, n = 0;
+            const f = huntFront(), dR = truckDist(); let lead = null, bd = 1e9, n = 0;
             for (const o of pack) if (onTrueVoie(o) && o.dir > 0) { const d = Math.hypot(o.mesh.position.x - truck.x, o.mesh.position.z - truck.z); if (d < bd) { bd = d; lead = o; } }
             const ab = pack.find(o => o.mode === 'ABOIS');
             for (const h of pack) if (h.mode === 'CAMION') {
@@ -29563,8 +29566,8 @@ void main() { vT = uv;
                 if (lead || ab) { h.mode = 'RALLIE'; h.rallyTo = lead || ab; }
                 else { h.mode = 'QUETE'; h.anchor = { x: f.x, z: f.z, until: state.elapsed + 60 }; h.retargetTimer = 0; }
             }
-            truck.posted = false;
-            if (n) { playVoice(); showAlert(`🚚 RELAIS DONNÉ : ${n} CHIENS FRAIS DÉCOUPLÉS — ILS RALLIENT LA MEUTE`); chron('relais', `Relais donné : ${n} chiens frais`, truck.x, truck.z); }
+            truck.posted = truck.suit = false;
+            if (n) { playVoice(); showAlert(`🚚 RELAIS DONNÉ : ${n} CHIENS FRAIS DÉCOUPLÉS À ${dR} M DE LA TÊTE — ILS RALLIENT LA MEUTE`); chron('relais', `Relais donné : ${n} chiens frais, à ${dR} m de la tête`, truck.x, truck.z); }
         }
         // K : près du camion, on découple la meute ; ailleurs, on envoie le camion sur la carte
         // pendant la recherche : le camion vous mène par les routes au point choisi (le temps passe d'autant)
@@ -29585,7 +29588,11 @@ void main() { vT = uv;
             else if (n && state.hasLaunched && truckNearHunt()) giveRelais();
             else if (n && near) releaseTruck();
             else if (near && isHorseHunt() && !state.horseSwapped && state.hasLaunched) swapHorse();
-            else if (n && state.hasLaunched) { truck.follow = false; truck.posted = false; truck.huntT = 0; { const f = huntFront(); showAlert(`🚚 LE CAMION DU RELAIS REJOINT LA CHASSE PAR LES ROUTES (IL EST À ${Math.round(Math.hypot(f.x - truck.x, f.z - truck.z) * DIST_K)} M DE LA TÊTE) — K DÈS QU'IL EST À MOINS DE ${RELAIS_RANGE} M POUR DONNER LE RELAIS`); } }
+            else if (n && state.hasLaunched) {
+                if (state.elapsed < (truck.quandT || 0)) { truck.quandT = 0; giveRelais(); return; }   // (v10.73) redemandé aussitôt : découplés d'où ils sont, même loin
+                const dej = truck.suit && !truck.posted && !truck.follow, ms = Math.max(1, Math.round(truckDist() / DIST_K / CONFIG.houndRallySpeed / 15) * 15), tR = ms < 60 ? ms + ' S' : Math.round(ms / 60) + ' MIN'; truck.follow = false; truck.posted = false; truck.suit = true; truck.huntT = 0; truck.quandT = state.elapsed + 6;
+                showAlert(dej ? `🚚 LE CAMION EST ENCORE À ${truckDist()} M DE LA TÊTE${truck.path ? ', IL ROULE' : ' : LES ROUTES NE LE MÈNENT PAS PLUS PRÈS'} — K ENCORE POUR DÉCOUPLER QUAND MÊME (${tR} À RALLIER, AU MIEUX)` : `🚚 « RAPPROCHEZ LE RELAIS ! » LE CAMION PART VERS LA CHASSE PAR LES ROUTES (${truckDist()} M) — K QUAND VOUS VOUDREZ DÉCOUPLER`);
+            }
             else truckComeToMe();
         }
         function releaseTruck() {
@@ -29900,7 +29907,7 @@ void main() { vT = uv;
             const x = ((ev.clientX - r.left) * cv.width / r.width - cv.width / 2) / T.k + T.cx, z = ((ev.clientY - r.top) * cv.height / r.height - cv.height / 2) / T.k + T.cz;
             if (state.recherche && !state.recherche.done) { rechTruckGo(x, z); return; }
             if (state.truckMapMode === 'VALET') { postValet(x, z); setTruckMapMode('VALET'); return; }
-            const L = truckGoTo(x, z); truck.follow = false; truck.posted = !!L;
+            const L = truckGoTo(x, z); truck.follow = false; truck.posted = !!L; truck.suit = false;
             setHud('truck-info', 'text', L ? `Le camion part : ${Math.round(L * DIST_K)} m par les routes (environ ${Math.ceil(L / 18 / 60)} min).` : "Aucune route ne mène là : cliquez plus près d'une route ou d'un chemin.");
             drawTruckMap();
         }
@@ -30679,7 +30686,7 @@ void main() { vT = uv;
                 setHud('pack-count', 'text', `${counts.VOIE + counts.ABOIS}/${pack.length} à la voie`);
                 const nH = pack.filter(h => h.mode === 'VOIE' && !h.prey && h.haut).length, nT = pack.filter(h => h.mode === 'VOIE' && !h.prey && !h.haut).length;
                 setHud('pack-summary', 'text', `Chasse ${counts.VOIE}${counts.VOIE ? ` (${nH >= nT ? '🌬 tête haute' : '👃 nez à terre'})` : ''} · Défaut ${counts.DEFAUT} · Quête ${counts.QUETE} · Rallie ${counts.RALLIE}` +
-                    (counts.CAMION ? ` · Camion ${counts.CAMION}` : '') + (counts.BOTTE ? ` · À la botte ${counts.BOTTE}` : '') +
+                    (counts.CAMION ? ` · Camion ${counts.CAMION}${state.hasLaunched && truck.active ? ` (à ${truckDist()} m${truck.path ? ', il roule' : ''})` : ''}` : '') + (counts.BOTTE ? ` · À la botte ${counts.BOTTE}` : '') +
                     (counts.ABOIS ? ` · Abois ${counts.ABOIS}` : '') + (counts.REPOS ? ` · Fourbus ${counts.REPOS}` : '') + (counts.TENU ? ` · Tenus ${counts.TENU}` : ''));
             } else {
                 setHud('pack-count', 'text', `${pack.length} chiens — écoutez-les`);
