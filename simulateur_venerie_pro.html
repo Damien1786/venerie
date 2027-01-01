@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.74</title>
+    <title>Simulateur Vénerie Pro — v10.75</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4583,7 +4583,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.74</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.75</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 26px"><button class="btn" id="bambino-btn" onclick="bbOpen()" style="border-color:#ff9a1f;background:#7a4410;font-size:1.15rem">🧸 MODE BAMBINO <span style="font-weight:normal;font-size:0.75em;color:#ffe0b0">— dès 3 ans, une seule touche ; puis il grandit : le pied, les ruses, les défauts à relever</span></button></div>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
@@ -4664,7 +4664,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.74)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.75)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4821,7 +4821,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.74</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.75</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -33002,7 +33002,7 @@ void main() { vT = uv;
                 const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(ho.g.getWorldQuaternion(new THREE.Quaternion())); fw.y = 0; fw.normalize(); ho.t = (ho.t || 0) + dt;
                 handCurl(A, 'r', 1.5 * Math.min(1, ho.t / 0.45)); mainDebout(A, 'r', 1); ho.g.updateMatrixWorld(true);   // la main se ferme dessus (dans la main, plus au poignet)
                 if (ho.PH && piedEnMain(ho.PH, A, 'r', fw)) { const k = Math.min(1, ho.t / 0.55), e = k * k * (3 - 2 * k);   // de la coiffure à la main : la peau suit, sans saut
-                    if (e < 1 && ho.de) ho.PH.parts.forEach((p, i) => { const O = p.geo.attributes.position.array, D = ho.de[i], up = 0.05 * Math.sin(Math.PI * e); for (let j = 0; j < O.length; j++) O[j] = D[j] + (O[j] - D[j]) * e + (j % 3 === 1 ? up : 0); p.geo.computeVertexNormals(); }); }
+                    if (e < 1 && ho.de) ho.PH.parts.forEach((p, i) => { const O = p.geo.attributes.position.array, D = ho.de[i], up = 0.05 * Math.sin(Math.PI * e); for (let j = 0; j < O.length; j++) O[j] = D[j] + (O[j] - D[j]) * e + (j % 3 === 1 ? up : 0); if (!p.nor) p.geo.computeVertexNormals(); }); }
                 else { const f = poing(A, 'r'), q = f ? f.c : A.b.hand_r.b.getWorldPosition(new THREE.Vector3()); ho.pied.position.set(q.x, q.y - 0.05, q.z); ho.g.getWorldQuaternion(ho.pied.quaternion); }
             }
         }
@@ -33176,10 +33176,11 @@ void main() { vT = uv;
                 O.camAt = best; }
             let want = new THREE.Vector3(O.camAt.x, Math.max(gy, groundHeight(O.camAt.x, O.camAt.z)) + (O.c ? 1.75 : 2.4), O.camAt.z), lookAt = new THREE.Vector3(mx, gy + (O.c ? 1.2 : 1.05), mz);
             // au moment de présenter, puis de recevoir : de près, de profil, un peu au-dessus — on voit le pied couché sur le velours de la bombe, puis dans la main de la personne honorée
-            if (O.st === 'PRESENTE' && O.hat) { const ho = H.honored, fm = ho && ho.pied ? poing(ho.g.userData.anim || {}, 'r') : null, T = fm ? fm.c : ho && ho.pied ? ho.pied.getWorldPosition(new THREE.Vector3()) : O.hat.getWorldPosition(new THREE.Vector3());
+            const large = O.st === 'PRESENTE' && H.honored && (H.honored.t || 0) > 6;   // (v10.75) le pied remis, et vu : la scène entière pendant que la fanfare s'achève
+            if (O.st === 'PRESENTE' && O.hat && !large) { const ho = H.honored, fm = ho && ho.pied ? poing(ho.g.userData.anim || {}, 'r') : null, T = fm ? fm.c : ho && ho.pied ? ho.pied.getWorldPosition(new THREE.Vector3()) : O.hat.getWorldPosition(new THREE.Vector3());
                 const ck = ho && ho.pied ? 'R' : 'B'; if (O.closeKey !== ck) { O.closeKey = ck; O.closeAt = honCloseCam(T, P, tg, ck === 'R' ? 1.4 : 1.15); }
                 want = new THREE.Vector3(O.closeAt.x, T.y + (ck === 'R' ? 0.4 : 0.72), O.closeAt.z); lookAt = T.clone(); lookAt.y -= 0.02; }
-            if (O.fov0 == null) O.fov0 = camera.fov; { const fw = O.st === 'PRESENTE' ? 38 : O.fov0; if (Math.abs(camera.fov - fw) > 0.05) { camera.fov += (fw - camera.fov) * Math.min(1, dt * 2.2); camera.updateProjectionMatrix(); } }   // on resserre le plan sur la bombe
+            if (O.fov0 == null) O.fov0 = camera.fov; { const fw = O.st === 'PRESENTE' && !large ? 38 : O.fov0; if (Math.abs(camera.fov - fw) > 0.05) { camera.fov += (fw - camera.fov) * Math.min(1, dt * 2.2); camera.updateProjectionMatrix(); } }   // on resserre le plan sur la bombe
             O.cam = O.cam || camera.position.clone(); O.cam.lerp(want, Math.min(1, dt * (O.st === 'PRESENTE' ? 2.4 : 1.8))); O.look = O.look || lookAt.clone(); O.look.lerp(lookAt, Math.min(1, dt * 3)); camera.position.copy(O.cam); camera.lookAt(O.look);
             honUnmask(camera.position, O.look);
             if (O.st === 'MARCHE') {   // il va à pas comptés, le pied sur sa bombe
@@ -33187,12 +33188,12 @@ void main() { vT = uv;
                 if (d > 0.05) { P.x += (O.to.x - P.x) / d * st; P.z += (O.to.z - P.z) / d * st; P.y = groundHeight(P.x, P.z); pq.lookAt(O.to.x, P.y, O.to.z); }
                 if (A) { humanAnim(pq, d > 0.05 ? 1.25 : 0, dt); honBras(A, Math.min(1, (O.t - (O.t0 || 0)) / 0.7)); }
                 if (d <= 0.05) { O.st = 'PRESENTE'; O.t1 = O.t; pq.lookAt(tg.x, P.y, tg.z); O.c.g.lookAt(P.x, tg.y, P.z);
-                    const f = FANFARES.HONNEURS, fd = playFanfare('HONNEURS', null, null, true) || 6; O.endAt = O.t + Math.max(6, (f ? fd : 4) + 1.5); H.sonneUntil = H.t + fd;
-                    cureeText(`Le piqueux, tête nue, présente le pied d'honneur ${aQui(O.c.who)}, posé sur ${petiteVenerie() ? 'sa casquette' : 'sa bombe'}.${f ? ` Les trompes sonnent « ${f.name} ».` : ''}`); }
+                    const f = FANFARES.HONNEURS, fd = playFanfare('HONNEURS', null, null, true) || 6; O.endAt = O.t + Math.max(6, (f ? fd : 4) + 1.5); H.sonneUntil = H.t + fd; O.donne = Math.min(O.endAt - 3.4, O.t + 8);   // (v10.75) une fanfare longue (la vôtre) : le pied est remis sans attendre la fin, et l'on reste tête nue jusqu'à la dernière note
+                    cureeText(`Le piqueux, tête nue, présente le pied d'honneur ${aQui(O.c.who)}, ${O.PH && O.PH.tresse ? 'tressé, ' : ''}posé sur ${petiteVenerie() ? 'sa casquette' : 'sa bombe'}.${f ? ` Les trompes sonnent « ${f.name} ».` : ''}`); }
             } else if (O.st === 'PRESENTE') {
                 if (A) { humanAnim(pq, 0, dt); const q = H.honored && H.honored.pied ? Math.min(1, (H.honored.t || 0) / 0.7) : 0; honBras(A, 1, q * q * (3 - 2 * q)); }   // le pied donné, il ramène sa coiffure contre lui
-                if (!H.honored && O.t > O.endAt - 3.4) H.honored = { g: O.c.g };   // elle tend les mains…
-                if (H.honored && !H.honored.pied && O.t > O.endAt - 2.2) { if (O.PH) { O.hat.updateMatrixWorld(true); const v = new THREE.Vector3(); H.honored.de = O.PH.verts().map(D => { for (let j = 0; j < D.length; j += 3) { v.set(D[j], D[j + 1], D[j + 2]).applyMatrix4(O.pied.matrixWorld); D[j] = v.x; D[j + 1] = v.y; D[j + 2] = v.z; } return D; }); }
+                if (!H.honored && O.t > O.donne) H.honored = { g: O.c.g };   // elle tend les mains…
+                if (H.honored && !H.honored.pied && O.t > O.donne + 1.2) { if (O.PH) { O.hat.updateMatrixWorld(true); const v = new THREE.Vector3(); H.honored.de = O.PH.verts().map(D => { for (let j = 0; j < D.length; j += 3) { v.set(D[j], D[j + 1], D[j + 2]).applyMatrix4(O.pied.matrixWorld); D[j] = v.x; D[j + 1] = v.y; D[j + 2] = v.z; } return D; }); }
                     O.hat.remove(O.pied); H.group.add(O.pied); O.pied.position.set(0, 0, 0); O.pied.rotation.set(0, 0, 0); H.honored.pied = O.pied; H.honored.PH = O.PH; }   // … et reçoit le pied
                 if (O.t > O.endAt) { afterHonneurs(); return; }
             }
@@ -33298,11 +33299,13 @@ void main() { vT = uv;
             return D;
         }
         // le pied d'honneur : l'antérieur droit, coupé au-dessus du genou. Aux animaux à sabots (cerf, chevreuil, sanglier), il est tressé : la peau du canon
-        // fendue en long, le sabot repassé trois fois dans la fente ; le paturon et le sabot gardent leur poil. Au lièvre, au lapin, au renard : la patte velue.
+        // fendue en long, le sabot repassé trois fois dans la fente ; le paturon et le sabot gardent leur poil. Au lapin, au renard : la patte velue.
+        // (v10.75) Au lièvre aussi, il est tressé (d'après une photo du joueur) : la patte entière au bout, aux doigts serrés, une natte étroite et longue où le poil, couché vers les doigts, fait
+        // des chevrons de part et d'autre d'un sillon, puis la peau non fendue, ébouriffée, par où on le tient. Roux, la pointe des poils claire, les doigts plus bruns. Vingt centimètres en tout.
         const PIED_TRESSE = ['CERF', 'CHEVREUIL', 'SANGLIER'];
         const PIED_MES = {   // le pied de devant : onglon ou doigts [long, large (les deux)], hauteur du boulet (demi), paturon ou avant-bras, canon (demi-largeur), garde, longueur tressée, ouverture des pinces
             CERF: { ong: [0.078, 0.062], boulet: 0.026, pat: 0.062, canon: 0.0155, garde: 0.024, garde2: 0.25, ouv: 0.1 }, CHEVREUIL: { ong: [0.045, 0.036], boulet: 0.0145, pat: 0.04, canon: 0.0095, garde: 0.014, garde2: 0.17, ouv: 0.08 },
-            SANGLIER: { ong: [0.062, 0.056], boulet: 0.026, pat: 0.042, canon: 0.019, garde: 0.036, garde2: 0.13, ouv: 0.16 }, LIEVRE: { ong: [0.036, 0.03], pat: 0.1, canon: 0.0105, col: 0x8f7048 }, LAPIN: { ong: [0.028, 0.025], pat: 0.07, canon: 0.009 },
+            SANGLIER: { ong: [0.062, 0.056], boulet: 0.026, pat: 0.042, canon: 0.019, garde: 0.036, garde2: 0.13, ouv: 0.16 }, LIEVRE: { ong: [0.036, 0.021], pat: 0.018, canon: 0.0074, col: 0x9a6a36, natte: { r: 0.0052, l: 0.118, bout: 5.5 } }, LAPIN: { ong: [0.028, 0.025], pat: 0.07, canon: 0.009 },
             RENARD: { ong: [0.048, 0.04], pat: 0.12, canon: 0.013, col: 0x2a1c15 }, LOUP: { ong: [0.085, 0.075], pat: 0.17, canon: 0.024, col: 0x8a8070 } };
         // (v10.13) Le pied d'honneur refait. Ce que disent les textes : l'antérieur droit, levé avec sa peau jusqu'au genou, désossé au-dessus du boulet ; la peau du canon,
         //  fendue en long, est tressée sur elle-même (une natte plate de trois brins, fermée aux deux bouts), poil dehors ; le boulet, le paturon et le sabot restent entiers.
@@ -33321,10 +33324,26 @@ void main() { vT = uv;
             const T = pts.map((p, i) => pts[Math.min(n - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize()), N = T.map((t, i) => { const u = typeof up === 'function' ? up(i) : up, q = u.clone().addScaledVector(t, -u.dot(t)); return (q.lengthSq() > 1e-6 ? q : new THREE.Vector3(1, 0, 0)).normalize(); });
             return { pts, D, T, N, L: D[n - 1] };
         }
+        // (v10.75) le poil du pied tressé : des brins fins plantés sur la peau, couchés vers les doigts et un peu relevés ; courts et bruns sur les doigts, longs à la pointe claire sur la natte, en tous sens au bout tenu
+        function piedPoil(src, s0, s1, kS) {
+            const N = 7000, T = [], ac = []; let A = 0; const V = THREE.Vector3, a = new V(), b = new V(), c = new V(), n = new V(), p = new V(), d = new V(), e = new V(), q = new V(), at = (P, i, o) => o.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+            for (const S of src) for (let i = 0; i < S.id.length; i += 3) { at(S.P, S.id[i], a); at(S.P, S.id[i + 1], b); at(S.P, S.id[i + 2], c); const ar = b.clone().sub(a).cross(c.clone().sub(a)).length(); if (ar > 1e-12) { A += ar * (a.y > s1 - 0.004 ? 2.6 : 1); T.push([S, i]); ac.push(A); } }
+            const P = new Float32Array(N * 15), nor = new Float32Array(N * 15), col = new Float32Array(N * 15), id = [], C = [0x6a4423, 0x9a6233, 0xd6b68c, 0x553720].map(h => new THREE.Color(h)), k = new THREE.Color();
+            for (let i = 0; i < N; i++) { const r = hsh(i, 1, 311) * A; let lo = 0, hi = ac.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (ac[m] < r) lo = m + 1; else hi = m; }
+                const [S, f] = T[lo]; at(S.P, S.id[f], a); at(S.P, S.id[f + 1], b); at(S.P, S.id[f + 2], c); let u = hsh(i, 2, 312), v = hsh(i, 3, 313); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+                n.copy(b).sub(a).cross(e.copy(c).sub(a)).normalize(); p.copy(a).addScaledVector(q.copy(b).sub(a), u).addScaledVector(q.copy(c).sub(a), v); if (n.x * p.x + n.z * p.z < 0) n.negate();   // vers le dehors du pied
+                const s = p.y, j = hsh(i, 4, 314), doigt = s < s0 * 0.85, bout = Math.max(0, Math.min(1, (s - s1 + 0.01) / 0.02)), fol = hsh(i, 5, 315) < 0.07 + 0.25 * bout, l = (doigt ? 0.005 + 0.003 * j : 0.0072 + 0.004 * j + 0.003 * bout) * (fol ? 1.5 : 1) * kS, up = (doigt ? 0.14 : 0.24) + 0.15 * bout + (fol ? 0.3 : 0) + 0.12 * (hsh(i, 6, 316) - 0.5);
+                d.set((hsh(i, 7, 317) - 0.5) * (0.4 + 1.5 * bout) + (doigt ? 0 : 0.42 * Math.max(-1, Math.min(1, p.x / 0.003))), -1 + 1.1 * bout * hsh(i, 8, 318), (hsh(i, 9, 319) - 0.5) * (0.3 + 1.5 * bout)).addScaledVector(n, up).normalize(); e.crossVectors(d, n); if (e.lengthSq() < 1e-6) e.set(1, 0, 0); e.normalize();
+                const w = (fol ? 0.0001 : 0.0002) * kS * (0.7 + 0.6 * j), o = i * 15, put = (m, x, y, sd) => { q.copy(p).addScaledVector(d, l * x).addScaledVector(n, l * y).addScaledVector(e, w * sd); P[o + m * 3] = q.x; P[o + m * 3 + 1] = q.y; P[o + m * 3 + 2] = q.z; nor[o + m * 3] = n.x; nor[o + m * 3 + 1] = n.y; nor[o + m * 3 + 2] = n.z; };
+                put(0, 0, -0.03, 1); put(1, 0, -0.03, -1); put(2, 0.55, 0.03, 0.8); put(3, 0.55, 0.03, -0.8); put(4, 1, -0.04, 0);   // un brin : il se lève un peu, puis retombe
+                const B = i * 5; id.push(B, B + 2, B + 1, B + 2, B + 3, B + 1, B + 2, B + 4, B + 3); const som = doigt ? 0.45 : 0.12, L = 0.8 + 0.4 * hsh(i, 10, 320), cl = doigt ? 0.2 + 0.35 * j : 0.35 + 0.6 * j;
+                for (let m = 0; m < 5; m++) { const t = m < 2 ? 0 : m < 4 ? 0.55 : 1; k.copy(C[0]).lerp(C[1], Math.min(1, t * 1.8)).lerp(C[2], Math.max(0, t - 0.3) / 0.7 * cl); if (hsh(i, 11, 321) < som) k.lerp(C[3], 0.6); col[o + m * 3] = k.r * L; col[o + m * 3 + 1] = k.g * L; col[o + m * 3 + 2] = k.b * L; } }
+            return { P, nor, col, id, poil: true, mt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }) };
+        }
         function piedHonneurModel(esp) {
             try {
                 // les mesures, en mètres : onglon (long, large), boulet, canon (large), longueur gardée au-dessus du boulet, gardes
-                const sp = esp || selectedAnimal, D = PIED_MES[sp] || PIED_MES.CHEVREUIL, tresse = PIED_TRESSE.includes(sp), look = !esp && state.profile && state.profile.look, kS = Math.max(0.75, Math.min(1.25, look && look.scale ? look.scale : 1)), parts = [];
+                const sp = esp || selectedAnimal, D = PIED_MES[sp] || PIED_MES.CHEVREUIL, tresse = PIED_TRESSE.includes(sp), natte = D.natte, look = !esp && state.profile && state.profile.look, kS = Math.max(0.75, Math.min(1.25, look && look.scale ? look.scale : 1)), parts = [];
                 const fur = new THREE.MeshStandardMaterial({ map: pelageTex(D.col || PIED_COL[sp] || 0x6b4a30), roughness: 0.95, side: THREE.DoubleSide }), corne = new THREE.MeshStandardMaterial({ color: D.corne || 0x1b1512, roughness: 0.42, side: THREE.DoubleSide });
                 const st = (x, x0, x1) => { const t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))); return t * t * (3 - 2 * t); };
                 // une pièce : des anneaux le long du pied ; an(t) → { s, x, n (le centre), w, h (les demi-largeurs), f (la forme : le rayon selon l'angle) }
@@ -33345,31 +33364,40 @@ void main() { vT = uv;
                     const bosse = (cx, cs, cn, rx, rs, rn) => loft(fur, 10, 14, t => { const a = t * Math.PI; return { s: cs - Math.cos(a) * rs, x: cx, n: cn, w: Math.sin(a) * rx, h: Math.sin(a) * rn }; }, 0.6);
                     for (const [x, av] of [[-0.68, 0.16], [-0.24, 0], [0.24, 0], [0.68, 0.16]]) { bosse(x * w, Lp * (0.28 + av), w * 0.02, w * 0.36, Lp * 0.3, w * 0.42);
                         loft(corne, 6, 8, t => ({ s: Lp * (av - 0.02) - Lp * 0.11 * (1 - t), x: x * w * (1.06 - 0.06 * t), n: -w * 0.16 * (1 - t) + w * 0.05, w: w * 0.075 * Math.sqrt(t + 0.02), h: w * 0.1 * Math.sqrt(t + 0.02) })); }
-                    loft(fur, 34, 22, t => { const x = Lp * 0.3 + t * (T - Lp * 0.3), u = x / T, pied = 1 - st(x, Lp * 0.75, Lp * 1.5), ev = st(u, 0.55, 1), bout = t > 0.94 ? Math.sqrt(Math.max(0.0, 1 - Math.pow((t - 0.94) / 0.06, 2))) : Math.min(1, 0.55 + t * 5); return { s: x, x: 0, n: 0, w: (D.canon * (1 + 0.45 * ev) * (1 - pied) + w * 0.98 * pied) * bout, h: (D.canon * (0.92 + 0.5 * ev) * (1 - pied) + w * 0.62 * pied) * bout }; }, 1.3);
+                    loft(fur, 34, 22, t => { const x = Lp * 0.3 + t * (T - Lp * 0.3), u = x / T, pied = 1 - st(x, Lp * 0.75, Lp * 1.5), ev = natte ? 0 : st(u, 0.55, 1), bout = natte && t > 0.55 ? 1 - 0.55 * st(t, 0.55, 1) : t > 0.94 ? Math.sqrt(Math.max(0.0, 1 - Math.pow((t - 0.94) / 0.06, 2))) : Math.min(1, 0.55 + t * 5); return { s: x, x: 0, n: 0, w: (D.canon * (1 + 0.45 * ev) * (1 - pied) + w * 0.98 * pied) * bout, h: (D.canon * (0.92 + 0.5 * ev) * (1 - pied) + w * 0.62 * pied) * bout }; }, 1.3);
                     for (const p of parts) for (let i = 0; i < p.P.length; i += 3) { const j = Math.sin(p.P[i] * 900 + p.P[i + 1] * 700) * Math.sin(p.P[i + 2] * 1100 + p.P[i + 1] * 300); if (p.mt === fur) { p.P[i] *= 1 + 0.03 * j; p.P[i + 2] *= 1 + 0.04 * j; } }
                     F0 = T * kS; }
                 { let m = 1e9; for (const p of parts) for (let i = 1; i < p.P.length; i += 3) m = Math.min(m, p.P[i]); for (const p of parts) for (let i = 1; i < p.P.length; i += 3) p.P[i] -= m; F0 -= m; }
-                if (tresse) {   // la natte : trois brins plats de la peau du canon
-                    const Wd = rC * 0.95, hw = rC * 0.78, th = rC * 0.24, NS = 110, NR = 10, turns = Math.max(1.5, H / (rC * 5.2));
+                if (natte) H = natte.l * kS;
+                if (tresse || natte) {   // la natte : trois brins plats de la peau du canon
+                    const rC = natte ? natte.r * kS : D.canon * kS, Wd = rC * 0.95, hw = rC * 0.78, th = rC * 0.24, NS = 110, NR = 10, turns = Math.max(1.5, H / (rC * 5.2));
                     const P = [], uv = [], id = [], at = (t, k) => { const a = 2 * Math.PI * (t * turns + k / 3), e = Math.min(1, t / 0.07, (1 - t) / 0.1); return [Wd * Math.sin(a) * (0.55 + 0.45 * e), F0 - rC * 0.5 + t * H, th * 1.5 * Math.sin(2 * a) * e]; };
                     for (let k = 0; k < 3; k++) for (let i = 0; i <= NS; i++) { const t = i / NS, c = at(t, k), d1 = at(Math.min(1, t + 0.01), k), d0 = at(Math.max(0, t - 0.01), k); let tx = d1[0] - d0[0], ts = d1[1] - d0[1]; const tl = Math.hypot(tx, ts) || 1; tx /= tl; ts /= tl; const b0 = P.length / 3;
                         for (let r = 0; r <= NR; r++) { const a = r / NR * 2 * Math.PI, u = Math.cos(a) * hw, w = Math.sin(a) * th * (1 + 0.5 * Math.cos(a) * Math.cos(a)); P.push(c[0] + ts * u, c[1] - tx * u, c[2] + w); uv.push(r / NR * 1.2 + k * 0.31, t * H / 0.09); }
                         if (i < NS) for (let r = 0; r < NR; r++) { const p = b0 + r, z = p + NR + 1; id.push(p, z, p + 1, p + 1, z, z + 1); } }
                     // en haut, la peau n'est pas fendue : une patte plate, coupée au genou
-                    { const b0 = P.length / 3, NL = 10, NC = 14; for (let i = 0; i <= NL; i++) { const t = i / NL, wd = (Wd + hw) * (0.72 + 0.2 * t) * (t > 0.8 ? Math.sqrt(Math.max(0.12, 1 - Math.pow((t - 0.8) / 0.2, 2) * 0.75)) : 1); for (let c = 0; c <= NC; c++) { const a = c / NC * 2 * Math.PI; P.push(Math.cos(a) * wd, F0 - rC * 0.5 + H * 0.93 + t * rC * 3, Math.sin(a) * th * 1.1); uv.push(c / NC * 1.6, t * 0.5); } }
+                    { const b0 = P.length / 3, NL = 10, NC = 14; for (let i = 0; i <= NL; i++) { const t = i / NL, wd = (Wd + hw) * (0.72 + 0.2 * t) * (t > 0.8 ? Math.sqrt(Math.max(0.12, 1 - Math.pow((t - 0.8) / 0.2, 2) * 0.75)) : 1); for (let c = 0; c <= NC; c++) { const a = c / NC * 2 * Math.PI; P.push(Math.cos(a) * wd, F0 - rC * 0.5 + H * 0.93 + t * rC * (natte ? natte.bout : 3), Math.sin(a) * th * 1.1); uv.push(c / NC * 1.6, t * 0.5); } }
                       for (let i = 0; i < NL; i++) for (let c = 0; c < NC; c++) { const p = b0 + i * (NC + 1) + c, z = p + NC + 1; id.push(p, z, p + 1, p + 1, z, z + 1); } }
                     parts.push({ P: new Float32Array(P), uv, id, mt: fur }); }
+                const poil = natte ? piedPoil(parts.filter(p => p.mt === fur), F0, F0 + H * 0.93, kS) : null;
                 const g = new THREE.Group(); let L = 0; const NB = 24, bas = new Float32Array(NB).fill(1e9);
                 for (const p of parts) for (let i = 0; i < p.P.length; i += 3) L = Math.max(L, p.P[i + 1]);
                 for (const p of parts) for (let i = 0; i < p.P.length; i += 3) { const b = Math.max(0, Math.min(NB - 1, Math.floor(p.P[i + 1] / L * NB))); bas[b] = Math.min(bas[b], p.P[i + 2]); }
                 for (let i = 0; i < NB; i++) if (bas[i] > 1e8) bas[i] = i ? bas[i - 1] : 0;
                 for (let k = 0; k < 2; k++) for (let i = 1; i < NB - 1; i++) bas[i] = Math.min(bas[i], (bas[i - 1] + bas[i + 1]) / 2);
                 const basAt = s => { const f = Math.max(0, Math.min(NB - 1.001, s / L * NB - 0.5)), i = Math.floor(f); return bas[i] + (bas[i + 1] - bas[i]) * (f - i); };
-                for (const p of parts) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.P.length), 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); geo.setIndex(p.id); p.geo = geo; const m = new THREE.Mesh(geo, p.mt); m.frustumCulled = false; g.add(m); }
-                const PH = { g, L, F: F0, tresse, rC };
+                if (poil) parts.push(poil);   // après les mesures : le poil ne soulève pas le pied de la coiffure
+                for (const p of parts) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.P.length), 3)); if (p.col) geo.setAttribute('color', new THREE.Float32BufferAttribute(p.col, 3)); else geo.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); geo.setIndex(p.id); p.geo = geo; const m = new THREE.Mesh(geo, p.mt); m.frustumCulled = false; g.add(m); }
+                const PH = { g, L, F: F0, tresse: tresse || !!natte, rC, dep: natte ? 0.03 : tresse ? 0.075 : Math.min(0.035, L * 0.3) };   // dep : ce qui dépasse du poing
                 PH.poser = (Lg, s1, pose) => {   // s1 : où tombe le bout du sabot sur la ligne ; pose : posé dessus (le dessous touche), ou centré
                     const v = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), n = Lg.pts.length;
                     for (const p of parts) { const O = p.geo.attributes.position.array;
+                        if (p.nor) { const A = p.geo.attributes.normal || p.geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.P.length), 3)).attributes.normal, na = A.array;   // un brin : un seul repère, celui de la peau où il est planté, dont il prend aussi la lumière
+                            for (let i = 0; i < p.P.length; i += 15) { const s0 = p.P[i + 1], s = s0 + s1, hb = pose ? basAt(s0) : 0; let lo = 0, hi = n - 2; while (lo < hi) { const mi = (lo + hi + 1) >> 1; if (Lg.D[mi] <= s) lo = mi; else hi = mi - 1; }
+                                const f = (s - Lg.D[lo]) / ((Lg.D[lo + 1] - Lg.D[lo]) || 1), fc = Math.max(0, Math.min(1, f)); v.copy(Lg.pts[lo]).lerp(Lg.pts[lo + 1], f); T.copy(Lg.T[lo]).lerp(Lg.T[lo + 1], fc).normalize(); N.copy(Lg.N[lo]).lerp(Lg.N[lo + 1], fc).normalize(); B.crossVectors(T, N);
+                                const a = p.nor[i], b = p.nor[i + 1], c = p.nor[i + 2], nx = B.x * a + T.x * b + N.x * c, ny = B.y * a + T.y * b + N.y * c, nz = B.z * a + T.z * b + N.z * c;
+                                for (let m = i; m < i + 15; m += 3) { const x = p.P[m], t = p.P[m + 1] - s0, h = p.P[m + 2] - hb; O[m] = v.x + B.x * x + T.x * t + N.x * h; O[m + 1] = v.y + B.y * x + T.y * t + N.y * h; O[m + 2] = v.z + B.z * x + T.z * t + N.z * h; na[m] = nx; na[m + 1] = ny; na[m + 2] = nz; } }
+                            A.needsUpdate = true; p.geo.attributes.position.needsUpdate = true; continue; }
                         for (let i = 0; i < p.P.length; i += 3) { const s = p.P[i + 1] + s1, h = p.P[i + 2] - (pose ? basAt(p.P[i + 1]) : 0); let k = 0; { let lo = 0, hi = n - 2; while (lo < hi) { const mi = (lo + hi + 1) >> 1; if (Lg.D[mi] <= s) lo = mi; else hi = mi - 1; } k = lo; }
                             const f = (s - Lg.D[k]) / ((Lg.D[k + 1] - Lg.D[k]) || 1), fc = Math.max(0, Math.min(1, f)); v.copy(Lg.pts[k]).lerp(Lg.pts[k + 1], f); T.copy(Lg.T[k]).lerp(Lg.T[k + 1], fc).normalize(); N.copy(Lg.N[k]).lerp(Lg.N[k + 1], fc).normalize(); B.crossVectors(T, N);
                             v.addScaledVector(B, p.P[i]).addScaledVector(N, h); O[i] = v.x; O[i + 1] = v.y; O[i + 2] = v.z; }
@@ -33409,7 +33437,7 @@ void main() { vT = uv;
         // tenu d'une main : serré dans le poing, la natte dépasse un peu du dessus, le pied pend
         function piedEnMain(PH, A, sd, face) {
             const V = THREE.Vector3, P0 = poing(A, sd); if (!P0) return false; const up = P0.ax.clone(); if (up.y < 0) up.negate();
-            const g = PH.tresse ? 0.075 : Math.min(0.035, PH.L * 0.3), pts = [P0.c.clone()]; let d = up.clone(), p = P0.c.clone(); for (let s = 0; s < g + 0.03; s += 0.01) { if (s > 0.035) d.lerp(new V(face.x * -0.2, -0.9, face.z * -0.2), 0.3).normalize(); p = p.clone().addScaledVector(d, 0.01); pts.push(p); }
+            const g = PH.dep, pts = [P0.c.clone()]; let d = up.clone(), p = P0.c.clone(); for (let s = 0; s < g + 0.03; s += 0.01) { if (s > 0.035) d.lerp(new V(face.x * -0.2, -0.9, face.z * -0.2), 0.3).normalize(); p = p.clone().addScaledVector(d, 0.01); pts.push(p); }
             const haut = pts.length - 1; d = up.clone().negate(); p = P0.c.clone(); let bas = 0; for (let s = 0; s < PH.L + 0.03; s += 0.01) { if (s > 0.03) d.lerp(new V(0, -1, 0), 0.22).normalize(); p = p.clone().addScaledVector(d, 0.01); pts.unshift(p); bas++; }
             const Lg = piedLigne(pts, new V(face.x, 0.0, face.z)); PH.poser(Lg, bas * 0.01 + g - PH.L, false); return true;
         }
