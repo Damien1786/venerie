@@ -32545,7 +32545,7 @@ void main() { vT = uv;
             if (HAL.hon) honFin();
             if (HAL.cur) cureeFin(skip);
             halHeldEnd();
-            HAL.on = false; HAL.cur = null; HAL.hon = null;
+            HAL.on = false; HAL.cur = null; HAL.hon = null; WINDU.uDeg.value = 0;
             if (!(window.ROOM && window.ROOM.open)) renderer.localClippingEnabled = false;
             { const hc = document.getElementById('hon-choix'); if (hc) hc.style.display = 'none'; }
             if (skip) hornStop();
@@ -33718,7 +33718,7 @@ void main() { vT = uv;
             // la caméra : de côté (du côté où ne se tient personne : les sonneurs sont derrière la curée), la curée entre le valet et la meute
             const ens = C.st === 'ENSEMBLE', av0 = C.camB == null ? 1 : C.liftT == null ? -0.9 : -0.9 + 1.4 * Math.min(1, (C.t - C.liftT) / 1.8), fx = ens ? (a.x + C.ensAt.x) / 2 : a.x + Math.cos(H.ang) * av0, fz = ens ? (a.z + C.ensAt.z) / 2 : a.z + Math.sin(H.ang) * av0;
             const kv = C.camB == null ? 1 : C.liftT == null ? 0 : (q => q * q * (3 - 2 * q))(Math.min(1, (C.t - C.liftT) / 1.8)), ca = (C.camB == null ? C.camA : C.camB + (C.camA - C.camB) * kv) + 0.06 * Math.sin(C.t * 0.15), Rc = cureeCamR() + 1.3 * (1 - kv), cx = fx + Math.cos(ca) * Rc, cz = fz + Math.sin(ca) * Rc;   // pendant la fanfare : par-dessus la meute, la curée et le V des sonneurs derrière ; puis on glisse de côté quand la nappe s'enlève
-            camera.position.set(cx, Math.max(groundHeight(cx, cz), gy) + (H.camH > 5 ? 4.3 : 2), cz); camera.lookAt(fx, gy + 0.45, fz);
+            camera.position.set(cx, Math.max(groundHeight(cx, cz), gy) + (H.camH > 5 ? 4.3 : 2), cz); camera.lookAt(fx, gy + 0.45, fz); { const dv = Math.hypot(Rc, camera.position.y - gy) + 1.5 + 4 * (1 - kv); WINDU.uDeg.value += (dv - WINDU.uDeg.value) * Math.min(1, dt * 4); }   // (v10.77) à la curée aussi, le feuillage devant la scène s'efface
             if (C.fov0 == null) C.fov0 = camera.fov; if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }   // un plan plus serré (rendu à la fin : cureeFin)
             for (const g of (H.spect || []).concat(H.candsG || [])) { const q = g.position, t = ((q.x - cx) * (fx - cx) + (q.z - cz) * (fz - cz)) / (Rc * Rc), k = Math.max(0, Math.min(1, t)); g.visible = !(t > -0.25 && Math.hypot(cx + (fx - cx) * k - q.x, cz + (fz - cz) * k - q.z) < 0.7 + 1.1 * (1 - k)); }   // personne devant l'objectif
             // le valet : la curée faite, il recule de quelques pas et rappelle la meute
@@ -33792,7 +33792,7 @@ void main() { vT = uv;
         }
         // le bilan : à la nappe, la meute a-t-elle tenu ?
         function cureeFin(skip) {
-            const H = HAL, C = H.cur; if (!C) return; if (C.fov0 != null) { camera.fov = C.fov0; C.fov0 = null; camera.updateProjectionMatrix(); }
+            const H = HAL, C = H.cur; if (!C) return; WINDU.uDeg.value = 0; if (C.fov0 != null) { camera.fov = C.fov0; C.fov0 = null; camera.updateProjectionMatrix(); }
             if (skip && C.st === 'TENIR') return;   // passée avant de découvrir la curée : elle ne compte pas (ni bonne, ni mauvaise)
             const n = H.hounds.length, v = [...C.voleurs], nv = v.length;
             const note = C.volee ? 'VOLEE' : nv === 0 ? 'BELLE' : nv <= Math.max(2, Math.round(n * 0.12)) ? 'CORRECTE' : 'DESORDRE';
