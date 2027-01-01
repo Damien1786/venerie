@@ -1,9 +1,9 @@
 // (v9.69) Le loup qui se dérobe avant l'arrivée de la meute : la chasse reste-t-elle jouable ?
 // On force la dérobade (state.derobe.will) ; le joueur suit la tête de la meute sans rien faire d'autre (ni V, ni K, ni R) :
 // c'est ce que fait un débutant qui ne sait pas encore. On mesure, après la dérobade : quand les rapprocheurs prennent la voie chaude,
-// l'écart entre le premier chien et le loup, la distance du joueur aux chiens qui chassent, et si le relais a été donné.
+// l'écart entre le premier chien et le loup, la distance du joueur aux chiens qui chassent, et si le relais est resté au camion.
 // (Le départ « dérangé par les chiens qui rôdent », au bout de 4 min, est traité de même ; il arrive quand la dérobade ne s'est pas faite.)
-// Attendu en Débutant : voie chaude prise en moins de 35 s, chiens à moins de 350 m du loup à +60 s (400 m à +120 s), relais donné.
+// Attendu en Débutant : voie chaude prise en moins de 35 s, chiens à moins de 350 m du loup à +60 s (400 m à +120 s), et le relais resté au camion : depuis la v10.73, personne ne le donne sans ordre.
 // La part du temps où le robot est hors de voix des chiens est donnée pour information : elle dépend surtout de son allure.
 // Usage : node tests/loup_derobade.js [niveaux=DEBUTANT,INTERMEDIAIRE,EXPERT] [chasses par niveau=2] [durée après la dérobade, s=240]
 const { chromium } = require('playwright'); const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/';
@@ -43,7 +43,7 @@ const LV = (process.argv[2] || 'DEBUTANT,INTERMEDIAIRE,EXPERT').split(','), RUNS
     if (errs.length) { console.log('   ERREURS', errs.slice(0, 3)); bad++; }
     await p.close();
   }
-  // ce qu'on attend du Débutant : la voie chaude prise vite, le relais donné, la meute à portée de voix
-  for (const o of res.DEBUTANT || []) if (!o.ban.some(x => /🐺 (Il s'est dérobé|Dérangé)/.test(x)) || o.ban.some(x => /K pour le donner/.test(x))) { bad++; console.log('DÉBUTANT : message de dérobade absent, ou « K pour le relais » alors que le valet le donne'); }
-  for (const o of res.DEBUTANT || []) if (o.tHot == null || o.tHot > 35 || o.auCam > 0 || !(o.gaps[60] <= 350) || !(o.gaps[120] <= 400)) { bad++; console.log('DÉBUTANT : chasse encore trop dure', JSON.stringify(o.gaps), o.tHot, o.auCam, o.far); }
+  // ce qu'on attend du Débutant : la voie chaude prise vite, le relais qui attend l'ordre, la meute à portée de voix
+  for (const o of res.DEBUTANT || []) if (!o.ban.some(x => /🐺 (Il s'est dérobé|Dérangé)/.test(x))) { bad++; console.log('DÉBUTANT : message de dérobade absent'); }
+  for (const o of res.DEBUTANT || []) if (o.tHot == null || o.tHot > 35 || o.auCam !== o.auCam0 || !(o.gaps[60] <= 350) || !(o.gaps[120] <= 400)) { bad++; console.log('DÉBUTANT : chasse encore trop dure', JSON.stringify(o.gaps), o.tHot, o.auCam, o.far); }
   console.log(bad ? `ÉCHEC (${bad})` : 'OK — le loup dérobé reste chassable en Débutant'); await b.close(); process.exit(bad ? 1 : 0); })();

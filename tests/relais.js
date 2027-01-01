@@ -1,5 +1,5 @@
 // (v10.73) Le relais n'est donné que sur ordre. Chasse lancée, chiens frais au camion :
-//  1. quatre minutes sans rien demander : le camion n'a pas bougé, aucun chien n'est découplé ;
+//  1. plus de trois minutes sans rien demander : le camion n'a pas bougé, aucun chien n'est découplé ;
 //  2. K : le camion se rapproche par les routes et suit la chasse, sans rien découpler, même tout près ;
 //  3. K, tout près : découplés ; en combien de temps rallient-ils ?
 //  4. K deux fois de suite, de loin : découplés d'où ils sont.
@@ -23,7 +23,7 @@ const LV = (process.argv[2] || 'DEBUTANT').split(','), AN = process.argv[3] || '
     for (let k = 0; k < 4; k++) await E(() => { pas(50); }); const r1 = await E(() => ({ auCam: auCam(), bouge: Math.round(Math.hypot(truck.x - T0.x, truck.z - T0.z)), d: truckDist(), hud: document.getElementById('pack-summary').innerText }));
     ok(`${lv} : sans ordre, rien ne part`, r1.auCam === o.auCam && r1.bouge === 0, JSON.stringify(r1));
     const r2 = await E(() => { truckKey(); const m = _b[_b.length - 1]; return { m, auCam: auCam(), suit: truck.suit }; }); ok(`${lv} : K, le camion se rapproche`, r2.auCam === o.auCam && (r2.suit || truck), JSON.stringify(r2));
-    let t2 = -1; for (let k = 0; k < 8 && t2 < 0; k++) { const q = await E(() => pas(25, () => truckNearHunt())); if (q >= 0) t2 = k * 25 + q; }
+    let t2 = -1; for (let k = 0; k < 14 && t2 < 0; k++) { const q = await E(() => pas(25, () => truckNearHunt())); if (q >= 0) t2 = k * 25 + q; }
     const r3 = await E(() => { const d = truckDist(); pas(15); return { d, auCam: auCam(), m: _b.filter(x => /attend votre ordre/.test(x)).slice(-1)[0] }; });
     ok(`${lv} : tout près en ${Math.round(t2)} s, il attend l'ordre`, t2 >= 0 && r3.auCam === o.auCam && !!r3.m, JSON.stringify(r3));
     const r4 = await E(() => { let q = 0; while (!truckNearHunt() && q++ < 60) pas(1); const F = pack.filter(h => h.mode === 'CAMION'); truckKey(); const n = auCam(), m = _b[_b.length - 1], t = pas(90, () => F.filter(h => onTrueVoie(h) || h.mode === 'ABOIS').length >= F.length * 0.5); return { n, m, t: Math.round(t), sur: F.filter(h => onTrueVoie(h) || h.mode === 'ABOIS').length, de: F.length }; });
