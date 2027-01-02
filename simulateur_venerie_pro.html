@@ -18496,7 +18496,7 @@ void main() { vT = uv;
             if (fenceMap[k] && !mtd && !FENCE_PASS) return true;                   // à cheval, on saute les barrières ; (v9.68) à pied, debout sur la clôture, on finit de l'enjamber
             const t = LT[landMap[k]];
             if (t.water === 2 && (!mtd || pondAt(x, z, 1.0))) return true;        // le cheval passe la rivière à la nage (pas le milieu d'un étang)
-            if ((mounted === undefined ? isMounted() : mounted) && t.horse === 0 && t.water !== 2 && !(FOURRE_PASS && t === T_.FOURRE)) return true;   // fourrés ; l'eau profonde, elle, se passe à la nage
+            if ((mounted === undefined ? isMounted() : mounted) && t.horse === 0 && t.water !== 2 && !(t === T_.FOURRE && (FOURRE_PASS || (mounted === undefined && fbEtroit(k))))) return true;   // fourrés (v10.84 : sauf, pour le piqueux, une bande peu large, qu'il passe au pas) ; l'eau profonde, elle, se passe à la nage
             if (noObs) return false;
             if (buildings.length && bldInside(x, z, mtd ? 0.95 : Math.sqrt(r2) * 0.5)) return true;   // les murs, coins compris (v9.53 : à cheval, la tête du cheval est à 1,2 m devant le cavalier : on garde un mètre)
             const gi = (x + GOFF) / 8 | 0, gj = (z + GOFF) / 8 | 0, rp = Math.sqrt(r2);
@@ -18510,9 +18510,17 @@ void main() { vT = uv;
         // (v9.68) à pied, si l'on se retrouve sur une clôture (un saut qui retombe dessus, deux clôtures qui se touchent), on n'y reste pas prisonnier :
         // on finit de l'enjamber, dans la direction qu'on veut — la clôture ne bloque que celui qui arrive dessus
         var FENCE_PASS = false, FOURRE_PASS = false;
+        // (v10.84) UNE BANDE DE FOURRÉ PEU LARGE : dans une des huit directions, moins de FB_PAS mètres de broussailles d'un bord à l'autre. Le cheval s'y fraie un passage, au pas ; le cœur d'un grand fourré reste impénétrable
+        const FB_PAS = 14, FB_ET = new Uint8Array(MAPN * MAPN), FB_AX = [[1, 0, 1], [0, 1, 1], [1, 1, 1.414], [1, -1, 1.414], [2, 1, 2.236], [1, 2, 2.236], [2, -1, 2.236], [1, -2, 2.236]];
+        function fbEtroit(k) {
+            if (FB_ET[k]) return FB_ET[k] === 1; const id = T_.FOURRE.id, x = k % MAPN, z = (k / MAPN) | 0, F = (i, j) => i >= 0 && j >= 0 && i < MAPN && j < MAPN && landMap[j * MAPN + i] === id; let ok = false;
+            for (const [a, b, l] of FB_AX) { const m = Math.floor(FB_PAS / l); let n = 1, i = 1, j = 1; while (n <= m && F(x + a * i, z + b * i)) { i++; n++; } while (n <= m && F(x - a * j, z - b * j)) { j++; n++; }
+                if (n > m) continue; const libre = (u, v) => u >= 0 && v >= 0 && u < MAPN && v < MAPN && LT[landMap[v * MAPN + u]].horse > 0; if (libre(x + a * i, z + b * i) && libre(x - a * j, z - b * j)) { ok = true; break; } }   // (et de quoi sortir des deux côtés)
+            FB_ET[k] = ok ? 1 : 2; return ok;
+        }
         function slideMove(cx, cz, nx, nz, r2) {
             if (!FENCE_PASS && fenceMap[cellIdx(cx, cz)] && !isMounted()) { FENCE_PASS = true; try { return slideMove(cx, cz, nx, nz, r2); } finally { FENCE_PASS = false; } }
-            if (!FOURRE_PASS && isMounted() && landMap[cellIdx(cx, cz)] === T_.FOURRE.id) { FOURRE_PASS = true; try { return slideMove(cx, cz, nx, nz, r2); } finally { FOURRE_PASS = false; } }   // (v9.95) à cheval au milieu du fourré (retombé d'un saut) : on peut en sortir, au pas
+            if (!FOURRE_PASS && isMounted() && landMap[cellIdx(cx, cz)] === T_.FOURRE.id && !fbEtroit(cellIdx(cx, cz))) { FOURRE_PASS = true; try { return slideMove(cx, cz, nx, nz, r2); } finally { FOURRE_PASS = false; } }   // (v9.95) à cheval au milieu du fourré (retombé d'un saut) : on peut en sortir, au pas
             const rp = Math.sqrt(r2);
             let x = nx, z = nz;
             for (let it = 0; it < 3; it++) {   // on se dégage des cercles (troncs, rochers, tas) en suivant leur bord
@@ -18893,6 +18901,12 @@ void main() { vT = uv;
         // (v10.12) Il regarde TOUS les arbres devant lui, plus seulement le premier : avant, l'écart fait pour un arbre le jetait contre son voisin, et il galopait sur place dans la poche
         // entre deux fûts trop serrés pour passer. Pour chaque direction possible, la longueur libre devant ; il prend la plus franche, la plus proche du cap voulu, et s'y tient.
         const HDG = { a: 0, t: -9, L: [], off: 0, y: 0, P: [], ax: 0, az: 0, at: 0 };
+        // (v10.84) 1 : le cheval est dans le fourré ; 2 : une bande trop large pour le saut, mais qu'il peut passer, est à moins d'une seconde devant lui ; 0 : rien
+        function fbPas(mv) {
+            const c = camera.position; if (getTerrainData(c.x, c.z) === T_.FOURRE) return 1;
+            for (let d = 1; d <= 1.5 + state.spd * 0.95; d += 0.7) { const x = c.x + mv.x * d, z = c.z + mv.z * d; if (getTerrainData(x, z) !== T_.FOURRE) continue; return fbEtroit(cellIdx(x, z)) && !(state.spd > 3.2 && bandeFourre(c.x, c.z, mv.x, mv.z, d)) ? 2 : 0; }
+            return 0;
+        }
         function horseDodge(cx, cz, mv, sp, dt) {
             const L = 3.5 + sp * 0.6, rp = Math.sqrt(playerCfg().radius2), n = Math.ceil((L + 2) / 8), gi0 = (cx + GOFF) / 8 | 0, gj0 = (cz + GOFF) / 8 | 0, qx = mv.z, qz = -mv.x, O = HDG.L; O.length = 0;
             for (let a = gi0 - n; a <= gi0 + n; a++) for (let b = gj0 - n; b <= gj0 + n; b++) { const c = obsGrid.get(a * 4096 + b); if (!c) continue;
@@ -18912,7 +18926,7 @@ void main() { vT = uv;
             if (O.length && run(1, 0, 0.35) < L) { let bs = -9;
                 for (let k = 0; k <= 48; k++) { const a = (k & 1 ? 1 : -1) * ((k + 1) >> 1) * 0.13, ca = Math.cos(a), sa = Math.sin(a);   // de droit devant au demi-tour, tous les 7 degrés
                     let fr = 0.7 * run(ca, sa, 0.06) + 0.3 * run(ca, sa, 0.35); const sc0 = 1.7 * fr / L - kA * Math.abs(a - a0) - kH * Math.abs(a - HDG.a); if (sc0 <= bs) continue;
-                    if (k) { const ux = mv.x * ca + qx * sa, uz = mv.z * ca + qz * sa; for (const d of [1.2, 2.6, 4.2]) if (d < fr && (isBlocked(cx + ux * d, cz + uz * d, 0.6, true, false, true) || cavObs(cx + ux * d, cz + uz * d) || (buildings.length && bldInside(cx + ux * d, cz + uz * d, 1)))) { fr = d - 1.2; break; } }   // l'écart ne le mène ni au fourré, ni à la haie, ni au mur
+                    if (k) { const ux = mv.x * ca + qx * sa, uz = mv.z * ca + qz * sa; for (const d of [1.2, 2.6, 4.2]) if (d < fr && (isBlocked(cx + ux * d, cz + uz * d, 0.6, undefined, false, true) || cavObs(cx + ux * d, cz + uz * d) || (buildings.length && bldInside(cx + ux * d, cz + uz * d, 1)))) { fr = d - 1.2; break; } }   // l'écart ne le mène ni au fourré, ni à la haie, ni au mur
                     const sc = 1.7 * fr / L - kA * Math.abs(a - a0) - kH * Math.abs(a - HDG.a); if (sc > bs) { bs = sc; best = a; } } }
             HDG.a += Math.max(-3.2 * dt, Math.min(3.2 * dt, best - HDG.a)) * (sp < 3 ? 1.4 : 1);   // il n'oblique pas d'un coup
             if (Math.abs(HDG.a) < 0.004) { HDG.a = 0; return; }
@@ -19112,6 +19126,7 @@ void main() { vT = uv;
             const W = JUMP_WIN[selectedLevel] || JUMP_WIN.INTERMEDIAIRE, asked = state.jumpAsk > 0 && (state.elapsed || 0) - state.jumpAsk < W[1] + 0.4, t0 = state.jumpAskTti; state.jumpAsk = 0;
             // (v9.88) le saut se demande : bien emmené (! dans la zone verte), il saute franc ; demandé trop tôt ou trop tard, il saute mal ; pas demandé du tout, il refuse souvent, et au galop on tombe
             const timing = !asked ? (state.autoRide ? 'APPROX' : 'SEUL') : t0 != null && t0 >= W[0] - 0.08 && t0 <= W[1] + 0.08 ? 'BIEN' : 'APPROX';
+            if (timing === 'SEUL' && ob.kind === 'broussaille') { state.jumpCd = 1.5; state.spd = Math.min(state.spd, 2.2); if (!isTrad()) state.hint = 'Saut non demandé : il se met au pas et se fraie un passage dans les broussailles'; return; }   // (v10.84) une bande de fourré ne se refuse plus : sans le saut, il la passe au pas
             if (timing === 'SEUL') { const R = state.horseRide, m = R ? R.metier[JUMP_MET[ob.kind] || ob.kind] ?? 0.5 : 0.5, hb = state.body.horse;
                 const pR = ({ DEBUTANT: 0.3, INTERMEDIAIRE: 0.5, EXPERT: 0.65, TRADITION: 0.65 }[selectedLevel] ?? 0.5) * (1.3 - 0.7 * m) * (1.3 - 0.5 * riderTech()) * (hb && hb.fond < 25 ? 1.3 : 1) * (state.horseApt ? 1 / Math.max(0.7, state.horseApt.pied) : 1);
                 if (Math.random() < pR) { if (R) R.stats.refus++; jumpRefuse(ob.kind, v, move); return; } }
@@ -19458,8 +19473,8 @@ void main() { vT = uv;
             return Math.max(0.02, v);
         }
         function arCellSpeed0(x, z) {
+            const t = getTerrainData(x, z); if (t === T_.FOURRE && fbEtroit(cellIdx(x, z))) return 0.16;   // (v10.84) une bande de fourré peu large : au pas, si le détour est long
             if (isBlocked(x, z, 1.0, true, false, true)) return 0;   // bord de carte, étang, fourré impénétrable
-            const t = getTerrainData(x, z);
             if (t.water === 2) return 0.12;                          // à la nage : seulement s'il le faut
             let v = (isRoadAt(x, z) ? Math.max(t.horse, 1.15) : t.horse) * horseWoodK(t) * horseGroundK(t, x, z);
             if (t.horse < 0.3) v *= 0.15;                            // les ronces : il les évite à tout prix
@@ -19719,11 +19734,12 @@ void main() { vT = uv;
                     if (!state.rejoinSaid) { state.rejoinSaid = true; showBanner('🐎 Votre cheval entend la menée au loin : il allonge et donne tout pour rejoindre la chasse.', 5); } }   // les talons en rythme : il allonge, et s'use moins
                 if (state.isSniffing) want *= 0.5;
                 if (state.soin) want = state.soin.st === 'BRAS' ? Math.min(want, 2.1) : 0;   // un chien dans les bras : on marche
+                if (mounted && !(state.jumpT > 0) && !terrain.water) { const FP = fbPas(move); state.fbPas = FP; if (FP) want = Math.min(want, FP === 1 ? 1.9 : 2.4); } else state.fbPas = 0;   // (v10.84) dans la bande de fourré (ou juste devant) : au pas
                 if (mounted && state.jumpBoost) { if (state.elapsed < state.jumpBoost.until) want *= 1 + state.jumpBoost.k * Math.min(1, (state.jumpBoost.until - state.elapsed) / 0.6); else state.jumpBoost = null; }   // (v9.95) l'élan d'un saut bien emmené
                 // pente : à effort égal, on monte moins vite et on descend un peu plus vite
                 const ah = groundHeight(camera.position.x + move.x * 2, camera.position.z + move.z * 2) - groundHeight(camera.position.x, camera.position.z);
                 want *= mounted ? slopeK(ah / 2) : Math.max(0.6, Math.min(1.1, 1 - ah / 2 * 2));   // le cheval de chasse monte les côtes en se ramassant : il ralentit à peine
-                want *= landMul;
+                if (state.fbPas !== 1) want *= landMul;
                 if (terrain.water && !state.inBoat && !(state.jumpT > 0)) want = wadeV(camera.position.x, camera.position.z, mounted ? 1.3 : 1.25, want, mounted ? SWIM_V.CHEVAL : SWIM_V.HOMME, PC.sprint);   // v9.45 : l'allure possible dans l'eau
                 if (state.phase === 'BOIS' && isRoadAt(camera.position.x, camera.position.z)) want *= 1.8;   // au bois, on file sur les chemins à grands pas, le limier devant
             }
@@ -19731,7 +19747,7 @@ void main() { vT = uv;
             restOtherBody(dt);
             if (mounted) { state.gaitHudT = (state.gaitHudT || 0) - dt; if (state.gaitHudT <= 0) { state.gaitHudT = 0.25; showGait(); } } else if (state.gaitHudT !== undefined) { state.gaitHudT = undefined; showGait(); }
             // le corps ne change pas d'allure instantanément (un cheval surtout)
-            state.spd += (want - state.spd) * Math.min(1, dt * (want > state.spd ? (mounted ? 1.1 : 3) : (mounted ? 1.4 : 4)));   // à cheval : il prend et rend son allure peu à peu
+            state.spd += (want - state.spd) * Math.min(1, dt * (want > state.spd ? (mounted ? 1.1 : 3) : (mounted ? (state.fbPas ? 3.4 : 1.4) : 4)));   // à cheval : il prend et rend son allure peu à peu (devant le fourré, il est repris net)
             if (SNOW && mounted && state.grip && state.grip.cap && !(state.jumpT > 0)) { const G = state.grip, dv = (G.pv || 0) - state.spd;   // sur la neige, il ne s'arrête pas où il veut : il glisse sur son élan
                 if (dv > G.cap * dt) { G.req = dv / Math.max(dt, 1e-3); state.spd = (G.pv || 0) - G.cap * dt; } }
             let speed = moving || (mounted && state.spd > 0.4) ? state.spd : 0;   // à cheval, il ne s'arrête pas net
@@ -19777,7 +19793,9 @@ void main() { vT = uv;
             // à cheval devant un fourré : il faut mettre pied à terre
             if (mounted && move.lengthSq() > 0) {
                 const ahead = getTerrainData(cx + move.x * 3, cz + move.z * 3);
-                if (ahead === T_.FOURRE) state.hint = [1.2, 2, 3].some(d => getTerrainData(cx + move.x * d, cz + move.z * d) === T_.FOURRE && bandeFourre(cx, cz, move.x, move.z, d)) ? "Petite bande de broussailles : prenez du train (trot, galop) et demandez le saut (!), comme une haie" : "Fourré : impénétrable à cheval — contournez-le, ou P : pied à terre (on n'y voit presque rien, on y entend)";
+                const dansF = getTerrainData(cx, cz) === T_.FOURRE, etF = ahead === T_.FOURRE && fbEtroit(cellIdx(cx + move.x * 3, cz + move.z * 3));
+                if (dansF) state.hint = ahead !== T_.FOURRE || etF ? 'Bande de fourré : il passe au pas' : "Le fourré est trop profond par là : ressortez, ou P : pied à terre";
+                else if (ahead === T_.FOURRE) state.hint = [1.2, 2, 3].some(d => getTerrainData(cx + move.x * d, cz + move.z * d) === T_.FOURRE && bandeFourre(cx, cz, move.x, move.z, d)) ? "Petite bande de broussailles : au galop, demandez le saut (!), comme une haie ; sinon il la passe au pas" : etF ? 'Bande de fourré peu large : il la passe au pas' : "Fourré : impénétrable à cheval — contournez-le, ou P : pied à terre (on n'y voit presque rien, on y entend)";
             }
             const L = CONFIG.mapLimit;
             camera.position.x = Math.max(-L, Math.min(L, cx));
@@ -34319,13 +34337,13 @@ void main() { vT = uv;
         }
         const _axes = g => { const V = THREE.Vector3, f = new V(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())); f.y = 0; f.normalize(); return { f, up: new V(0, 1, 0), g: new V(f.z, 0, -f.x) }; };   // (devant, le haut, la gauche du personnage)
         const _dir = (a, f, g, u) => new THREE.Vector3().addScaledVector(a.f, f).addScaledVector(a.g, g).addScaledVector(a.up, u);
-        // (v10.79) la coiffure portée à deux mains : les doigts dessous, le pouce sur le bord ; les mains vont à la coiffure, et non l'inverse. k : il la monte devant lui ; r : le pied donné, il la ramène contre lui
-        const _bordPris = (A, sd) => { const p = n => A.by[n + '_' + sd].getWorldPosition(new THREE.Vector3()); return p('thumb_03').add(p('index_02')).add(p('middle_02')).multiplyScalar(1 / 3); };
+        // (v10.79, v10.84) la coiffure portée à deux mains : les doigts à plat dessous, qui la soutiennent, le pouce posé sur le bord ; les mains vont à la coiffure, et non l'inverse. k : il la monte devant lui ; r : le pied donné, il la ramène contre lui
+        const _bordPris = (A, sd) => { const p = n => A.by[n + '_' + sd].getWorldPosition(new THREE.Vector3()); return p('index_02').add(p('middle_02')).multiplyScalar(0.5); };
         function honPorte(pq, A, hat, k, r) {
             pq.updateMatrixWorld(true); const a = _axes(pq), V = THREE.Vector3, sl = A.b.upperarm_l.b.getWorldPosition(new V()), sr = A.b.upperarm_r.b.getWorldPosition(new V()), e = k * k * (3 - 2 * k), M = sl.clone().add(sr).multiplyScalar(0.5);
             if (!hat.userData.demi) { const bb = new THREE.Box3(), g0 = hat.clone(); hat.children.forEach(o => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().compose(o.position, o.quaternion, o.scale))); } }); hat.userData.demi = Math.max(0.06, (bb.max.x - bb.min.x) / 2); }
-            hat.position.copy(M).add(_dir(a, (0.2 + 0.2 * e) * (1 - 0.3 * r), 0, -0.52 + 0.17 * e - 0.07 * r)); hat.quaternion.copy(pq.getWorldQuaternion(new THREE.Quaternion())); const w = hat.userData.demi - 0.006;
-            for (const sd of ['l', 'r']) { const s = sd === 'l' ? 1 : -1, c = hat.position.clone().add(_dir(a, -0.015, s * w, 0.006)); poingTient(A, sd, c, _dir(a, 0.72, -s * 0.5, 0.1), _dir(a, 0.3, s * 0.45, 0.75), _dir(a, -0.45, s * 0.55, -1), 0.62, 0.75, _bordPris); }
+            hat.position.copy(M).add(_dir(a, (0.2 + 0.2 * e) * (1 - 0.3 * r), 0, -0.52 + 0.17 * e - 0.07 * r)); hat.quaternion.copy(pq.getWorldQuaternion(new THREE.Quaternion())); const w = hat.userData.demi - 0.022;
+            for (const sd of ['l', 'r']) { const s = sd === 'l' ? 1 : -1, c = hat.position.clone().add(_dir(a, -0.01, s * w, -0.024)); poingTient(A, sd, c, _dir(a, 0.825, -s * 0.565, 0.05), _dir(a, 0.565, s * 0.825, 0.5), _dir(a, -0.45, s * 0.55, -1), 0.32, 0.55, _bordPris); }
         }
         // (v10.79) la personne honorée : elle avance la main vers le pied, referme les doigts dessus, le ramène devant sa poitrine, le regarde, puis regarde le piqueux — et se réjouit
         function honRecoit(ho, O, dt) {
