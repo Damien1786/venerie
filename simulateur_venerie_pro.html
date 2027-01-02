@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.82</title>
+    <title>Simulateur Vénerie Pro — v10.83</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4586,7 +4586,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.82</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.83</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 26px"><button class="btn" id="bambino-btn" onclick="bbOpen()" style="border-color:#ff9a1f;background:#7a4410;font-size:1.15rem">🧸 MODE BAMBINO <span style="font-weight:normal;font-size:0.75em;color:#ffe0b0">— dès 3 ans, une seule touche ; puis il grandit : le pied, les ruses, les défauts à relever</span></button></div>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
@@ -4619,7 +4619,8 @@
         </div>
 
         <div class="btn-row"><button class="btn" onclick="goClick(this, startGame)">ENTRER DANS LE BOIS (chasse libre)</button>
-        <button class="btn" onclick="openCareer()">🏰 MODE CARRIÈRE</button></div>
+        <button class="btn" onclick="openCareer()">🏰 MODE CARRIÈRE</button>
+        <button class="btn" id="rejeu-btn" onclick="rjScreen()" title="Le lièvre refait le parcours relevé dans votre carnet de chasse">📖 REVIVRE MES CHASSES</button></div>
         <div class="btn-row" style="margin-top:-4px"><button class="btn btn-small" onclick="openCarnet()">📖 Carnet de chasse</button><button class="btn btn-small" onclick="openHelp()">❓ Aide</button><button class="btn btn-small" onclick="openKeys()">⌨️ Touches</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button>
             <label class="btn btn-small" style="cursor:pointer"><input type="checkbox" id="tutor-toggle" onchange="setTutor(this.checked)" style="vertical-align:middle"> 🎓 Conseils du vieux piqueux</label></div>
         <div class="vol-row" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()">
@@ -4669,7 +4670,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.82)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.83)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4826,7 +4827,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.82</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.83</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -5757,7 +5758,7 @@
             mrMsg(`✔ ${f.name} : ${r.nNew} chien${r.nNew > 1 ? 's' : ''} ajouté${r.nNew > 1 ? 's' : ''}, ${r.nUpd} mis à jour${r.nSkip ? `, ${r.nSkip} écarté${r.nSkip > 1 ? 's' : ''} (morts, cédés, retraités, inactifs, chiens extérieurs ou sans nom)` : ''}${r.nOut ? `, ${r.nOut} retiré${r.nOut > 1 ? 's' : ''} de la liste (plus dans la meute)` : ''} — ${nb} chien${nb > 1 ? 's' : ''} dans ma meute${nJ ? `, dont ${nJ} chiot${nJ > 1 ? 's' : ''} de moins de ${MR_JEUNE_MOIS} mois (au chenil, pas découplé${nJ > 1 ? 's' : ''})` : ''}. `
                 + (r.nPh ? `📷 ${r.nPh} photo${r.nPh > 1 ? 's' : ''}.` : `📷 Aucune photo dans ce fichier : à l'export du carnet, cochez « Inclure les photos », ou chargez-les avec le bouton Photos (fichiers nommés comme le chien).`)
                 + (r.nPv ? ` 📐 ${r.nPv} vue${r.nPv > 1 ? 's' : ''} (face, profils gauche et droit).` : '')
-                + (RJ && RJ.n ? ` 📖 ${RJ.n} parcours de lièvre à revivre (carrière, onglet Aventures).` : '')
+                + (RJ && RJ.n ? ` 📖 ${RJ.n} parcours de lièvre à revivre : « Revivre mes chasses », à l'accueil ou en carrière.` : '')
                 + (r.badUrl ? ` ✘ ${r.badUrl} photo${r.badUrl > 1 ? 's' : ''} en ligne non téléchargée${r.badUrl > 1 ? 's' : ''} (adresse refusée hors connexion au carnet).` : ''));
             if (r.nPv) { const m0 = document.getElementById('meute-msg').textContent, pr = await mrPaintRobes(false);   // la robe de chacun, lue sur ses profils
                 mrMsg(m0 + ` 🎨 ${pr.ok} robe${pr.ok > 1 ? 's' : ''} lue${pr.ok > 1 ? 's' : ''} sur les photos de profil : cliquez sur une vignette « Robe 3D » pour la vérifier.`); }
@@ -20527,9 +20528,9 @@ void main() { vT = uv;
             if (carCalOn(C) && C.cal && C.invite && !C.invite.lid) { if (C.invite.slot > C.cal.i) (C.letters = C.letters || []).push({ id: carNextId(C), season: C.season, by: C.invite.by, type: 'DECOUPLER', animal: C.invite.animal, map: C.invite.map, slot: C.invite.slot, st: 'attente' }); C.invite = null; }
             if (!U.level) U.level = C.level || 'DEBUTANT';
             if (!U.horseId || !C.horses.find(h => h.id === U.horseId && !horseOut(h))) U.horseId = (carFreshestHorse(C) || {}).id;
-            const tabs = [['jour', 'Journée de chasse'], ['adv', '🧭 Aventures']].concat(carCalOn(C) ? [['cal', '📅 Calendrier'], ['gens', '👥 Les gens']].concat(C.fil ? [['fil', `${C.fil.ic} La légende`]] : []) : [], [['chenil', `Chenil (${C.kennel.length})`], ['ecurie', `Écurie (${C.horses.length})`], ['piqueux', 'Piqueux']]).concat(C.staff ? [['maison', 'La maison']] : [], [['trophees', `🏆 Trophées (${(C.trophees || []).length})`], ['carnet', 'Carnet de chasse']]);
+            const tabs = [['jour', 'Journée de chasse'], ['adv', '🧭 Aventures'], ['rj', '📖 Revivre mes chasses']].concat(carCalOn(C) ? [['cal', '📅 Calendrier'], ['gens', '👥 Les gens']].concat(C.fil ? [['fil', `${C.fil.ic} La légende`]] : []) : [], [['chenil', `Chenil (${C.kennel.length})`], ['ecurie', `Écurie (${C.horses.length})`], ['piqueux', 'Piqueux']]).concat(C.staff ? [['maison', 'La maison']] : [], [['trophees', `🏆 Trophées (${(C.trophees || []).length})`], ['carnet', 'Carnet de chasse']]);
             if (!tabs.some(t => t[0] === U.tab)) U.tab = 'jour';
-            const body = { adv: carTabAdv, jour: carTabJour, cal: carTabCal, gens: carTabGens, fil: carTabFil, chenil: carTabChenil, ecurie: carTabEcurie, piqueux: carTabPiqueux, maison: carTabMaison, trophees: carTabTrophees, carnet: carTabCarnet }[U.tab](C, U);
+            const body = { adv: carTabAdv, rj: () => rjSection(), jour: carTabJour, cal: carTabCal, gens: carTabGens, fil: carTabFil, chenil: carTabChenil, ecurie: carTabEcurie, piqueux: carTabPiqueux, maison: carTabMaison, trophees: carTabTrophees, carnet: carTabCarnet }[U.tab](C, U);
             careerShell(careerHead(C) + `<div class="car-tabs">${tabs.map(([k, l]) => `<div class="car-tab ${U.tab === k ? 'on' : ''}" onclick="carTab('${k}')">${l}</div>`).join('')}</div>` + body +
                 `<div class="btn-row" style="margin-top:16px"><button class="btn btn-small" onclick="careerSlotsScreen()">🗂 Mes carrières</button><button class="btn btn-small" onclick="carQuit()">🏠 Accueil (chasse libre)</button><button class="btn btn-small" onclick="carExport()">💾 Exporter la sauvegarde</button><button class="btn btn-small" onclick="carImport()">📂 Importer une sauvegarde</button><button class="btn btn-small" onclick="carReset()">Nouvelle carrière…</button></div>
                 <p class="car-note">Chaque carrière est gardée dans ce navigateur, sur cet ordinateur (« Mes carrières » : jusqu'à ${SLOTS.max} de front). Pour la reprendre sur un autre ordinateur (par exemple via OneDrive), exportez-la dans votre dossier OneDrive, puis importez-la sur l'autre ordinateur.</p>`);
@@ -22930,7 +22931,7 @@ void main() { vT = uv;
             generatePath(hx, hz, new THREE.Vector3(hx - px, 0, hz - pz));
             state.timeRemaining = Math.round((type.timeLimit + Math.round((state.nightLen || 0) * 0.5) + (state.quete ? 150 + Math.round(state.quete.d * 0.9) : 0)) * (CAREER.on && CAREER.run && CAREER.run.second ? 0.6 : 1));   // le temps du rapprocher ; le second animal de la journée : l'après-midi seulement
             state.dayTotal = state.timeRemaining; state.duskSaid = 0; state.mapLooks = L.mapLooks || 0; closePackMap(); DUSK.last = -1; setDusk(0);
-            PRE_ROSTER = CAREER.run ? null : window.ADV_ON ? (ADV.k === 'REJEU' && rjRoster()) || (CAREER.data && carMeute(CAREER.data) === selectedAnimal && (R => R.length >= 6 ? R : null)(carRoster(CAREER.data, carPackN(CAREER.data, type)))) || null : mrFreeRoster();   // la liste du jour, tirée une seule fois (pour les robes à reprendre, puis pour la meute)
+            PRE_ROSTER = CAREER.run ? null : window.ADV_ON ? (ADV.k === 'REJEU' && rjRoster()) || (CAREER.data && carMeute(CAREER.data) === selectedAnimal && (R => R.length >= 6 ? R : null)(carRoster(CAREER.data, carPackN(CAREER.data, type)))) || (ADV.libre ? mrFreeRoster() : null) : mrFreeRoster();   // la liste du jour, tirée une seule fois (pour les robes à reprendre, puis pour la meute)
             await houndTexPrefetch();   // les robes déjà peintes lors d'une chasse précédente, reprises de la mémoire du navigateur
             await initPack(); fouInit();
             if (state.useTruck) placeTruck(px, pz); else { truck.active = false; truck.mesh.visible = false; }
@@ -36016,7 +36017,7 @@ void main() { vT = uv;
                     const V = ADV_V[k], L = advListe(C, k), mx = advOuvert(C, k), vu = L.filter(v => advBest(C, k, v) != null);
                     return `<div class="car-card"><h3>${M.ic} ${M.n}</h3><div class="car-line">${M.d}</div><div class="car-note">${R ? `Jouée ${R.n} fois — meilleur résultat ${advStars(R.best)}` : 'Jamais jouée'} · ${Math.round(M.t / 60)} min environ</div>
                         <div class="car-note">Situations rencontrées : ${vu.length} sur ${L.length}${vu.length ? ' — ' + vu.map(v => `${V[v].n} ${advStars(advBest(C, k, v))}`).join(', ') : ''}</div>
-                        <div class="btn-row adv-dif">${[1, 2, 3].filter(d => L.some(v => V[v].d === d)).map(d => d <= mx ? `<button class="btn btn-small" onclick="goClick(this, () => advGo('${k}', ${d}))">${ADV_D[d].s} ${ADV_D[d].n}</button>` : `<button class="btn btn-small" disabled style="opacity:.45;cursor:not-allowed" title="Réussissez à deux étoiles ${L.filter(v => V[v].d === d - 1).length > 1 ? 'deux situations' : 'la situation'} de la difficulté précédente, ou montez de niveau">🔒 ${ADV_D[d].n}</button>`).join('')}</div></div>`; }).join('')}</div>${rjSection()}`;
+                        <div class="btn-row adv-dif">${[1, 2, 3].filter(d => L.some(v => V[v].d === d)).map(d => d <= mx ? `<button class="btn btn-small" onclick="goClick(this, () => advGo('${k}', ${d}))">${ADV_D[d].s} ${ADV_D[d].n}</button>` : `<button class="btn btn-small" disabled style="opacity:.45;cursor:not-allowed" title="Réussissez à deux étoiles ${L.filter(v => V[v].d === d - 1).length > 1 ? 'deux situations' : 'la situation'} de la difficulté précédente, ou montez de niveau">🔒 ${ADV_D[d].n}</button>`).join('')}</div></div>`; }).join('')}</div>`;
         }
         function advGo(k, d, v) {
             const C = CAREER.data; if (!C || !ADV_M[k]) return;
@@ -36028,7 +36029,7 @@ void main() { vT = uv;
             bootReload(X);
         }
         // au retour du rechargement : la carrière en main, la mission à l'écran
-        function advBoot(B) { window.ADV_ON = true; ADV.k = B.k; ADV.v = B.v || null; ADV.ui = B.ui; ADV.rj = B.rj || null; ADV.reel = !!B.reel; ADV.st = null; CAREER.data = loadCareer(); CAREER.on = false; CAREER.run = null; }
+        function advBoot(B) { window.ADV_ON = true; ADV.k = B.k; ADV.v = B.v || null; ADV.ui = B.ui; ADV.rj = B.rj || null; ADV.reel = !!B.reel; ADV.libre = !!B.libre; ADV.st = null; CAREER.data = ADV.libre ? null : loadCareer(); CAREER.on = false; CAREER.run = null; }
         function advReady() {
             const s = document.getElementById('start-screen'), M = ADV_M[ADV.k], C = CAREER.data, cpt = C && (C.adv || {}).day !== advDay(C);
             s.classList.remove('career'); s.style.display = 'block'; if (ADV.k === 'REJEU') { rjReady(s); return; }
@@ -36046,8 +36047,9 @@ void main() { vT = uv;
         function advQuit() {
             window.ADV_ON = false; ADV.st = null; advHud(); document.getElementById('abois-aide').style.display = ''; mapFresh = false; try { resetRun(); } catch (e) { console.error(e); }
             state.gameStarted = false; document.getElementById('ui-layer').style.display = 'none'; if (document.pointerLockElement) document.exitPointerLock();
+            if (ADV.libre) { restartGame(false); rjScreen(); return; }   // (v10.83) une chasse revécue en chasse libre : on revient à la liste
             CAREER.data = CAREER.data || loadCareer(); if (!CAREER.data) { restartGame(false); return; }
-            CAREER.run = null; CAREER.ui = Object.assign({ tab: 'adv' }, ADV.ui || {}, { tab: 'adv' }); careerScreen();
+            const tab = ADV.k === 'REJEU' ? 'rj' : 'adv'; CAREER.run = null; CAREER.ui = Object.assign({}, ADV.ui || {}, { tab }); careerScreen();
         }
         // --- le panneau de la mission ---
         function advEl(id, css) { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.style.cssText = css; document.body.appendChild(e); } return e; }
@@ -36500,10 +36502,10 @@ void main() { vT = uv;
                 saveCareer(); }
             const s = document.getElementById('start-screen'); s.classList.remove('career'); s.style.display = 'block';
             s.innerHTML = `<h1 style="color:${st ? '#44ff44' : '#ff6644'};margin-top:0">${ADV_M[ADV.k].ic} ${titre}</h1>${nul ? '' : `<p style="font-size:1.8rem;color:#ffcc55;margin:4px">${advStars(st)}</p>`}${carte ? '<canvas id="adv-carte" width="560" height="310" style="border:1px solid #555;border-radius:6px;margin:6px auto;display:block;max-width:92vw"></canvas>' : ''}
-                ${nul || !ADV.v || ADV.k === 'REJEU' ? '' : `<p class="car-note" style="text-align:center">${ADV_D[advDif()].s} Situation ${ADV_D[advDif()].n.toLowerCase()} : ${advV().n}</p>`}${L.map(t => `<p style="max-width:660px;margin:7px auto">${t}</p>`).join('')}${rt}${ouv ? `<p style="color:#7dff7d"><b>Les situations ${ADV_D[ouv].n.toLowerCase()}s vous sont ouvertes.</b></p>` : ''}<div class="btn-row"><button class="btn" onclick="goClick(this, advRe)">${ADV.k === 'REJEU' ? 'REJOUER LA MISSION' : 'UNE AUTRE SITUATION'}</button>${C && !nul && ADV.k !== 'REJEU' && st >= 2 && advDif() < advOuvert(C, ADV.k) ? `<button class="btn" onclick="goClick(this, () => { CAREER.ui = ADV.ui; advGo(ADV.k, ${advDif() + 1}); })">PLUS DIFFICILE</button>` : ''}<button class="btn" onclick="advQuit()">RETOUR À LA CARRIÈRE</button></div>`;
+                ${nul || !ADV.v || ADV.k === 'REJEU' ? '' : `<p class="car-note" style="text-align:center">${ADV_D[advDif()].s} Situation ${ADV_D[advDif()].n.toLowerCase()} : ${advV().n}</p>`}${L.map(t => `<p style="max-width:660px;margin:7px auto">${t}</p>`).join('')}${rt}${ouv ? `<p style="color:#7dff7d"><b>Les situations ${ADV_D[ouv].n.toLowerCase()}s vous sont ouvertes.</b></p>` : ''}<div class="btn-row"><button class="btn" onclick="goClick(this, advRe)">${ADV.k === 'REJEU' ? 'REVIVRE CETTE CHASSE' : 'UNE AUTRE SITUATION'}</button>${C && !nul && ADV.k !== 'REJEU' && st >= 2 && advDif() < advOuvert(C, ADV.k) ? `<button class="btn" onclick="goClick(this, () => { CAREER.ui = ADV.ui; advGo(ADV.k, ${advDif() + 1}); })">PLUS DIFFICILE</button>` : ''}<button class="btn" onclick="advQuit()">${ADV.libre ? 'RETOUR À MES CHASSES' : 'RETOUR À LA CARRIÈRE'}</button></div>`;
             if (carte) advCarte(carte, A); if (st >= 2) { playFanfare(ADV.k === 'SERVIR' ? 'HALLALI_TERRE' : 'BIEN_ALLER'); document.getElementById('fanfare-banner').style.opacity = 0; }
         }
-        function advRe() { const k = ADV.k; CAREER.ui = ADV.ui; if (k === 'REJEU') rjGo(ADV.rj, ADV.reel); else advGo(k, advDif()); }
+        function advRe() { const k = ADV.k; CAREER.ui = ADV.ui; if (k === 'REJEU') rjGo(ADV.rj, ADV.reel, ADV.libre); else advGo(k, advDif()); }
         function advCarte(D, A) {   // le pays vu de dessus : ce que l'animal avait fait, et vos pas
             const cv = document.getElementById('adv-carte'); if (!cv) return; const x = cv.getContext('2d'), W = cv.width, H = cv.height; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const inc = p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); };
             for (const [v] of D.voies) if (v) v.forEach(inc); A.trace.forEach(inc); const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, k = Math.min(W / (x1 - x0 + 60), H / (z1 - z0 + 60)), R = MM.res;
@@ -36543,37 +36545,43 @@ void main() { vT = uv;
             const old = {}; for (const o of rjList()) old[o.id] = o; let nv = 0; for (const o of out) { if (!old[o.id]) nv++; old[o.id] = o; }
             const all = Object.values(old).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0); if (out.length) localStorage.setItem('venerie-rejeu', JSON.stringify(all)); return { n: out.length, nv, chasses: Hs.length };
         }
-        async function rjFichier(files) { const f = files && files[0], say = t => { ADV.rjMsg = t; if (CAREER.on) careerScreen(); }; if (!f) return; let r;
+        async function rjFichier(files) { const f = files && files[0], say = t => { ADV.rjMsg = t; rjVoir(); }; if (!f) return; let r;
             try { r = rjImport(JSON.parse(await f.text())); } catch (e) { say(e instanceof SyntaxError ? '✘ Ce fichier n\'est pas une sauvegarde du carnet (un fichier .json).' : '✘ Le navigateur n\'a pas pu garder ces chasses : ' + e.message); return; }
             say(r.n ? `✔ ${r.n} parcours de lièvre lu${r.n > 1 ? 's' : ''}, dont ${r.nv} nouveau${r.nv > 1 ? 'x' : ''}.` : r.chasses ? '✘ Aucune de ces chasses n\'a de tracé de lièvre assez long.' : '✘ Aucune chasse avec un tracé dans ce fichier.'); }
-        function rjOublier() { if (!confirm('Effacer de ce navigateur les chasses importées et leurs résultats ?')) return; localStorage.removeItem('venerie-rejeu'); localStorage.removeItem('venerie-rejeu-res'); ADV.rjMsg = ''; careerScreen(); }
+        function rjOublier() { if (!confirm('Effacer de ce navigateur les chasses importées et leurs résultats ?')) return; localStorage.removeItem('venerie-rejeu'); localStorage.removeItem('venerie-rejeu-res'); ADV.rjMsg = ''; rjVoir(); }
         const rjMonte = () => { try { return localStorage.getItem('venerie-rejeu-monte') === 'CHEVAL' ? 'CHEVAL' : 'PIED'; } catch (e) { return 'PIED'; } };
         function rjVignette(o) { const x = o.P.map(p => p[0]), z = o.P.map(p => p[1]), x0 = Math.min(...x), z0 = Math.min(...z), k = Math.min(196 / Math.max(1, Math.max(...x) - x0), 86 / Math.max(1, Math.max(...z) - z0)), dx = (210 - (Math.max(...x) - x0) * k) / 2, dz = (100 - (Math.max(...z) - z0) * k) / 2, C = rjCum(o.P), T = p => `${((p[0] - x0) * k + dx).toFixed(1)},${((p[1] - z0) * k + dz).toFixed(1)}`;
             const pt = (s, c, r) => { let j = C.findIndex(v => v >= s); if (j < 0) j = C.length - 1; const [a, b] = T(o.P[j]).split(','); return `<circle cx="${a}" cy="${b}" r="${r}" fill="${c}" stroke="#000"/>`; };
             return `<svg viewBox="0 0 210 100" style="width:100%;max-width:230px;display:block;margin:4px auto;background:#141a12;border-radius:6px" role="img" aria-label="Le tracé du lièvre"><polyline points="${o.P.map(T).join(' ')}" fill="none" stroke="#ffd24a" stroke-width="1.8" stroke-linejoin="round"/>${o.ev.filter(e => e.k === 'relancer').map(e => pt(e.s, '#ff9a3a', 3)).join('')}${pt(0, '#7dff7d', 4)}${pt(o.L, o.r === 'pris' && !o.chg ? '#ffffff' : '#ff5a4a', 4)}</svg>`; }
+        // (v10.83) En chasse libre, sans carrière : la même liste, depuis l'accueil (CAREER.on reste faux), au niveau choisi ici ou à l'accueil ; la meute est celle de la chasse libre.
+        function rjVoir() { if (CAREER.on) careerScreen(); else rjScreen(); }
+        function rjNiv(l) { selectedLevel = l; tradition = false; rjScreen(); }
+        function rjScreen() { CAREER.on = false; CAREER.run = null; careerShell(rjSection()); document.getElementById('car-home').title = "Revenir à l'écran d'accueil"; }
         function rjSection() {
-            const L = rjList(), R = rjRes(), mt = rjMonte();
+            const L = rjList(), R = rjRes(), mt = rjMonte(), libre = !CAREER.on;
             return `<h2 style="color:#ffcc66;margin:22px 0 4px">📖 Revivre mes chasses</h2><p class="car-note" style="font-size:0.9rem">Le lièvre refait le parcours relevé dans votre carnet, avec ses relancers et ses défauts. Au bout du tracé, il reprend sa liberté : à vous de faire mieux que ce jour-là.<br>Les chasses restent dans ce navigateur, rien n'est envoyé.</p>
                 <div class="btn-row"><label class="btn btn-small" style="cursor:pointer">📂 Importer la sauvegarde du carnet<input id="rj-file" type="file" accept=".json,application/json" style="display:none" onchange="rjFichier(this.files); this.value=''"></label>${L.length ? `<button class="btn btn-small ${mt === 'PIED' ? 'sel' : ''}" aria-pressed="${mt === 'PIED'}" onclick="rjSetMonte('PIED')">🥾 À pied</button><button class="btn btn-small ${mt === 'CHEVAL' ? 'sel' : ''}" aria-pressed="${mt === 'CHEVAL'}" onclick="rjSetMonte('CHEVAL')">🐎 À cheval</button><button class="btn btn-small" onclick="rjOublier()">Effacer ces chasses</button>` : ''}</div>
+                ${libre && L.length ? `<div class="btn-row">${['DEBUTANT', 'INTERMEDIAIRE', 'EXPERT'].map(l => `<button class="btn btn-small ${selectedLevel === l ? 'sel' : ''}" aria-pressed="${selectedLevel === l}" onclick="rjNiv('${l}')">${LEVELS[l].name}</button>`).join('')}</div>` : ''}
+                ${L.length ? '' : `<p class="car-note" style="font-size:0.9rem;text-align:left;max-width:640px;margin:10px auto"><b>1.</b> Dans votre carnet de chasse, exportez une sauvegarde : un fichier « .json ». <b>2.</b> Cliquez ci-dessus sur « Importer la sauvegarde du carnet » et choisissez ce fichier. <b>3.</b> Vos chasses au lièvre dont le parcours est tracé sur la carte apparaissent ici : choisissez-en une.</p>`}
                 <div id="rj-msg" style="min-height:1.2em;color:#ffcc66;text-align:center">${esc(ADV.rjMsg || '')}</div>
                 ${L.length ? `<p class="car-note" style="font-size:0.8rem">🎲 <b>Pays inventé</b> : le tracé est posé sur une plaine tirée au sort, à demi-échelle. 📍 <b>Vrai terrain</b> : vos bois, vos chemins, à l'échelle — la chasse est deux fois plus longue. La première fois, le jeu demande à l'IGN la carte du carré autour de la chasse (l'IGN reçoit la position de ce carré, jamais le tracé) ; elle est ensuite gardée ici.</p>` : ''}
                 <div class="car-cards">${L.map((o, i) => { const q = R[o.id], n = k => o.ev.filter(e => e.k === k).length, rl = n('relancer'), df = n('defaut'), km = fr1(o.L / 1000);
                     return `<div class="car-card"><h3 style="font-size:1rem">${esc(rjDate(o.d))}</h3><div class="car-note">${esc([o.lieu, o.lab].filter(Boolean).join(' — '))}</div>${rjVignette(o)}<div class="car-line"><b>${km} km</b> · ${o.chg ? 'le change' : esc(RJ_RES[o.r] || 'résultat non noté')}${rl ? ` · ${rl} relancer${rl > 1 ? 's' : ''}` : ''}${df ? ` · ${df} défaut${df > 1 ? 's' : ''}` : ''}</div><div class="car-note">${q ? `Rejouée ${q.n} fois — ${advStars(q.best)}${q.pris ? ' · pris !' : ''}` : 'Jamais rejouée'}</div><div class="btn-row"><button class="btn btn-small" onclick="goClick(this, () => rjGo(${i}, false))">🎲 PAYS INVENTÉ</button><button class="btn btn-small" onclick="goClick(this, () => rjGo(${i}, true))">📍 VRAI TERRAIN</button></div></div>`; }).join('')}</div>`;
         }
-        function rjSetMonte(m) { try { localStorage.setItem('venerie-rejeu-monte', m); } catch (e) {} careerScreen(); }
-        function rjGo(o, reel) {
-            const C = CAREER.data; if (typeof o === 'number') o = rjList()[o]; if (!C || !o) return;
-            const lv = C.level && LEVELS[C.level] ? C.level : (CAREER.ui && CAREER.ui.level) || 'DEBUTANT', ui = Object.assign({}, CAREER.ui, { tab: 'adv' }), m = /^\d{4}-(\d\d)-(\d\d)/.exec(o.d), demi = Math.max(...o.P.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))));
+        function rjSetMonte(m) { try { localStorage.setItem('venerie-rejeu-monte', m); } catch (e) {} rjVoir(); }
+        function rjGo(o, reel, libre) {
+            libre = libre ?? !CAREER.on; const C = libre ? null : CAREER.data; if (typeof o === 'number') o = rjList()[o]; if (!o || (!C && !libre)) return;
+            const lv = libre ? (LEVELS[selectedLevel] ? selectedLevel : 'DEBUTANT') : C.level && LEVELS[C.level] ? C.level : (CAREER.ui && CAREER.ui.level) || 'DEBUTANT', ui = libre ? null : Object.assign({}, CAREER.ui, { tab: 'rj' }), m = /^\d{4}-(\d\d)-(\d\d)/.exec(o.d), demi = Math.max(...o.P.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))));
             selectedAnimal = 'LIEVRE'; selectedLevel = lv; tradition = false; hareMount = rjMonte(); chosenMap = 'AUTO'; CAREER.on = false; CAREER.run = null;
             document.getElementById('start-screen').classList.remove('career'); if (window.ROOM) ROOM.open = false;
-            const X = { adv: { k: 'REJEU', ui, rj: o, reel: !!reel, big: !!reel && demi > 1370 }, career: null, chosenMap: 'AUTO', season: m ? seasonOfDate(+m[1] - 1, +m[2]) : 'AUTOMNE', md: m ? [+m[1] - 1, +m[2]] : null, snow: /neige/i.test(o.wx) };
+            const X = { adv: { k: 'REJEU', ui, libre, rj: o, reel: !!reel, big: !!reel && demi > 1370 }, career: null, chosenMap: 'AUTO', season: m ? seasonOfDate(+m[1] - 1, +m[2]) : 'AUTOMNE', md: m ? [+m[1] - 1, +m[2]] : null, snow: /neige/i.test(o.wx) };
             if (reel) { let hh = 0; for (const c of o.id) hh = (hh * 31 + c.charCodeAt(0)) | 0; X.map = 'REEL'; REEL_NEXT = { id: 'J' + (hh >>> 0).toString(36), name: 'Chasse du ' + rjJour(o.d), sub: 'carnet', lat: o.lat0, lon: o.lon0, kind: 'point' }; }
             bootReload(X);
         }
         function rjReady(s) {
             const o = ADV.rj, C = CAREER.data, cpt = C && (C.adv || {}).day !== advDay(C), rl = o.ev.filter(e => e.k === 'relancer').length;
             s.innerHTML = `<h1 style="color:#ffaa00;margin-top:0">📖 ${esc(rjDate(o.d))}</h1><p style="max-width:640px;margin:8px auto">${o.chg ? 'Le lièvre de change' : 'Votre lièvre'} avait couru <b>${fr1(o.L / 1000)} km</b>${rl ? `, relancé ${rl} fois` : ''}. Résultat noté : <b>${esc(RJ_RES[o.r] || 'aucun')}</b>. Il va refaire le même parcours ${MAP_KEY === 'REEL' ? 'sur le vrai terrain, à l\'échelle' : 'sur un pays inventé, à demi-échelle'}. Au bout du tracé, il reprend sa liberté.</p>
-                <p style="color:#d8c8a0">${huntMount() === 'CHEVAL' ? 'À cheval' : 'À pied'} — ${SEASON.icon} ${SEASON.name} — ${LVL().name}</p><p class="car-note" style="text-align:center">${cpt ? 'Cette chasse compte pour la renommée.' : 'Entraînement : sans effet sur la renommée.'}</p>
+                <p style="color:#d8c8a0">${huntMount() === 'CHEVAL' ? 'À cheval' : 'À pied'} — ${SEASON.icon} ${SEASON.name} — ${LVL().name}</p><p class="car-note" style="text-align:center">${ADV.libre ? 'Chasse libre : aucune carrière n\'est touchée.' : cpt ? 'Cette chasse compte pour la renommée.' : 'Entraînement : sans effet sur la renommée.'}</p>
                 <div class="btn-row"><button class="btn" onclick="goClick(this, advStart)">COMMENCER</button><button class="btn" onclick="advQuit()">RETOUR</button></div>`;
         }
         function rjTemps() {   // le temps et la voie notés ce jour-là
