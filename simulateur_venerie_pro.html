@@ -25671,7 +25671,7 @@ void main() { vT = uv;
         // (v9.53) l'animal prend plus d'avance : il ne se remet au trot (et ne s'arrête écouter) que les chiens bien plus loin derrière lui
         Object.assign(BEHAV.LIEVRE, { easyLead: 180, stopMin: 75 }); Object.assign(BEHAV.CHEVREUIL, { easyLead: 240, stopMin: 120 }); Object.assign(BEHAV.RENARD, { easyLead: 270, stopMin: 130 });
         // (v9.57) il se donne plus d'avance : il ne se contente d'aller au trot qu'une fois bien devant, et ne s'arrête écouter que plus loin des chiens
-        Object.assign(BEHAV.LIEVRE, { easyLead: 380, leadVar: 0.5, stopMin: 140 });   // (v10.85) 280 → 380 m, et une fois sur deux de 530 à 840 m (1 à 1,7 km annoncés) : « il peut avoir 5 à 10 minutes d'avance »
+        Object.assign(BEHAV.LIEVRE, { easyLead: 380, leadVar: 0.5, stopMin: 220 });   // (v10.85) 280 → 380 m, et une fois sur deux de 530 à 840 m (1 à 1,7 km annoncés) : « il peut avoir 5 à 10 minutes d'avance »
           // (v10.00) 240 → 280 m : « tu peux faire prendre plus d'avance au lièvre, encore »
         Object.assign(BEHAV.CHEVREUIL, { easyLead: 320, stopMin: 180 }); Object.assign(BEHAV.RENARD, { easyLead: 330, stopMin: 180 });
         const rnd = (a, b) => a + Math.random() * (b - a);
@@ -26931,7 +26931,7 @@ void main() { vT = uv;
         // (v10.85) L'AVANCE DU LIÈVRE. Il court bien plus vite que des chiens qui travaillent une voie nez à terre : frais, il les sème, « il peut avoir cinq à dix minutes d'avance, un kilomètre, un kilomètre et demi ». Avant, son train de chasse (9,5 m/s)
         // était celui de la meute : il n'était jamais qu'à soixante mètres devant. L'aisance tombe avec le fond : entamé, il n'a plus que le train des chiens, et la chasse se resserre.
         const HARE_AISE = { DEBUTANT: 0.22, INTERMEDIAIRE: 0.3, EXPERT: 0.34, TRADITION: 0.34 };
-        function hareAise() { return 1 + (HARE_AISE[selectedLevel] || 0.3) * Math.max(0, Math.min(1, (state.enduAnim - 32) / 38)); }
+        function hareAise() { return 1 + ((HARE_AISE[selectedLevel] || 0.3) + (state.leadK > 1 ? 0.1 : 0)) * Math.max(0, Math.min(1, (state.enduAnim - 32) / 38)); }   // (et par moments il s'en va pour de bon)
         function hareEarly() { return selectedAnimal === 'LIEVRE' && state.hasLaunched && state.ruseFreeT != null && (state.ruseClock || 0) < state.ruseFreeT && !state.changeTarget; }
         // (v10.00) « plus la voie est bonne et plus les chiens poussent fort derrière, plus il est contraint de tirer droit ou de faire de grandes boucles ;
         //  si la voie est médiocre, voire mauvaise, il se rend compte rapidement qu'il peut raccourcir ses boucles, faire des doubles… et s'amuser avec les chiens. »
@@ -27606,7 +27606,7 @@ void main() { vT = uv;
                 if (P) { behavScare(dt, pd); behavHoundsAhead(dt); }
                 if (state.hasLaunched) breakSight(dt);
                 if (state.crochetBurst > 0) { state.crochetBurst -= dt; speed = type.sprintMps * 0.9; drain(0.5); state.calmTime = 0; }
-                else if (sprinting) { speed = type.sprintMps; state.sprintAnim -= dt * 100 / type.sprintDur; drain(1.5); state.calmTime = 0; }
+                else if (sprinting) { speed = type.sprintMps; state.sprintAnim -= dt * 100 / type.sprintDur; drain(selectedAnimal === 'LIEVRE' ? 1 : 1.5); state.calmTime = 0; }
                 else if (pd < pressR()) { speed = type.cruiseMps; drain(selectedAnimal === 'LIEVRE' ? (pd < 100 ? 1 : pd < 250 ? 0.6 : 0.42) : pd < 100 ? 1.2 : pd < 250 ? 1 : 0.7); state.calmTime = 0; }   // (v10.85) le lièvre : dès qu'il a du champ, il court à son train et s'use deux fois moins
                 else { speed = type.trotMps; drain(0.15); state.calmTime += dt; }   // plus serré : il reprend son souffle au trot
                 if (!sprinting) state.sprintAnim = Math.min(100, state.sprintAnim + dt * 100 / (type.sprintDur * 6));
@@ -27618,9 +27618,9 @@ void main() { vT = uv;
                     if (B.leadVar && state.elapsed > (state.leadKT || 0)) { state.leadKT = state.elapsed + rnd(50, 140); state.leadK = Math.random() < B.leadVar ? rnd(1.4, 2.2) : 1; }
                     const leadE = hareEarly() ? 1.5 : 1;   // (v10.00) au début, avant sa première ruse, il prend un maximum d'avance
                     if (B.easyLead && !state.parti && P.burst <= 0) { const ld = houndLead(); if (ld > B.easyLead * (state.leadK || 1) * leadE) speed = Math.min(speed, type.trotMps * (1.1 + 0.3 * Math.sin(P.t * 0.9 + P.ph2))); }
-                    if (B.easyLead && !state.parti && P.burst <= 0 && state.enduAnim > 35) { const ld = houndLead(), lo = B.easyLead * 0.5; if (ld < lo) { speed *= 1 + 0.14 * (1 - ld / lo); drain(0.25); } }   // (v9.53) serré de près, tant qu'il a du fond, il allonge pour remettre de la distance entre la meute et lui
+                    if (B.easyLead && !state.parti && P.burst <= 0 && state.enduAnim > 35) { const ld = houndLead(), lo = B.easyLead * 0.5; if (ld < lo) { speed *= 1 + (selectedAnimal === 'LIEVRE' ? 0.2 : 0.14) * (1 - ld / lo); drain(selectedAnimal === 'LIEVRE' ? 0.12 : 0.25); } }   // (v9.53) serré de près, tant qu'il a du fond, il allonge pour remettre de la distance entre la meute et lui
                     if (state.parti) drain(0.1);
-                    if (P.burst > 0) { P.burst -= dt; speed = Math.max(speed, Math.min(type.sprintMps, type.cruiseMps * (1.05 + 0.3 * Math.min(1, state.enduAnim / 50)))); drain(0.8); }
+                    if (P.burst > 0) { P.burst -= dt; speed = Math.max(speed, Math.min(type.sprintMps, type.cruiseMps * (1.05 + 0.3 * Math.min(1, state.enduAnim / 50)))); drain(selectedAnimal === 'LIEVRE' ? 0.5 : 0.8); }
                     // il s'arrête de temps en temps quand la meute est loin : plus souvent s'il est rusé ou fatigué
                     const busy = state.changeTarget || state.pairTarget || state.hardeTarget || inHardeRun() || state.terrierTarget || state.waterTarget || state.parti;
                     if (!busy && P.burst <= 0 && pd > (state.ronde && selectedAnimal !== 'LAPIN' ? Math.min(B.stopMin, 90) : B.stopMin) && Math.random() < B.stop * (state.ronde && selectedAnimal !== 'LAPIN' ? 2 : 1) / 60 * dt * (state.profile.ruse || 1) * (1 + 0.8 * (1 - state.enduAnim / 100))) { P.stop = rnd(B.stopDur[0], B.stopDur[1]); bstat('arrêt'); }
