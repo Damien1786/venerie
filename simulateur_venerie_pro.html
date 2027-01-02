@@ -7844,7 +7844,7 @@ void main() { vT = uv;
                            timeLimit: 900, timeK: 1, lostLimit: 120, pack: 10, followers: [3, 6], doubleRate: 1.3, doubleLen: [5, 25], remiseChance: 0.85, blasts: 2, prise: 'TERRE' },
             'LIEVRE':    { name: "Lièvre", article: "un lièvre", le: "le lièvre", scentStr: 1.3, mount: 'PIED', ruse: "CHANGE",
                            sprintMps: 19.4, cruiseMps: 9.5, trotMps: 5.5, tiredMps: 6.5, sprintDur: 12, fondDur: 430,
-                           timeLimit: 1500, timeK: 1, lostLimit: 150, pack: 18, packRange: [15, 20], followers: [5, 9], doubleRate: 0.9, doubleLen: [10, 60], remiseChance: 0.7, blasts: 2, prise: 'TERRE' },
+                           timeLimit: 2000, timeK: 1, lostLimit: 150, pack: 18, packRange: [15, 20], followers: [5, 9], doubleRate: 0.9, doubleLen: [10, 60], remiseChance: 0.7, blasts: 2, prise: 'TERRE' },
             'RENARD':    { name: "Renard", article: "un renard", le: "le renard", scentStr: 1.8, mount: 'CHEVAL', ruse: "TERRIER",
                            sprintMps: 13.5, cruiseMps: 8.5, trotMps: 5, tiredMps: 6.3, sprintDur: 15, fondDur: 520,
                            timeLimit: 1200, timeK: 1, lostLimit: 150, pack: 20, followers: [5, 9], doubleRate: 0.2, doubleLen: [10, 40], remiseChance: 0.6, blasts: 3, prise: 'TERRE' },
@@ -7871,7 +7871,7 @@ void main() { vT = uv;
         const houndK = () => (state.hasLaunched && HOUND_PACE[selectedAnimal]) || 1,   // au rapproché (avant le lancer), le train ordinaire
               houndV = () => CONFIG.houndSpeed * houndK(), houndSV = () => CONFIG.houndSightSpeed * houndK();
         // jusqu'où l'animal entend la meute et court devant elle (au-delà, il ralentit) : le lapin ne s'inquiète que de chiens tout proches
-        const pressR = () => selectedAnimal === 'LAPIN' ? 140 : CONFIG.pressRange;
+        const pressR = () => selectedAnimal === 'LAPIN' ? 140 : selectedAnimal === 'LIEVRE' && state.pace ? Math.max(CONFIG.pressRange, BEHAV.LIEVRE.easyLead * (state.leadK || 1) * (hareEarly() ? 1.5 : 1)) : CONFIG.pressRange;   // (v10.85) le lièvre qui a décidé de s'en aller ne se remet pas au trot dès qu'il n'entend plus que de loin
         const STATE_LABELS = { HARDE: "Mêlé à la harde (le change)", BAT_EAU: "Se met à l'eau", HIDE: "Au gîte", FLUSH: "En fuite", TIRED: "Forcé, il ralentit", BAYED: "Tenu aux abois par la meute", REMISE: "Cherche une remise", TERRE: "Terré au terrier", DOUBLE: "Fait un double" };
         let selectedAnimal = 'LIEVRE';
 
@@ -7920,7 +7920,7 @@ void main() { vT = uv;
                 foot:  { fcRest: 62, fcMax: 190, speeds: [[40,1.4],[50,2.2],[60,3.0],[70,3.7],[80,4.4],[90,5.0],[100,5.6]], sprint: 7.3,
                          anaerDur: 16, anaerRec: 14, fondT100: 800, thr: 86, rest: 0.12, effort0: 65 },
                 horse: { fcRest: 36, fcMax: 220, speeds: [[40,1.7],[50,3.4],[58,4.8],[65,6.8],[72,11.8],[80,13.0],[90,14.2],[100,15.2]], sprint: 18,
-                         anaerDur: 25, anaerRec: 20, fondT100: 1200, thr: 87, rest: 0.025, effort0: 70 },
+                         anaerDur: 38, anaerRec: 17, fondT100: 1200, thr: 89, rest: 0.11, effort0: 70 },
             },
             voiceRange: 70, voiceTrailDist: 10, lostRange: 120,
             // --- AUTRES ANIMAUX ---
@@ -18055,7 +18055,7 @@ void main() { vT = uv;
                 return; }
             if (!e.repeat && state.gameStarted && !state.isPaused && !state.inAbois && !state.phase) {
                 if (e.code==='KeyR') { if (state.prise) priseMeute(); else if (!refugeRompre()) (e.shiftKey ? botteKey() : callPack()); }   // R : ralliement ; Maj+R : à la botte
-                if (e.code==='KeyV') voicePack();
+                if (e.code==='KeyV' && !(state.prise && chaudeLaisser())) voicePack();
                 if (e.code==='KeyT' && (state.animalState === 'TERRE' || state.terre)) sendTerrierDog();
                 if (e.code==='KeyB') toggleTrail();
                 if (e.code==='KeyP') toggleMount();
@@ -18862,7 +18862,10 @@ void main() { vT = uv;
         // Une seconde de vie de l'organisme. effortNow : % FC max visé (0 = à l'arrêt) ; sprint : réserve anaérobie en cours d'usage.
         // (v10.58) le fond du cheval : à l'arrêt, il se refaisait trois fois plus vite qu'il ne s'usait au galop (mesuré, chasses entières : 95 % au soir d'un lièvre de 6 km, 57 % au soir d'un cerf de 12 km).
         // Le galop l'use davantage, plus encore sur les grands parcours (cerf, loup, sanglier), et l'arrêt ne le refait plus qu'un peu : une halte fait redescendre le cœur, pas la fatigue de la journée
-        const HORSE_USURE = { LIEVRE: 1.3, RENARD: 1.3, CHEVREUIL: 1.4, SANGLIER: 1.45, CERF: 1.45, LOUP: 1.45 };
+        // (v10.85) deux fatigues. Celle du moment : au pas, à l'arrêt, pendant un défaut, le cheval se refait pour de bon, en quelques minutes. Celle de la journée : un bon tiers de ce qu'il a dépensé ne revient pas (fondMax baisse),
+        //  et c'est elle qu'on ramène à l'écurie. Mener son cheval, c'est donc le laisser souffler chaque fois que la chasse le permet.
+        const HORSE_USURE = { LIEVRE: 1.1, RENARD: 1.1, CHEVREUIL: 1.15, SANGLIER: 1.2, CERF: 1.2, LOUP: 1.2 }, HORSE_JOUR = 0.38;
+        const horseSoir = b => (b.fond + Math.max(b.fond, b.fondMax ?? b.fond)) / 2;   // ce qu'il rapporte à l'écurie
         function physioTick(b, dt, effortNow, sprint) {
             const C = b.C, restPct = C.fcRest / C.fcMax * 100;
             if (b.bout) { sprint = false; effortNow = Math.min(effortNow, 42); }   // à bout : on ne peut plus que marcher
@@ -18876,8 +18879,10 @@ void main() { vT = uv;
             let dFond = -dt * (100 / C.fondT100) * Math.pow(x, 2.5) * (b.kind === 'horse' ? HORSE_USURE[selectedAnimal] || 1.3 : 1);
             if (sprint) dFond -= dt * (100 / C.fondT100) * 1.2;
             if (b.kind === 'horse' && (state.thirst || 0) > 1 && dFond < 0) dFond *= 1 + 0.4 * Math.min(1, state.thirst - 1);   // un cheval qui a soif s'use plus vite
-            if (b.hr < 48 && !sprint) dFond += dt * C.rest * (effortNow === 0 ? 1 : 0.5);
-            b.fond = Math.max(0, Math.min(100, b.fond + dFond));
+            if (b.kind === 'horse') { if (b.fondMax == null || b.fond > b.fondMax) b.fondMax = b.fond; if (dFond < 0) b.fondMax = Math.max(8, b.fondMax + dFond * HORSE_JOUR);
+                if (!sprint && b.hr < 62) dFond += dt * C.rest * Math.min(1, (62 - b.hr) / 14) * (effortNow === 0 ? 1 : 0.75);   // dès le petit trot, il reprend un peu ; au pas et à l'arrêt, franchement
+                b.fond = Math.max(0, Math.min(b.fondMax, b.fond + dFond)); }
+            else { if (b.hr < 48 && !sprint) dFond += dt * C.rest * (effortNow === 0 ? 1 : 0.5); b.fond = Math.max(0, Math.min(100, b.fond + dFond)); }
             // réserve de sprint : plafonnée par l'énergie de fond restante
             b.anaerMax = 20 + 80 * Math.pow(b.fond / 100, 0.7);
             if (sprint) b.anaer -= dt * 100 / C.anaerDur;
@@ -18924,7 +18929,7 @@ void main() { vT = uv;
             const hn = state.horseRide ? state.horseRide.name : 'du cheval';
             setHud('stamina-label', 'text', horse ? (state.horseRide ? 'Énergie de fond de ' + hn : 'Énergie de fond du cheval') : 'Énergie de fond du piqueux');
             setHud('stamina-bar', 'width', pct(b.fond));
-            setHud('player-endu-fatigue', 'width', '0%');
+            setHud('player-endu-fatigue', 'width', horse && b.fondMax != null ? pct(100 - b.fondMax) : '0%');   // (v10.85) ce qu'il ne reprendra plus aujourd'hui
             setHud('stamina-txt', 'text', b.bout ? (horse ? 'FOURBU' : 'À BOUT') : Math.round(b.fond) + '%');
             const sb = document.getElementById('stamina-bar'); if (sb) sb.classList.toggle('low', b.fond < 25);
             document.getElementById('stamina-container').classList.toggle('exhausted', b.bout);
@@ -20133,7 +20138,7 @@ void main() { vT = uv;
             C.terrP = {};
         }
         // PLUSIEURS ÉQUIPAGES : l'équipage actif est « déplié » dans C ; les autres attendent dans C.equipages
-        const EQ_F = ['equipage', 'voie', 'breed', 'kennel', 'pairs', 'rep', 'seasonN', 'obj', 'seasonStats', 'houndOffers', 'boutonsN', 'boutonsK', 'fails', 'malusDays', 'terr', 'terrP', 'auction', 'promoOffer'];
+        const EQ_F = ['equipage', 'voie', 'breed', 'kennel', 'pairs', 'rep', 'seasonN', 'obj', 'seasonStats', 'curee', 'houndOffers', 'boutonsN', 'boutonsK', 'fails', 'malusDays', 'terr', 'terrP', 'auction', 'promoOffer'];
         function carStoreEq(C) { if (!C.equipages || C.eqActive < 0) return; const E = C.equipages[C.eqActive]; for (const f of EQ_F) E[f] = C[f]; }
         function carSwitchEq(C, i) { if (!C.equipages || C.eqActive === i || !C.equipages[i]) return; carStoreEq(C); const E = C.equipages[i]; for (const f of EQ_F) C[f] = E[f]; C.eqActive = i; }
         const carEqs = C => C.mode === 'MULTI' && C.equipages ? C.equipages.map((E, i) => i === C.eqActive ? C : E) : [C];
@@ -20669,6 +20674,7 @@ void main() { vT = uv;
                 <div class="car-row"><span>Sagesse au change</span><span>${mbar(avg(d => d.sag))} ${pc0(avg(d => d.sag))}</span></div>
                 <div class="car-row"><span>Jeunes (≤ 2 ans) / vieux (≥ 8 ans)</span><span>${nYoung} / ${nOld}</span></div>
                 ${roster.length < packN ? '<div class="car-note car-bad">Pas assez de chiens frais : la meute sera réduite.</div>' : ''}
+                ${chaudeCarte(C, U)}
                 <div class="car-note">Les chiens les plus frais partent d'abord. Gardez-en au chenil dans l'onglet Chenil.</div></div>`;
             const P = C.piqueux;
             html += `<div class="car-card"><h3>🎺 ${esc(P.name)}, piqueux</h3>
@@ -21145,6 +21151,7 @@ void main() { vT = uv;
             return a.join(' · ');
         }
         function carTrophee(C, R, out, mins, msg) {
+            if (state.cureeChaude) return;   // (v10.85) il n'en reste rien
             if (R.animal === 'CERF' && state.profile && state.profile.cls === 'BICHE') return;   // on ne chasse pas la biche
             const pf = state.profile || {}, T = C.trophees || (C.trophees = []), sp = R.animal;
             const t = { sp, cls: pf.cls || null, legende: pf.legende ? pf.name : null, label: pf.legende ? cap1(pf.name) : (() => { const c = pf.cls && CLASSES[sp] ? CLASSES[sp].find(x => x.key === pf.cls) : null; return c ? className(c) : pf.name || GAME_TYPES[sp].article; })(), age: pf.age || 'ADULTE', male: pf.male, ex: !!pf.exc || (pf.robust || 1) > 1.4,
@@ -21285,7 +21292,7 @@ void main() { vT = uv;
             { const R = carReal(C) && C.cal && C.cal.slots[C.cal.i] && C.cal.slots[C.cal.i].r;   // mon équipage : le lieu du calendrier, sur la vraie carte
               if (R && R.l) { chosenMap = 'REEL'; REEL_NEXT = evsPlace(R.l); } else if (U.map === 'REEL' && reelSel()) { chosenMap = 'REEL'; REEL_NEXT = reelSel(); } }
             if (carVoie(C)) U.level = C.level;
-            CAREER.run = { animal: U.animal, level: U.level, roster, horseId: huntMount(U.animal) === 'CHEVAL' ? U.horseId : null, special: SP ? SP.k : null, invite: inv };
+            CAREER.run = { animal: U.animal, level: U.level, roster, horseId: huntMount(U.animal) === 'CHEVAL' ? U.horseId : null, special: SP ? SP.k : null, invite: inv, laisser: !!U.laisser };
             if (U.second) { CAREER.run.second = true; CAREER.run.special = null; CAREER.run.invite = null; U.second = false; }   // le second animal de la journée : pas de nouvelle quête, pas de nouvelle invitation
             selectedAnimal = U.animal; selectedLevel = U.level; tradition = false;
             document.getElementById('start-screen').classList.remove('career');
@@ -21331,7 +21338,7 @@ void main() { vT = uv;
                 const HB = state.body.horse, HC = CONFIG.phys.horse, ageK = H.age > 12 ? 1 - 0.02 * (H.age - 12) : 1;
                 HB.C = Object.assign({}, HC, { speeds: HC.speeds.map(([p, v]) => [p, v * H.vit * ageK]), sprint: HC.sprint * H.vit * ageK,
                     fondT100: HC.fondT100 * H.fond, anaerDur: HC.anaerDur * (0.9 + 0.3 * H.fougue), fougue: H.fougue });
-                HB.fond = Math.max(5, 100 - H.fat);
+                HB.fond = HB.fondMax = Math.max(5, 100 - H.fat);
                 state.horseRide = { id: H.id, name: H.name, age: H.age, fougue: H.fougue, metier: Object.assign({}, H.metier), dressage: Object.assign({}, horseDressage(H)), stats: { passed: { eau: 0, fosse: 0, haie: 0 }, refus: 0, chutes: 0 } };
                 R.metier0 = Object.assign({}, H.metier);
                 setPlayerHorseCoat(H.color, horseBreedOf(H)); state.horseBois = HORSE_BREEDS[horseBreedOf(H)].bois; { const HBr = HORSE_BREEDS[horseBreedOf(H)]; state.horseApt = { pied: HBr.pied || 1, lourd: HBr.lourd || 1, solide: HBr.solide || 1, mani: HBr.mani || 1 }; }
@@ -21368,7 +21375,7 @@ void main() { vT = uv;
             const pied = R.animal === 'LIEVRE' && huntMount('LIEVRE') === 'PIED';   // le lièvre pris à pied : plus de mérite (on l'a suivi aux jambes)
             const spK = (R.special === 'STHUBERT' ? 1.5 : R.invite ? 1.4 : 1) * (pied ? 1.4 : 1);
             let dRep = night ? 0 : carCalOn(C) ? carHuntRep(C, R.animal, win, lm * (louvard ? 0.5 : 1) * ageK * spK, rj) : win ? Math.max(1, Math.round(CAR.repWin[R.animal] * lm * (louvard ? 0.5 : 1) * ageK * spK) - rj) : -1 - Math.min(1, rj);
-            const dCash = night || (state.refuge && state.refuge.res === 'SERVI') ? 0 : win ? Math.round(CAR.gainWin[R.animal] * lm * (louvard ? 0.5 : 1) * (pied ? 1.2 : 1) * (carCalOn(C) ? ECO.gain : 1) / 10) * 10 : 0;
+            const dCash = night || (state.refuge && state.refuge.res === 'SERVI') || (win && state.cureeChaude) ? 0 : win ? Math.round(CAR.gainWin[R.animal] * lm * (louvard ? 0.5 : 1) * (pied ? 1.2 : 1) * (carCalOn(C) ? ECO.gain : 1) / 10) * 10 : 0;
             if (!night) C.wolf = null;
             let vet = 0, injuredH = null;
             const rep0 = C.rep;
@@ -21429,6 +21436,7 @@ void main() { vT = uv;
                 else if (K.note === 'CORRECTE') out.meute.push(`🍖 Curée correcte : ${K.voleurs.join(', ')} ${K.voleurs.length > 1 ? 'se sont jetés' : 's\'est jeté'} sur la nappe avant l'heure.`);
                 else out.meute.push(`<span class="car-bad">🍖 ${K.note === 'VOLEE' ? 'La meute a volé la curée' : 'Curée désordonnée'} : ${K.voleurs.length} chiens sur la nappe avant l'heure. Il faudra la reprendre en main.</span>`);
             }
+            if (!night) dRep = chaudeCarriere(C, win, dRep, out);   // (v10.85) la curée chaude, le mordant de la meute
             dRep = Math.round(dRep * 10) / 10;
             C.rep = Math.max(0, Math.min(100, C.rep + dRep)); C.caisse += dCash;
             const servi = !!(state.refuge && state.refuge.res === 'SERVI');   // pris contre la règle : ne compte ni aux prises, ni aux trophées
@@ -21489,8 +21497,8 @@ void main() { vT = uv;
                 const dl = { chiens: 'aux chiens', trompe: 'à la trompe', fouet: 'au fouet' }, dd = Object.keys(dl).filter(k => H.dressage[k] - D0[k] > 0.004);
                 if (dd.length) out.cheval.push('Il se fait ' + dd.map(k => `${dl[k]} (${pc0(D0[k])} → ${pc0(H.dressage[k])})`).join(', ') + '.');
                 if (S.ecarts) out.cheval.push(`<span class="car-bad">${S.ecarts} écart${S.ecarts > 1 ? 's' : ''} en chasse${S.ruades ? `, ${S.ruades} ruade${S.ruades > 1 ? 's' : ''} dans les chiens` : ''}.</span>`);
-                H.fat = Math.max(0, Math.min(95, Math.round(100 - (state.relayHorseId ? state.mainHorseFond : state.body.horse.fond))));
-                if (state.relayHorseId) { const H2 = C.horses.find(h => h.id === state.relayHorseId); if (H2) { H2.fat = Math.max(H2.fat, Math.min(95, Math.round(100 - state.body.horse.fond))); out.cheval.push(`Cheval de relais : ${esc(H2.name)} — forme au retour ${Math.round(100 - H2.fat)}%.`); } }
+                H.fat = Math.max(0, Math.min(95, Math.round(100 - (state.relayHorseId ? state.mainHorseFond : horseSoir(state.body.horse)))));
+                if (state.relayHorseId) { const H2 = C.horses.find(h => h.id === state.relayHorseId); if (H2) { H2.fat = Math.max(H2.fat, Math.min(95, Math.round(100 - horseSoir(state.body.horse)))); out.cheval.push(`Cheval de relais : ${esc(H2.name)} — forme au retour ${Math.round(100 - H2.fat)}%.`); } }
                 H.hunts++; H.km += (state.kmHorse || 0) * DIST_K / 1000;
                 if (mins > 8 && H.age < 12) H.fond = Math.min(1.3, H.fond + 0.006);
                 out.cheval.push(`${esc(H.name)} : ${((state.kmHorse || 0) * DIST_K / 1000).toFixed(1)} km, ${S.passed.eau} passage${S.passed.eau > 1 ? 's' : ''} d'eau, ${S.passed.fosse} fossé${S.passed.fosse > 1 ? 's' : ''}, ${S.passed.haie} haie${S.passed.haie > 1 ? 's' : ''} — ${S.refus} refus${S.chutes ? `, <span class="car-bad">${S.chutes} chute${S.chutes > 1 ? 's' : ''}</span>` : ''}.`);
@@ -22897,7 +22905,7 @@ void main() { vT = uv;
         }
         function startGame() {
             if (state.refuge && state.refuge.gens) scene.remove(state.refuge.gens);
-            state.curee = null; state.honneurs = null; state.refuge = null; state.refugeTried = false; state.refugeServed = false; state.refugeGo = null; state.refugeOpen = false;
+            state.curee = null; state.cureeChaude = null; state.honneurs = null; state.refuge = null; state.refugeTried = false; state.refugeServed = false; state.refugeGo = null; state.refugeOpen = false;
             { const el = document.getElementById('refuge-ui'); if (el) el.remove(); }
             try { AR_CACHE.clear(); AR_HCACHE.clear(); AR.wp = null; } catch (e) {}
             const carryNow = wolfCarry(), okMaps = carryNow && carryNow.map ? [carryNow.map] : mapsFor(selectedAnimal);
@@ -25660,7 +25668,8 @@ void main() { vT = uv;
         // (v9.53) l'animal prend plus d'avance : il ne se remet au trot (et ne s'arrête écouter) que les chiens bien plus loin derrière lui
         Object.assign(BEHAV.LIEVRE, { easyLead: 180, stopMin: 75 }); Object.assign(BEHAV.CHEVREUIL, { easyLead: 240, stopMin: 120 }); Object.assign(BEHAV.RENARD, { easyLead: 270, stopMin: 130 });
         // (v9.57) il se donne plus d'avance : il ne se contente d'aller au trot qu'une fois bien devant, et ne s'arrête écouter que plus loin des chiens
-        Object.assign(BEHAV.LIEVRE, { easyLead: 280, stopMin: 120 });   // (v10.00) 240 → 280 m : « tu peux faire prendre plus d'avance au lièvre, encore »
+        Object.assign(BEHAV.LIEVRE, { easyLead: 380, leadVar: 0.5, stopMin: 140 });   // (v10.85) 280 → 380 m, et une fois sur deux de 530 à 840 m (1 à 1,7 km annoncés) : « il peut avoir 5 à 10 minutes d'avance »
+          // (v10.00) 240 → 280 m : « tu peux faire prendre plus d'avance au lièvre, encore »
         Object.assign(BEHAV.CHEVREUIL, { easyLead: 320, stopMin: 180 }); Object.assign(BEHAV.RENARD, { easyLead: 330, stopMin: 180 });
         const rnd = (a, b) => a + Math.random() * (b - a);
         function bstat(k) { const B = state.bstats || (state.bstats = {}); B[k] = (B[k] || 0) + 1; }
@@ -25822,7 +25831,7 @@ void main() { vT = uv;
                 state.drinkT = (state.drinkT || 0) + dt;
                 if (state.drinkT > 3 && state.thirst > 0.15) {
                     if (!state.drinking) { state.drinking = true; showBanner(`🐎 ${nm} boit au ruisseau…`, 3); }
-                    state.thirst = Math.max(0, state.thirst - dt * 0.12); hb.fond = Math.min(100, hb.fond + dt * 0.25); hb.hr = Math.max(40, hb.hr - dt * 1.5);
+                    state.thirst = Math.max(0, state.thirst - dt * 0.12); hb.fond = Math.min(hb.fondMax ?? 100, hb.fond + dt * 0.25); hb.hr = Math.max(40, hb.hr - dt * 1.5);
                     if (state.thirst <= 0.02) { state.drinking = false; state.drinkT = -6; showBanner(`🐎 ${nm} a bu tout son soûl : il repart mieux.`, 3); chron('boire', `${nm[0].toUpperCase() + nm.slice(1)} boit au ruisseau`, c.x, c.z); }
                 }
             } else { if (state.drinking && state.thirst > 0.02) { state.drinking = false; chron('boire', `${nm[0].toUpperCase() + nm.slice(1)} boit un peu`, c.x, c.z); } state.drinkT = 0; }
@@ -25851,7 +25860,7 @@ void main() { vT = uv;
                 const P = FREE_HORSE[selectedAnimal] || { v: 1, s: 1, f: 1, a: 1 }, HC = CONFIG.phys.horse;
                 state.body.horse.C = Object.assign({}, HC, { speeds: HC.speeds.map(([p, v]) => [p, v * (P.v || 1) * B.vit]), sprint: HC.sprint * (P.s || 1) * B.sprint, fondT100: HC.fondT100 * (P.f || 1) * B.fond, anaerDur: HC.anaerDur * (P.a || 1) * B.anaer, fougue: B.fougue });
                 state.horseBois = B.bois; state.horseApt = { pied: B.pied || 1, lourd: B.lourd || 1, solide: B.solide || 1, mani: B.mani || 1 }; }
-            const hb = state.body.horse; state.mainHorseFond = hb.fond; hb.fond = 100; hb.anaer = 100; hb.hr = 45; hb.sue = 0; hb.souf = 0; hb.bout = false; state.thirst = 0; state.horseSwapped = true;
+            const hb = state.body.horse; state.mainHorseFond = horseSoir(hb); hb.fond = hb.fondMax = 100; hb.anaer = 100; hb.hr = 45; hb.sue = 0; hb.souf = 0; hb.bout = false; state.thirst = 0; state.horseSwapped = true;
             setPlayerHorseCoat(color, breed);
             showAlert(`🐎 CHEVAL DE RELAIS : VOUS PRENEZ ${name.toUpperCase()}, ${HORSE_BREEDS[breed].short.toUpperCase()}, TOUT FRAIS`);
             chron('cheval', `Vous changez de cheval au camion : ${name}, frais`, c.x, c.z);
@@ -27595,7 +27604,7 @@ void main() { vT = uv;
                 if (state.hasLaunched) breakSight(dt);
                 if (state.crochetBurst > 0) { state.crochetBurst -= dt; speed = type.sprintMps * 0.9; drain(0.5); state.calmTime = 0; }
                 else if (sprinting) { speed = type.sprintMps; state.sprintAnim -= dt * 100 / type.sprintDur; drain(1.5); state.calmTime = 0; }
-                else if (pd < pressR()) { speed = type.cruiseMps; drain(pd < 100 ? 1.2 : pd < 250 ? 1 : 0.7); state.calmTime = 0; }
+                else if (pd < pressR()) { speed = type.cruiseMps; drain(selectedAnimal === 'LIEVRE' ? (pd < 100 ? 1 : pd < 250 ? 0.6 : 0.42) : pd < 100 ? 1.2 : pd < 250 ? 1 : 0.7); state.calmTime = 0; }   // (v10.85) le lièvre : dès qu'il a du champ, il court à son train et s'use deux fois moins
                 else { speed = type.trotMps; drain(0.15); state.calmTime += dt; }   // plus serré : il reprend son souffle au trot
                 if (!sprinting) state.sprintAnim = Math.min(100, state.sprintAnim + dt * 100 / (type.sprintDur * 6));
                 // encore frais, serré de près, il distance les chiens qui le voient ; entamé, il ne le peut plus
@@ -27620,7 +27629,7 @@ void main() { vT = uv;
                         if (Math.random() < B.rabat * k * (state.profile.ruse || 1) * carK('rabat') * dt) startRabat();
                     }
                 }
-                if (pd < 40 && state.enduAnim > 40 && !(state.crochetBurst > 0)) { speed = Math.max(speed, Math.min(type.sprintMps, houndSV() + 0.8)); drain(0.6); }
+                if (pd < 40 && state.enduAnim > 40 && !(state.crochetBurst > 0)) { speed = Math.max(speed, Math.min(type.sprintMps, houndSV() + 0.8)); drain(selectedAnimal === 'LIEVRE' ? 0.35 : 0.6); }
                 speed *= tf;
                 if (state.enduAnim < 20 && state.animalState === 'FLUSH') { state.animalState = 'TIRED'; if (!state.refugeTried) refugeSeek(); }   // (v9.81) pas par-dessus une ruse lancée dans la même image (rabat orphelin)
                 // les doubles se font quand il est serré sans être sous la dent
@@ -29710,7 +29719,7 @@ void main() { vT = uv;
         async function initPack() {
             const pre = PRE_ROSTER; PRE_ROSTER = null;
             const type = GAME_TYPES[selectedAnimal], roster = CAREER.run ? CAREER.run.roster : pre || mrFreeRoster(), n = window.BB_ON ? 10 : roster ? roster.length : type.packRange ? type.packRange[0] + Math.floor(Math.random() * (type.packRange[1] - type.packRange[0] + 1)) : type.pack;   // (au lièvre : 15 à 20 chiens)
-            houndFatigueRate = 100 / (Math.max(type.timeLimit, 1800) * 2.2);  // une meute de chiens courants tient plus d'une heure à pleine menée : bien plus que son animal
+            houndFatigueRate = 100 / (Math.max(type.timeLimit, 1800) * 2.2) / (1 + 0.25 * mordant());  // une meute de chiens courants tient plus d'une heure à pleine menée : bien plus que son animal
             const grid = document.getElementById('pack-grid'); grid.innerHTML = '';
             const nYoung = Math.max(1, Math.round(n * CONFIG.youngShare));
             for (let i = 0; i < n; i++) {
@@ -30067,7 +30076,7 @@ void main() { vT = uv;
         //  L'expérience non notée se lit sur l'âge et le nombre de chasses (le jeune chien n'en a pas) ; l'intelligence non notée est moyenne.
         //  houndRuse : ce qu'il comprend d'une ruse (0 = tombe dans tous les pièges, 1 = la comprend tout de suite) ; l'expérience compte d'abord, d'autant plus qu'il est intelligent.
         function houndExp(h) { if (h.expK === undefined) h.expK = h.exp != null ? h.exp : h.young ? 0.12 : h.hunts != null ? Math.min(0.9, 0.15 + h.hunts / 110) : h.age >= 7 ? 0.75 : h.age >= 4 ? 0.6 : 0.4; return h.expK; }
-        function houndIntel(h) { return h.intel != null ? h.intel : 0.5; }
+        function houndIntel(h) { return Math.max(0, Math.min(1, (h.intel != null ? h.intel : 0.5) + 0.18 * mordant())); }   // (v10.85) une meute en curée requête mieux
         function houndRuse(h) { const e = houndExp(h), i = houndIntel(h); return Math.min(1, 0.5 * e + 0.3 * i + 0.2 * e * i); }
         function toDefaut(h) {
             const lg = houndLog(h), pt = lg[h.idx];
@@ -33003,6 +33012,7 @@ void main() { vT = uv;
                 for (const h of all) if (!h.pr && h.mesh.visible) priseJoin(h, 'GATHER');
                 if (near >= all.length * 0.75 || P.t - P.meuteT > 25) return priseFinish('');
             }
+            if (chaudeStep(P, dt, Math.hypot(a.x - c.x, a.z - c.z))) return;   // (v10.85) laissés seuls, ils le mangent
             // personne ne vient : le valet de chiens relève l'animal
             if ((P.stage === 'BAS' || P.stage === 'RELEVER') && P.t - P.basT > 210 && Math.hypot(a.x - c.x, a.z - c.z) > 8) return priseFinish(' Le valet de chiens, arrivé le premier, a ' + (P.sol ? 'écarté les chiens' : 'relevé l\'animal') + ' et mis la meute ensemble.');
             if (P.stage === 'TENIR' && P.t - P.tenirT > 45) priseMeute();
@@ -33150,6 +33160,8 @@ void main() { vT = uv;
             if (P.stage === 'TENIR' || P.stage === 'MEUTE') { showAlert("R : METTEZ LA MEUTE ENSEMBLE"); return; }
             if (isMounted()) { showAlert("PIED À TERRE (P) POUR RELEVER L'ANIMAL"); return; }
             if (d > 4.5) { showAlert("APPROCHEZ-VOUS DES CHIENS"); return; }
+            if (P.ch && P.ch.perdu) { showAlert('TROP TARD : ILS ONT TOUT MANGÉ'); P.ch.k = Math.max(P.ch.k, 0.97); return; }
+            if (P.ch && P.ch.voulue) { P.ch.voulue = false; }
             const on = P.ring.concat(P.lead).filter(h => !(h.pr.back > 0));
             if (on.length) {   // « Derrière ! » : la flotte passe devant leur nez ; les plus proches de vous reculent
                 playWhip(); if (Math.random() < 0.6) playVoice();
@@ -33190,8 +33202,77 @@ void main() { vT = uv;
             if (d > 4.5) return 'Approchez doucement des chiens';
             if (P.stage === 'RELEVER') return d > 2.2 ? 'Approchez de l\'animal' : 'ESPACE : ramasser l\'animal';
             const on = P.ring.concat(P.lead).filter(h => !(h.pr.back > 0)).length;
-            return `ESPACE : écarter les chiens au fouet (${on} sur l'animal)`;
+            if (P.ch && P.ch.perdu) return 'Curée chaude : il ne reste rien à relever'; return `ESPACE : écarter les chiens au fouet (${on} sur l'animal)${chaudeOk(P) && !(P.ch && P.ch.on) ? ' — V : les laisser faire curée chaude' : ''}`;
         }
+        // =====================================================================
+        // --- (v10.85) LA CURÉE CHAUDE : au lièvre, au lapin et au renard, des chiens laissés seuls sur leur prise la mangent sur place. Plus d'honneurs, plus de curée ; en carrière, on le reproche au piqueux.
+        //     Une meute « en curée » (qui prend souvent) sait qu'elle sera servie et attend son piqueux ; de même si elle a beaucoup chassé, si elle est fatiguée, s'il fait chaud.
+        //     On peut aussi la laisser faire (V, près de la prise, ou la consigne du jour en carrière) : en début de saison, elle y gagne du mordant, du moral et de la requérance. Après quelques prises, elle n'en a plus besoin.
+        // =====================================================================
+        const CHAUDE = { LAPIN: { at: 55, dur: 22, env: 0.95, poil: 0x9a8568 }, LIEVRE: { at: 85, dur: 38, env: 0.95, poil: 0xa9865a }, RENARD: { at: 130, dur: 65, env: 0.6, poil: 0xb5652c } }, CHAUDE_K = { DEBUTANT: 2, INTERMEDIAIRE: 1.4, EXPERT: 1, TRADITION: 1 };
+        // l'état de la meute, par équipage : m, le mordant (0 à 1 ; 0,35 au premier jour de la saison) ; n, les curées chaudes de la saison ; h, les six dernières chasses (1 : pris)
+        function chaudeEtat(C) { if (!C.curee || C.curee.s !== C.season) C.curee = { s: C.season, m: 0.35 + 0.3 * Math.max(0, ((C.curee || {}).m ?? 0.35) - 0.35), n: 0, h: [] }; return C.curee; }
+        function chaudePrises() {   // combien de prises parmi les six dernières chasses : la meute est-elle en curée ?
+            if (CAREER.on && CAREER.run && CAREER.data) return chaudeEtat(CAREER.data).h.filter(x => x).length;
+            try { return JSON.parse(localStorage.getItem('venerie-carnet') || '[]').filter(e => e.an === selectedAnimal).slice(-6).filter(e => e.win).length; } catch (e) { return 0; } }
+        const mordant = () => CAREER.on && CAREER.run && CAREER.data && !window.ADV_ON ? Math.max(-0.35, Math.min(0.65, chaudeEtat(CAREER.data).m - 0.35)) : 0;   // l'écart à l'ordinaire
+        function chaudeOk(P) { return !!CHAUDE[selectedAnimal] && !P.sol && !window.BB_ON && !window.ADV_ON && !window.NO_CHAUDE && !(typeof TUTO !== 'undefined' && TUTO.on) && !state.refuge; }
+        // l'envie de manger : 0 à 1
+        function chaudeEnvie() {
+            const L = pack.filter(h => h.pr), fat = L.length ? L.reduce((s, h) => s + (100 - (h.stamina ?? 80)), 0) / L.length / 100 : 0.2, T = airTemp(DAY.h), chaud = T == null ? 0 : Math.max(0, Math.min(1, (T - 11) / 9)), pr = chaudePrises(), km = (state.hareDist || 0) * DIST_K / 1000;
+            return { e: Math.max(0.03, Math.min(1, CHAUDE[selectedAnimal].env - 0.13 * pr - 0.5 * fat - 0.25 * chaud - 0.012 * Math.max(0, km - 6))), fat, chaud, pr, km }; }
+        function chaudePoils(a) {   // ce qui reste : du poil arraché, un peu de terre foulée et brunie
+            const g = new THREE.Group(), col = new THREE.Color(CHAUDE[selectedAnimal].poil), geo = new THREE.BufferGeometry(), V = [], K = [], c2 = new THREE.Color();
+            for (let i = 0; i < 150; i++) { const r = 0.85 * Math.sqrt(Math.random()), an = Math.random() * 6.283, x = Math.cos(an) * r, z = Math.sin(an) * r, y = groundHeight(a.x + x, a.z + z) - a.y + 0.012 + Math.random() * 0.02, l = 0.02 + Math.random() * 0.035, d = Math.random() * 6.283, w = 0.0035 + Math.random() * 0.004;
+                const dx = Math.cos(d) * l, dz = Math.sin(d) * l, nx = -Math.sin(d) * w, nz = Math.cos(d) * w; V.push(x + nx, y, z + nz, x - nx, y, z - nz, x + dx, y + Math.random() * 0.02, z + dz); c2.copy(col).multiplyScalar(0.7 + Math.random() * 0.5); if (Math.random() < 0.3) c2.lerp(new THREE.Color(0xefe8da), 0.7); for (let k = 0; k < 3; k++) K.push(c2.r, c2.g, c2.b); }
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); geo.computeVertexNormals();
+            g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))); g.position.set(a.x, a.y, a.z); g.userData.chaude = true; scene.add(g); return g; }
+        function chaudeLaisser() {   // V, près de la prise : on les laisse faire
+            const P = state.prise; if (!P || !['BAS', 'RELEVER'].includes(P.stage)) return false; const a = animalGroup.position, c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z); if (!chaudeOk(P) || d > 60) return false; const H = chaudeInit(P); if (H.on) return true;
+            H.voulue = H.on = true; for (const h of pack) if (h.pr) h.pr.back = 0; P.stage = 'BAS'; playVoice();
+            const pr = chaudePrises(), n = CAREER.on && CAREER.run ? chaudeEtat(CAREER.data).n : pr;
+            showBanner(`🗣 « Hallali, mes beaux, hallali ! » — vous les laissez faire curée chaude. ${n < 3 && pr < 4 ? 'Ils y prennent du mordant, du moral et de la requérance.' : 'Ils ont pourtant pris assez souvent : ils savent déjà qu\'ils seront récompensés.'}`, 6); chron('curee-chaude', 'On laisse la meute faire curée chaude', a.x, a.z); return true; }
+        function chaudeInit(P) {
+            if (P.ch) return P.ch; const K = CHAUDE[selectedAnimal], E = chaudeEnvie(), lv = CHAUDE_K[isTrad() ? 'TRADITION' : selectedLevel] || 1, R = CAREER.on && CAREER.run, cons = !!(R && R.laisser), f = window.FORCE_CHAUDE;
+            const oui = cons || (f != null ? !!f : Math.random() < E.e);
+            return P.ch = { E, oui, cons, on: false, voulue: false, k: 0, at: (cons ? 0.35 : 1) * K.at * lv * (0.8 + 0.4 * Math.random()) * (1 + 0.28 * E.pr + 0.7 * E.fat + 0.4 * E.chaud), gr: 0 }; }
+        function chaudeStep(P, dt, d) {   // vrai : c'est fini
+            if (!chaudeOk(P) || P.stage !== 'BAS' && P.stage !== 'RELEVER') return false;
+            const H = chaudeInit(P), K = CHAUDE[selectedAnimal], le = GAME_TYPES[selectedAnimal].le, t = P.t - P.basT, a = animalGroup.position;
+            if (!H.on) {
+                if (!H.oui) return false;
+                if (d < 8 && !H.cons) return false;   // on est là : ils le tiennent, ils n'osent pas
+                if (!H.cons && followers.some(f => !f.gone && Math.hypot(f.x - a.x, f.z - a.z) < 12)) { if (!H.garde) { H.garde = true; showBanner(`Un suiveur est déjà sur la prise : il tient les chiens à l'écart du ${le.slice(3)} en vous attendant.`, 6); } return false; }
+                if (!H.dit && t > H.at * 0.55 && !H.cons) { H.dit = true; showBanner(isTrad() ? '🐕 Personne sur la prise : des chiens affamés ne respectent pas longtemps un animal.' : `🐕 Vite ! Personne n'est sur la prise : ils commencent à tirer sur ${le}. Encore un peu, et ils le mangent.`, 6); }
+                if (t < H.at) return false;
+                H.on = true; if (H.cons) H.voulue = true; showAlert(`CURÉE CHAUDE${H.voulue ? '' : ' !'} ILS MANGENT ${le.toUpperCase()}`); chron('curee-chaude', `La meute fait curée chaude : elle mange ${le} sur place`, a.x, a.z); }
+            const M = P.ring.concat(P.lead).filter(h => h.pr && !(h.pr.back > 0)), n = M.filter(h => h.mesh.position.distanceTo(a) < 2).length;
+            H.k += dt / K.dur * Math.min(1, n / 5);
+            H.gr -= dt; if (H.gr <= 0 && M.length) { H.gr = 0.5 + Math.random() * 0.9; const q = M[Math.floor(Math.random() * M.length)]; if (q.voice) playHoundVoice(q.mesh.position, q.voice, 0.45, true, false, 'HURLE'); }
+            if (!H.perdu && H.k > 0.35) { H.perdu = true; H.poils = chaudePoils(a); if (!H.voulue) showBanner(`Trop tard : il ne reste presque rien du ${le.slice(3)}. Ni honneurs, ni curée.`, 6); }
+            if (H.perdu && animObj.mesh) { const r = Math.max(0, 1 - (H.k - 0.35) / 0.3); animObj.mesh.visible = r > 0.02; if (r > 0.02) animObj.mesh.scale.y = (H.sy || (H.sy = animObj.mesh.scale.y)) * Math.max(0.3, r); }   // ils le dépècent : il s'aplatit sous eux, puis il n'y a plus que du poil
+            if (H.k >= 1) { H.fin = (H.fin || 0) + dt; if (H.fin > (d < 40 ? 3 : 0.5)) { chaudeFin(P); return true; } }
+            return true; }
+        function chaudeFin(P) {
+            const H = P.ch, le = GAME_TYPES[selectedAnimal].le, pr = H.E.pr, n = CAREER.on && CAREER.run ? chaudeEtat(CAREER.data).n : pr, utile = H.voulue && n < 3 && pr < 4;
+            state.cureeChaude = { voulue: H.voulue, utile, cons: H.cons }; if (H.poils) { scene.remove(H.poils); H.poils.children[0].geometry.dispose(); } if (animObj.mesh) { animObj.mesh.visible = true; if (H.sy) animObj.mesh.scale.y = H.sy; }   // (le film, lui, le montre encore)
+            priseFinish(H.voulue ? ` Curée chaude : ${H.cons ? 'selon votre consigne, ' : 'vous avez laissé faire, et '}la meute a mangé ${le} sur place.${utile ? ' Elle y prend du mordant, du moral et de la requérance.' : ''}` : ` Personne n'est arrivé à temps : la meute a fait curée chaude et mangé ${le} sur place. Ni honneurs, ni curée.`); }
+        // en carrière, après la chasse : la renommée, et l'humeur de la meute ; rend la renommée de la chasse
+        function chaudeCarriere(C, win, dRep, out) {
+            const X = chaudeEtat(C), cc = win && state.cureeChaude, m0 = X.m; if (!CHAUDE[CAREER.run.animal]) { X.h.push(win ? 1 : 0); if (X.h.length > 6) X.h.shift(); return dRep; }
+            if (cc) { X.n++;
+                if (cc.utile) { X.m += 0.22; dRep = Math.min(dRep, Math.max(0.5, dRep * 0.5)); out.meute.push('<span class="car-good">🔥 Curée chaude, voulue en début de saison : la meute y prend du mordant, du moral et de la requérance. Pas d\'honneurs ce jour-là : la prise fait moitié moins de renommée.</span>'); }
+                else if (cc.voulue) { X.m += 0.04; dRep = Math.min(dRep, 0) - 0.5; out.meute.push(`<span class="car-bad">🔥 Curée chaude, sans nécessité : la meute a déjà pris ${X.h.filter(x => x).length} fois sur ses dernières chasses, elle sait qu'elle sera récompensée. Les invités attendaient les honneurs (−0,5 renommée, et rien pour la prise).</span>`); }
+                else { X.m += 0.1; dRep = Math.min(dRep, 0) - 1.5; out.meute.push('<span class="car-bad">🔥 Curée chaude : personne n\'était sur la prise, et la meute a tout mangé. Ni honneurs, ni curée : on le reproche au piqueux (−1,5 renommée, et rien pour la prise).</span>'); } }
+            else if (win) X.m += state.curee && /BELLE|CORRECTE/.test(state.curee.note) ? 0.14 : 0.08; else X.m -= 0.07;
+            X.m = Math.max(0, Math.min(1, X.m)); X.h.push(win ? 1 : 0); if (X.h.length > 6) X.h.shift();
+            const mot = m => m < 0.2 ? 'découragée' : m < 0.45 ? 'ordinaire' : m < 0.7 ? 'mordante' : 'en curée, très mordante';
+            if (Math.abs(X.m - m0) > 0.02) out.meute.push(`Mordant de la meute : ${pc0(m0)} → <b>${pc0(X.m)}</b> (${mot(X.m)}).`);
+            return dRep; }
+        function chaudeCarte(C, U) {   // la consigne du jour, sur l'écran de la journée
+            if (!CHAUDE[U.animal]) return ''; const X = chaudeEtat(C), pr = X.h.filter(x => x).length, util = X.n < 3 && pr < 4;
+            return `<div class="car-row" style="margin-top:6px"><span>Mordant de la meute</span><span>${mbar(X.m)} ${pc0(X.m)}</span></div>
+                <label class="car-note" style="display:block;cursor:pointer"><input type="checkbox" ${U.laisser ? 'checked' : ''} onchange="CAREER.ui.laisser = this.checked"> Consigne : si elle prend, la laisser faire <b>curée chaude</b> (ni honneurs ni curée). ${util ? `Utile en début de saison : du mordant, du moral et de la requérance${X.n ? ` (déjà ${X.n} fois)` : ''}.` : 'Plus nécessaire : elle a assez pris pour savoir qu\'elle sera récompensée.'}</label>`; }
         function priseFinish(extra) {
             const P = state.prise; if (!P) return;
             if (P.q0 && animObj.mesh) animObj.mesh.position.copy(P.q0);
@@ -34741,7 +34822,7 @@ void main() { vT = uv;
                 if (win) { msg = msg + ' — Votre première chasse guidée est réussie : bravo, piqueux !'; try { localStorage.setItem('venerie-tuto-fait', '1'); } catch (e) {} }
                 tutoEnd();
             }
-            if (win && !night && !HAL.done && !window.NO_HALLALI_SCENE && !state.refugeServed) { startHallaliScene(win, msg, night); return; }
+            if (win && !night && !HAL.done && !window.NO_HALLALI_SCENE && !state.refugeServed && !state.cureeChaude) { startHallaliScene(win, msg, night); return; }
             if (!night) FILM.last = { win, msg };
             if (!night && !FILM.done && filmStart(win, msg, night)) return;   // le film de la chasse, puis le rapport
             if (!night && rechercheOffer(win, msg)) return;   // il manque un chien : on part le chercher (ou on rentre)
@@ -34757,7 +34838,7 @@ void main() { vT = uv;
             document.getElementById('ui-layer').style.display = 'none';
             if (CAREER.on && CAREER.run) {
                 careerAfterHunt(win, msg, night);
-                if (!win || state.refugeServed) playFanfare('RETRAITE'); else { if (!HAL.done) playFanfare('HALLALI_TERRE'); trompesRetour(); }
+                if (!win || state.refugeServed || state.cureeChaude) playFanfare('RETRAITE'); else { if (!HAL.done) playFanfare('HALLALI_TERRE'); trompesRetour(); }
                 return;
             }
             const screen = document.getElementById('start-screen');
@@ -34775,13 +34856,13 @@ void main() { vT = uv;
             let brevetH = '';   // (v10.00) le brevet : un animal d'exception pris à ce niveau
             if (win && !state.refugeServed && state.profile && state.profile.exc) { const niv = isTrad() ? 'TRADITION' : selectedLevel, nx = brevetGagne(selectedAnimal, niv);
                 brevetH = `<p style="color:#ffd966;font-weight:bold">🏅 Brevet ${BREVET_MOT[niv] || niv} : vous avez pris un animal d'exception.${nx ? ` Vous êtes prêt pour le niveau ${BREVET_MOT[nx]}.` : ' Le dernier brevet : vous êtes un maître d\'équipage.'}</p>`; }
-            screen.innerHTML = `<h1 style="color:${win?'#44ff44':'#ff4444'}">${win?'VICTOIRE':'ÉCHEC'}</h1><p>${msg}</p>${brevetH}
+            screen.innerHTML = `<h1 style="color:${win ? state.cureeChaude ? '#ffcc66' : '#44ff44' : '#ff4444'}">${win ? state.cureeChaude ? 'PRIS — CURÉE CHAUDE' : 'VICTOIRE' : 'ÉCHEC'}</h1><p>${msg}</p>${brevetH}
                 <p style="color:#aaa; font-size:0.9rem;">${type.name} — ${LVL().name} — chasse de ${mins} min ${secs<10?'0':''}${secs} s — ${((state.hareDist + (state.kmAvant || 0)) * DIST_K / 1000).toFixed(1)} km de voie${state.rejoins ? ` — vous avez dû rejoindre la chasse ${state.rejoins} fois` : ''}</p>
                 ${huntStoryHTML()}
                 <div class="btn-row"><button class="btn" onclick="restartGame(true)">REJOUER (${type.name})</button>
                 <button class="btn" onclick="restartGame(false)">CHANGER D'ANIMAL / DE NIVEAU</button></div>
                 <div class="btn-row"><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>`;
-            if (!win || state.refugeServed) playFanfare('RETRAITE'); else { if (!HAL.done) playFanfare('HALLALI_TERRE'); trompesRetour(); }
+            if (!win || state.refugeServed || state.cureeChaude) playFanfare('RETRAITE'); else { if (!HAL.done) playFanfare('HALLALI_TERRE'); trompesRetour(); }
             setTimeout(drawHuntStory, 30);
         }
 
