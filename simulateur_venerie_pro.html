@@ -23337,7 +23337,7 @@ void main() { vT = uv;
             return ` <div class="car-good">🌙 De la nuit, sur sa <b>retirée</b> : il est rentré par ici au petit jour${Lv === 'DEBUTANT' && s.dir && (s.dir.dx || s.dir.dz) ? ', en tirant ' + bearingName(s.dir.dx, s.dir.dz) : ''}. ${Lv === 'DEBUTANT' ? 'Portez vos chiens de ce côté.' : 'Sa remise est au bout.'}</div>`; }
         // (v10.79) les indices de présence servent à trouver l'animal : tous restent visibles jusqu'au lancer, s'effacent pendant la chasse, et reviennent si l'on attaque un second animal.
         //     Ce que l'animal laisse sous les yeux du piqueux une fois lancé (le gîte ou la reposée qu'il quitte) reste : c'est là qu'on juge si c'est le bon
-        const indVu = s => !IND.cache || (s.dyn && s.tl);
+        const indVu = s => !IND.cache || (s.dyn && s.tl !== false);
         function indCache(dt) {
             const on = !!state.hasLaunched && !window.ADV_ON; if (on !== !!IND.cache) { IND.cache = on; IND.cacheT = 0; IND.dirty = true; if (on) IND.vus.clear(); else if (state.gameStarted) { IND.on = false; IND.prevLaunched = false; } }   // (le second animal a, lui aussi, sa nuit : ses propres indices)
             IND.cacheT = (IND.cacheT || 0) - dt; if (IND.cacheT > 0) return; IND.cacheT = 0.5; const c = camera.position, f = camera.getWorldDirection(_ntv);
