@@ -51,7 +51,7 @@ const FILE = process.env.FILE || 'simulateur_venerie_pro.html', ANIMAL = process
   // le film : la même chute, rejouée d'après l'enregistrement
   const fl = await p.evaluate(() => { const S = FILM.rec.S, P = state.prise, tB = S.find(s => s[16] > 0); if (!tB) return 'pas de bascule enregistrée';
     const t0 = tB[0], out = []; const m = animObj.mesh, y0 = m.position.y; FILM.q0y = P.q0 ? P.q0.y : y0; FILM.bay = new Float32Array(FILM.rec.H.length); FILM.plan = null;
-    for (const dt of [-0.5, 0, 0.3, 0.6, 1.5]) { filmPose(t0 + dt, 0.02); out.push(`${dt >= 0 ? '+' : ''}${dt} s : ${_tilt()}°`); }
+    for (const dt of [-0.5, 0, 0.3, 0.6, 1.5, 2.5, 3.5]) { filmPose(t0 + dt, 0.02); out.push(`${dt >= 0 ? '+' : ''}${dt} s : ${_tilt()}°`); }
     return out.join(' ; '); });
   log.push('film : ' + fl);
   await shot('cb_film.png', 5.5, 5.5);

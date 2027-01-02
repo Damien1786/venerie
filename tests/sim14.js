@@ -16,6 +16,7 @@ const animal = process.argv[2] || 'LIEVRE', runs = +(process.argv[3] || 1), leve
     if (process.env.COIFFEK) await page.evaluate(k => Object.values(LEVELS).forEach(L => L.coiffeGite = k), +process.env.COIFFEK);   // (v9.78) forcer les coiffés (gîte, relancer) pour voir le déroulé
     await page.evaluate(() => { window.BOT_EFFORT = true; window.NO_FILM = true; });
     if (process.env.REATT) await page.evaluate(() => { window.BOT_REATT = true; }); if (+process.env.REATT > 1) await page.evaluate(T => { window.BOT_REATT_T = T; }, +process.env.REATT);
+    await page.evaluate(() => { window.NO_RECHERCHE = true; });   // (v10.82) un chien manque à la retraite : le jeu se met en pause et pose la question ; le robot, qui ne voit pas la pause, rejouait l'hallali
     if (process.env.FILMCHK) await page.evaluate(() => { const _eg = endGame; window.endGame = endGame = (w, m, n) => { if (!window._egA) window._egA = [w, m, n]; return _eg(w, m, n); }; let last = -1; window._frc = () => { if (state.elapsed - last >= 0.25 && state.phase !== 'FILM') { last = state.elapsed; filmRec(); } }; });
     if (process.env.PASSIVE) await page.evaluate(() => { window.PASSIVE = true; });
     // (v9.82) IQSTAT=1 : chaque seconde de fuite (animal lancé, FLUSH ou TIRED), sous ses pieds : couvert, tenue de la voie, pente ; hors de vue du chien le plus proche par le relief
