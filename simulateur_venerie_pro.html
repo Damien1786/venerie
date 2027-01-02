@@ -13660,7 +13660,46 @@ void main() { vT = uv;
                 const dx = _lsB.x - _lsA.x, dy = _lsB.y - _lsA.y, dz = _lsB.z - _lsA.z, h = Math.hypot(dx, dz), l = Math.hypot(h, dy); if (h < 1e-3) continue;
                 let a = Math.asin(Math.max(-0.7, Math.min(0.9, (K[2] - _lsA.y) / l))) - Math.atan2(dy, h); if (a < 0 && !i) a *= wr; rotAbsMulti(G, 'ls' + i, m, b, [[_lsB.set(-dz / h, 0, dx / h), a * lw]]); }   // (dans le plan de l'os : en rond, elle va de côté)
         }
-        function gltfGait(G, v, dt, pose) {
+        // (v10.82) L'ANIMAL PRIS. Avant, un grand animal servi basculait d'une pièce autour de ses pieds, debout sur le côté ; le lièvre jouait une chute toute faite. Ici, des poses : chaque os tourné d'un angle
+        //   (degrés ; + : le bas du membre part en arrière) depuis sa pose de repos ; MOU, relâché sur le flanc (les membres du dessus retombent vers le sol) ; RAIDE, le lièvre bien pris, d'après des photos :
+        //   les quatre membres droits, joints deux à deux, les antérieurs d'aplomb, les postérieurs vers l'arrière, le dos plat, le cou et les oreilles dressés ; COUCHE, comme il se couche, la tête posée à terre.
+        const MORT_P = {
+            LIEVRE: { MOU: { Thigh: [26, 14], Shin: [-6, -22], Foot: [44, 26], Toe: [50, 34], UpperArm: [14, -6], Forearm: [2, 12], Paw: [46, 62], Spine: -3, Chest: 2, Neck: 22, Head: 14, Ear: -62, Tail1: 0, ret: 9, cou: 7 },
+                      RAIDE: { Thigh: [62, 60], Shin: [-20, -22], Foot: [69, 66], Toe: [80, 78], UpperArm: [-11, -13], Forearm: [9, 7], Paw: [34, 37], Spine: 2, Chest: 0, Neck: 4, Head: 10, Ear: -8, Tail1: 12, ret: 0, cou: 0 } },
+            RENARD: { MOU: { Thigh: [20, 6], Shin: [6, -12], Foot: [16, 2], UpperArm: [10, -12], Forearm: [4, 18], Paw: [30, 46], Spine: 0, Chest: 2, Neck: 20, Head: 10, Tail1: 20, ret: 11, cou: 12 } },
+            CERVIDE: { MOU: { Thigh: [22, 6], Shin: [-12, -28], Foot: [20, 2], UpperArm: [6, -12], Forearm: [14, 34], Paw: [26, 52], Spine: 0, Chest: 2, Neck: 34, Neck2: 40, Head: 20, ret: 9, cou: 11 } },
+            SANGLIER: { MOU: { Thigh: [12, 0], Shin: [-16, -30], Foot: [14, 0], UpperArm: [0, -14], Forearm: [12, 30], Paw: [18, 40], Spine: 0, Chest: 0, Neck: 4, Head: 2, ret: 9, cou: 5 } },
+            LOUP: { MOU: { Thigh: [20, 4], Shin: [6, -12], Foot: [14, 0], UpperArm: [12, -10], Forearm: [4, 20], Paw: [26, 44], Spine: 0, Chest: 2, Neck: 22, Head: 12, Tail1: 18, ret: 11, cou: 12 } } };
+        const mortK = G => G.sk === 'CERF' || G.sk === 'CHEVREUIL' ? 'CERVIDE' : G.sk === 'LAPIN' ? 'LIEVRE' : MORT_P[G.sk] ? G.sk : 'LOUP', _moA = new THREE.Quaternion(), _moB = new THREE.Quaternion(), _moZ = new THREE.Quaternion();
+        // la pose, os par os. cote : le côté (x) qui sera dessus ; kx : la tête posée à terre, cherchée par dichotomie (COUCHE)
+        function mortPose(G, st, cote) {
+            const M = G.mortC || (G.mortC = {}), key = st + (st === 'RAIDE' ? 0 : cote); if (M[key]) return M[key]; if (!G.os0) return null; const m = G.mesh, sv = G.os0.map(([b]) => [b.quaternion.clone(), b.position.clone()]), B = {}; for (const o of G.os0) B[o[0].name] = o[0];
+            const fin = () => { const T = G.os0.map(([b]) => [b, b.quaternion.clone(), b.position.clone()]); G.os0.forEach(([b], i) => { b.quaternion.copy(sv[i][0]); b.position.copy(sv[i][1]); }); m.updateMatrixWorld(true); return M[key] = T; };
+            for (const [b, q, p] of G.os0) { b.quaternion.copy(q); b.position.copy(p); } m.updateMatrixWorld(true); m.getWorldQuaternion(_moA); const mi = _moA.clone().invert(), R = {}; for (const n in B) R[n] = mi.clone().multiply(B[n].getWorldQuaternion(new THREE.Quaternion()));
+            const rot = (n, a, z) => { const b = B[n]; if (!b) return; _moB.setFromAxisAngle(AX_X, a * Math.PI / 180); if (z) _moB.premultiply(_moZ.setFromAxisAngle(AX_Z, z * Math.PI / 180)); b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(_moA).multiply(_moB).multiply(R[n])).normalize(); b.updateMatrixWorld(true); };
+            if (st === 'COUCHE') { const A = G.acts.lie || G.acts.lieRest; if (A) { for (const t of A.getClip().tracks) { const q = /^(.+)\.(quaternion|position)$/.exec(t.name), b = q && B[q[1]]; if (b && (q[2] === 'quaternion' || /^Hips$/.test(b.name))) b[q[2]].fromArray(t.values, 0); } m.updateMatrixWorld(true); }
+                const nk = [B.Neck || B.Neck1, B.Neck2].filter(Boolean), q0 = nk.map(b => b.quaternion.clone()), h0 = B.Head.quaternion.clone(), v = new THREE.Vector3(), sz = m.scale.y || 1, ht = { CERF: 0.15, CHEVREUIL: 0.1, SANGLIER: 0.17, LOUP: 0.1, RENARD: 0.06, LIEVRE: 0.05 }[G.sk] || 0.1; let lo = 0, hi = 2.3;
+                const met = a => { nk.forEach((b, i) => { b.quaternion.copy(q0[i]); }); B.Head.quaternion.copy(h0); m.updateMatrixWorld(true); nk.forEach((b, i) => { rotModelX(m, b, a * (i ? 0.45 : nk.length > 1 ? 0.55 : 0.9)); b.updateMatrixWorld(true); }); rotModelX(m, B.Head, -a * 0.62); B.Head.updateMatrixWorld(true); return m.worldToLocal(B.Head.getWorldPosition(v)).y * sz; };
+                for (let i = 0; i < 14; i++) { const a = (lo + hi) / 2; if (met(a) > ht) lo = a; else hi = a; } met(lo); return fin(); }
+            const P = (MORT_P[mortK(G)] || {})[st] || MORT_P[mortK(G)].MOU, z = P.ret * cote;   // z > 0 : ce qui pend vers -x
+            for (const n of ['Hips', 'Spine', 'Chest']) rot(n, P[n] || 0); rot(B.Neck ? 'Neck' : 'Neck1', P.Neck, -P.cou * cote * -1); rot('Neck2', P.Neck2 || 0, P.cou * 1.6 * cote); rot('Head', P.Head, P.cou * 1.3 * cote);
+            for (const s of ['L', 'R']) { const x = s === 'L' ? 1 : -1, i = x === cote ? 0 : 1; for (const n of ['Shoulder', 'UpperArm', 'Forearm', 'Paw', 'Thigh', 'Shin', 'Foot', 'Toe']) if (B[n + s]) { const a = P[n], l = st === 'RAIDE' ? -x * (/^(Th|Shi|Fo?ot|Toe)/.test(n) ? 7.5 : 5) : i ? z * 0.25 : z; rot(n + s, a ? a[i] : 0, n === 'Shoulder' ? l * 0.3 : l); } rot('Ear' + s, P.Ear || 0); }
+            if (B.Tail1) rot('Tail1', P.Tail1 || 0, z * 0.5); if (B.Hips) { const o = G.os0.find(o => o[0] === B.Hips); B.Hips.position.copy(o[2]); } return fin(); }
+        // la pose mêlée à l'animation du moment : G.mort = { cote, seq: [[pose, poids], ...], rue: l'ampleur des dernières ruades, t }
+        function mortMix(G, dt) {
+            const M = G.mort; if (!M) return; M.t = (M.t || 0) + (dt || 0);
+            for (const [st, w] of M.seq) { if (!(w > 0.001)) continue; const T = mortPose(G, st, M.cote || 1); if (!T) continue; const k = Math.min(1, w); for (const [b, q, p] of T) { b.quaternion.slerp(q, k); if (b.name === 'Hips') b.position.lerp(p, k); } }
+            G.mesh.updateMatrixWorld(true); if (M.rue > 0.01 && G.swB) { const B = G.swB, a = M.rue, s = Math.sin; rotModelX(G.mesh, B.ThighL, a * 0.5 * s(M.t * 13)); rotModelX(G.mesh, B.ThighR, a * 0.5 * s(M.t * 13 + 0.7)); rotModelX(G.mesh, B.ShinL, a * 0.6 * s(M.t * 13 + 1.2)); rotModelX(G.mesh, B.ShinR, a * 0.6 * s(M.t * 13 + 1.9)); rotModelX(G.mesh, B.UpperArmL, a * 0.35 * s(M.t * 11 + 2)); rotModelX(G.mesh, B.UpperArmR, a * 0.35 * s(M.t * 11 + 3)); rotModelX(G.mesh, B.Neck, a * 0.2 * s(M.t * 7)); } }
+        // le plus bas de la peau, le modèle posé là où il est (m, monde) ; une fois par pose : l'animal est ensuite posé à terre exactement
+        function mortBas(G) { const S = plaiePeau(G.mesh); if (!S) return 0; const Y = S.W.filter((_, i) => i % 3 === 1).sort(); return Y[Math.floor(Y.length * 0.025)]; }   // (2,5 % des points peuvent entrer dans l'herbe : une oreille, un andouiller ne portent pas le corps)
+        // la table des hauteurs : où mettre les pieds du modèle (au-dessus du sol) pour que le corps repose, à chaque degré de la bascule, du couché (r = 0) au flanc (r = 1)
+        function mortTable(G, cote, de, a) {
+            const M = G.mortC || (G.mortC = {}), key = 'T' + cote + de + a; if (M[key]) return M[key]; const m = G.mesh, p = m.parent, g = new THREE.Group(), sv = G.os0.map(([b]) => [b.quaternion.clone(), b.position.clone()]), mo = G.mort, mp = m.position.clone(), mq = m.quaternion.clone(), T = []; g.add(m); m.position.set(0, 0, 0); m.quaternion.identity();
+            for (let i = 0; i <= 6; i++) { const r = i / 6; G.os0.forEach(([b], j) => { b.quaternion.copy(sv[j][0]); b.position.copy(sv[j][1]); }); G.mort = { cote, seq: [[de, 1], [a, mortR(r)]] }; g.rotation.z = cote * r * Math.PI / 2; g.updateMatrixWorld(true); mortMix(G, 0); T.push(-mortBas(G)); }
+            G.mort = mo; G.os0.forEach(([b], j) => { b.quaternion.copy(sv[j][0]); b.position.copy(sv[j][1]); }); if (p) p.add(m); else g.remove(m); m.position.copy(mp); m.quaternion.copy(mq); m.updateMatrixWorld(true); return M[key] = T; }
+        const mortR = r => r * r * (3 - 2 * r), mortY = (T, r) => { const x = Math.max(0, Math.min(1, r)) * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return T[i] + (T[i + 1] - T[i]) * (x - i); };
+        function gltfGait(G, v, dt, pose) { const r = gltfGait0(G, v, dt, pose); if (!G.mort) return r; mortMix(G, dt); return G.mort.seq.reduce((k, s) => k * (1 - Math.min(1, s[1])), r); }
+        function gltfGait0(G, v, dt, pose) {
             if (G._dip) dipUndo(G);
             if (G.rdt) dt = G.rdt;   // l'animal qui se relève : l'animation va à son train, même si l'animal, lui, n'avance presque pas
             // la vitesse est lissée, et il faut la dépasser franchement pour changer d'allure (sinon l'animation repart sans cesse de zéro)
@@ -14275,6 +14314,7 @@ void main() { vT = uv;
         function swimRig(G, root) {   // les os, et leur pose de repos (prise avant toute animation)
             const B = {}, R = {}; root.traverse(o => { if (!o.isBone) return; for (const n in SWIM_BONES) if (!B[n] && SWIM_BONES[n].test(o.name)) { B[n] = o; R[n] = o.quaternion.clone(); } });
             if (B.UpperArmL && B.ThighL) { G.swB = B; G.swR = R; }
+            if (G.swB && !G.mc || G.sk === 'RENARD' || G.sk === 'LOUP') { G.os0 = []; root.traverse(o => { if (o.isBone) G.os0.push([o, o.quaternion.clone(), o.position.clone()]); }); }   // (v10.82) tous les os au repos, pour les poses de l'animal pris
         }
         // les temps du coup : fin de poussée, retour replié, attaque (allongé), prise d'eau, poussée
         const SW_T = [0, 0.2, 0.44, 0.6, 0.8], SW_F = [[0.22, 0.02, -0.5, -0.38, -0.02], [0.4, -0.12, -0.85, -0.68, -0.12], [0, -1.2, -0.32, -0.35, -0.55], [0.35, 1.2, 0.05, 0.1, 0.55]],
