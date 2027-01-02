@@ -5210,17 +5210,30 @@
             // le pas à quatre temps égaux, le trot à deux temps (les diagonaux, presque ensemble), le galop à trois temps puis le temps de suspension,
             // le grand galop à quatre ; à pied, les pas. Le son dépend du sol : voir hoofHit.
             if (!play || v < 0.6 || state.fallAnim || (m && state.jumpT > 0)) { HEAR.beat = -1; HEAR.ph = state.gaitPhase || 0; return; }
-            const gal = m && v >= 12, tro = m && !gal && v >= 4, grand = gal && v > 15.5;
-            const beats = m ? (grand ? [[0.52, 1, 'PH'], [0.61, 0.95, 'PH'], [0.76, 1.1, 'AN'], [0.85, 1.15, 'AN']] : gal ? [[0.56, 1, 'PH'], [0.71, 1.15, 'DI'], [0.86, 1.1, 'AN']]
-                : tro ? [[0, 1, 'DI'], [0.5, 1, 'DI']] : [[0, 0.95, 'PH'], [0.25, 1, 'AN'], [0.5, 0.9, 'PH'], [0.75, 1, 'AN']]) : [[0.25, 1, 'P'], [0.75, 1, 'P']];
-            const p0 = HEAR.ph, p1 = state.gaitPhase || 0; HEAR.ph = p1;
+            // (v10.85) à cheval, ce sont les pieds du cheval que l'on voit qui sonnent : l'allure et l'instant viennent de son animation (SABOTS : la pose de chaque pied, relevée image par image). Avant, le son ne galopait qu'à 43 km/h,
+            // quand le cheval galopait à l'écran depuis 16 : on entendait trotter un cheval au galop
+            const CV = m ? chevalAllure() : null, al = CV ? CV.al : v >= 15.5 ? 'sprint' : v >= 6.2 ? 'canter' : v >= 2.6 ? 'trot' : 'walk', gal = m && SABOTS[al].gal, tro = m && al === 'trot';
+            const beats = m ? SABOTS[al].p : [[0.25, 1, 'P'], [0.75, 1, 'P']];
+            if (m && HEAR.al !== al) { HEAR.al = al; if (CV) HEAR.ph = CV.ph; }
+            const p0 = HEAR.ph, p1 = CV ? CV.ph : state.gaitPhase || 0; HEAR.ph = p1;
             for (const [bt, k, w] of beats) { const crossed = p0 <= p1 ? (bt > p0 && bt <= p1) : (bt > p0 || bt <= p1); if (!crossed) continue;
                 const c = camera.position, kind = hoofSurface(c.x, c.z);
-                if (m) { const g = (0.055 + 0.075 * Math.min(1, v / 14)) * k * (0.88 + Math.random() * 0.24) * (gal ? 1.15 : 1);
-                    hoofHit(kind, g, gal ? 1 : tro ? 0.7 : 0.45, false, 0, w === 'PH' ? 'PH' : 'AN');
-                    if (w === 'DI') hoofHit(kind, g * 0.7, gal ? 1 : 0.7, false, 0.012 + Math.random() * 0.01, 'PH'); }   // le bipède diagonal : deux sabots à quelques millisecondes
+                if (m) { const g = (0.06 + 0.07 * Math.min(1, v / 12)) * k * (0.9 + Math.random() * 0.2) * (gal ? 1.12 : 1);
+                    hoofHit(kind, g, gal ? 1 : tro ? 0.7 : 0.45, false, 0, w); }
                 else hoofHit(kind, (0.022 + 0.016 * Math.min(1, v / 6)) * (0.9 + Math.random() * 0.2), 0.3, true); }
         }
+        // (v10.85) LA POSE DES PIEDS, en part de foulée, telle qu'elle est dans les animations du cheval. Le pas : quatre temps égaux. Le trot : deux temps, chaque bipède diagonal presque ensemble. Le galop : un postérieur,
+        // le diagonal, l'antérieur qui mène, puis la suspension. Le grand galop : quatre temps serrés, puis le silence. [instant, force, AN devant / PH derrière]
+        const SABOTS = {
+            walk: { p: [[0.17, 0.85, 'PH'], [0.44, 1, 'AN'], [0.64, 0.85, 'PH'], [0.94, 1, 'AN']] },
+            trot: { p: [[0.42, 1, 'AN'], [0.445, 0.75, 'PH'], [0.935, 1, 'AN'], [0.96, 0.75, 'PH']] },
+            canter: { gal: 1, p: [[0.85, 0.85, 'PH'], [0.03, 1, 'AN'], [0.07, 0.75, 'PH'], [0.31, 1.15, 'AN']] },
+            gallop: { gal: 1, p: [[0.83, 0.9, 'PH'], [0.01, 1, 'AN'], [0.045, 0.8, 'PH'], [0.26, 1.15, 'AN']] },
+            sprint: { gal: 1, p: [[0.79, 0.95, 'PH'], [0.93, 0.95, 'PH'], [0.06, 1.1, 'AN'], [0.25, 1.2, 'AN']] } };
+        // le cheval que l'on a sous soi (ou que l'on voit, à la troisième personne, et au mode Bambino) : son allure et où il en est de sa foulée
+        function chevalAllure() {
+            const G = typeof VIEW !== 'undefined' && VIEW.gl, A = G && G.acts && SABOTS[G.cur] && G.acts[G.cur]; if (!A || !G.tVu || performance.now() - G.tVu > 400) return null;
+            const D = A.getClip().duration; return { al: G.cur, ph: (((A.time / D) % 1) + 1) % 1 }; }
         // le sol sous le pied : ce qui sonne
         function hoofSurface(x, z) {
             const t = getTerrainData(x, z), K = t.key || '';
@@ -5265,20 +5278,23 @@
             const src = audioCtx.createBufferSource(), lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); src.buffer = L[k]; src.playbackRate.value = 0.96 + Math.random() * 0.08; lp.type = 'lowpass'; lp.frequency.value = 3600 + 6500 * vk; lp.Q.value = 0.5; g.gain.value = gain * 2.1;
             src.connect(lp); lp.connect(g); g.connect(out); const ec = audioCtx.createGain(); ec.gain.value = gain * 0.16; g.connect(ec); try { ec.connect(forestReverb(masterGain)); } catch (e) {} src.start(t0);
         }
-        // (v10.84) LE SABOT SUR LE CHEMIN DE TERRE, calculé d'avance lui aussi (avant : trois bruits filtrés, secs et légers). Cinq cents kilos qui tombent sur une terre tassée : un coup grave (de 110 à 60 Hz) que l'on sent
-        //     plus qu'on ne l'entend, son premier étage (180, 270 Hz) qui le fait entendre même dans de petits haut-parleurs, la corne étouffée par la terre (vers 450 Hz), un souffle de terre écrasée, puis quelques graviers
-        //     qui retombent. Au galop, plus grave, plus long et plus fort qu'au trot ; au pas, le sabot se pose.
+        // (v10.85) LE SABOT SUR LE CHEMIN DE TERRE, refait sur le modèle du fer sur la route, qui sonne juste : le même sabot, creux, mais reçu par une terre battue. Le « clop » de la corne reste, plus grave d'un tiers et
+        //     étouffé deux fois plus vite ; l'acier ne tinte plus ; dessous, le poids du cheval qui fait sonner le sol (un coup net, de 130 à 75 Hz) ; le grain de la terre qui s'écrase, court et sombre ; au galop, le pied
+        //     arrache en partant un peu de terre qui retombe. (v10.84 : un coup grave sans corne, trop long et double, les temps du galop se confondaient.)
         const SABT = {};
         function sabotTerre(rang, al, sr, rnd) {
-            rnd = rnd || Math.random; const n = Math.floor(sr * 0.34), d = new Float32Array(n), dv = rang === 'AN', gal = al === 'GALOP', pas = al === 'PAS', a = (x, y) => x + (y - x) * rnd(), P = gal ? 1 : pas ? 0.55 : 0.8;
-            const coup = (t0, g, k) => { const f0 = (gal ? a(56, 64) : a(64, 74)) * k * (dv ? 1 : 1.1), dur = gal ? a(0.075, 0.095) : pas ? 0.045 : a(0.055, 0.07), M = [[f0, dur, 1], [f0 * 2.05, dur * 0.72, 0.85], [f0 * 3.3, dur * 0.42, 0.5], [a(410, 500) * k, a(0.011, 0.016), pas ? 0.16 : 0.34], [a(720, 860) * k, a(0.005, 0.007), pas ? 0.06 : 0.15]], ph = M.map(() => 0);
-                let b1 = 0, b2 = 0, b3 = 0; for (let i = Math.floor(t0 * sr), j = 0; i < n; i++, j++) { const t = j / sr, gl = 1 + 0.9 * Math.exp(-t / 0.012), at = Math.min(1, t / (pas ? 0.004 : 0.0015)); let v = 0;
-                    for (let m = 0; m < M.length; m++) { const q = M[m]; ph[m] += 2 * Math.PI * q[0] * (m < 3 ? gl : 1) / sr; v += Math.sin(ph[m]) * q[2] * Math.exp(-t / q[1]); }
-                    const w = rnd() * 2 - 1; b1 += (w - b1) * 0.16; b2 += (b1 - b2) * 0.1; b3 += (b1 - b3) * 0.02; v += (b1 - b2) * 1.5 * Math.exp(-t / 0.012) + (b2 - b3) * 1.7 * Math.exp(-t / (gal ? 0.045 : 0.03));   // la terre écrasée, sourde
+            rnd = rnd || Math.random; const n = Math.floor(sr * 0.3), d = new Float32Array(n), dv = rang === 'AN', gal = al === 'GALOP', pas = al === 'PAS', a = (x, y) => x + (y - x) * rnd(), P = gal ? 1 : pas ? 0.5 : 0.8;
+            const coup = (t0, g, k) => {
+                const M = [[(dv ? a(470, 545) : a(580, 680)) * k, a(0.009, 0.0125), pas ? 0.7 : 0.95], [(dv ? a(830, 960) : a(1000, 1180)) * k, a(0.0048, 0.0065), pas ? 0.32 : 0.55], [a(1550, 1900) * k, a(0.002, 0.003), pas ? 0.06 : 0.17]], ph = M.map(() => rnd() * 0.5);   // la corne, étouffée par la terre
+                const f0 = (dv ? a(74, 84) : a(84, 96)), tp = gal ? 0.032 : pas ? 0.02 : 0.026; let p1 = 0, p2 = 0, b1 = 0, b2 = 0, b3 = 0;
+                for (let i = Math.floor(t0 * sr), j = 0; i < n; i++, j++) { const t = j / sr; if (t > 0.22) break; let v = 0; const gl = 1 + 0.6 * Math.exp(-t / 0.003), at = Math.min(1, t / (pas ? 0.0016 : 0.0007));
+                    for (let m = 0; m < 3; m++) { const q = M[m]; ph[m] += 2 * Math.PI * q[0] * gl / sr; v += Math.sin(ph[m]) * q[2] * Math.exp(-t / q[1]); }
+                    const gs = 1 + 0.75 * Math.exp(-t / 0.009); p1 += 2 * Math.PI * f0 * gs / sr; p2 += 2 * Math.PI * f0 * 2.17 * gs / sr; v += (0.72 * Math.sin(p1) * Math.exp(-t / tp) + 0.55 * Math.sin(p2) * Math.exp(-t / (tp * 0.6))) * (0.55 + 0.45 * P);   // le poids : le sol qui sonne
+                    const w = rnd() * 2 - 1; b1 += (w - b1) * 0.3; b2 += (b1 - b2) * 0.12; b3 += (b2 - b3) * 0.03; v += (b1 - b2) * 1.1 * P * Math.exp(-t / 0.0035) + (b2 - b3) * 1.5 * P * Math.exp(-t / 0.016);   // la terre qui s'écrase
                     d[i] += v * g * at; } };
-            const ec = a(0.012, 0.02); coup(0.001, 1, 1); coup(0.001 + ec, a(0.3, 0.5), a(1.1, 1.25));   // les talons, puis la pince
-            for (let i = 0, N = Math.round((gal ? 9 : pas ? 2 : 5) * a(0.7, 1.3)); i < N; i++) { const i0 = Math.floor(a(0.018, gal ? 0.2 : 0.13) * sr), f = a(1500, 3800), g = a(0.02, 0.065) * P, k = a(0.0015, 0.004); let p = rnd() * 6; for (let j = 0; j < sr * 0.02 && i0 + j < n; j++) { p += 2 * Math.PI * f / sr; d[i0 + j] += Math.sin(p) * g * Math.exp(-j / sr / k) * (0.6 + 0.4 * (rnd() * 2 - 1)); } }   // les graviers
-            let p = 0; for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * 0.75); p = Math.max(p, Math.abs(d[i])); } const fd = Math.floor(sr * 0.05); for (let i = 0; i < n; i++) d[i] *= 0.95 / p * Math.min(1, (n - i) / fd); return d; }
+            const ec = a(0.005, 0.009); coup(0.001, 1, 1); coup(0.001 + ec, a(0.25, 0.42), a(1.05, 1.14));   // les talons, puis la pince
+            if (!pas) { const i0 = Math.floor(a(0.035, 0.05) * sr), T = gal ? 0.05 : 0.03, g = gal ? 0.085 : 0.045; let b1 = 0, b2 = 0, gr = 0; for (let i = i0; i < n; i++) { const t = (i - i0) / sr, w = rnd() * 2 - 1; b1 += (w - b1) * 0.42; b2 += (b1 - b2) * 0.13; if (rnd() < 260 / sr) gr = a(0.5, 1); gr *= 0.9965; d[i] += (b1 - b2) * g * (0.6 + 2.2 * gr) * Math.min(1, t / 0.012) * Math.exp(-t / T); } }   // ce que le pied arrache et qui retombe
+            let p = 0; for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * 0.6); p = Math.max(p, Math.abs(d[i])); } const fd = Math.floor(sr * 0.05); for (let i = 0; i < n; i++) d[i] *= 0.95 / p * Math.min(1, (n - i) / fd); return d; }
         function sabotChemin(rang, gain, vk, t0, out) {
             const al = vk > 0.9 ? 'GALOP' : vk < 0.6 ? 'PAS' : 'TROT', L = SABT[rang + al] || (SABT[rang + al] = []); if (L.length < 6) { const d = sabotTerre(rang, al, audioCtx.sampleRate), b = audioCtx.createBuffer(1, d.length, audioCtx.sampleRate); b.getChannelData(0).set(d); L.push(b); }
             let k = Math.floor(Math.random() * L.length); if (k === L.der && L.length > 1) k = (k + 1) % L.length; L.der = k; const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = L[k]; src.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = gain * (al === 'GALOP' ? 1.55 : al === 'TROT' ? 1.75 : 1.1);
@@ -13758,7 +13774,7 @@ void main() { vT = uv;
         function priseRaide() {
             if (window.FORCE_RAIDE != null) return window.FORCE_RAIDE; if (window.BB_ON) return selectedAnimal === 'LIEVRE' || selectedAnimal === 'LAPIN' ? 1 : 0.6; if (!['LIEVRE', 'LAPIN', 'RENARD', 'CHEVREUIL'].includes(selectedAnimal)) return 0; const lp = selectedAnimal === 'LAPIN', T = state.elapsed - (state.launchT || state.elapsed), las = state.animalState === 'TIRED' || (state.fatVue || 0) > 0.55;
             return mSm((T - (lp ? 50 : 110)) / (lp ? 110 : 230)) * (las ? 1 : 0.45); }
-        function gltfGait(G, v, dt, pose) { const r = gltfGait0(G, v, dt, pose); if (!G.mort) return r; mortMix(G, dt); return G.mort.seq.reduce((k, s) => k * (1 - Math.min(1, s[1])), r); }
+        function gltfGait(G, v, dt, pose) { const r = gltfGait0(G, v, dt, pose); G.tVu = performance.now(); if (!G.mort) return r; mortMix(G, dt); return G.mort.seq.reduce((k, s) => k * (1 - Math.min(1, s[1])), r); }
         function gltfGait0(G, v, dt, pose) {
             if (G._dip) dipUndo(G);
             if (G.rdt) dt = G.rdt;   // l'animal qui se relève : l'animation va à son train, même si l'animal, lui, n'avance presque pas
@@ -13778,7 +13794,7 @@ void main() { vT = uv;
             else if (G.swimT) want = G.acts.idle ? 'idle' : G.acts.walk ? 'walk' : G.cur;   // v9.46 : à la nage, les membres sont menés par swimOverlay
             else if (vs > (G.cur === 'idle' ? 0.45 : 0.25) && G.ladder) {
                 const L = G.ladder, ci = L.findIndex(x => x[0] === G.cur); let i = 0;
-                for (let k = 1; k < L.length; k++) if (G.acts[L[k][0]] && vs >= L[k][1] * (k <= ci ? 0.85 : 1)) i = k;
+                for (let k = 1; k < L.length; k++) if (G.acts[L[k][0]] && vs >= (G.ask === 3 && L[k][0] === 'canter' ? 4.4 : G.ask === 1 && L[k][0] === 'trot' ? 3.1 : L[k][1]) * (k <= ci ? (L[k][0] === 'canter' || G.ask === 1 ? 0.92 : 0.85) : 1)) i = k;   // (v10.85) le trot que l'on demande (5,4 m/s) se voit au trot ; G.ask : l'allure demandée — au galop, il galope même lentement dans une terre lourde ; au pas, il ne trottine pas
                 want = L[i][0]; ts = Math.min(i ? 1.7 : 3, Math.max(0.55, vs / L[i][2]));
             }
             else if (vs > (G.cur === 'idle' ? 0.45 : 0.25)) {
@@ -15060,6 +15076,16 @@ void main() { vT = uv;
             if (Math.abs(a) > 0.002) { rotAbsMulti(G, 'ft1', wrap, B.nk1, [[AX_X, a * 0.7]]); rotAbsMulti(G, 'ft3', wrap, B.nk3, [[AX_X, a * 0.45]]); rotAbsMulti(G, 'fth', wrap, B.hd, [[AX_X, -a * 0.62]]); }
         }
         const _hlV = new THREE.Vector3();
+        // (v10.85) L'ENCOLURE DANS LE VIRAGE. Au pas, on écarte la rêne du dedans, l'encolure se plie et le nez montre où l'on va, puis le cheval tourne au court ; au trot, moitié moins ; au galop, il regarde à peine vers
+        // l'intérieur et c'est tout le corps qui s'incline. G.tn : l'ordre du cavalier (-1 à droite, 1 à gauche) pour le cheval du joueur ; pour les autres, ce que tourne leur cap. G.ouv : la rêne ouverte (voir riderAnim).
+        function horseTurnUndo(G, B) { const S = G._ra; if (S) for (const [k, b] of [['tnh', B.hd], ['tn3', B.nk3], ['tn1', B.nk1]]) if (S[k] && b && b.quaternion.equals(S[k].w)) b.quaternion.copy(S[k].base); }
+        function horseTurnPose(G, wrap, B, lacet) {
+            const dt = Math.min(0.1, G.dt || 0.016), w = (1 - (G.sw || 0)) * (1 - Math.min(1, G.jw || 0)); let t = G.tn;
+            if (t == null) { const d = G.lac == null || lacet == null ? 0 : wrapAngle(lacet - G.lac); G.lac = lacet; t = Math.abs(d) > 0.5 || (G.vs || 0) < 0.4 ? 0 : Math.max(-1, Math.min(1, d / dt / 1.5)); G.tnA = (G.tnA || 0) + (t - (G.tnA || 0)) * Math.min(1, dt * 2.5); t = Math.abs(G.tnA) < 0.06 ? 0 : G.tnA; }
+            const K = { idle: 0.62, walk: 0.62, trot: 0.36, canter: 0.24, gallop: 0.17, sprint: 0.13 }[G.cur] || 0, O = { idle: 1, walk: 1, trot: 0.5, canter: 0.22, gallop: 0.14, sprint: 0.1 }[G.cur] || 0, r = Math.min(1, dt * 4);
+            G.tnK = (G.tnK || 0) + (K - (G.tnK || 0)) * r; G.ouvK = (G.ouvK || 0) + (O - (G.ouvK || 0)) * r; t = Math.max(-1, Math.min(1, t)); G.ouv = t * G.ouvK * w; const a = t * G.tnK * w;
+            if (Math.abs(a) < 0.004 || !B.nk1 || !B.hd) return;
+            rotAbsMulti(G, 'tn1', wrap, B.nk1, [[AX_Y, a * 0.34]]); rotAbsMulti(G, 'tn3', wrap, B.nk3, [[AX_Y, a * 0.36]]); rotAbsMulti(G, 'tnh', wrap, B.hd, [[AX_Y, a * 0.3], [AX_X, Math.abs(a) * 0.12]]); }
         // (v10.51) LE CHEVAL D'APLOMB DANS LA PENTE. Dans un dévers, le corps d'un cheval ne se couche pas avec le terrain : il reste droit, le membre d'amont se plie, celui d'aval s'allonge, l'épaule et la hanche
         // cèdent un peu. Dans la pente en long, le corps la suit presque, les membres tombent droit. HORSE_ROLL, HORSE_PITCH : la part du dévers et de la pente que prend le corps ; LEG_PLUMB : celle que les membres rattrapent en long.
         // Chaque sabot est posé sur SON sol : on relève sa hauteur dans l'animation, puis on plie le membre (HORSE_LEGS : épaule, coude, genou ; hanche, grasset, jarret) jusqu'à la retrouver au-dessus du terrain.
@@ -15123,13 +15149,13 @@ void main() { vT = uv;
             const JB = {}; for (const [k, re] of [['fuL', /^upperarm_l_/], ['fuR', /^upperarm_r_/], ['flL', /^lowerarm_l_/], ['flR', /^lowerarm_r_/], ['fhL', /^hand_l_/], ['fhR', /^hand_r_/],
                 ['huL', /^upperleg_l_/], ['huR', /^upperleg_r_/], ['hlL', /^lowerleg_l_/], ['hlR', /^lowerleg_r_/], ['hfL', /^foot_l_/], ['hfR', /^foot_r_/], ['nk1', /^neck_01_/], ['nk3', /^neck_03_/], ['hd', /^head_016$/], ['sp', /^spine_03_/]]) JB[k] = boneOf(root, re);
             JB.nas = []; root.traverse(o => { if (o.isBone && /^(inner|outer)nostril_[lr]_0/.test(o.name)) JB.nas.push(o); });
-            const G = wrap.userData.gltf; G.rest = rest0; G.sc = sc; G.coatU = meshes.Body && meshes.Body.material.userData.coat; G.ladder = [['walk', 0, 1.27 * sc], ['trot', 2.6, 3.0 * sc], ['canter', 4.6, 4.83 * sc], ['gallop', 8.3, 7.2 * sc], ['sprint', 11.3, 10.4 * sc]];
+            const G = wrap.userData.gltf; G.rest = rest0; G.sc = sc; G.coatU = meshes.Body && meshes.Body.material.userData.coat; G.ladder = [['walk', 0, 1.27 * sc], ['trot', 2.6, 3.0 * sc], ['canter', 6.2, 4.83 * sc], ['gallop', 8.3, 7.2 * sc], ['sprint', 11.3, 10.4 * sc]];
             // de loin, les crins, les yeux et le harnachement fin ne se voient plus : on les laisse tomber (beaucoup de sommets)
             const fine = [meshes.Hair, meshes.material, meshes.Saddle_2].filter(Boolean), wp = new THREE.Vector3(), fw = new THREE.Vector3();
             wrap.rotation.order = 'YXZ';
-            G.post = () => { wrap.getWorldPosition(wp); let snap = false; const far = wp.distanceToSquared(camera.position) > 55 * 55; for (const o of fine) o.visible = !far; horseLegsUndo(G);
+            G.post = () => { wrap.getWorldPosition(wp); let snap = false; const far = wp.distanceToSquared(camera.position) > 55 * 55; for (const o of fine) o.visible = !far; horseLegsUndo(G); horseTurnUndo(G, JB); let lacet = null;
                 // la pente : le cheval suit le terrain, les antérieurs plus bas en descente, plus haut en montée (sans quoi l'arrière-main entre dans le sol en descendant)
-                { const groundHeight = G.jumpK != null ? reliefHeight : window_gH; fw.set(0, 0, 1).transformDirection(wrap.matrixWorld); fw.y = 0; const fl = fw.length();
+                { const groundHeight = G.jumpK != null ? reliefHeight : window_gH; fw.set(0, 0, 1).transformDirection(wrap.matrixWorld); fw.y = 0; const fl = fw.length(); lacet = fl > 1e-3 ? Math.atan2(fw.x, fw.z) : null;
                   if (fl > 1e-3) { fw.multiplyScalar(0.8 * HB.H / 1.62 / fl); const sl = Math.atan2(groundHeight(wp.x - fw.x, wp.z - fw.z) - groundHeight(wp.x + fw.x, wp.z + fw.z), 1.6 * HB.H / 1.62);
                     const nowT = performance.now(); snap = G.slope == null || !(nowT - (G.postT || 0) < 400); G.postT = nowT;   // (v10.02) le cheval qui réapparaît (on descend, on le retrouve) prend la pente d'ici tout de suite, pas celle de l'endroit où on l'avait laissé
                     G.slope = snap ? sl : G.slope + (sl - G.slope) * Math.min(1, (G.dt || 0.016) * 8); G.dn = ditchD(wp.x, wp.z) > 0.05 || ditchD(wp.x + fw.x, wp.z + fw.z) > 0.05 || ditchD(wp.x - fw.x, wp.z - fw.z) > 0.05 ? 1 : 0; const pm = G.dn ? 0.75 : 0.45; wrap.rotation.x = Math.max(-pm, Math.min(pm, G.slope * HORSE_PITCH));   // (v10.55) sur la berge d'un fossé, il se dresse ou il plonge pour en sortir ou y descendre
@@ -15137,7 +15163,7 @@ void main() { vT = uv;
                     const sx = fw.z * 0.3 / (0.8 * HB.H / 1.62), sz = -fw.x * 0.3 / (0.8 * HB.H / 1.62), rl = Math.atan2(groundHeight(wp.x + sx, wp.z + sz) - groundHeight(wp.x - sx, wp.z - sz), 0.6);
                     G.roll = snap || G.roll == null ? rl : G.roll + (rl - G.roll) * Math.min(1, (G.dt || 0.016) * 8); wrap.rotation.z = Math.max(-0.35, Math.min(0.35, G.roll)) * HORSE_ROLL; } }
                 if (G.jp != null || (G.jw || 0) > 0.01) horseJumpPose(G, wrap, JB); else if (!far) horseIdlePose(G, wrap, JB);
-                if (!far) horseFatigue(G, wrap, JB);
+                if (!far) horseFatigue(G, wrap, JB); if (!far) horseTurnPose(G, wrap, JB, lacet);
                 // (v10.11) l'ajustement se fait DANS le modèle (root), jamais sur wrap : la hauteur de wrap, c'est l'endroit où est le cheval
                 if (G.ry0 == null) G.ry0 = root.position.y; if (!far) { const b = G.jumpK != null || (G.jw || 0) > 0.01 || ditchD(wp.x, wp.z) < 0.03 ? 0 : chevalSol(wp.x, wp.z, fw.x, fw.z) - window_gH(wp.x, wp.z); G.br = b > 0 ? Math.max(0, Math.min(b, 0.9, chevalSol(wp.x, wp.z, fw.x, fw.z) - wp.y)) : 0; }
                 if (!far) horseStance(G, wrap, snap);
@@ -16335,12 +16361,14 @@ void main() { vT = uv;
             const fwd = post * 0.05 + w.gal * 0.09 + w.canter * 0.02 * rock;
             // (v10.07) pour sonner au galop il se redresse (couché sur l'encolure, la trompe piquait du nez et l'embouchure tombait sous les lèvres) ; la nuque pliée par le geste (L.nk) n'est plus effacée ici
             const lean = 0.04 * w.walk + 0.1 * w.trot + post * 0.12 + w.canter * (0.14 + 0.07 * rock) * (1 - 0.4 * A.sonL) + w.gal * (0.5 + 0.04 * rock) * (1 - 0.7 * A.sonL);
-            hset(A, 'spine_01', -lean * 0.5, w.walk * 0.04 * Math.sin(f), w.walk * 0.03 * Math.sin(f)); hset(A, 'spine_02', -lean * 0.3); hset(A, 'spine_03', -lean * 0.2);
+            const ov = G.ouv || 0, ov1 = Math.max(-1, Math.min(1, G.tn != null ? G.tn : G.tnA || 0)) * (1 - Math.min(1, G.jw || 0));   // (v10.85) le virage : les épaules tournent avec le cheval, la main du dedans s'écarte, celle du dehors cède
+            hset(A, 'spine_01', -lean * 0.5, w.walk * 0.04 * Math.sin(f) + ov1 * 0.05, w.walk * 0.03 * Math.sin(f)); hset(A, 'spine_02', -lean * 0.3, ov1 * 0.07); hset(A, 'spine_03', -lean * 0.2, ov1 * 0.05);
             hset(A, 'neck_01', lean * 0.55 * (nk ? 1 - nk[2] : 1) + (nk ? nk[0] : 0), 0, nk ? nk[1] : 0); hset(A, 'pelvis', 0, w.walk * 0.05 * Math.sin(f));
             for (const [s, sx] of [['l', 1], ['r', -1]]) {
                 hset(A, 'thigh_' + s, -post * 0.22 + w.gal * 0.12); hset(A, 'calf_' + s, post * 0.25 - w.gal * 0.2); hset(A, 'foot_' + s, w.gal * 0.15 + post * 0.05);
                 const give = (w.canter + w.gal) * 0.27 * Math.sin(f + 1.2) + w.walk * 0.15 * Math.sin(f * 2 + 1) + w.trot * 0.04 * Math.sin(f * 2);   // les mains suivent la bouche du cheval : l'épaule et le coude souples, elles avancent et reviennent avec l'encolure
-                hset(A, 'upperarm_' + s, 0.1 * w.gal + give * 0.75); hset(A, 'lowerarm_' + s, -give * 0.55 - 0.15 * w.gal); hset(A, 'hand_' + s, -give * 0.35);   // le poignet souple, sans casser
+                const od = Math.max(0, ov * sx), oh = Math.max(0, -ov * sx);   // la rêne d'ouverture (od), la rêne du dehors qui cède (oh)
+                hset(A, 'upperarm_' + s, 0.1 * w.gal + give * 0.75 + oh * 0.22 - od * 0.1, 0, sx * (od * 0.62 - oh * 0.1)); hset(A, 'lowerarm_' + s, -give * 0.55 - 0.15 * w.gal, sx * od * 0.3); hset(A, 'hand_' + s, -give * 0.35);   // le poignet souple, sans casser
                 if (SN && SN.sd === s) riderSonne(A, SN, sw);
             }
             if (A.body) { A.body.position.y = A.y0 + up; A.body.position.z = A.z0 + fwd; }
@@ -18876,6 +18904,7 @@ void main() { vT = uv;
         }
         function gaitName(b, v, sprint) {
             if (v < 0.2) return 'Arrêt';
+            if (b.kind === 'horse') { const C = isMounted() ? chevalAllure() : null; if (C && !sprint) return C.al === 'walk' ? 'Pas' : C.al === 'trot' ? 'Trot' : v < 13.5 ? 'Galop de chasse' : 'Grand galop'; }   // (v10.85) le nom de l'allure que l'on voit
             if (b.kind === 'horse') return sprint ? 'Galop à fond de train' : v < 2.5 ? 'Pas' : v < 6 ? 'Trot' : v < 13.5 ? 'Galop de chasse' : 'Grand galop';
             return sprint ? 'Sprint' : v < 1.9 ? 'Marche' : v < 3.0 ? 'Petite foulée' : v < 4.2 ? 'Course' : 'Course rapide';
         }
@@ -19588,16 +19617,21 @@ void main() { vT = uv;
             }
             else if (keys.w) { want = yaw; if ((state.gait || 0) === 0) state.gait = 1; }   // Z seul : il va vers où l'on regarde (la souris)
             const v = state.playerSpeed || 0;
-            if (want != null) {   // il tourne progressivement : serré au pas, large au galop ; à l'arrêt, il pivote sur les hanches
-                // (v9.88) au galop, le virage tient à ce que le pied accroche (≈ 1 g pour un cheval franc, moins pour un jeune, un trotteur raide, un cheval fourbu) : ω = a / v ; la race, l'âge, le cavalier
-                const Ap = state.horseApt, R = state.horseRide, ag = (Ap && Ap.mani || 1) * (R && R.age != null ? (R.age <= 5 ? 0.88 : R.age >= 16 ? 0.94 : R.age >= 7 ? 1.05 : 1) : 1) * (0.9 + 0.2 * riderTech()) * (state.body.horse && state.body.horse.fond < 25 ? 0.88 : 1);
-                const rate = v < 1.2 ? 2.2 : Math.min(v < 4 ? 1.6 : 1.45, Math.max(0.42, 9.81 * ag / v)), dd = wrapAngle(want - state.hd);
-                state.hd += Math.max(-rate * dt, Math.min(rate * dt, dd));
-                if (!state.autoRide && (keys.a || keys.d)) camera.rotation.y += wrapAngle(state.hd - camera.rotation.y) * Math.min(1, dt * (VIEW.tp ? 2 : 3));   // le regard (et la caméra) suit l'encolure
-            }
+            const tire = !state.autoRide && !!(keys.a || keys.d); if (tire) state.rene = 0.5; else state.rene = Math.max(0, (state.rene || 0) - dt);
+            // (v9.88) au galop, le virage tient à ce que le pied accroche (≈ 1 g pour un cheval franc, moins pour un jeune, un trotteur raide, un cheval fourbu) : ω = a / v ; la race, l'âge, le cavalier
+            const Ap = state.horseApt, R = state.horseRide, ag = (Ap && Ap.mani || 1) * (R && R.age != null ? (R.age <= 5 ? 0.88 : R.age >= 16 ? 0.94 : R.age >= 7 ? 1.05 : 1) : 1) * (0.9 + 0.2 * riderTech()) * (state.body.horse && state.body.horse.fond < 25 ? 0.88 : 1);
+            const rate = v < 1.2 ? 2.2 : Math.min(v < 4 ? 1.6 : 1.45, Math.max(0.42, 9.81 * ag / v));
+            // (v10.85) LE VIRAGE. L'ordre d'abord (la rêne, le regard), l'encolure qui se plie, puis le corps qui vient, et il se redresse de même : plus de rotation qui commence et s'arrête d'un coup. Au pas, serré et vite engagé ; au galop, il lui faut une demi-foulée.
+            let omT = 0; if (tire) omT = keys.a ? rate : -rate; else if (want != null && !(state.rene > 0 && Math.abs(state.om || 0) > 0.06 && !state.autoRide)) omT = Math.max(-rate, Math.min(rate, wrapAngle(want - state.hd) * (v < 4 ? 3.6 : 4.2)));
+            const tauV = state.autoRide ? 0.05 : v < 4 ? 0.17 : v < 9 ? 0.22 : 0.27; state.om = (state.om || 0) + (omT - (state.om || 0)) * Math.min(1, dt / tauV); if (want == null && Math.abs(state.om) < 0.02) state.om = 0;
+            if (want != null || state.rene > 0) { state.hd += state.om * dt;
+                // le regard suit l'encolure et va un peu au-devant, vers l'intérieur du virage ; il ne traîne plus derrière elle
+                if (!state.autoRide && state.rene > 0) camera.rotation.y += state.om * dt + wrapAngle(state.hd + state.om * (v < 4 ? 0.16 : 0.1) - camera.rotation.y) * Math.min(1, dt * (tire ? 2.6 : 1.6)); }
+            else state.om = 0;
+            state.flex = (state.flex || 0) + (omT / 1.5 - (state.flex || 0)) * Math.min(1, dt / 0.16);   // l'encolure : elle obéit à la main, avant le corps
             const moving = want != null && (state.gait || 0) > 0;
             { const om = state.hdPrev == null ? 0 : wrapAngle(state.hd - state.hdPrev) / Math.max(dt, 1e-3); state.hdPrev = state.hd;
-              const tgt = Math.max(-0.22, Math.min(0.22, -Math.atan(om * v / 9.81) * 0.6 * Math.min(1, v / 6)));   // à droite, il se penche à droite — d'autant plus qu'il va vite
+              const tgt = Math.max(-0.36, Math.min(0.36, -Math.atan(om * v / 9.81) * (v < 7 ? 0.6 : 0.85) * Math.min(1, v / 5)));   // à droite, il se penche à droite — d'autant plus qu'il va vite (v10.85 : au galop, jusqu'à vingt degrés)
               state.lean = (state.lean || 0) + (tgt - (state.lean || 0)) * Math.min(1, dt * 5); }
             const Bd = activeBody();
             if (window.BOT_EFFORT && state.gaitEff != null && Bd.effort !== state.gaitEff) { state.extEffort = true; state.gait = Bd.effort >= 70 ? 3 : Bd.effort >= 55 ? 2 : 1; }   // le pilote automatique des essais règle l'effort lui-même
@@ -19643,7 +19677,7 @@ void main() { vT = uv;
                 const lx = _slB.x * k - _slB.z * s, lz = _slB.x * s + _slB.z * k, r = SELLE.neuf ? 1 : Math.min(1, dt * (jk != null || (VIEW.gl && VIEW.gl.jp != null) ? 14 : 3.5)); SELLE.neuf = false;
                 O.x += (lx - O.x) * r; O.y += (_slB.y - O.y) * r; O.z += (lz - O.z) * r;
                 g.position.x += O.x * k + O.z * s; g.position.z += -O.x * s + O.z * k; g.position.y += O.y; }
-            const n0 = camera.near, z0 = camera.rotation.z, lean = (state.lean || 0) * 0.45, hv = horseView.visible; horseView.visible = false;
+            const n0 = camera.near, z0 = camera.rotation.z, lean = -(state.lean || 0) * 0.5, hv = horseView.visible; horseView.visible = false;
             { const d = Math.abs(wrapAngle(camera.rotation.y - (state.hd ?? camera.rotation.y))); camera.near = SELLE.near + Math.max(0.3 * Math.min(1, d / 1.1), VIEW.gl && VIEW.gl.jp != null ? 0.16 * Math.min(1, VIEW.gl.jw * 1.5) : 0); }   // de côté et en arrière : ses propres épaules aussi
             camera.updateProjectionMatrix(); if (lean) camera.rotation.z = z0 + lean;
             lashMoi(dt); postRender();
@@ -19657,7 +19691,7 @@ void main() { vT = uv;
             // (v10.58) VU DE LA SELLE : le vrai cheval et le vrai cavalier, ceux de la troisième personne — l'encolure, la crinière, les oreilles, les rênes, les mains gantées sont les leurs
             const sub = !tp && state.gameStarted && !state.phase && !state.inAbois && !state.inBoat && !state.fallAnim && isMounted() && !state.mountAnim && !!HUMAN.skinGeo;
             if (!tp && !sub) { if (VIEW.g) VIEW.g.visible = false; if (VIEW.wasTp) { VIEW.wasTp = false; if (ch) ch.style.visibility = ''; }
-                const lean = state.gameStarted && isMounted() && !state.fallAnim ? (state.lean || 0) * 0.45 : 0, z0 = camera.rotation.z;   // de la selle, l'horizon s'incline dans le virage
+                const lean = state.gameStarted && isMounted() && !state.fallAnim ? -(state.lean || 0) * 0.45 : 0, z0 = camera.rotation.z;   // de la selle, l'horizon s'incline dans le virage (v10.85 : du bon côté — la caméra regarde vers -z, le corps vers +z : le signe est l'inverse de celui du corps ; il penchait vers l'extérieur)
                 if (lean) camera.rotation.z = z0 + lean; postRender(); if (lean) camera.rotation.z = z0; return; }
             if (tp && !VIEW.wasTp) { VIEW.wasTp = true; if (ch) ch.style.visibility = 'hidden'; } else if (sub && VIEW.wasTp) { VIEW.wasTp = false; if (ch) ch.style.visibility = ''; }
             const now = performance.now() / 1000, dt = Math.min(0.1, now - (VIEW.last || now)); VIEW.last = now;
@@ -19677,7 +19711,7 @@ void main() { vT = uv;
             if (MA) { VIEW.g.position.set(MA.x, MA.y, MA.z); VIEW.g.rotation.set(0, MA.yaw + Math.PI, 0); VIEW.footHd = MA.yaw; if (MA.P) mountPoseApply(VIEW.g, VIEW.footG, MA.P); }   // (v9.89) l'avatar qui monte, qui descend : le cheval est celui de la scène
             const jk = mounted && state.jumpT > 0 ? 1 - state.jumpT / state.jumpDur : null;
             if (VIEW.horseG && VIEW.gl) { sautMene(VIEW.gl, jk, mounted && jk == null ? state.jumpPre : null, dt, jk != null || state.jumpPre != null ? state.jumpH : 0); sautCorps(VIEW.horseG, VIEW.gl, null, mounted ? state.lean || 0 : 0); }
-            if (mounted && VIEW.gl) { chevalVu(VIEW.gl, state.body.horse); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} }
+            if (mounted && VIEW.gl) { VIEW.gl.tn = state.jumpT > 0 ? 0 : state.flex || 0; VIEW.gl.ask = state.gait; chevalVu(VIEW.gl, state.body.horse); try { gltfGait(VIEW.gl, v, dt); } catch (e) {} }
             if (sub) { selleRendu(dt, v, jk); return; }
             // la caméra : derrière et un peu au-dessus, selon le regard (souris) ; elle se rapproche si un arbre la gêne
             const yaw = camera.rotation.y, pitch = Math.max(-0.55, Math.min(0.4, camera.rotation.x)), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
@@ -19831,15 +19865,16 @@ void main() { vT = uv;
 
             // Allures du cheval : pas (4 temps), trot (2 temps), galop (3 temps, balancier de l'encolure)
             const TWO = Math.PI * 2;
+            const CV = mounted && v > 0.3 ? chevalAllure() : null, aV = CV && CV.al;   // (v10.85) le balancement suit la foulée du cheval que l'on voit
             const freq = v < 0.3 ? 0 : mounted ? (v < 4 ? 0.9 : v < 12 ? 1.4 : 1.9) : 1.6 + v * 0.12;
-            state.gaitPhase = (state.gaitPhase + dt * freq) % 1;
+            state.gaitPhase = CV ? CV.ph : (state.gaitPhase + dt * freq) % 1;
             const ph = state.gaitPhase;
             let bob = 0;
             if (v > 0.3) {
                 if (!mounted) bob = Math.sin(TWO * ph * 2) * 0.035;
-                else if (v < 4) bob = Math.sin(TWO * ph * 2) * 0.015;
-                else if (v < 12) bob = Math.abs(Math.sin(TWO * ph)) * 0.05 - 0.025;   // trot enlevé
-                else bob = Math.sin(TWO * ph) * 0.07;                                    // galop : mouvement de bascule
+                else if (aV ? aV === 'walk' : v < 4) bob = Math.sin(TWO * ph * 2) * 0.015;
+                else if (aV ? aV === 'trot' : v < 12) bob = Math.abs(Math.sin(TWO * (ph - (CV ? 0.18 : 0)))) * 0.05 - 0.025;   // trot enlevé
+                else bob = Math.sin(TWO * (ph - (CV ? 0.38 : 0))) * (aV === 'canter' ? 0.05 : 0.07);                                    // galop : mouvement de bascule, au plus haut pendant la suspension
             }
             state.jumpCd = Math.max(0, (state.jumpCd || 0) - dt);
             if (v > 0.3) state.moveDir = { x: move.x, z: move.z };
