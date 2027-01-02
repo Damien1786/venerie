@@ -1,6 +1,7 @@
 // (v9.80) node tests/film_coup.js MODE(EPIEU|DAGUE|RECU) [ANIMAL] [nom] : le film de l'hallali d'un animal servi à l'arme blanche.
 // Un enregistrement fabriqué (15 s de chasse, puis 35 s d'abois : la meute en arc, le piqueux à pied qui prend le flanc, son cap enregistré étant celui de sa marche),
 // puis le film ; au dernier plan, sept instants (de 3 s avant le coup à 3,3 s après) : la vue du film, une vue de près de côté, une vue de l'autre côté.
+// FOUG=1 : en pleines hautes fougères ; MAP=clé du territoire. Aucune étiquette de chien ne doit rester sur le film.
 // Sortie : la distance piqueux-animal, l'abaissement du corps (la fente), l'arme visible ; les images dans captures/film_coup_*.png
 const { chromium } = require('playwright'); const path = require('path');
 const MODE = process.argv[2] || 'EPIEU', AN = process.argv[3] || 'SANGLIER', OUT = path.join(__dirname, '..', 'captures', 'film_coup_' + (process.argv[4] || MODE + '_' + AN) + '_');
@@ -8,10 +9,10 @@ const MODE = process.argv[2] || 'EPIEU', AN = process.argv[3] || 'SANGLIER', OUT
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/film|étalonnage/i.test(m.text())) console.log('LOG', m.text().slice(0, 300)); });
   require('fs').mkdirSync(path.join(__dirname, '..', 'captures'), { recursive: true });
   await p.goto('file://' + path.resolve(__dirname, '..', process.env.FILE || 'simulateur_venerie_pro.html')); await p.waitForTimeout(300);
-  await p.evaluate(a => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: pickMapFor(a), seed: 4242, animal: a, level: 'DEBUTANT', autostart: true })), AN);
+  if (process.env.MAP) await p.evaluate(m => localStorage.setItem('venerie-map', m), process.env.MAP); await p.evaluate(([a, m]) => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: m || pickMapFor(a), seed: 4242, animal: a, level: 'DEBUTANT', autostart: true })), [AN, process.env.MAP]);
   await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 180000 });
-  await p.evaluate(() => { window.NO_FILM = true; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 200000 });
-  await p.waitForTimeout(3000);
+  await p.evaluate(() => { window.NO_FILM = true; startGame(); }); await p.waitForFunction(() => { try { return state.gameStarted; } catch (e) { return false; } }, null, { timeout: 200000 });
+  await p.waitForTimeout(3000); await p.evaluate(f => { window.NO_FILM = true; window.__foug = f; }, !!process.env.FOUG);
   const r = await p.evaluate(mode => {
     window.__fs = filmStep; window.filmStep = () => {};
     // un endroit dégagé près du départ
@@ -19,6 +20,7 @@ const MODE = process.argv[2] || 'EPIEU', AN = process.argv[3] || 'SANGLIER', OUT
     for (let r = 20; r < 400 && !B; r += 20) for (let a = 0; a < 6.28; a += 0.4) { const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; let ok = true;
       for (let dx = -100; dx <= 12; dx += 6) for (let dz = -10; dz <= 24; dz += 6) { const T = getTerrainData(x + dx, z + dz); if (T.water || woodDensity(x + dx, z + dz) > 0.15 || (T.cover || 0) > 0.3 || !obsFree(x + dx, z + dz, 1)) ok = false; }
       if (ok) { B = { x, z }; break; } }
+    if (window.__foug) { B = null; let bh = 0; for (let x = -900; x < 900; x += 15) for (let z = -900; z < 900; z += 15) { let m = 9; for (const [u, v] of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4], [5, 5]]) m = Math.min(m, fougAt(x + u, z + v) > 0.25 && obsFree(x + u, z + v, 0.8) ? fougH(x + u, z + v) : 0); if (m > bh) { bh = m; B = { x, z }; } } console.log('LOG film : fougères de', bh.toFixed(2), 'm'); }
     if (!B) B = { x: c.x, z: c.z - 30 };
     state.elapsed = 300; state.hasLaunched = true; const H = pack.slice(0, 12), N = 200, S = [], iB = FILM_ST.indexOf('BAYED');
     for (let i = 0; i < N; i++) { const t = 300 - (N - 1 - i) * 0.25, u = i * 0.25, s = new Float32Array(FILM_HD + H.length * 5); s[17] = s[18] = s[19] = NaN;
@@ -50,7 +52,7 @@ const MODE = process.argv[2] || 'EPIEU', AN = process.argv[3] || 'SANGLIER', OUT
     await p.waitForTimeout(600); await p.screenshot({ path: OUT + tag + '.png' }); };
   for (const [tag, e] of [['a_garde', -3], ['b_garde2', -0.5], ['c_avance', 0.45], ['d_coup', 0.84], ['e_tient', 1.4], ['f_retire', 2.3], ['g_fin', 3.3]]) {
     await adv(`FILM.cur && FILM.cur.serve && (FILM.cur.ta + FILM.tau * FILM.cur.sp - FILM.plan.t1) >= ${e}`);
-    await shot(tag); await shot(tag + '_pres', tag === 'a_garde' ? 5 : 4.2); await shot(tag + '_dos', -4.2);
+    await shot(tag); { const n = await p.evaluate(() => [...document.querySelectorAll('#etiquettes .etq')].filter(e => e.style.display !== 'none' && e.style.visibility !== 'hidden').length); if (n) console.log('ÉCHEC', n, 'étiquettes figées sur le film'); } await shot(tag + '_pres', tag === 'a_garde' ? 5 : 4.2); await shot(tag + '_dos', -4.2);
     console.log(tag, await p.evaluate(() => JSON.stringify({ on: FILM.on, i: FILM.i, e: FILM.cur && +(FILM.cur.ta + FILM.tau * FILM.cur.sp - FILM.plan.t1).toFixed(2), w: +FARM.w.toFixed(2), d: +Math.hypot(animalGroup.position.x - VIEW.g.position.x, animalGroup.position.z - VIEW.g.position.z).toFixed(2), vy: +(VIEW.g.position.y - groundHeight(VIEW.g.position.x, VIEW.g.position.z)).toFixed(2), wv: FARM.g && [FARM.g.EPIEU.visible, FARM.g.DAGUE.visible], err: FARM.err })));
   }
   console.log('cal', await p.evaluate(() => JSON.stringify(FARM.cal, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)));

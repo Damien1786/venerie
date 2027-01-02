@@ -10858,7 +10858,7 @@ void main() { vT = uv;
             const t0 = performance.now();   // un peu à chaque image, sans saccade ; tout d'un coup quand on arrive quelque part
             for (let k = 0; k < needV.length && (force || performance.now() - t0 < 5); k++) buildVegTile(needV[k][1], needV[k][0] < Math.max(GFX.lodK ? 95 : 0, needV[k][1].lodD * vk * (GFX.lodK || 1)));
             for (let k = 0; k < needG.length && (force || (k < 1 && (needG[k][1].job || STREAM.g <= 0))); k++) { if (groundTileHi(needG[k][1], force ? 0 : 4)) STREAM.g = 0.25; }
-            grassTick(force); fougTick(force); tapisTick(force); reliefTick(force); bldStream(force);
+            grassTick(force); fougTick(force); try { foulTick(force); } catch (e) {} tapisTick(force); reliefTick(force); bldStream(force);
         }
         // La végétation est découpée en tuiles de 125 m : seules les tuiles devant la caméra sont dessinées
         // (le monde fait 3 ou 6 km : on ne construit que les tuiles proches du piqueux, et on lâche les lointaines)
@@ -11212,7 +11212,15 @@ void main() { vT = uv;
             for (let i = 0; i < 2600; i++) { const a = rng() * 6.283, d = 246 * Math.sqrt(rng()), px = 768 + Math.cos(a) * d, py = 256 + Math.sin(a) * d, an = rng() * 6.283, v = 0.34 + 0.7 * rng() * rng() + 0.15 * i / 2600; if (d > 150 && rng() < (d - 150) / 110) continue; x.save(); x.translate(px, py); x.rotate(an); x.fillStyle = x.strokeStyle = g(v); const u = rng();
                 if (d > 228) { x.restore(); continue; } if (u < 0.3) { x.beginPath(); x.ellipse(0, 0, 9 + 7 * rng(), 3 + 3 * rng(), 0, 0, 6.283); x.fill(); } else if (u < 0.45) { x.lineWidth = 1.5; x.beginPath(); x.moveTo(-14, 0); x.quadraticCurveTo(0, 4, 16, 0); x.stroke(); } else for (let k = -12; k < 13; k += 3.4) { const w = 6 * (1 - (k + 12) / 32); x.lineWidth = 2; x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 2, -w); x.moveTo(k, 0); x.lineTo(k + 2, w); x.stroke(); } x.restore(); }
             const t = new THREE.CanvasTexture(c); t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return t; })();
-        const FOUG_MAT = (() => { const m = grassMat(fougTex, 0.025); m.vertexColors = true; const f0 = m.onBeforeCompile; m.onBeforeCompile = sh => { f0(sh); sh.fragmentShader = sh.fragmentShader.replace('(0.45 + 0.4 * vUv.y)', '(0.16 + 0.34 * texture2D(map, vUv).g)'); }; m.customProgramCacheKey = () => 'fougere'; return m; })();   /* le givre, la neige : par places, la fronde rousse dessous se voit encore */
+        // (v10.82) LES FOUGÈRES FOULÉES : là où la meute tient les abois, prend ou fait curée, elle les couche ; sans cela l'animal, les chiens et le coup porté restaient cachés dessous. uFoul : x, z, rayon, part couchée.
+        const FOULU = { value: new THREE.Vector4(0, 0, 7, 0) }, FOULE = { t: 0 };
+        function foulTick(force) { const U = FOULU.value, n = performance.now(), dt = force ? 9 : Math.min(0.3, (n - FOULE.t) / 1000); FOULE.t = n; let c = null, r = 7;
+            if (FILM.on) { const s = FILM.cur; if (s && s.rig === 'ORBIT' && (s.last || s.k === 'abois')) { c = animalGroup.position; r = Math.max(7, Math.min(14, Math.hypot(c.x - camera.position.x, c.z - camera.position.z) + 2)); } }
+            else if (HAL.on) { c = HAL.a; r = 11; } else if (state.gameStarted && (state.inAbois || state.prise || state.mort)) c = animalGroup.position;
+            if (!c) { if (U.w && (FILM.on || Math.hypot(U.x - camera.position.x, U.y - camera.position.z) > 80)) U.w = 0; return; }
+            const d = Math.hypot(c.x - U.x, c.z - U.y); if (!U.w || d > U.z + 4) { U.x = c.x; U.y = c.z; U.z = r; U.w = force ? 1 : 0.02; return; }   // un nouvel endroit
+            const k = Math.min(1, dt * 0.7); U.x += (c.x - U.x) * k; U.y += (c.z - U.y) * k; U.z += (r - U.z) * k; U.w = Math.min(1, U.w + dt / 4); }   // quatre secondes de piétinement
+        const FOUG_MAT = (() => { const m = grassMat(fougTex, 0.025); m.vertexColors = true; const f0 = m.onBeforeCompile; m.onBeforeCompile = sh => { f0(sh); sh.uniforms.uFoul = FOULU; sh.vertexShader = 'uniform vec4 uFoul;\n' + sh.vertexShader.replace('transformed *= vec3(1.0, fade, 1.0);', 'float fo = uFoul.w * (1.0 - smoothstep(uFoul.z * 0.65, uFoul.z, length(ip - uFoul.xy) + 1.2 * sin(ip.x * 1.7 + ip.y * 2.3))); transformed *= vec3(1.0 + 0.3 * fo, fade * (1.0 - 0.84 * fo), 1.0 + 0.3 * fo);'); sh.fragmentShader = sh.fragmentShader.replace('(0.45 + 0.4 * vUv.y)', '(0.16 + 0.34 * texture2D(map, vUv).g)'); }; m.customProgramCacheKey = () => 'fougere'; return m; })();   /* le givre, la neige : par places, la fronde rousse dessous se voit encore */
         const FOUG_TON = FOUG.vert ? [[0.36, 0.44, 0.17], [0.42, 0.45, 0.18], [0.5, 0.42, 0.18], [0.5, 0.33, 0.16]] : SEASON_KEY === 'AUTOMNE' ? [[0.6, 0.34, 0.16], [0.52, 0.28, 0.13], [0.66, 0.47, 0.26], [0.42, 0.24, 0.13], [0.56, 0.4, 0.22], [0.47, 0.37, 0.18]] : [[0.52, 0.32, 0.18], [0.44, 0.26, 0.15], [0.6, 0.45, 0.28], [0.36, 0.23, 0.14]];
         function fougPen() { const B = { P: [], C: [], U: [], I: [] };
             // une fronde : le pied (x, z), l'azimut, la longueur, l'élévation au départ et au bout, la demi-largeur, la teinte, la torsion
@@ -18065,7 +18073,7 @@ void main() { vT = uv;
         function requestLock() {
             if (!state.gameStarted || state.phase === 'ASSEMBLEE' || state.phase === 'CARTE' || state.phase === 'HALLALI' || state.loupe || state.trompeMenu) return;
             const r = document.body.requestPointerLock();
-            if (r && r.catch) r.catch(() => setPaused(true));
+            if (r && r.catch) r.catch(() => { if (!FILM.on && (!state.phase || state.phase === 'BOIS')) setPaused(true); });   // (v10.82 : pas par-dessus le film ni l'hallali)
         }
         function setPaused(paused) {
             state.isPaused = paused;
@@ -29746,7 +29754,7 @@ void main() { vT = uv;
         function etqTxt(T, n1, l2, col) { const key = n1 + '|' + l2 + '|' + col; if (T.key === key) return; T.key = key; T.w = 0; T.el.textContent = ''; const b = document.createElement('b'); b.textContent = n1; T.el.appendChild(b); if (l2) { const i = document.createElement('span'); i.textContent = l2; if (col) i.style.color = col; T.el.appendChild(i); } }
         function etqFin(T) { T.el.remove(); const i = ETQ.L.indexOf(T); if (i >= 0) ETQ.L.splice(i, 1); }
         function etqTick(dt) {
-            if (!ETQ.box) return; dt = dt || 0.02; const ok = state.gameStarted && !state.phase && !state.loupe && !FILM.on && !window.BB_ON, W = innerWidth, H = innerHeight, v = ETQ.v, c = ETQ.c, P = [], pose = [];
+            if (!ETQ.box) return; dt = dt || 0.02; const ok = state.gameStarted && !state.phase && !state.loupe && !FILM.on && !window.BB_ON && !(window.ROOM && ROOM.open), W = innerWidth, H = innerHeight, v = ETQ.v, c = ETQ.c, P = [], pose = [];
             for (const T of ETQ.L) { let on = ok && T.s.visible; if (on) { v.copy(T.s.position).applyMatrix4(ETQ.M); on = v.z < 1 && Math.abs(v.x) < 1.02 && v.y < 1.1 && v.y > -1.05; }
                 if (on) P.push([T, (v.x + 1) / 2 * W, (1 - v.y) / 2 * H, T.s.position.distanceTo(c)]); else if (T.vu !== false) { T.el.style.display = 'none'; T.vu = false; T.lv = 0; T.la = null; } }
             for (const e of P) { const T = e[0]; T.ds = T.ds == null || Math.abs(T.ds - e[3]) > 20 ? e[3] : T.ds + (e[3] - T.ds) * Math.min(1, dt * 1.5); T.cache = Math.max(0, (T.cache || 0) - dt); }
@@ -33511,6 +33519,7 @@ void main() { vT = uv;
             obsEach(F.cp.x, F.cp.z, o => { const sc = o.b || o.r >= 1.4 ? 0 : Math.max(0.42, o.r / 0.6), rr = sc ? 0.45 * sc + 0.35 : o.r + 0.3, dx = F.cp.x - o.x, dz = F.cp.z - o.z, d = Math.hypot(dx, dz);   // jamais dans un tronc ni dans un mur
                 if (d < rr && (!sc || F.cp.y < groundHeight(o.x, o.z) + 6 * sc)) { const e = (rr - d) / (d || 1); F.cp.x += dx * e; F.cp.z += dz * e; } });
             camera.position.copy(F.cp); camera.lookAt(F.lp);
+            { const dv = s.last && s.rig === 'ORBIT' ? (s.serve ? Math.max(F.cp.distanceTo(P), Math.min(F.cp.distanceTo(P) + 3, F.cp.distanceTo(animalGroup.position))) : F.cp.distanceTo(P)) + 0.9 : 0, U = WINDU.uDeg; U.value = snap ? dv : U.value + (dv - U.value) * Math.min(1, dt * 4); }   // (v10.82) à l'hallali, le feuillage devant la scène s'efface : dans les hautes fougères, on ne voyait ni l'animal ni les chiens
         }
         // --- LE FILM, AUX ABOIS (v9.80) : le piqueux à pied fait face à l'animal, l'épieu (ou la dague) en main ; servi à l'arme blanche, on le voit porter le coup.
         //     L'épieu se tient à deux mains, le corps de trois quarts, le pied gauche devant ; on sert au défaut de l'épaule, l'animal tombe du côté opposé.
@@ -33731,7 +33740,7 @@ void main() { vT = uv;
         }
         function filmSkip() { if (FILM.on) filmEnd(true); }
         function filmEnd(skip) {
-            const F = FILM; if (!F.on) return; F.on = false; F.cur = null;
+            const F = FILM; if (!F.on) return; F.on = false; F.cur = null; WINDU.uDeg.value = 0;
             if (skip) hornStop();
             const S = F.sav;
             for (const [e, d] of S.ui) e.style.display = d;
@@ -34824,6 +34833,7 @@ void main() { vT = uv;
             if (window.ROBE_ON && !state.gameStarted) return;   // (v10.64 : pendant qu'on peint une robe, le décor de l'accueil ne se dessine plus derrière)
             if (window.ATELIER_ON) return;   // (l'atelier des animaux couvre tout l'écran : le pays derrière ne se dessine pas)
             if (START_BUSY) return;   // (le départ se prépare : rien ne bouge, l'écran garde sa dernière image)
+            if (FILM.on || window.BB_ON || (window.ROOM && ROOM.open)) try { etqTick(dt); } catch (e) {}   // (v10.82) ici la boucle s'arrête avant les étiquettes : celles qui étaient à l'écran y restaient figées pendant tout le film
             if (window.ROOM && ROOM.open && ROOM.scene) { roomStep(dt); renderer.render(ROOM.scene, ROOM.cam); return; }   // la salle de réception
             if (window.BB_ON) { try { bbFrame(dt); } catch (e) { console.error(e); if ((BB.err = (BB.err || 0) + 1) > 20) { BB.err = 0; bbQuit(); } } applySky(); try { packLoopTick(dt); } catch (e) {} dynResTick(dt); renderWorld(); if (BB.snap) bbSnapFait(); return; }   // (v10.39) le mode Bambino
             if (FILM.on) { try { filmStep(dt); } catch (e) { console.error(e); filmEnd(true); } applySky(); dynResTick(dt); renderWorld(); return; }   // le film de la chasse
