@@ -9844,6 +9844,12 @@ void main() { vT = uv;
             return SMK[best];
         }
         const smoothTerrain = (x, z) => { const k = smoothCell(x, z); return LT[bridgeMap[k] ? T_.GOUDRON.id : landMap[k]]; };   // (pour poser la végétation sur les mêmes bords)
+        // (v10.80) LES FOUGÈRES EN NAPPES. Sous bois, l'hiver, la fougère aigle ne vient pas en touffes éparses : elle couvre d'un seul tenant des places de dix mètres à plusieurs dizaines de mètres, au bord net, un matelas
+        //     de frondes rousses effondrées les unes sur les autres. Trois quarts de ces places sont grandes (un bruit large, aux bords déchiquetés), le reste de petites places isolées. Le sol est peint de la même couleur, pour que la nappe se voie de loin
+        const FERN_T = new Map([[T_.FUTAIE, 0.3], [T_.SOUSBOIS, 0.32], [T_.REGEN, 0.16], [T_.HAIE, 0.12], [T_.LANDE, 0.2], [T_.PEUPLERAIE, 0.06]]);
+        function fougAt(x, z) { const f = FERN_T.get(getTerrainData(x, z)); if (!f) return 0; const d = (gvn(x * 0.13 + 5, z * 0.13 + 9) - 0.5) * 0.14 + (gvn(x * 0.5 + 3, z * 0.5 + 8) - 0.5) * 0.05, rlS = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };   // (le sol se peint avant que le grand rlS n'existe)
+            return Math.max(rlS(0.555, 0.585, gvn(x * 0.021 + 31, z * 0.021 + 17) + d), rlS(0.7, 0.73, gvn(x * 0.055 + 71, z * 0.055 + 23) + d)) * Math.min(1, f / 0.2); }
+        const FOUG_SOL = SEASON_KEY === 'AUTOMNE_DEBUT' ? [70, 74, 34] : SEASON_KEY === 'AUTOMNE' ? [104, 66, 36] : [96, 62, 38];
         function groundShade(x, z, fine, out, o) {
             const ci = smoothCell(x, z), t = LT[landMap[ci]];
             let m = 0.85 + 0.3 * gvn(x * 0.35, z * 0.35);
@@ -9867,6 +9873,7 @@ void main() { vT = uv;
                 if (S.desat) { const l = (r + g + bl) / 3; r += (l - r) * S.desat; g += (l - g) * S.desat; bl += (l - bl) * S.desat; }
                 if (S.frost && t !== T_.LABOUR && fine > 1 - S.frost) { r += (168 - r) * 0.3; g += (160 - g) * 0.3; bl += (104 - bl) * 0.3; }   // (v10.48) l'herbe roussie par le gel, par places (avant : des ronds blancs peints pour de bon, qui restaient en plein soleil ; la gelée blanche a maintenant son ombre et son heure)
             } else if (t.wood) { const L = SEASON.litter; r *= L[0]; g *= L[1]; bl *= L[2]; }   // la litière de feuilles
+            if (t.wood || t === T_.LANDE || t === T_.HAIE || t === T_.PEUPLERAIE) { const k = 0.92 * fougAt(x, z), C = FOUG_SOL, q = 0.72 + 0.5 * fine; if (k > 0) { r += (C[0] * q - r) * k; g += (C[1] * q - g) * k; bl += (C[2] * q - bl) * k; } }   // (v10.80) sous la nappe de fougères, le sol est de frondes mortes
             if (SNOW && !t.water) {   // la neige : épaisse en plaine, trouée sous les bois (les cimes en ont retenu), tassée et salie sur les chemins, fondue sur le goudron
                 const cov = t === T_.GOUDRON ? 0.1 : t.wood ? Math.min(0.92, 0.42 + 0.5 * gvn(x * 0.21 + 7, z * 0.21 + 3) + 0.12 * fine) : t === T_.CHEMIN ? 0.72 + 0.12 * fine : t === T_.HAIE || t === T_.FOURRE || t === T_.FOSSE ? 0.78 : 0.95;
                 const sh = 0.93 + 0.07 * fine; r += (236 * sh - r) * cov; g += (240 * sh - g) * cov; bl += (247 * sh - bl) * cov; }
@@ -11068,7 +11075,6 @@ void main() { vT = uv;
         const GRASS = { on: GFX.grass > 0, R: GFX.grass >= 1 ? 44 : 30, C: 12, dens: GFX.grass >= 1 ? 4.6 : 2.3, chunks: new Map(), dm: new THREE.Object3D(), col: new THREE.Color(), px: new Uint8ClampedArray(4) };
         const GRASS_T = new Map([[T_.VOIE_FERREE, [0.22, 0.75]], [T_.PRAIRIE, [0.4, 0.42, 1]], [T_.PATURE, [0.35, 0.4, 1]], [T_.JACHERE, [0.5, 1.05]], [T_.MARAIS, [0.7, 1.6]], [T_.FOSSE, [0.7, 1.2]], [T_.HAIE, [0.6, 1.2]],
             [T_.PEUPLERAIE, [0.45, 1.0]], [T_.LANDE, [0.35, 0.9]], [T_.FUTAIE, [0.08, 0.8]], [T_.SOUSBOIS, [0.14, 0.8]], [T_.REGEN, [0.3, 1.0]], [T_.CHEMIN, [0.05, 0.5]], [T_.TOURNESOL, [0.15, 0.6]], [T_.CHAUME_MAIS, [0.12, 0.6]]]);
-        const FERN_T = new Map([[T_.FUTAIE, 0.3], [T_.SOUSBOIS, 0.32], [T_.REGEN, 0.12], [T_.HAIE, 0.12], [T_.LANDE, 0.2], [T_.PEUPLERAIE, 0.06]]);
         const grassBladeTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'), rng = mulberry32(55);
             for (let i = 0; i < 60; i++) { const bx = 64 + (rng() - 0.5) * 60, lean = (bx - 64) * 1.5 + (rng() - 0.5) * 30, top = 4 + rng() * 70, w = 0.6 + rng() * 0.8, v = 0.75 + rng() * 0.4;   // une touffe : les brins partent du pied et s'écartent
                 const g = x.createLinearGradient(0, 128, 0, top); g.addColorStop(0, `rgb(${96 * v | 0},${104 * v | 0},${84 * v | 0})`); g.addColorStop(0.35, `rgb(${190 * v | 0},${196 * v | 0},${170 * v | 0})`); g.addColorStop(1, `rgb(${255 * v | 0},${255 * v | 0},${232 * v | 0})`);
@@ -11162,9 +11168,7 @@ void main() { vT = uv;
             : [[0.5, 0.32, 0.18], [0.44, 0.3, 0.18], [0.56, 0.38, 0.22]];   // l'hiver : la fougère aigle sèche, rousse
         // (v10.76) LA FOUGÈRE AIGLE SÈCHE, d'après une vidéo de terrain : des frondes rousses, cassées, qui pendent et s'emmêlent, des feuilles de châtaignier dessous, un peu de ronce verte.
         // Le lièvre qui s'y gîte n'est pas caché par sa couleur d'abord : ce sont les frondes devant lui qui coupent son contour. Dans tous les réglages d'image, moins serrées sur Bas.
-        const FOUG = { C: 12, R: { TRES_BAS: 18, BAS: 24, MOYEN: 32, ELEVE: 42 }[GFX_KEY] || 24, n: { TRES_BAS: 0.14, BAS: 0.22, MOYEN: 0.34, ELEVE: 0.5 }[GFX_KEY] || 0.22, chunks: new Map(), dm: new THREE.Object3D(), col: new THREE.Color(), nv: new THREE.Vector3(), nq: new THREE.Quaternion(), vert: SEASON_KEY === 'AUTOMNE_DEBUT', G: null, gite: [], moy: SEASON_KEY === 'AUTOMNE_DEBUT' ? [0.36, 0.36, 0.17] : [0.43, 0.28, 0.16] };
-        // combien il y a de fougères ici, de 0 à 1
-        function fougAt(x, z) { const f = FERN_T.get(getTerrainData(x, z)); return f ? rlS(0.46, 0.56, gvn(x * 0.06 + 31, z * 0.06 + 17)) * Math.min(1, f / 0.2) : 0; }
+        const FOUG = { C: 12, R: { TRES_BAS: 22, BAS: 32, MOYEN: 46, ELEVE: 60 }[GFX_KEY] || 32, Rp: { TRES_BAS: 9, BAS: 13, MOYEN: 18, ELEVE: 24 }[GFX_KEY] || 13, n: { TRES_BAS: 0.4, BAS: 0.55, MOYEN: 0.75, ELEVE: 0.95 }[GFX_KEY] || 0.55, chunks: new Map(), dm: new THREE.Object3D(), col: new THREE.Color(), nv: new THREE.Vector3(), nq: new THREE.Quaternion(), vert: SEASON_KEY === 'AUTOMNE_DEBUT', G: null, gite: [], moy: SEASON_KEY === 'AUTOMNE_DEBUT' ? [0.36, 0.36, 0.17] : [0.43, 0.28, 0.16] };
         // la planche : en haut, une fronde deux fois découpée, recroquevillée ; en bas, une feuille de châtaignier et une feuille de ronce
         const fougTex = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), rng = mulberry32(761), g = v => `rgb(${Math.min(255, 255 * v) | 0},${Math.min(255, 250 * v) | 0},${Math.min(255, 238 * v) | 0})`;
             x.lineCap = 'round'; x.strokeStyle = g(0.5); x.lineWidth = 5; x.beginPath(); x.moveTo(0, 160); x.lineTo(150, 160); x.stroke(); x.lineWidth = 3; x.beginPath(); x.moveTo(150, 160); x.lineTo(506, 160); x.stroke();
@@ -11196,7 +11200,10 @@ void main() { vT = uv;
         // trois touffes : des frondes encore debout, d'autres cassées qui retombent, d'autres au sol
         function fougTouffe(k) { const B = fougPen(), rng = mulberry32(7600 + k), P = Math.PI; B.li(1.05, fougLit, rng);
             for (let i = 0; i < 9; i++) { const az = i / 9 * 2 * P + rng() * 0.6, d = rng() * 0.3, a2 = rng() * 6.283, x = Math.cos(a2) * d, z = Math.sin(a2) * d, u = rng(); if (u < 0.45) B.fr(x, -0.03, z, az, 0.95 + 0.45 * rng(), 1.4 - 0.2 * rng(), -0.6 - 0.7 * rng(), 0.17 + 0.07 * rng(), fougTon(rng), (rng() - 0.5) * 0.9); else if (u < 0.85) B.fr(x, -0.02, z, az, 0.8 + 0.4 * rng(), 1.25 - 0.3 * rng(), -1.4, 0.16 + 0.06 * rng(), fougTon(rng, 0.92), (rng() - 0.5) * 1.3); else B.fr(x, 0.05, z, az, 0.7 + 0.3 * rng(), 0.1, -0.15, 0.17, fougTon(rng, 0.75), 0, 3); }
+            for (let i = 0; i < 6; i++) { const az = rng() * 6.283, d = 0.35 + 0.5 * rng(), a2 = rng() * 6.283; B.fr(Math.cos(a2) * d, 0.16 + 0.24 * rng(), Math.sin(a2) * d, az, 0.75 + 0.45 * rng(), 0.35 * rng(), -0.5 - 0.5 * rng(), 0.2 + 0.07 * rng(), fougTon(rng, 0.9), (rng() - 0.5) * 0.8, 4); }   // (v10.80) le matelas : des frondes effondrées, posées les unes sur les autres
             for (let i = 0; i < 7; i++) { const a = rng() * 6.283, d = 0.2 + 0.75 * rng(); B.fe(Math.cos(a) * d, 0.02, Math.sin(a) * d, rng() * 6.283, 0.13 + 0.06 * rng(), fougFeuille(rng), 0, (rng() - 0.5) * 0.4); } return B.fin(); }
+        // de loin, la même touffe en peu de traits
+        function fougLoin(k) { const B = fougPen(), rng = mulberry32(7700 + k), P = Math.PI; for (let i = 0; i < 8; i++) { const az = i / 8 * 2 * P + rng() * 0.7, d = 0.1 + rng() * 0.45, a2 = rng() * 6.283, deb = i % 3 === 0; B.fr(Math.cos(a2) * d, deb ? 0 : 0.14 + 0.2 * rng(), Math.sin(a2) * d, az, 0.9 + 0.45 * rng(), deb ? 1.3 : 0.4 * rng(), deb ? -1 : -0.6, 0.24 + 0.08 * rng(), fougTon(rng, 0.92), (rng() - 0.5) * 0.7, deb ? 3 : 2); } return B.fin(); }
         // autour du gîte. z : vers la tête (le museau vers 0,3) ; x : en travers. Les frondes viennent de derrière et des côtés et pendent sur lui ; deux passent devant la face ; on ne lui voit que l'œil, un bout d'oreille, un peu de dos
         function fougGite(k) { const B = fougPen(), rng = mulberry32(7650 + k), P = Math.PI, m = k % 2 ? -1 : 1; B.li(1.15, fougLit, rng);
             for (let i = 0; i < 21; i++) { const az = -P / 2 + (i - 10) / 10 * 1.72 + (rng() - 0.5) * 0.25, d = 0.36 + 0.34 * rng(), x = Math.cos(az) * d * 0.85, z = Math.sin(az) * d - 0.02, in_ = rng() < 0.6, a = in_ ? az + P + (rng() - 0.5) * 1.1 : az + (rng() - 0.5) * 1.2; B.fr(x, -0.02, z, a, in_ ? 0.66 + 0.25 * rng() : 0.85 + 0.4 * rng(), 1.35 - 0.2 * rng(), in_ ? -1.5 : -0.9 - 0.5 * rng(), 0.12 + 0.06 * rng(), fougTon(rng), (rng() - 0.5) * 1.1, 7); }
@@ -11206,16 +11213,16 @@ void main() { vT = uv;
             for (let i = 0; i < 7; i++) { const a = rng() * 6.283, d = 0.55 + 0.3 * rng(), j = 0.7 + 0.4 * rng(); B.fe(Math.cos(a) * d, 0.16 + 0.2 * rng(), Math.sin(a) * d, rng() * 6.283, 0.075, [0.2 * j, 0.28 * j, 0.14 * j], 1, (rng() - 0.5) * 0.8); } return B.fin(); }
         function fougMat4(x, z, an, s, h) { const dm = FOUG.dm, e = 0.45; FOUG.nv.set(groundHeight(x - e, z) - groundHeight(x + e, z), 2 * e, groundHeight(x, z - e) - groundHeight(x, z + e)).normalize(); dm.position.set(x, groundHeight(x, z), z); dm.quaternion.setFromUnitVectors(UP, FOUG.nv).multiply(FOUG.nq.setFromAxisAngle(UP, an)); dm.scale.set(s, h, s); dm.updateMatrix(); return dm.matrix; }
         function fougPose(geo, M, n, x, z, r) { const m = new THREE.InstancedMesh(geo.clone(), FOUG_MAT, n); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, groundHeight(x, z), z), r); M(m); m.receiveShadow = GFX.shadows >= 1; scene.add(m); return m; }
-        function fougChunk(ci, cj) { const C = FOUG.C, x0 = ci * C - HALF, z0 = cj * C - HALF, rng = mulberry32((ci * 6271 + cj * 92821 + 5) | 0), L = [[], [], []];
+        function fougChunk(ci, cj, pres) { const C = FOUG.C, x0 = ci * C - HALF, z0 = cj * C - HALF, rng = mulberry32((ci * 6271 + cj * 92821 + 5) | 0), L = [[], [], []];
             for (let k = 0, M = Math.round(C * Math.sqrt(FOUG.n * (SNOW ? 0.6 : 1))), e = C / M; k < M * M; k++) { const x = x0 + (k % M + 0.12 + 0.76 * rng()) * e, z = z0 + (Math.floor(k / M) + 0.12 + 0.76 * rng()) * e, u = rng(), r = rng(); if (Math.abs(x) > HALF - 2 || Math.abs(z) > HALF - 2 || u > fougAt(x, z)) continue; if (FORMES.some(f => f.fo && Math.hypot(f.x - x, f.z - z) < 0.75)) continue; L[Math.floor(r * 2.999)].push([x, z, r]); }
-            return L.map((l, i) => l.length ? fougPose(FOUG.G[i], m => { l.forEach(([x, z, r], j) => { const s = 0.75 + 0.5 * (r * 7 % 1); m.setMatrixAt(j, fougMat4(x, z, r * 37, s, s * (0.8 + 0.35 * (r * 13 % 1)))); const q = 0.82 + 0.34 * (r * 29 % 1); m.setColorAt(j, FOUG.col.setRGB(q, q * (0.95 + 0.08 * (r * 5 % 1)), q)); }); m.userData.l = l; }, l.length, x0 + C / 2, z0 + C / 2, C) : null).filter(Boolean); }
+            return L.map((l, i) => l.length ? fougPose((pres ? FOUG.G : FOUG.Lo)[i], m => { l.forEach(([x, z, r], j) => { const s = 0.95 + 0.5 * (r * 7 % 1); m.setMatrixAt(j, fougMat4(x, z, r * 37, s, s * (0.75 + 0.4 * (r * 13 % 1)))); const q = 0.82 + 0.34 * (r * 29 % 1); m.setColorAt(j, FOUG.col.setRGB(q, q * (0.95 + 0.08 * (r * 5 % 1)), q)); }); m.userData.l = l; }, l.length, x0 + C / 2, z0 + C / 2, C) : null).filter(Boolean); }
         // les frondes du gîte ; celles du couvert qui poussaient dessus s'effacent
         function fougForme(f) { if (!FOUG.G) fougGeos(); const k = Math.floor(hsh(Math.floor(f.x * 10), Math.floor(f.z * 10), 76) * 2.99); for (const ms of FOUG.chunks.values()) for (const m of ms) m.userData.l.forEach((q, j) => { if (Math.hypot(q[0] - f.x, q[1] - f.z) < 0.75) { m.setMatrixAt(j, FOUG.dm.matrix.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; } });
             return fougPose(FOUG.gite[k], m => { m.setMatrixAt(0, fougMat4(f.hx, f.hz, Math.atan2(f.ux, f.uz), 1, 1)); m.setColorAt(0, FOUG.col.setRGB(1, 1, 1)); }, 1, f.x, f.z, 1.6); }
-        function fougGeos() { FOUG.G = [0, 1, 2].map(fougTouffe); FOUG.gite = [0, 1, 2].map(fougGite); }
+        function fougGeos() { FOUG.G = [0, 1, 2].map(fougTouffe); FOUG.Lo = [0, 1, 2].map(fougLoin); FOUG.gite = [0, 1, 2].map(fougGite); }
         function fougTick(force) { if (!FOUG.G) fougGeos(); const c = camera.position, C = FOUG.C, R = FOUG.R, ci0 = Math.floor((c.x + HALF) / C), cj0 = Math.floor((c.z + HALF) / C), r = Math.ceil(R / C), need = [], dd = (ci, cj) => Math.hypot((ci + 0.5) * C - HALF - c.x, (cj + 0.5) * C - HALF - c.z);
-            for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const ci = ci0 + di, cj = cj0 + dj, k = ci * 10000 + cj; if (ci < 0 || cj < 0 || FOUG.chunks.has(k)) continue; const d = dd(ci, cj); if (d <= R + C * 0.75) need.push([d, ci, cj, k]); }
-            need.sort((a, b) => a[0] - b[0]); for (let i = 0; i < need.length && (force || i < 2); i++) FOUG.chunks.set(need[i][3], fougChunk(need[i][1], need[i][2]));
+            for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const ci = ci0 + di, cj = cj0 + dj, k = ci * 10000 + cj; if (ci < 0 || cj < 0) continue; const o = FOUG.chunks.get(k), d = dd(ci, cj), pres = d < FOUG.Rp + (o && o.pres ? 9 : 4); if (o && (o.pres === pres || !o.length)) continue; if (d <= R + C * 0.75) need.push([d, ci, cj, k, pres]); }
+            need.sort((a, b) => a[0] - b[0]); for (let i = 0; i < need.length && (force || i < 2); i++) { const k = need[i][3], o = FOUG.chunks.get(k), ms = fougChunk(need[i][1], need[i][2], need[i][4]); ms.pres = need[i][4]; if (o) for (const m of o) { scene.remove(m); m.geometry.dispose(); m.dispose(); } FOUG.chunks.set(k, ms); }
             for (const [k, ms] of FOUG.chunks) if (dd(Math.floor(k / 10000), k % 10000) > R + C * 2) { for (const m of ms) { scene.remove(m); m.geometry.dispose(); m.dispose(); } FOUG.chunks.delete(k); } }
         function grassChunk(ci, cj) {
             const C = GRASS.C, x0 = ci * C - HALF, z0 = cj * C - HALF, rng = mulberry32((ci * 7919 + cj * 104729) | 0), G = [], F = [];
@@ -11223,7 +11230,7 @@ void main() { vT = uv;
             for (let k = 0; k < N; k++) {
                 const x = x0 + rng() * C, z = z0 + rng() * C; if (Math.abs(x) > HALF - 2 || Math.abs(z) > HALF - 2) continue;
                 const t = smoothTerrain(x, z), g = GRASS_T.get(t), u = rng();
-                const fr = FERN_T.get(t); if (fr && k % 3 === 0 && u < fr * (SNOW ? 0.8 : 2.2) && gvn(x * 0.06 + 31, z * 0.06 + 17) > 0.48) { rng(); rng(); continue; }   /* (v10.76) les fougères : fougTick */
+                const fr = FERN_T.get(t); if (fr && fougAt(x, z) > 0.4) { rng(); rng(); continue; }   /* (v10.76) les fougères : fougTick */
                 if (!g || u > g[0] * (SNOW ? 0.28 : 1) || (g[2] && gvn(x * 0.23 + 91, z * 0.23 + 57) < 0.66)) continue; if (t.water) continue;   // (sous la neige, quelques touffes seulement la percent)
                 G.push([x, z, g[1] * (0.7 + rng() * 0.6), rng()]);
             }
@@ -12021,9 +12028,9 @@ void main() { vT = uv;
                 if (Math.abs(px) > CONFIG.pathLimit || Math.abs(pz) > CONFIG.pathLimit) continue;
                 if (state.hasLaunched && k % 3) { const R = roueeAt(px, pz); if (R) { const e = R.d - (R.d >= 0 ? 0.75 : -0.75), qx = px + R.sa * e, qz = pz - R.ca * e; if (getTerrainData(qx, qz) === T_.RAYGRASS) { px = qx; pz = qz; } } }   // (v10.50) en chasse : à deux pas d'une rouée, deux fois sur trois
                 const t = getTerrainData(px, pz), rb = ronceB[cellIdx(px, pz)];
-                let w = rb ? Math.max(prefs[t.key] || 0, 1.15) : prefs[t.key]; if (!w) continue; if (!rb) w *= herbeGite(px, pz);
+                let w = rb ? Math.max(prefs[t.key] || 0, 1.15) : prefs[t.key]; if (!w) continue; if (!rb) w *= herbeGite(px, pz); const fo = !rb && fougAt(px, pz) > 0.5; if (fo) w = Math.max(w, 0.5) * 1.9;   // (v10.80) il aime se remiser dans les nappes de fougères
                 w = adj(px, pz, w, rb, t);
-                C.push({ s: score(px, pz, w, d), x: px, z: pz, cover: rb ? Math.max(t.cover, 0.55) : t.cover });
+                C.push({ s: score(px, pz, w, d), x: px, z: pz, cover: rb ? Math.max(t.cover, 0.55) : fo ? Math.max(t.cover, 0.5) : t.cover });
             }
             if (!C.length) return null;
             let m = -Infinity; for (const c of C) m = Math.max(m, c.s);
@@ -12075,6 +12082,9 @@ void main() { vT = uv;
         function eauSurLigne(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az) || 1; for (let u = 10; u < d; u += 8) if (waterDepth(ax + (bx - ax) * u / d, az + (bz - az) * u / d) > 0.6) return true; return false; }
         function segDist(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, u = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / l2)); return Math.hypot(px - ax - vx * u, pz - az - vz * u); }
         function lookFlat(group, x, z) { group.lookAt(x, group.position.y, z); }
+        // (v10.80) lookAt vers un point de même hauteur : three.js rendait, pour la moitié des caps, des angles (π, y, π) au lieu de (0, cap, 0) — la même attitude, mais « rotation.y » n'était plus le cap.
+        //  L'écart entre les chiens, la pente du couché, le sens des abois lisaient rotation.y : une fois sur deux, le chien de tête passait pour celui de derrière et reculait. On range les angles.
+        THREE.Object3D.prototype.lookAt = (orig => function (...a) { orig.apply(this, a); const q = this.quaternion; if (!this.isCamera && Math.abs(q.x) < 1e-6 && Math.abs(q.z) < 1e-6) this.rotation.set(0, 2 * Math.atan2(q.y, q.w), 0); })(THREE.Object3D.prototype.lookAt);
         // AU GÎTE EN PLAINE : le lièvre (le lapin, le renard, le chevreuil) se couche au fond d'un sillon, dans son axe, et s'y plaque ;
         // sans sillon, dans sa forme, contre quelques mottes ou touffes. Le sanglier et le cerf sont trop gros : arrêtés en plein champ, ils se voient.
         const LIE_H = { LIEVRE: 0.22, LAPIN: 0.19, RENARD: 0.3, CHEVREUIL: 0.55, SANGLIER: 0.75, CERF: 0.95, LOUP: 0.5 };
@@ -17613,7 +17623,7 @@ void main() { vT = uv;
         const keys = { w:false, a:false, s:false, d:false, shift:false, space:false, dig:false };
         // --- Les temps morts (X) : le temps passe ×2 puis ×4 ; il revient à la normale dès qu'il se passe quelque chose ---
         function boostKey() {
-            if (!state.gameStarted || state.phase || state.inAbois) return;
+            if (!state.gameStarted || state.phase && state.phase !== 'BOIS' || state.inAbois) return;
             state.boost = state.boost === 1 ? 2 : state.boost === 2 ? 4 : 1;
             const al = document.getElementById('event-alert'); al.innerText = state.boost > 1 ? `⏩ TEMPS ACCÉLÉRÉ ×${state.boost}  (X : ${state.boost === 2 ? '×4' : 'normal'})` : '▶ TEMPS NORMAL';
             al.style.opacity = 1; clearTimeout(alertTimeout); alertTimeout = setTimeout(() => { al.style.opacity = 0; }, 1600);
@@ -17765,7 +17775,7 @@ void main() { vT = uv;
             if (state.gameStarted && !state.isPaused && !e.repeat && !state.trompeMenu && !state.loupe && !state.phase) { const m = /^(Digit|Numpad)([1-2])$/.exec(e.code); if (m && gicleKey(+m[2])) { e.preventDefault(); return; } }   // le renard terré : tenir ou remettre les chiens
             if (state.loupe) { if (e.code === 'Escape' || (e.code === 'Enter' && state.loupe.hunt)) closeLoupe(); else if (e.code === 'Enter') loupeBrisee(false); return; }
             if (state.trompeMenu) { e.preventDefault(); if (!e.repeat) trompeMenuKey(e); return; }
-            if (state.phase === 'BOIS' && !e.repeat && !state.isPaused) { if (e.code === 'KeyF') { boisMark(); return; } if (e.code === 'KeyT') { endBois(); return; } if (e.code === 'KeyE') { if (window.ADV_ON) showAlert("L'ENCEINTE SE FAIT À PIED : FAITES LE TOUR DU BOIS"); else boisEnceinte(); return; } }
+            if (state.phase === 'BOIS' && !e.repeat && !state.isPaused) { if (e.code === 'KeyF') { boisMark(); return; } if (e.code === 'KeyT') { endBois(); return; } if (e.code === 'KeyX' && !window.ADV_ON) { boostKey(); return; } if (e.code === 'KeyE') { if (window.ADV_ON) showAlert("L'ENCEINTE SE FAIT À PIED : FAITES LE TOUR DU BOIS"); else boisEnceinte(); return; } }
             if (state.phase === 'ASSEMBLEE' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); showBriseeMap(); return; }
             if (state.phase === 'HALLALI') { if (['Space', 'Enter', 'NumpadEnter', 'Escape', 'ArrowUp', 'ArrowDown'].includes(e.code) || /^(Digit|Numpad)[1-6]$/.test(e.code)) { e.preventDefault(); if (!e.repeat) halKey(e.code); } return; }
             if (e.code === 'KeyT' && state.animalState !== 'TERRE') HEAR.held = true;   // tendre l'oreille (maintenir) ; au terrier, T reste le chien de terre
@@ -17823,6 +17833,12 @@ void main() { vT = uv;
         });
         window.addEventListener('blur', resetKeys);
         // molette : régler l'allure (consigne en % de FC max)
+        window.addEventListener('wheel', e => { if (!state.gameStarted || state.phase || state.inAbois) return; const surCarte = e.target && e.target.id === 'minimap' && document.pointerLockElement !== document.body;
+            if (surCarte && !MMAN.on) mmanPrend(true); if (MMAN.on && (surCarte || !state.isPaused && performance.now() < MMAN.mol)) { e.preventDefault(); e.stopImmediatePropagation(); mmanZoom(e.deltaY < 0 ? 0.8 : 1.25); if (state.isPaused) { state.minimapTimer = 0; updateMinimap(0.3); } } }, { passive: false, capture: true });   // (v10.80) la petite carte en main
+        document.addEventListener('mousedown', e => { if (!state.gameStarted || state.isPaused || state.phase || state.inAbois || document.pointerLockElement !== document.body) return;
+            if (e.button === 1) { e.preventDefault(); if (MMAN.on && performance.now() > MMAN.mol) { MMAN.mol = performance.now() + 6000; state.minimapTimer = 0; } else mmanPrend(!MMAN.on); }   // (la molette rendue aux allures : un clic la redonne à la carte ; un second la rend automatique)
+            else if (e.button === 2 && MMAN.on) { e.preventDefault(); mmanCentre(true); MMAN.mol = performance.now() + 6000; state.minimapTimer = 0; } });
+        document.addEventListener('contextmenu', e => { if (state.gameStarted && !state.isPaused && document.pointerLockElement === document.body) e.preventDefault(); });
         window.addEventListener('wheel', e => { if (state.gameStarted && !state.isPaused) { e.preventDefault(); adjustEffort(e.deltaY < 0 ? 5 : -5); } }, { passive: false });
         document.addEventListener('mousedown', e => {
             if (e.button === 0 && state.inAbois && !state.isPaused && document.pointerLockElement === document.body) (state.fusilUp ? fireFusil() : tryServe());
@@ -18755,8 +18771,8 @@ void main() { vT = uv;
             showAlert(`${R.name.toUpperCase()} ${quoi} ${SPOOK_LBL[kind] || ''}${kind === 'chiens' && R.stats.ruades && hound && hound.injured ? ' — IL A BOTTÉ ' + hound.name.toUpperCase() : ''}`);
         }
         // --- LES SAUTS DU CHEVAL ---
-        const JUMP_H = { haie: 1.25, barriere: 1.05, fosse: 0.65, ruisseau: 0.55 }, JUMP_LBL = { haie: 'LA HAIE', barriere: 'LA BARRIÈRE', fosse: 'LE FOSSÉ', ruisseau: 'LE RUISSEAU' };
-        const JUMP_MET = { barriere: 'haie', ruisseau: 'eau' };
+        const JUMP_H = { haie: 1.25, broussaille: 1.2, barriere: 1.05, fosse: 0.65, ruisseau: 0.55 }, JUMP_LBL = { haie: 'LA HAIE', broussaille: 'LES BROUSSAILLES', barriere: 'LA BARRIÈRE', fosse: 'LE FOSSÉ', ruisseau: 'LE RUISSEAU' };
+        const JUMP_MET = { barriere: 'haie', broussaille: 'haie', ruisseau: 'eau' };
         // le moment de l'appel, en secondes avant l'obstacle : la fenêtre se resserre avec le niveau
         const JUMP_WIN = { DEBUTANT: [0.06, 0.8], INTERMEDIAIRE: [0.1, 0.55], EXPERT: [0.14, 0.4] };
         function jumpKindAt(x, z) {
@@ -18764,13 +18780,21 @@ void main() { vT = uv;
             const t = getTerrainData(x, z); if (t.ditch) return 'fosse'; if (t === T_.HAIE) return 'haie';
             return t.water === 1 ? 'eau1' : null;
         }
+        // (v10.80) une bande de fourré pas plus large qu'une haie : à cheval, elle se saute comme une haie (avant : impénétrable, le cheval restait planté devant) ;
+        //  rend sa largeur dans la direction où l'on va, ou 0 si le fourré est trop profond, ou si l'on ne peut pas se recevoir derrière
+        const FB_MAX = 5;
+        function bandeFourre(x, z, ux, uz, d) {
+            let w = 0; for (let e = d; ; e += 0.3) { if (e - d > FB_MAX) return 0; if (getTerrainData(x + ux * e, z + uz * e) !== T_.FOURRE) { w = Math.max(0.3, e - d); break; } }
+            for (const e of [0.9, 1.8]) { const X = x + ux * (d + w + e), Z = z + uz * (d + w + e); if (isBlocked(X, Z, 1.5, true)) return 0; }   // (un tronc, l'eau profonde, un second fourré juste derrière : on ne saute pas dedans)
+            return w;
+        }
         // un cavalier de l'équipage arrive sur une haie, une barrière, un fossé : il saute (comme vous) — l'abord, le planer, la bascule, la réception
         function npcJumpCheck(o, dx, dz, sp) {
             if (o.jump || sp < 2.5 || (o.jumpCd || 0) > 0 || jumpKindAt(o.x, o.z)) return false;
-            for (let d = 1.2; d <= Math.max(3.2, 1.7 + sp * SAUT.av); d += 0.4) { const k = jumpKindAt(o.x + dx * d, o.z + dz * d); if (!k || k === 'eau1') continue;
-                let w = 0; for (let e = d; e <= d + JUMP_LMAX; e += 0.3) { if (!jumpKindAt(o.x + dx * e, o.z + dz * e)) break; w = e - d; }
+            for (let d = 1.2; d <= Math.max(3.2, 1.7 + sp * SAUT.av); d += 0.4) { let k = jumpKindAt(o.x + dx * d, o.z + dz * d), w = 0; if (!k && getTerrainData(o.x + dx * d, o.z + dz * d) === T_.FOURRE) { w = bandeFourre(o.x, o.z, dx, dz, d); if (!w) return false; k = 'broussaille'; } if (!k || k === 'eau1') continue;
+                if (k !== 'broussaille') for (let e = d; e <= d + JUMP_LMAX; e += 0.3) { if (!jumpKindAt(o.x + dx * e, o.z + dz * e)) break; w = e - d; }
                 if (buildings.length && occSeg(o.x, o.z, o.x + dx * (d + w + 1.2), o.z + dz * (d + w + 1.2), 2)) return false;   // jamais d'un saut par-dessus (ou dans) un bâtiment
-                const dur = ({ haie: 0.75, barriere: 0.7, fosse: 0.6, ruisseau: 0.55 }[k] || 0.65) * (sp < 6 ? 1.1 : 1);
+                const dur = ({ haie: 0.75, broussaille: 0.75, barriere: 0.7, fosse: 0.6, ruisseau: 0.55 }[k] || 0.65) * (sp < 6 ? 1.1 : 1);
                 { const L = Math.max(0, d - 1.7) + Math.max(sp, (Math.min(d, 1.7) + w + 1.3) / dur) * dur; for (let e = d + w + 0.3; e <= L + 0.6; e += 0.5) if (isBlocked(o.x + dx * e, o.z + dz * e, 1.5, true)) return false; }   // (v10.03) pas de réception dans un fourré, un tronc, l'eau profonde
                 const ap = Math.min(d, 1.7);   // (v10.68) il s'enlève à 1,7 m de l'obstacle (avant : arrivé dessus)
                 o.jump = { t: -(d - ap) / Math.max(sp, 3), dur, h: JUMP_H[k] * (0.85 + Math.min(0.3, sp / 60)), dx, dz, sp: Math.max(sp, (ap + w + 1.3) / dur), kind: k }; return true; }
@@ -18818,6 +18842,7 @@ void main() { vT = uv;
             const c = camera.position, here = jumpKindAt(c.x, c.z);
             for (let d = 0.5; d <= maxD; d += 0.35) {
                 const x = c.x + move.x * d, z = c.z + move.z * d; let k = jumpKindAt(x, z);
+                if (!k && getTerrainData(x, z) === T_.FOURRE) { if (getTerrainData(c.x, c.z) === T_.FOURRE) continue; const w = bandeFourre(c.x, c.z, move.x, move.z, d); return w ? { kind: 'broussaille', d, w } : null; }
                 if (!k || k === here) continue;
                 if (k === 'eau1') {   // un ruisseau (étroit, l'autre rive à moins de 4 m) se saute ; une rivière, non
                     let dry = false; for (let e = 0.4; e <= 4.2 && !dry; e += 0.3) { const t = getTerrainData(x + move.x * e, z + move.z * e); if (!t.water) dry = true; else if (t.water >= 2) break; }
@@ -18855,7 +18880,7 @@ void main() { vT = uv;
         // le saut, pris de lui-même par le cheval quand il arrive à une foulée de l'obstacle
         function autoJump(ob, v, move) {
             let w = 0; const c = camera.position;   // la largeur de l'obstacle, pour retomber franchement de l'autre côté
-            for (let e = ob.d; e <= ob.d + JUMP_LMAX; e += 0.3) { const k = jumpKindAt(c.x + move.x * e, c.z + move.z * e); if (!k) { w = e - ob.d; break; } w = e - ob.d; }
+            if (ob.w) w = ob.w; else for (let e = ob.d; e <= ob.d + JUMP_LMAX; e += 0.3) { const k = jumpKindAt(c.x + move.x * e, c.z + move.z * e); if (!k) { w = e - ob.d; break; } w = e - ob.d; }
             const W = JUMP_WIN[selectedLevel] || JUMP_WIN.INTERMEDIAIRE, asked = state.jumpAsk > 0 && (state.elapsed || 0) - state.jumpAsk < W[1] + 0.4, t0 = state.jumpAskTti; state.jumpAsk = 0;
             // (v9.88) le saut se demande : bien emmené (! dans la zone verte), il saute franc ; demandé trop tôt ou trop tard, il saute mal ; pas demandé du tout, il refuse souvent, et au galop on tombe
             const timing = !asked ? (state.autoRide ? 'APPROX' : 'SEUL') : t0 != null && t0 >= W[0] - 0.08 && t0 <= W[1] + 0.08 ? 'BIEN' : 'APPROX';
@@ -18886,7 +18911,7 @@ void main() { vT = uv;
             tutoEv('jump');
             const R = state.horseRide, hb = state.body.horse, L = selectedLevel;
             state.jumpKind = kind; state.jumpH = JUMP_H[kind] * (0.85 + Math.min(0.3, v / 60));
-            state.jumpDur = ({ haie: 0.75, barriere: 0.7, fosse: 0.6, ruisseau: 0.55 }[kind] || 0.65) * (v < 6 ? 1.1 : 1);
+            state.jumpDur = ({ haie: 0.75, broussaille: 0.75, barriere: 0.7, fosse: 0.6, ruisseau: 0.55 }[kind] || 0.65) * (v < 6 ? 1.1 : 1);
             state.jumpT = state.jumpDur; state.jumpCd = state.jumpDur + 0.5;
             // le risque : le niveau, la vitesse (trop vite ou trop lent), la fatigue du cheval, son métier, sa fougue
             // un cheval de chasse saute un fossé sans y penser : la chute reste rare, plus fréquente cheval fourbu, vert, trop vite ou trop lent
@@ -19523,7 +19548,7 @@ void main() { vT = uv;
             // à cheval devant un fourré : il faut mettre pied à terre
             if (mounted && move.lengthSq() > 0) {
                 const ahead = getTerrainData(cx + move.x * 3, cz + move.z * 3);
-                if (ahead === T_.FOURRE) state.hint = "Fourré : impénétrable à cheval — contournez-le, ou P : pied à terre (on n'y voit presque rien, on y entend)";
+                if (ahead === T_.FOURRE) state.hint = [1.2, 2, 3].some(d => getTerrainData(cx + move.x * d, cz + move.z * d) === T_.FOURRE && bandeFourre(cx, cz, move.x, move.z, d)) ? "Petite bande de broussailles : prenez du train (trot, galop) et demandez le saut (!), comme une haie" : "Fourré : impénétrable à cheval — contournez-le, ou P : pied à terre (on n'y voit presque rien, on y entend)";
             }
             const L = CONFIG.mapLimit;
             camera.position.x = Math.max(-L, Math.min(L, cx));
@@ -23714,7 +23739,7 @@ void main() { vT = uv;
             printMesh = new THREE.Group(); printMesh.count = 0; printMesh.L = [];
             const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
             const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
-            for (const c of BOIS.cands.concat(BOIS.riots || [])) {
+            for (const c of BOIS.cands.concat(BOIS.sorties || [], BOIS.riots || [])) {
                 const P = c.spec, k = 54 / Math.max(printLen(P), P.W * 1.2), SC = 1.7;   // un peu plus grandes que nature, pour l'œil
                 const pw = 64 / k / 100 * SC, ph = 96 / k / 100 * SC, GB = galopDe(P), half = GB ? P.foulee : P.foulee / 2, lat = GB ? 0 : (P.voie ? P.voie / 200 : P.W / 100 * 0.7) * SC;   // (v9.62) l'écartement de la voie, quand on le connaît
                 const trails = [{ off: 0, s: 1, ph: 0 }];
@@ -23755,7 +23780,7 @@ void main() { vT = uv;
         const BOIS_GRID = new Map();
         function indexTrails() {
             BOIS_GRID.clear();
-            for (const c of BOIS.cands.concat(BOIS.riots || [])) c.pts.forEach((p, i) => { const k = ((p.x + GOFF) / 6 | 0) * 4096 + ((p.z + GOFF) / 6 | 0); let L = BOIS_GRID.get(k); if (!L) BOIS_GRID.set(k, L = []); L.push({ c, i }); });
+            for (const c of BOIS.cands.concat(BOIS.sorties || [], BOIS.riots || [])) c.pts.forEach((p, i) => { const k = ((p.x + GOFF) / 6 | 0) * 4096 + ((p.z + GOFF) / 6 | 0); let L = BOIS_GRID.get(k); if (!L) BOIS_GRID.set(k, L = []); L.push({ c, i }); });
         }
         function trailNear(x, z, r) {
             const i0 = (x - r + GOFF) / 6 | 0, i1 = (x + r + GOFF) / 6 | 0, j0 = (z - r + GOFF) / 6 | 0, j1 = (z + r + GOFF) / 6 | 0;
@@ -23795,7 +23820,7 @@ void main() { vT = uv;
                     if (o && (!o.c.riot || Math.random() < 0.6) && Math.random() < 0.3 + 0.25 * (state.weather ? state.weather.scent : 1) && !(BOIS.seen[o.c.id] && Math.hypot(BOIS.seen[o.c.id].x - p.x, BOIS.seen[o.c.id].z - p.z) < 30)) {
                         const q = o.c.pts[Math.min(o.c.pts.length - 1, o.i + 1)], q0 = o.c.pts[o.i];
                         limier.alert = { c: o.c, x: p.x, z: p.z, dx: q.x - q0.x, dz: q.z - q0.z, i: o.i };
-                        BOIS.seen[o.c.id] = { x: p.x, z: p.z };
+                        BOIS.seen[o.c.id] = { x: p.x, z: p.z }; state.boost = 1;   // (v10.80) il a trouvé : le temps revient à la normale
                         playHoundVoice(p, makeVoice(6), 0.5, false);
                         showBanner("🐕 Votre limier se rabat et se met en travers : un animal est passé ici. F : examiner le pied à la loupe et faire la brisée.", 6);
                     }
@@ -23812,18 +23837,36 @@ void main() { vT = uv;
             if (!mine.length) { showAlert("FAITES D'ABORD UNE BRISÉE (F)"); return; }
             const r = mine.slice().sort((a, b) => Math.hypot(a.at.x - c.x, a.at.z - c.z) - Math.hypot(b.at.x - c.x, b.at.z - c.z))[0];
             if (Math.hypot(r.at.x - c.x, r.at.z - c.z) > 150) { showAlert("RETOURNEZ À VOTRE BRISÉE POUR EN FAIRE L'ENCEINTE"); return; }
-            if (r.sure === true || r.sure === false) { showAlert("L'ENCEINTE DE CETTE BRISÉE EST DÉJÀ FAITE"); return; }
-            const rem = r.cand.remise || { x: r.at.x + 120, z: r.at.z };   // (sur une voie de riot, on fait le tour pour rien)
-            const rad = Math.max(60, Math.min(180, Math.hypot(r.at.x - rem.x, r.at.z - rem.z) * 0.9)), per = 2 * Math.PI * rad * 1.1, dur = per / 11;   // à grands pas, le limier devant, en coupant par les layons
-            const left = BOIS.limit - BOIS.t, mmss = t => { t = Math.round(t); return `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')}`; };
-            if (dur > left) { showAlert(`PAS LE TEMPS : L'ENCEINTE DEMANDE ${mmss(dur)}, IL VOUS RESTE ${mmss(left)}`); return; }
-            BOIS.t += dur;
-            if (r.riot) { r.sure = null; showBanner(`Enceinte faite (${mmss(dur)}, ${Math.round(per * DIST_K)} m) : votre limier n'y relève rien de sûr… ce n'était peut-être pas notre animal.`, 7); return; }
+            if (r.sure === true || r.sure === false || r.faite) { showAlert("L'ENCEINTE DE CETTE BRISÉE EST DÉJÀ FAITE"); return; }
+            const mmss = mmssB, dur = boisDur(r), per = boisPer(r) * (1 - boisFait(r));   // ce qu'il reste à en faire
+            BOIS.t = Math.min(BOIS.limit - 5, BOIS.t + dur); r.tour = 2 * Math.PI;   // (v10.80) commencée avant l'heure, elle se finit : le rapport attend (avant : refusée)
+            if (r.riot) { r.sure = null; r.faite = true; showBanner(`Enceinte faite (${mmss(dur)}, ${Math.round(per * DIST_K)} m) : votre limier n'y relève rien de sûr… ce n'était peut-être pas notre animal.`, 7); return; }
             r.sure = !r.cand.exited;
             showBanner(r.sure ? `🐕 Enceinte faite en ${mmss(dur)} (${Math.round(per * DIST_K)} m) : aucune voie n'en ressort. Il y est : vous l'avez fermé !`
                               : `🐕 Enceinte faite en ${mmss(dur)} : votre limier relève sa voie de sortie… il a vidé l'enceinte.`, 7);
             showAlert(r.sure ? "ANIMAL FERMÉ : IL EST DANS L'ENCEINTE — F SUR LA BRISÉE POUR LA REVOIR" : "IL A VIDÉ L'ENCEINTE — F SUR LA BRISÉE POUR LA CORRIGER OU LA RELEVER");
         }
+        // (v10.80) L'ENCEINTE SE FERME AUSSI À PIED : le tour du bois compté autour de la remise, comme aux aventures ; arrivé au bout, on sait s'il y est. Si le limier relève sa sortie en chemin, on le sait tout de suite.
+        //  E fait la même chose à votre place, pour la part du tour qui reste (moins de temps qu'avant : le limier mène à grands pas). La montre ne demande plus de courir.
+        const mmssB = t => { t = Math.round(t); return `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')}`; };
+        const boisRem = r => r.cand.remise || (r.remB = r.remB || { x: r.at.x + 120, z: r.at.z });   // (sur une voie de riot, on fait le tour pour rien)
+        const boisRad = r => Math.max(60, Math.min(180, Math.hypot(r.at.x - boisRem(r).x, r.at.z - boisRem(r).z) * 0.9));
+        const boisPer = r => 2 * Math.PI * boisRad(r) * 1.1, boisFait = r => Math.min(1, Math.abs(r.tour || 0) / 5.95), boisDur = r => boisPer(r) / 18 * (1 - boisFait(r));
+        const boisLoin = r => Math.hypot(r.at.x - camera.position.x, r.at.z - camera.position.z);
+        const boisOuverte = () => BOIS.reports.filter(r => r.who === 'vous' && r.sure == null && !r.faite).sort((a, b) => boisLoin(a) - boisLoin(b))[0] || null;
+        function boisSorties() {   // celui qui a vidé l'enceinte laisse une voie de sortie, de sa remise vers un autre bois : le limier la relève si l'on fait le tour
+            BOIS.sorties = []; for (const c of BOIS.cands) { if (!c.exited) continue; let pts = null;
+                for (let k = 0; k < 40 && !pts; k++) { let x = c.remise.x, z = c.remise.z, dir = Math.random() * 6.283; const L = []; for (let i = 0; i < 230; i++) { dir += (Math.random() - 0.5) * 0.35; x += Math.cos(dir) * 2; z += Math.sin(dir) * 2; if (Math.abs(x) > HALF - 30 || Math.abs(z) > HALF - 30 || LT[getLandId(x, z)].water === 2) break; L.push({ x, z }); } if (L.length > 150) pts = L; }
+                if (pts) BOIS.sorties.push({ id: 200 + c.id, prof: c.prof, comp: c.comp, spec: c.spec, pts, cross: [], remise: pts[pts.length - 1], exited: false, sortie: true, de: c }); } }
+        function boisVerdict(r, mot) { if (r.riot) { r.faite = true; showBanner("Enceinte fermée : votre limier n'y relève rien de sûr… ce n'était peut-être pas notre animal.", 7); return; }
+            r.sure = !r.cand.exited; showBanner(r.sure ? `🐕 ${mot} : aucune voie n'en ressort. Il y est : vous l'avez fermé !` : `🐕 ${mot} : votre limier relève sa voie de sortie… il a vidé l'enceinte.`, 7); showAlert(r.sure ? "ANIMAL FERMÉ : IL EST DANS L'ENCEINTE" : "IL A VIDÉ L'ENCEINTE — F SUR LA BRISÉE POUR LA CORRIGER OU LA RELEVER"); state.boost = 1; }
+        function boisTour() {   // à chaque image, pour la brisée ouverte la plus proche ; rend ce qui s'affiche
+            const r = boisOuverte(), c = camera.position; if (!r) return ''; const R = boisRem(r), a = Math.atan2(c.z - R.z, c.x - R.x), d = Math.hypot(c.x - R.x, c.z - R.z);
+            if (r.a0 == null) { r.a0 = a; r.tour = 0; showBanner("🌿 Brisée faite. Faites maintenant le tour du bois où il est rentré : si aucune voie n'en ressort, il y est, vous l'avez fermé. (E, près de la brisée : le limier finit le tour pour vous.)", 8); }
+            const da = wrapAngle(a - r.a0); r.a0 = a; if (d > 25 && d < 420 && Math.abs(da) < 0.5) r.tour += da;
+            const A = limier.alert; if (A && A.c.sortie && A.c.de === r.cand) { r.tour = 6.3; boisVerdict(r, 'En faisant le tour'); return ''; }
+            if (Math.abs(r.tour) > 5.95) { boisVerdict(r, 'Tour fini'); return ''; }
+            return selectedLevel === 'EXPERT' ? '' : ` — enceinte : ${Math.round(boisFait(r) * 100)} %`; }
         function boisMarkOld() {
             const A = limier.alert;
             if (!A) { showAlert("RIEN ICI : ATTENDEZ QUE VOTRE LIMIER SE RABATTE"); return; }
@@ -24466,6 +24509,7 @@ void main() { vT = uv;
             if (Lp.hunt) { if (!skip) huntBrisee(Lp); closeLoupe(); return; }
             if (skip) { closeLoupe(); return; }
             if (Lp.rev && relever) { const r = Lp.rev; BOIS.reports.splice(BOIS.reports.indexOf(r), 1); if (r.mark && boisMarks) boisMarks.remove(r.mark); if (BOIS.seen) delete BOIS.seen[r.cand.id]; closeLoupe(); showAlert('🌿 BRISÉE RELEVÉE : ELLE NE COMPTE PLUS'); return; }
+            if (Lp.o.c.de) { const r = BOIS.reports.find(q => q.who === 'vous' && q.cand === Lp.o.c.de); closeLoupe(); if (r) { if (r.sure == null) { r.tour = 6.3; boisVerdict(r, 'Au pied'); } else showAlert('C\'EST SA VOIE DE SORTIE : IL A VIDÉ L\'ENCEINTE'); } else showAlert('CETTE VOIE SORT D\'UN FORT : REMONTEZ-LA, ET BRISEZ SA RENTRÉE'); return; }   // (v10.80) la sortie de l'animal n'est pas une brisée
             const o = Lp.o, c = o.c, key = document.getElementById('loupe-cls').value, comp = !!(document.getElementById('loupe-comp') || {}).checked, conf = +document.getElementById('loupe-conf').value;
             if (key === 'AUTRE') { if (Lp.rev) { const r = Lp.rev; BOIS.reports.splice(BOIS.reports.indexOf(r), 1); if (r.mark && boisMarks) boisMarks.remove(r.mark); } closeLoupe(); showAlert(Lp.rev ? "BRISÉE RELEVÉE : CE N'ÉTAIT PAS L'ANIMAL QUE L'ON CHASSE" : "PAS DE BRISÉE : CE N'EST PAS L'ANIMAL QUE L'ON CHASSE"); return; }
             const L = CLASSES[selectedAnimal];
@@ -24506,9 +24550,27 @@ void main() { vT = uv;
         function boisChoice() {
             const s = document.getElementById('start-screen');
             s.innerHTML = `<h1 style="color:#ffaa00;margin-top:0">🐕 Faire le bois</h1>
-                <p style="color:#ccc">Vous faites votre canton à pied, le limier en laisse (15 minutes au plus ; on va vite sur les chemins) ; les valets font les autres. Choisissez votre canton :</p>
-                <div class="btn-row">${Object.keys(SECTORS).map(k => `<button class="btn btn-small" onclick="goClick(this, () => startBois('MOI','${k}'))">${SECTORS[k].name}<br><span class="car-note">${SECTORS[k].dir}</span></button>`).join('')}</div>
+                <p style="color:#ccc">Vous faites votre canton à pied, le limier en laisse (${Math.round(BOIS_T() / 60)} minutes au plus ; on va vite sur les chemins, et X accélère le temps) ; les valets font les autres. Choisissez votre canton, sur la carte ou dans la liste :</p>
+                <canvas id="canton-canvas" width="460" height="460" style="display:block;margin:6px auto;border:1px solid #555;border-radius:6px;cursor:pointer;max-width:100%;max-height:52vh"></canvas>
+                <div class="btn-row">${Object.keys(SECTORS).map((k, i) => `<button class="btn btn-small" id="canton-${k}" onmouseenter="cantonCarte('${k}')" onmouseleave="cantonCarte(null)" onclick="goClick(this, () => startBois('MOI','${k}'))"><b>${i + 1}.</b> ${SECTORS[k].name}<br><span class="car-note">${SECTORS[k].dir}</span></button>`).join('')}</div>
                 <div class="btn-row"><button class="btn btn-small" onclick="showReadyScreen()">Retour</button></div>`;
+            const cv = document.getElementById('canton-canvas'), ou = e => { const r = cv.getBoundingClientRect(), V = BZ + 120, x = (e.clientX - r.left) / r.width * 2 * V - V, z = (e.clientY - r.top) / r.height * 2 * V - V; return Math.abs(x) <= BZ && Math.abs(z) <= BZ ? sectorOf(x, z) : null; };
+            cantonCarte(null); cv.onmousemove = e => cantonCarte(ou(e)); cv.onmouseleave = () => cantonCarte(null); cv.onclick = e => { const k = ou(e), b = k && document.getElementById('canton-' + k); if (b) b.click(); };
+        }
+        // (v10.80) la carte des cantons, au moment de choisir le sien : les bois, les chemins, les limites, chaque canton numéroté comme dans la liste ; celui qu'on survole s'éclaire
+        const BOIS_T = () => ({ DEBUTANT: 1500, INTERMEDIAIRE: 1320 }[selectedLevel] || 1200);   // (v10.80 : 25, 22 et 20 minutes ; 15 pour tous avant, trop juste pour trouver, briser et fermer)
+        let CANTON_VU = 0;
+        function cantonCarte(sel) {
+            const cv = document.getElementById('canton-canvas'); if (!cv || CANTON_VU === sel && cv._fait) return; CANTON_VU = sel; cv._fait = true;
+            const ctx = cv.getContext('2d'), S = cv.width, VW = BZ + 120, k = S / (2 * VW), tc = (x, z) => [(x + VW) * k, (z + VW) * k], K = Object.keys(SECTORS);
+            ctx.drawImage(MM.terrain, (HALF - VW) / MM.res, (HALF - VW) / MM.res, 2 * VW / MM.res, 2 * VW / MM.res, 0, 0, S, S);
+            ctx.fillStyle = 'rgba(0,0,0,0.5)'; const b = (VW - BZ) * k; ctx.fillRect(0, 0, S, b); ctx.fillRect(0, S - b, S, b); ctx.fillRect(0, b, b, S - 2 * b); ctx.fillRect(S - b, b, b, S - 2 * b);   // hors du territoire du bois
+            for (let v = Math.ceil(b); v < S - b; v += 2) for (let u = Math.ceil(b); u < S - b; u += 2) { const x = u / k - VW, z = v / k - VW, s0 = sectorOf(x, z);
+                if (s0 !== sectorOf(x + 3 / k, z) || s0 !== sectorOf(x, z + 3 / k)) { ctx.fillStyle = 'rgba(255,214,120,0.95)'; ctx.fillRect(u, v, 2, 2); } else if (sel && s0 === sel) { ctx.fillStyle = 'rgba(255,204,102,0.28)'; ctx.fillRect(u, v, 2, 2); } }
+            K.forEach((key, i) => { const s = SECTORS[key], [x, y] = tc(s.cx, s.cz), on = key === sel; ctx.beginPath(); ctx.arc(x, y - 8, 12, 0, 6.283); ctx.fillStyle = on ? '#ffcc66' : '#1c1a14'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffcc66'; ctx.stroke();
+                ctx.textAlign = 'center'; ctx.fillStyle = on ? '#1c1a14' : '#ffcc66'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(i + 1, x, y - 3); ctx.font = 'bold 13px sans-serif'; const w = ctx.measureText(s.name).width / 2, X = Math.max(w + 4, Math.min(S - w - 4, x)); ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(s.name, X, y + 20); ctx.fillStyle = '#fff'; ctx.fillText(s.name, X, y + 20); ctx.textAlign = 'start';
+                const B = document.getElementById('canton-' + key); if (B) B.style.borderColor = on ? '#ffcc66' : ''; });
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('N ↑', S / 2 - 10, 16); mapScale(ctx, S, k, '#fff', '12px sans-serif');
         }
         function startBois(mode, sector) {
             if (!mapFresh || !mapsFor(selectedAnimal).includes(MAP_KEY)) { bootReload(); return; }
@@ -24519,7 +24581,7 @@ void main() { vT = uv;
             state.weather = tirerTemps(); tirerVent();
             tirerVoieJour();   // (v10.00) le sentiment du jour : d'un jour à l'autre, à temps égal, la voie n'est pas la même (v10.74 : selon le niveau)
             if (window.FORCE_WX) state.weather = tempsDe(window.FORCE_WX) || state.weather; if (window.FORCE_VJ) state.voieJour = window.FORCE_VJ;   // (essais)
-            BOIS = { mode, sector, cands: planNight(), riots: planRiots(), reports: [], valets: [], seen: {}, t: 0, limit: 900 };
+            BOIS = { mode, sector, cands: planNight(), riots: planRiots(), reports: [], valets: [], seen: {}, t: 0, limit: BOIS_T() }; if (!window.ADV_ON) boisSorties(); state.boost = 1;
             const names = FOLLOWER_NAMES.slice().sort(() => Math.random() - 0.5), sk = CONFIG.followerSkill;
             const nLim = CAREER.on && CAREER.data && CAREER.data.staff ? CAREER.data.staff.limier : 99;
             Object.keys(SECTORS).forEach((k, i) => { if (mode === 'MOI' && k === sector) return; if (BOIS.valets.length >= nLim) return; BOIS.valets.push({ name: names[i], sector: k, skill: sk[0] + Math.random() * (sk[1] - sk[0]) }); });
@@ -24535,7 +24597,7 @@ void main() { vT = uv;
             document.getElementById('ui-layer').style.display = 'flex';
             ['top-hud', 'timer-box', 'minimap-label'].forEach(id => document.getElementById(id).style.display = 'none');
             document.getElementById('bois-hud').style.display = 'block';
-            document.getElementById('controls-help').innerText = `FAIRE LE BOIS — ZQSD : marcher | MOLETTE : allure | F : examiner le pied (loupe) et faire la brisée — sur votre brisée : la relire, la corriger ou la relever | ${window.ADV_ON ? "le tour de l'enceinte se fait en marchant" : "E : faire l'enceinte"} | T : rentrer au rapport | ÉCHAP : pause`;
+            document.getElementById('controls-help').innerText = `FAIRE LE BOIS — ZQSD : marcher | MOLETTE : allure | F : examiner le pied (loupe) et faire la brisée — sur votre brisée : la relire, la corriger ou la relever | ${window.ADV_ON ? "le tour de l'enceinte se fait en marchant" : "le tour du bois ferme l'enceinte (E, près de la brisée : le limier la finit pour vous, en moins de temps)"} | X : temps ×2, ×4 | T : rentrer au rapport | ÉCHAP : pause`;
             if (window.ADV_ON) { camera.rotation.set(0, Math.atan2(-(ADV.st.q.x - st.x), -(ADV.st.q.z - st.z)), 0); } else showBanner(`Le temps : ${state.weather.name} — ${state.weather.note}. Faites ${S.name} : suivez les chemins, le limier vous dira où un animal est passé.`, 7);
             requestLock();
         }
@@ -24543,8 +24605,9 @@ void main() { vT = uv;
             state.elapsed += dt; BOIS.t += dt;
             updatePlayer(dt); updateLimier(dt); updateFog(dt);
             if (window.ADV_ON) { document.getElementById('bois-hud').style.display = 'none'; drawBoisMinimap(); return; }
-            const left = Math.max(0, BOIS.limit - BOIS.t), mine = BOIS.reports.filter(r => r.who === 'vous').length;
-            setHud('bois-hud', 'text', `🐕 ${SECTORS[BOIS.sector].name[0].toUpperCase() + SECTORS[BOIS.sector].name.slice(1)}${sectorOf(camera.position.x, camera.position.z) === BOIS.sector ? '' : ' (vous en êtes sorti)'} — ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} — brisées : ${mine}`);
+            const left = Math.max(0, BOIS.limit - BOIS.t), mine = BOIS.reports.filter(r => r.who === 'vous').length, EN = boisTour();
+            for (const [s, k] of [[240, 'a4'], [90, 'a1']]) if (left < s && left > 5 && !BOIS[k]) { BOIS[k] = true; state.boost = 1; const r = boisOuverte(); showBanner(`⏳ Il vous reste ${s === 240 ? 'quatre minutes' : 'une minute et demie'} avant le rapport.` + (r ? ` L'enceinte de votre brisée n'est pas fermée : ${boisLoin(r) > 150 ? 'revenez à la brisée, puis ' : ''}E la finit en ${mmssB(boisDur(r))}.` : ''), 7); }
+            setHud('bois-hud', 'text', `${state.boost > 1 ? '⏩ ×' + state.boost + ' ' : ''}🐕 ${SECTORS[BOIS.sector].name[0].toUpperCase() + SECTORS[BOIS.sector].name.slice(1)}${sectorOf(camera.position.x, camera.position.z) === BOIS.sector ? '' : ' (vous en êtes sorti)'} — ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} — brisées : ${mine}${EN}`);
             drawBoisMinimap();
             if (left <= 0) endBois();
         }
@@ -24556,12 +24619,15 @@ void main() { vT = uv;
             ctx.fillStyle = 'rgba(255,204,102,0.85)';   // les limites des cantons
             for (let v = 0; v < S; v += 4) for (let u = 0; u < S; u += 4) { const x = c.x + (u - S / 2) / k, z = c.z + (v - S / 2) / k, s0 = sectorOf(x, z); if (s0 !== sectorOf(x + 4 / k, z) || s0 !== sectorOf(x, z + 4 / k)) ctx.fillRect(u, v, 2, 2); }
             for (const r of BOIS.reports) if (r.who === 'vous') { const [x, y] = tm(r.at.x, r.at.z); ctx.fillStyle = '#ffcc66'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('✕', x - 4, y + 4); }
+            { const r = selectedLevel === 'DEBUTANT' && !window.ADV_ON && boisOuverte(); if (r) { const R0 = boisRem(r), [x, y] = tm(R0.x, R0.z), f = boisFait(r) * 6.283 * Math.sign(r.tour || 1), a1 = Math.atan2(c.z - R0.z, c.x - R0.x), rr = boisRad(r) * k;   // (v10.80) en Débutant : le tour à faire, et ce qui en est fait
+                ctx.save(); ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 3; ctx.strokeStyle = '#7dff7d'; ctx.beginPath(); ctx.arc(x, y, rr, a1 - f, a1, f < 0); ctx.stroke(); ctx.restore(); } }
             ctx.fillStyle = '#ff4444'; ctx.beginPath(); ctx.arc(S / 2, S / 2, 4, 0, Math.PI * 2); ctx.fill();
             const [lx, ly] = tm(limier.mesh.position.x, limier.mesh.position.z); ctx.fillStyle = limier.alert ? '#ffee44' : '#d4b88a'; ctx.fillRect(lx - 2, ly - 2, 4, 4);
         }
         function endBois() {
             if (window.ADV_ON) { advRapport(false); return; }
-            valetsReport(BOIS.valets.map(v => v.sector));
+            { const r = boisOuverte(); if (r && BOIS.t < BOIS.limit && !BOIS.rentre) { BOIS.rentre = true; showBanner(`L'enceinte de votre brisée n'est pas faite : on ne saura pas s'il y est. ${boisLoin(r) > 150 ? 'Revenez à la brisée, puis ' : ''}E la finit en ${mmssB(boisDur(r))}. T encore une fois : rentrer au rapport quand même.`, 7); return; } }
+            state.boost = 1; valetsReport(BOIS.valets.map(v => v.sector));
             showAssemblee();
         }
         // Le carrefour du rendez-vous : on compte les chemins qui en partent (deux cercles de sondes), on préfère l'étoile en forêt, sèche, à plat, pas trop loin du centre
@@ -30335,12 +30401,29 @@ void main() { vT = uv;
             document.getElementById('truck-map').style.display = 'none';
             requestLock();
         }
+        // (v10.80) ce qui vit sur les grandes cartes (M, Maj+K) : chaque chien à sa couleur, chaque chasse entourée et nommée, les suiveurs et leurs renseignements. Rien en Tradition (le pays seul).
+        //  En Expert, les chiens sont gris et les chasses sans nom : combien de chiens, à vous de savoir laquelle est la bonne.
+        function carteVivant(ctx, tm, k, S, opt) {
+            if (isTrad()) return; const Lv = LVL(), act = pack.filter(h => h.mode !== 'CAMION' && h.mode !== 'TENU' && h.mode !== 'PERDU' && h.soin !== 'VETO');
+            const txt = (t, x, y, col, f) => { ctx.font = f || 'bold 12px sans-serif'; const w = ctx.measureText(t).width; x = Math.max(3, Math.min(S - w - 3, x)); y = Math.max(12, Math.min(S - 4, y)); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
+            const C = state.hasLaunched ? lesChasses() : [];
+            C.forEach((g, i) => { const [x, y] = tm(g.x, g.z); let r = 9; for (const h of g.L) { const [a, b] = tm(h.mesh.position.x, h.mesh.position.z); r = Math.max(r, Math.hypot(a - x, b - y) + 7); } r = Math.min(r, 70);
+                const su = g.prey && g.prey.identified && Lv.mapModes, col = !Lv.mapModes ? '#dddddd' : !g.prey ? '#44ff44' : su && !g.prey.same ? '#ff66cc' : '#ffcc00', ch = `${g.n} chien${g.n > 1 ? 's' : ''}`;
+                ctx.save(); ctx.setLineDash(g.prey && Lv.mapModes ? [5, 4] : []); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke(); ctx.restore();
+                g.lbl = C.length < 2 && !g.prey ? `La chasse : ${ch}` : !Lv.mapModes ? `Une chasse : ${ch}` : !g.prey ? `Bonne chasse : ${ch}` : su ? (g.prey.same ? `Au change : ${ch}` : `Riot (${g.prey.type.name.toLowerCase()}) : ${ch}`) : `Une autre chasse : ${ch}`; g.r = r; g.px = x; g.py = y; g.col = col; });
+            for (const h of act) { const [x, y] = tm(h.mesh.position.x, h.mesh.position.z), m = HOUND_MODES[h.mode]; if (x < -4 || y < -4 || x > S + 4 || y > S + 4) continue;
+                ctx.fillStyle = Lv.mapModes ? (h.mode === 'VOIE' && h.prey && h.prey.identified ? '#ffcc00' : h.mode === 'VOIE' && h.dir < 0 && selectedLevel === 'DEBUTANT' ? '#c27bff' : m.color) : '#b4b4b4'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.283); ctx.fill(); ctx.stroke();
+                if (h.injured) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(x - 1.5, y - 12, 3, 9); ctx.fillRect(x - 4.5, y - 9, 9, 3); } }   // (v10.59) blessé : la croix rouge
+            for (const f of followers) { const [x, y] = tm(f.x, f.z); if (x < -4 || y < -4 || x > S + 4 || y > S + 4) continue; ctx.fillStyle = f.mode === 'SUIVRE' ? '#66bbff' : f.mode === 'RAPPORT' ? '#ffd76a' : f.mode === 'ARRETER' ? '#ff9a5a' : '#f0f0f0'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.fillRect(x - 3.5, y - 3.5, 7, 7); ctx.strokeRect(x - 3.5, y - 3.5, 7, 7); txt(String(f.num), x + 6, y - 2, '#bfe0ff', '10px sans-serif'); }
+            const rep = state.reports.filter(r => state.elapsed - r.t < 150).slice(-3); rep.forEach((r, i) => { const [x, y] = tm(r.x, r.z), chg = Lv.read === 2 && r.opinion === 'CHANGE'; ctx.globalAlpha = (i === rep.length - 1 ? 1 : 0.6) * (1 - (state.elapsed - r.t) / 200); txt((chg ? '?' : '!') + (r.f ? r.f.num : ''), x - 3, y + 4, chg ? '#cc88ff' : '#ffee44', 'bold 15px sans-serif'); ctx.globalAlpha = 1; });
+            C.forEach((g, i) => { let y = g.py - g.r - 5; for (let j = 0; j < i; j++) if (Math.abs(C[j].ly - y) < 14 && Math.abs(C[j].px - g.px) < 150) y = C[j].ly + (g.py >= C[j].py ? 15 : -15); g.ly = y; txt(g.lbl, g.px - 40, y, g.col); });
+            return C; }
         function drawTruckMap() {
             const cv = document.getElementById('truck-canvas'), ctx = cv.getContext('2d'), S = cv.width, T = MAPV.ttf = mapViewTf(MAPV.truck, 0, 0, HALF, S), k = T.k;
             const tc = (x, z) => [(x - T.cx) * k + S / 2, (z - T.cz) * k + S / 2];
             ctx.fillStyle = '#0c0f0c'; ctx.fillRect(0, 0, S, S); mapBackground(ctx, S, T.cx, T.cz, T.R);
             if (truck.path) { ctx.strokeStyle = '#ffee44'; ctx.lineWidth = 2; ctx.beginPath(); truck.path.forEach((q, i) => { const [x, y] = tc(q.x, q.z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); }
-            if (!isTrad()) for (const h of pack) if (h.mode === 'VOIE' || h.mode === 'ABOIS') { const [x, y] = tc(h.mesh.position.x, h.mesh.position.z); ctx.fillStyle = '#44ff44'; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }   // (en Tradition : pas de chiens sur la carte)
             const [tx, ty] = tc(truck.x, truck.z); ctx.fillStyle = '#ffffff'; ctx.fillRect(tx - 5, ty - 4, 10, 8); ctx.strokeStyle = '#000'; ctx.strokeRect(tx - 5, ty - 4, 10, 8);
             const [px, py] = tc(camera.position.x, camera.position.z); ctx.fillStyle = '#ff4444'; ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
             if (parkedHorse.visible) { const [hx, hy] = tc(parkedHorse.position.x, parkedHorse.position.z); ctx.font = '14px sans-serif'; ctx.fillText('🐎', hx - 7, hy + 5); }
@@ -30349,6 +30432,7 @@ void main() { vT = uv;
             ctx.font = '11px sans-serif'; ctx.strokeStyle = '#5fc8ff'; ctx.lineWidth = 2; for (const p of ponds.filter(q => Math.hypot(q.x - camera.position.x, q.z - camera.position.z) < 2000).sort((u, v) => Math.max(v.rx, v.rz) - Math.max(u.rx, u.rz)).slice(0, 20)) { const [ox, oy] = tc(p.x, p.z); ctx.beginPath(); ctx.arc(ox, oy, Math.max(3, Math.max(p.rx, p.rz) * k), 0, 6.283); ctx.stroke(); }
             for (const b of state.brisees || []) { const [bx, by] = tc(b.x, b.z); ctx.fillText('🌿', bx - 6, by + 4); }
             for (const v of state.valets || []) { if (v.gone) continue; const [vx, vy] = tc(v.x, v.z); ctx.strokeStyle = v.active ? '#ffcc33' : '#aaa'; ctx.beginPath(); ctx.arc(vx, vy, 30 * k * 2, 0, 6.283); ctx.stroke(); ctx.font = '13px sans-serif'; ctx.fillText('🎺', vx - 7, vy + 5); ctx.font = '11px sans-serif'; ctx.fillText(v.active ? v.name : v.name + ' (en route)', vx + 9, vy + 4); }
+            carteVivant(ctx, tc, k, S);
         }
         // --- LES VALETS POSTÉS : à un passage, ils sonnent la vue de l'animal et arrêtent les chiens qui chassent le change ---
         const VALET_NAMES = ['Jacques', 'Lucien', 'Le vieux Marcel', 'Yvonne', 'Bastien', 'Henri'];
@@ -30513,10 +30597,7 @@ void main() { vT = uv;
             const k = T.k, tm = (x, z) => [(x - cx) * k + S / 2, (z - cz) * k + S / 2];
             ctx.fillStyle = '#0c0f0c'; ctx.fillRect(0, 0, S, S);
             mapBackground(ctx, S, cx, cz, R);
-            for (const h of act) { const [x, y] = tm(h.mesh.position.x, h.mesh.position.z), m = HOUND_MODES[h.mode];
-                ctx.fillStyle = Lv.mapModes ? (h.mode === 'VOIE' && h.prey && h.prey.identified ? '#ffcc00' : h.mode === 'VOIE' && h.dir < 0 && selectedLevel === 'DEBUTANT' ? '#c27bff' : m.color) : '#b4b4b4'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                if (h.injured) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(x - 1.5, y - 12, 3, 9); ctx.fillRect(x - 4.5, y - 9, 9, 3); } }   // (v10.59) blessé : la croix rouge
+            carteVivant(ctx, tm, k, S);
             if (parkedHorse.visible) { const [hx, hy] = tm(parkedHorse.position.x, parkedHorse.position.z); ctx.font = '15px sans-serif'; ctx.fillText('🐎', hx - 8, hy + 5); }
             for (const b of state.brisees || []) { const [bx, by] = tm(b.x, b.z), l = Math.hypot(b.dx, b.dz) || 1; ctx.strokeStyle = '#7dff7d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + b.dx / l * 12, by + b.dz / l * 12); ctx.stroke(); ctx.font = '12px sans-serif'; ctx.fillText('🌿', bx - 6, by + 4); }
             const [px, py] = tm(c.x, c.z); ctx.save(); ctx.translate(px, py); ctx.rotate(-camera.rotation.y);
@@ -30533,7 +30614,7 @@ void main() { vT = uv;
             const pf = state.profile, c = pf && pf.car && (pf.carKnown || selectedLevel === 'DEBUTANT') ? pf.car : null, nV = (state.valets || []).filter(v => !v.gone).length;
             const tip = !c ? '' : { EAU: ' Il aime l’eau : postez-le près d’un gué ou d’un étang.', CHANGE: ' Il cherche le change : postez-le près des remises d’autres animaux, il arrêtera les chiens qui changent.', PARTI: ' Il tire droit : postez-le loin devant, dans sa ligne.', DROIT: ' Il file droit à ses remises : postez-le loin devant, dans sa ligne.', ROUTE: ' Il prend les routes : postez-le à un carrefour.', COMPAGNIE: ' Il se mêle aux compagnies : un valet arrêtera les chiens au change.' }[c.k] || '';
             document.getElementById('truck-info').innerHTML = (m === 'TRUCK' ? `${pack.filter(h => h.mode === 'CAMION').length} chiens au camion. Cliquez sur une route ou un chemin : le camion s'y rend par les routes.`
-                : `Cliquez un passage (allée, gué, coulée, lisière) : un valet s'y rend et le garde 20 min. Il sonne la vue s'il voit passer l'animal et arrête les chiens qui chassent le change. ${2 - nV} valet${2 - nV > 1 ? 's' : ''} disponible${2 - nV > 1 ? 's' : ''}.${tip}<br><span style="color:#aaa">Sur la carte : <span style="color:#ff4444">●</span> vous · 🐎 votre cheval · ◎ le lancer · <span style="color:#5fc8ff">○</span> les étangs (pour poster un valet près de l'eau) · <span style="color:#44ff44">■</span> les chiens qui chassent · ▭ le camion, <span style="color:#ffee44">—</span> sa route · 🎺 les valets (<span style="color:#ffcc33">○</span> en poste, <span style="color:#aaa">○</span> en route) · 🌿 vos brisées.</span>`); hudCache['truck-info|text'] = null;
+                : `Cliquez un passage (allée, gué, coulée, lisière) : un valet s'y rend et le garde 20 min. Il sonne la vue s'il voit passer l'animal et arrête les chiens qui chassent le change. ${2 - nV} valet${2 - nV > 1 ? 's' : ''} disponible${2 - nV > 1 ? 's' : ''}.${tip}<br><span style="color:#aaa">Sur la carte : <span style="color:#ff4444">●</span> vous · 🐎 votre cheval · ◎ le lancer · <span style="color:#5fc8ff">○</span> les étangs (pour poster un valet près de l'eau) · <span style="color:#44ff44">●</span> les chiens, chaque chasse entourée (en tirets : le change) · <span style="color:#66bbff">■</span> les suiveurs · ▭ le camion, <span style="color:#ffee44">—</span> sa route · 🎺 les valets (<span style="color:#ffcc33">○</span> en poste, <span style="color:#aaa">○</span> en route) · 🌿 vos brisées.</span>`); hudCache['truck-info|text'] = null;
             drawTruckMap();
         }
         function truckMapClick(ev) {
@@ -34238,6 +34319,24 @@ void main() { vT = uv;
         // =====================================================================
         // --- MINI-CARTE ---
         // =====================================================================
+        // (v10.80) LA PETITE CARTE À LA MAIN : un clic de molette la prend (elle s'agrandit), la molette la zoome, le clic droit change le centre (vous et le change, vous et la bonne chasse, vous seul) ;
+        //  un second clic de molette la rend automatique. Le zoom automatique ne reprend jamais la main de lui-même ; la molette, elle, revient aux allures après quelques secondes sans servir.
+        const MMAN = { on: false, c: 'MOI', R: 300, mol: 0, ajuste: false };
+        const MMAN_LBL = { CHANGE: 'vous et le change', CHASSE: 'vous et la chasse', MOI: 'vous' };
+        // les chasses en cours : les chiens à la voie, rangés par animal mené (la bonne chasse, puis chaque change ou riot) ; leur milieu, leur nombre
+        function lesChasses() {
+            const G = new Map(); for (const h of pack) { if (h.mode !== 'VOIE' && h.mode !== 'ABOIS' && !(h.mode === 'DEFAUT' && h.prey)) continue; const k = h.prey || null; let g = G.get(k); if (!g) G.set(k, g = { prey: k, L: [], x: 0, z: 0 }); g.L.push(h); g.x += h.mesh.position.x; g.z += h.mesh.position.z; }
+            return [...G.values()].map(g => { g.n = g.L.length; g.x /= g.n; g.z /= g.n; return g; }).sort((a, b) => (a.prey ? 1 : 0) - (b.prey ? 1 : 0) || b.n - a.n); }
+        function mmanCentre(d) {   // le centre suivant qui a un sens : pas de « change » s'il n'y en a pas ; en Tradition, la carte ne montre que vous
+            const H = isTrad() ? [] : lesChasses(), o = ['CHANGE', 'CHASSE', 'MOI'], ok = { CHANGE: H.some(g => g.prey), CHASSE: !isTrad() && H.some(g => !g.prey), MOI: true }; let i = o.indexOf(MMAN.c); if (d) do i = (i + 1) % 3; while (!ok[o[i]]); else i = o.findIndex(k => ok[k]); MMAN.c = o[i]; MMAN.ajuste = true; }
+        function mmanPrend(on) { if (on === MMAN.on) return; MMAN.on = on; MMAN.mol = on ? performance.now() + 6000 : 0; if (on) { MMAN.R = state.mmR || 300; mmanCentre(false); } mmTaille(on ? 340 : 220); state.minimapTimer = 0;
+            showBanner(on ? `🗺️ Petite carte en main : molette pour zoomer, clic droit pour la centrer ailleurs (ici : ${MMAN_LBL[MMAN.c]}). Un clic de molette : carte automatique.` : '🗺️ Petite carte automatique.', on ? 6 : 2.5); }
+        function mmanZoom(k) { MMAN.R = Math.max(40, Math.min(1500, MMAN.R * k)); MMAN.ajuste = false; MMAN.mol = performance.now() + 6000; state.minimapTimer = 0; }
+        function mmTaille(n) { MM.size = n; const cv = document.getElementById('minimap'), lb = document.getElementById('minimap-label'); cv.width = cv.height = n; cv.style.width = cv.style.height = n + 'px'; cv.style.borderColor = n > 220 ? '#ffcc66' : ''; if (lb) lb.style.bottom = n + 26 + 'px'; }
+        // ce centre et ce rayon : entre vous et les chiens visés, au plus juste (au moins 90 m) ; dès qu'on a touché la molette, le rayon ne bouge plus
+        function mmanVue(c) { let P = null; if (MMAN.c !== 'MOI') { const H = lesChasses(), g = MMAN.c === 'CHANGE' ? H.filter(q => q.prey).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0] : H.find(q => !q.prey); if (g) P = MMAN.P = { x: g.x, z: g.z }; else if (MMAN.c === 'CHANGE') { mmanCentre(false); return mmanVue(c); } else P = MMAN.P; }   // (le change arrêté : on revient à la bonne chasse)
+            if (MMAN.ajuste) MMAN.R = P ? Math.max(90, Math.min(1500, Math.max(Math.abs(P.x - c.x), Math.abs(P.z - c.z)) / 2 * 1.3 + 30)) : 300;
+            return { x: P ? (c.x + P.x) / 2 : c.x, z: P ? (c.z + P.z) / 2 : c.z }; }
         const MM = { size: 220, terrain: document.createElement('canvas'), res: 2 };   // 2 m par pixel, parcelles nettes
         MM.terrain.width = MM.terrain.height = CONFIG.mapSize / MM.res;
         MM.terrain.getContext('2d').drawImage(GROUND_LOW, 0, 0, MM.terrain.width, MM.terrain.height);
@@ -34300,10 +34399,12 @@ void main() { vT = uv;
             const lvK = selectedLevel, dHead = head ? Math.hypot(head.x - c.x, head.z - c.z) : 0;
             // en débutant, la carte se dézoome pour garder la meute en vue ; sinon l'échelle reste fixe
             const want = state.inAbois ? 22 : lvK === 'DEBUTANT' && head ? Math.min(900, Math.max(300, dHead * 1.2 + 40)) : 300;
-            state.mmR = state.inAbois ? 22 : (state.mmR || 300) + (want - (state.mmR || 300)) * 0.25;
+            if (state.inAbois && MMAN.on) { mmanPrend(false); return; }
+            const VM = MMAN.on ? mmanVue(c) : null;
+            state.mmR = VM ? MMAN.R : state.inAbois ? 22 : (state.mmR || 300) + (want - (state.mmR || 300)) * 0.25;
             const R = state.mmR;
             const k = S / (2 * R);
-            const cx = state.inAbois ? animalGroup.position.x : c.x, cz = state.inAbois ? animalGroup.position.z : c.z;
+            const cx = state.inAbois ? animalGroup.position.x : VM ? VM.x : c.x, cz = state.inAbois ? animalGroup.position.z : VM ? VM.z : c.z;
             const toMap = (x, z) => [(x - cx) * k + S / 2, (z - cz) * k + S / 2];
             ctx.fillStyle = '#0c0f0c'; ctx.fillRect(0, 0, S, S);
             ctx.imageSmoothingEnabled = state.inAbois;
@@ -34311,7 +34412,8 @@ void main() { vT = uv;
             const selfMark = () => { const [px, py] = toMap(c.x, c.z); ctx.save(); ctx.translate(px, py); ctx.rotate(-camera.rotation.y);
                 ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(5, 6); ctx.lineTo(0, 3); ctx.lineTo(-5, 6); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
                 ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('N', S / 2 - 4, 12);
-                ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '10px sans-serif'; ctx.fillText(state.inAbois ? 'Abois (10 m)' : '100 m', 6, S - 6); ctx.fillRect(6, S - 18, (state.inAbois ? 10 : 100) / DIST_K * k, 2); };
+                ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '10px sans-serif'; const eM = state.inAbois ? 10 : R > 700 ? 500 : 100; ctx.fillText(state.inAbois ? 'Abois (10 m)' : eM + ' m', 6, S - 6); ctx.fillRect(6, S - 18, eM / DIST_K * k, 2);
+                if (MMAN.on) { const t = (performance.now() < MMAN.mol ? '🖱 molette : zoom · ' : '🖱 ') + MMAN_LBL[MMAN.c]; ctx.font = 'bold 11px sans-serif'; const w = ctx.measureText(t).width; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(S - w - 12, S - 18, w + 10, 15); ctx.fillStyle = '#ffcc66'; ctx.fillText(t, S - w - 7, S - 6); } };
             const horseMark = () => { if (!parkedHorse.visible) return; const [hx, hy] = toMap(parkedHorse.position.x, parkedHorse.position.z);   // votre cheval : une icône, ou une flèche au bord s'il est hors de la carte
                 if (hx > 6 && hy > 6 && hx < S - 6 && hy < S - 6) { ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐎', hx, hy + 5); ctx.textAlign = 'start'; return; }
                 const ang = Math.atan2(hy - S / 2, hx - S / 2), ex = S / 2 + Math.cos(ang) * (S / 2 - 12), ey = S / 2 + Math.sin(ang) * (S / 2 - 12);
@@ -34394,7 +34496,7 @@ void main() { vT = uv;
                     ctx.fillText(`${Math.round(dHead * DIST_K / 10) * 10} m`, ex - Math.cos(ang) * 22, ey - Math.sin(ang) * 14 + 3); ctx.textAlign = 'start';
                 }
             }
-            if (lvK === 'DEBUTANT' && R > 320) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(4, S - 16, 64, 13); ctx.fillStyle = '#ddd'; ctx.font = '10px sans-serif'; ctx.fillText(`échelle ×${(R / 300).toFixed(1)}`, 7, S - 6); }
+            if (lvK === 'DEBUTANT' && R > 320 && !MMAN.on) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(4, S - 16, 64, 13); ctx.fillStyle = '#ddd'; ctx.font = '10px sans-serif'; ctx.fillText(`échelle ×${(R / 300).toFixed(1)}`, 7, S - 6); }
             horseMark();
             if (terrierDog && terrierDog.mesh.visible) dot(terrierDog.mesh.position.x, terrierDog.mesh.position.z, 2.5, '#ffee66', '#000');
             const offMap = {};
@@ -34434,7 +34536,7 @@ void main() { vT = uv;
             if (window.BB_ON) { try { bbFrame(dt); } catch (e) { console.error(e); if ((BB.err = (BB.err || 0) + 1) > 20) { BB.err = 0; bbQuit(); } } applySky(); try { packLoopTick(dt); } catch (e) {} dynResTick(dt); renderWorld(); if (BB.snap) bbSnapFait(); return; }   // (v10.39) le mode Bambino
             if (FILM.on) { try { filmStep(dt); } catch (e) { console.error(e); filmEnd(true); } applySky(); dynResTick(dt); renderWorld(); return; }   // le film de la chasse
             // le temps de la chasse va plus vite que le temps réel (sauf au bois du matin, au rapport, et quand on sert l'animal)
-            const tk = state.phase || state.inAbois ? 1 : (state.timeK || 1) * (state.boost || 1);
+            const tk = state.phase === 'BOIS' ? state.boost || 1 : state.phase || state.inAbois ? 1 : (state.timeK || 1) * (state.boost || 1);
             // (au plus ~40 ms de calcul par image : après un à-coup, rattraper tout le retard d'un coup ferait un second à-coup, puis un autre…)
             for (let left = dt * tk, w0 = performance.now(); left > 1e-4 && state.gameStarted && !state.isPaused && !state.joining && performance.now() - w0 < 40; ) { const st = Math.min(left, 0.1); simStep(st); left -= st; }
             if (!state.gameStarted) { menuCamStep(dt);
