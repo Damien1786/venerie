@@ -1,0 +1,32 @@
+// (v10.80) LE LIÈVRE QUI SE TAPE EN CHASSE. On force chaque cas, plusieurs fois, et l'on vérifie :
+//  1. DÉBORDÉ : tapé au sol, les chiens lui passent dessus, il repart par derrière ; aucun chien ne l'a à vue dans les 5 s, et la meute retrouve la voie le plus souvent ;
+//  2. À FROID : il repart avant que les chiens soient sur lui, sans relancer ; son avance a fondu ;
+//  3. À BOUT : sur ses fins, tapé puis relancé sous le nez d'un chien, il ne reprend pas de champ et il est pris en peu de temps ;
+//  4. ce qui reste possible : un chien lui met le nez dessus, c'est alors un vrai relancer (compté à part).
+// Usage : node tests/lievre_tape.js (HASARD=…, SEED=…, FILE=…)
+const { chromium } = require('playwright'); const path = require('path'), JEU = 'file://' + path.resolve(__dirname, '..') + '/';
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 800, height: 500 } }), errs = [];
+  p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1])); p.on('dialog', d => d.accept());
+  await p.addInitScript(R => { let a = R; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, +process.env.HASARD || 777);
+  await p.goto(JEU + (process.env.FILE || 'simulateur_venerie_pro.html'), { timeout: 240000 }); await p.waitForTimeout(200);
+  await p.evaluate(S => sessionStorage.setItem('venerie-boot', JSON.stringify({ map: 'PLAINE', seed: S, animal: 'LIEVRE', level: 'DEBUTANT', hareMount: 'CHEVAL', autostart: true })), +process.env.SEED || 5);
+  await p.reload({ timeout: 240000 }); await p.waitForFunction(() => document.getElementById('map-preview'), null, { timeout: 300000 });
+  await p.evaluate(() => { Object.assign(window, { NO_FILM: true, NO_PERDU: true, NO_REATTAQUE: true, FORCE_ETRANGER: false }); renderer.render = () => {}; startGame(); }); await p.waitForFunction(() => state.gameStarted, null, { timeout: 300000 });
+  const r = await p.evaluate(() => {
+    const A = animalGroup.position, dmin = () => Math.min(...pack.filter(h => !['CAMION', 'REPOS', 'TENU', 'BOTTE'].includes(h.mode)).map(h => h.mesh.position.distanceTo(A)));
+    const pas = () => { if (isMounted()) state.autoRide = true; state.isPaused = false; simStep(1 / 30); state.timeRemaining = Math.max(state.timeRemaining, 3000); }, step = s => { for (let i = 0; i < s * 30; i++) pas(); };
+    const surVoie = () => pack.filter(h => h.mode === 'VOIE' && !h.prey && h.dir > 0).length;
+    // la meute est remise à la voie, à « m » mètres derrière lui
+    const remet = m => { let i = mainLog.length - 1, d = 0; while (i > state.launchIdx + 1 && d < m) { d += Math.hypot(mainLog[i].x - mainLog[i - 1].x, mainLog[i].z - mainLog[i - 1].z); i--; } pack.forEach((h, k) => { if (['CAMION', 'REPOS', 'TENU'].includes(h.mode)) return; const q = mainLog[Math.max(state.launchIdx || 0, i - k)]; h.prey = null; h.mesh.position.set(q.x, groundHeight(q.x, q.z), q.z); startVoie(h, Math.max(state.launchIdx || 0, i - k), null, false, true); }); };
+    const o = { deborde: [], froid: [], bout: null }; step(5); if (!state.hasLaunched) { pack.forEach((h, i) => { h.mesh.position.set(A.x + 14 + i % 5 * 2, 0, A.z + 10 + i * 1.5); h.mode = 'QUETE'; h.prey = null; h.anchor = null; }); camera.position.set(A.x + 60, groundHeight(A.x + 60, A.z + 60) + 1.7, A.z + 60); launchAnimal(true); }
+    const loin = () => { camera.position.set(A.x + 250, groundHeight(A.x + 250, A.z) + 1.7, A.z); };
+    for (const k of ['DEBORDE', 'FROID', 'DEBORDE', 'FROID', 'DEBORDE', 'DEBORDE', 'FROID']) { if (state.prise) break; window.NO_TAPE = true; state.enduAnim = state.enduAnimMax = 95; if (state.animalState === 'HIDE') launchAnimal(false); state.tape = null; state.changeTarget = null; state.animalState = 'FLUSH'; step(14); remet(110); loin(); const S0 = { ...state.bstats }, avance = Math.round(dmin()); state.animalState = 'FLUSH';
+      if (!startTape(k, true)) { o[k === 'FROID' ? 'froid' : 'deborde'].push({ non: 1 }); continue; } let t = 0; while (state.tape && t < 130) { step(0.5); t += 0.5; } const D = {}; for (const q in state.bstats) if (/tap|débord|reparti/.test(q) && state.bstats[q] > (S0[q] || 0)) D[q] = state.bstats[q] - (S0[q] || 0);
+      const dep = +dmin().toFixed(1); let vu = 0, rep = null; for (let i = 0; i < 90; i++) { step(1); if (i < 5 && pack.some(h => h.atVue && !h.prey)) vu++; if (rep == null && i > 2 && surVoie() >= 1) rep = i; }
+      o[k === 'FROID' ? 'froid' : 'deborde'].push({ avance, attente: t, issue: Object.keys(D).filter(q => !/^se-tape/.test(q)).join('+'), distDepart: dep, vu, voieRepriseEn: rep }); }
+    if (!state.prise) { window.FORCE_ABOUT = true; state.enduAnimMax = 40; state.enduAnim = 8; state.animalState = 'TIRED'; state.tiredFor = 60; state.hc = null; step(3); remet(30); state.animalState = 'HIDE'; state._tapeT = 1; const q = pack.find(h => h.mode === 'VOIE'); if (q) { q.mesh.position.set(A.x + 2.5, A.y, A.z); } launchAnimal(true); const x0 = A.x, z0 = A.z; let t = 0, m = 0, v = [], L = { x: A.x, z: A.z }; o.bout = { dit: !!state.aBout }; while (!state.prise && t < 60) { step(0.5); t += 0.5; v.push(Math.hypot(A.x - L.x, A.z - L.z) * 2); L = { x: A.x, z: A.z }; m = Math.max(m, dmin()); } Object.assign(o.bout, { pris: !!state.prise, en: t, champ: +m.toFixed(1), vitesse: +(v.slice(3).reduce((a, b) => a + b, 0) / Math.max(1, v.length - 3)).toFixed(1), parcouru: Math.round(Math.hypot(A.x - x0, A.z - z0)) }); }
+    return o; });
+  console.log(JSON.stringify(r, null, 1)); const D = r.deborde.filter(x => /débord/.test(x.issue || '')), F = r.froid.filter(x => /froid/.test(x.issue || ''));
+  const f = []; if (!D.length) f.push('aucun lièvre débordé'); if (D.some(x => x.vu)) f.push('débordé, mais un chien l\'a vu repartir'); if (D.filter(x => x.voieRepriseEn != null).length < D.length * 0.5) f.push('débordé : la meute ne le relève pas'); if (!F.length) f.push('aucun départ à froid'); if (F.some(x => x.distDepart < 15)) f.push('à froid, mais dans les chiens'); if (!r.bout || !r.bout.dit || !r.bout.pris || r.bout.en > 40) f.push('à bout, il n\'est pas pris rapidement'); if (errs.length) f.push(errs.slice(0, 2).join(' | '));
+  console.log(f.length ? 'ÉCHEC\n - ' + f.join('\n - ') : 'TOUT EST BON'); await b.close(); process.exit(f.length ? 1 : 0); })();

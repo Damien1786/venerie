@@ -13259,7 +13259,7 @@ void main() { vT = uv;
         // (v10.80) LE POSTÉRIEUR DU LIÈVRE, REFAIT (« au niveau de la cuisse et de la jambe, il manque de matière ou c'est un problème de galbe »). Mesuré sur une vidéo de profil, image par image : la cuisse est une lame large, de la croupe au grasset,
         //  qui descend jusque sous la ligne du ventre ; la jambe en sort large et s'effile jusqu'au jarret. Dans le squelette d'origine, le genou était 4 cm en arrière du grasset sculpté et la peau du grasset tenait à la colonne :
         //  dès qu'il courait, la cuisse se vidait. Les jointures sont remises à leur place (fémur et tibia : 13 et 16 cm), la peau de la cuisse suit la cuisse, celle de la jambe suit la jambe. [hanche, grasset : ce dont la jointure se déplace (haut, avant), en mètres]
-        const HARE_RIG = { h: [0.014, -0.01], k: [0, 0.041], r0: 0.062, r1: 0.112, pli: 0.05, mol: 0.45 };
+        const HARE_RIG = { h: [0.014, -0.01], k: [0, 0.041], r0: 0.062, r1: 0.112, pli: 0.14, mol: 0.2 };
         function hareRig(g) {
             const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), m4 = new THREE.Matrix4(), ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, sc = g.scene, B = {}, keep = [];
             sc.updateMatrixWorld(true); sc.traverse(o => { if (o.isBone) { B[o.name] = o; keep.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); } }); if (!B.ThighL || !B.ShinL || !B.FootL) return;
@@ -13284,7 +13284,7 @@ void main() { vT = uv;
                     I.setXYZW(i, ...K.map(e => nm.indexOf(e[0]))); W.setXYZW(i, ...q); }
                 { const np = new Float32Array(P.count * 3), inv = o.bindMatrix.clone().invert(), q = V(); let on = false;   // la jambe sort large du grasset et s'effile jusqu'au jarret ; le grasset pointe un peu
                     for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).multiplyScalar(kp); np.set([q.x, q.y, q.z], i * 3); p.copy(q).applyMatrix4(o.bindMatrix).divideScalar(U); if (p.z > j0.k.z + 0.1 || p.y > j0.k.y + 0.07) continue; const sg = p.x < 0 ? -1 : 1, X = Math.abs(p.x), t = ((p.y - j0.k.y) * ut.y + (p.z - j0.k.z) * ut.z) / lt, cy = j0.k.y + ut.y * lt * t, cz = j0.k.z + ut.z * lt * t, r = Math.hypot(p.y - cy, p.z - cz); let w = 0; ax.forEach(c => { const v = W['get' + c](i) * kw; if (/^(Thigh|Shin)/.test(nm[I['get' + c](i)])) w += v; });
-                        const a = R.mol * Math.exp(-(((t - 0.36) / 0.27) ** 2)) * w * (1 - ss((r - 0.05) / 0.03)); if (a < 0.01) continue; const xa = j0.k.x + (j0.a.x - j0.k.x) * t; p.x = sg * (X + (X - xa) * a); p.y += (p.y - cy) * a; p.z += (p.z - cz) * a; q.copy(p).multiplyScalar(U).applyMatrix4(inv); np.set([q.x, q.y, q.z], i * 3); on = true; }
+                        const a = R.mol * Math.exp(-(((t - 0.36) / 0.27) ** 2)) * w * (1 - ss((r - 0.05) / 0.03)); if (a < 0.01) continue; const xa = j0.k.x + (j0.a.x - j0.k.x) * t; p.x = sg * (X + (X - xa) * a * 0.4); p.y += (p.y - cy) * a; p.z += (p.z - cz) * a; q.copy(p).multiplyScalar(U).applyMatrix4(inv); np.set([q.x, q.y, q.z], i * 3); on = true; }
                     if (on) o.geometry.setAttribute('position', new THREE.BufferAttribute(np, 3)); }
                 I.needsUpdate = W.needsUpdate = true;
                 if (!fait.has(S)) { fait.add(S); for (const s of ['L', 'R']) for (const [n, d] of [['Thigh', R.h], ['Shin', R.k]]) { const k = nm.indexOf(n + s), b = S.boneInverses[k].clone().invert(); b.elements[13] += d[0] * U; b.elements[14] += d[1] * U; S.boneInverses[k] = b.invert(); } } });
@@ -13852,8 +13852,8 @@ void main() { vT = uv;
             else if (G.depart && v > 1) { L.tf = [1, 1]; L.rt = 0.5; }
             else if (!run) { L.tf = [0, 0]; L.rt = 0; }
             else if (G.vue && (G.hz.f || 0) > 0.4) { L.tf = [0.12, 0.12]; L.rt = 0.8; }   // (v10.56) à vue, sur ses fins : hautes, à peine en arrière
-            else if (L.rt <= 0 || !L.tf) { const un = Math.random() < (perdu ? 0.45 : 0.03), pd = Math.min(0.9, 0.3 + (v > 12 ? 0.35 : v > 7 ? 0.2 : 0) + (G.presse ? 0.25 : 0)), s = Math.random() < 0.5 ? 1 : 0;
-                const las = Math.max(0, (G.hz.f || 0) - 0.3) * (0.35 + 0.5 * Math.random()); L.tf = un ? [s, 1 - s] : Math.random() < pd * (1 - 0.6 * (G.hz.f || 0)) ? [1, 1] : [las, las];   // (v10.31) sur ses fins : ni droites, ni plaquées, un peu tombées en arrière
+            else if (L.rt <= 0 || !L.tf) { const un = Math.random() < (perdu ? 0.45 : 0.03), pd = Math.min(0.5, 0.07 + (v > 12 ? 0.13 : v > 7 ? 0.05 : 0) + (G.presse ? 0.2 : 0)), s = Math.random() < 0.5 ? 1 : 0;
+                const las = Math.max(0, (G.hz.f || 0) - 0.3) * (0.1 + 0.25 * Math.random()); L.tf = un ? [s, 1 - s] : Math.random() < pd * (1 - 0.6 * (G.hz.f || 0)) ? [1, 1] : [las, las];   // (v10.80, treize vidéos) il court les oreilles droites, presque toujours ; couchées, c'est pour un bout de course, serré de près ; sur ses fins, à peine en arrière
                  L.rt = un ? 1.5 + Math.random() * 2.5 : 3 + Math.random() * 6; }
             L.et -= dt; if (G.limp) L.te = [0, 0]; else if (run) L.te = [0, 1].map(i => -0.12 + Math.sin(state.elapsed * 3 + i) * 0.05); else if (tapi) L.te = [-0.5, -0.38]; else if (L.et <= 0) { L.et = 0.3 + Math.random() * 2.2; L.te = L.te.map(() => (Math.random() - 0.5) * 0.9); }
             for (let i = 0; i < 2; i++) { const b = G.hz.earB[i]; L.e[i] += ((L.te[i] || 0) - L.e[i]) * Math.min(1, dt * 8); L.f[i] += (L.tf[i] - L.f[i]) * Math.min(1, dt * 7); b.quaternion.copy(G.hz.ear0[i]); rotModelAxis(wrap, b, AX_X, L.e[i] * (1 - L.f[i])); }
@@ -13991,6 +13991,7 @@ void main() { vT = uv;
             const M = ud.mouil; if (!M) return; const x = Math.max(0, Math.min(1, (f - 0.1) / 0.62)), but = x * x * (3 - 2 * x); M.ep = vite ? but : M.ep + (but - M.ep) * Math.min(1, dt / (but > M.ep ? 18 : 240));
             if (key === 'CERF' || key === 'CHEVREUIL') { const e = Math.max(0, Math.min(1, (f - 0.4) / 0.4)); M.t -= dt; if (M.t <= 0) { M.on = Math.random() < 0.08 + 0.3 * e ? 0.6 + 0.4 * Math.random() : 0; M.t = 25 + 50 * Math.random(); }   // l'écume : par moments
                 const b = e * (ecu ? 1 : M.on); M.ec = ecu ? b : M.ec + (b - M.ec) * Math.min(1, dt / (b > M.ec ? 6 : 25)); }
+            if (key === 'LIEVRE') M.U.uArr.value = Math.max(ud.arrache || 0, 0.22 * Math.max(0, (M.ep - 0.7) / 0.3));   // (v10.80) sur ses fins, une ou deux mèches arrachées ; les chiens feront le reste à la prise
             mouilOr(M, Math.max(M.ep, M.eau)); M.U.uMou.value = Math.max(M.ep, M.eau); M.U.uEcu.value = M.ec * (1 - M.eau);   // (l'eau l'emporte)
         }
         // le pelage mouillé : plus sombre et luisant, il sèche peu à peu
@@ -18557,7 +18558,7 @@ void main() { vT = uv;
             const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d < 1e-4) return { x: 0, z: 0 };
             const ux = dx / d, uz = dz / d, ghost = obsUnstick(mem, p, step, d);
             let u = ghost ? { x: ux, z: uz } : obsSteer(mem, p.x, p.z, ux, uz, Math.min(d, 2.5), r, d); const st = Math.min(step, d);
-            if (!ghost && d > 0.8 && (mem.nb > 0 || mem.o && obsSerre(mem.o) || mem.rt && state.elapsed < mem.rt.t)) { let R = mem.rt; if (!R || state.elapsed >= R.t || Math.hypot(R.x - p.x, R.z - p.z) < 0.35) { const q = obsPassage(p.x, p.z, tx, tz, r); R = mem.rt = q ? { x: q.x, z: q.z, t: state.elapsed + 0.5 } : null; }
+            if (!ghost && d > 0.8 && (mem.nb > 0 || mem.o && obsSerre(mem.o) || mem.psg && state.elapsed < mem.psg.t)) { let R = mem.psg; if (!R || state.elapsed >= R.t || Math.hypot(R.x - p.x, R.z - p.z) < 0.35) { const q = obsPassage(p.x, p.z, tx, tz, r); R = mem.psg = q ? { x: q.x, z: q.z, t: state.elapsed + 0.5 } : null; }
                 if (R) { const a = R.x - p.x, b = R.z - p.z, l = Math.hypot(a, b) || 1; u = { x: a / l, z: b / l }; } }
             p.x += u.x * st; p.z += u.z * st;
             if (!ghost) obsPush(p, r, tx, tz); else if (buildings.length) bldPush(p, r);   // passer outre un tronc, oui ; un mur, jamais
@@ -25216,6 +25217,9 @@ void main() { vT = uv;
             }
             if (relance && !state.relCoiffe && state.enduAnim < 25 && GAME_TYPES[selectedAnimal].abois !== 'DAGUE') {
                 state.hc = null; state.hcBurst = 3 + Math.random() * 2; state.relGrace = state.elapsed + 5;
+                // (v10.80) À BOUT (« il est tapé, relancé, et n'avance plus devant les chiens ») : sur ses fins depuis un moment, relevé sous le nez d'un chien, il ne jaillit plus — un bout de galop court, un crochet, et les chiens sont dessus
+                if (selectedAnimal === 'LIEVRE' && state._tapeT != null && state.enduAnim < 20 && (state.tiredFor || 0) > 25 && !(state.profile && state.profile.legende)) { const nh = nearestHound(animalGroup.position, h => !h.prey && h.mode !== 'REPOS' && h.mode !== 'TENU' && h.mode !== 'CAMION');
+                    if (nh && nh.mesh.position.distanceTo(animalGroup.position) < 7 && (window.FORCE_ABOUT || Math.random() < (state.vide > 5 || state.enduAnim < 6 ? 0.85 : 0.6))) { state.aBout = state.elapsed; state.hcBurst = 0.8 + Math.random() * 0.6; state.relGrace = state.elapsed + 1.5; state.finBurst = 0; state.finRuseT = 0; bstat('à-bout'); if (LVL().hudModes) showBanner("Tapé, relancé : il n'avance plus devant les chiens.", 4); } }
                 const a0 = animalGroup.position; for (const h of pack) { const hp = h.mesh.position, d = hp.distanceTo(a0); if (d < 10 && d > 0.01) { h.overDir = { x: (a0.x - hp.x) / d, z: (a0.z - hp.z) / d }; h.overT = state.elapsed + 0.6 + Math.random() * 0.5; } }
             }
             if (animalGroup.position.distanceTo(camera.position) < 200) playFanfare(relance ? 'RELANCER' : 'LANCER');
@@ -25312,7 +25316,7 @@ void main() { vT = uv;
             showAlert(pack.some(h => onTrueVoie(h)) ? 'DES CHIENS TIENNENT VOTRE LIÈVRE : ON NE CHANGE PAS D\'ANIMAL' : fraisPossible() ? 'AUCUN AUTRE LIÈVRE EN VUE NI MENÉ PAR LES CHIENS' : 'ON NE CHANGE DE LIÈVRE QUE LA MEUTE EN DÉFAUT');
         }
         // ce qui tenait à l'ancien lièvre et qu'on oublie en en changeant : remis à neuf, ou ôté
-        const RAZ_LIEVRE = ['dbl', 'pace', 'rabat', 'tapiFin', 'finBurst', 'ronde', 'parti', 'scareCd', 'paceLast', 'paceV', 'ruseClock', 'respiteT', 'respiteUntil', 'respiteRuse', 'ruseFreeAt', 'pairTarget', 'tapiPres', 'tapiT', 'tapiQuietT', 'changeTarget', 'tiredFor', 'crochetCd', 'crochetBurst', 'lunge', 'dodgeMove', 'calmTime', 'remiseCheck', 'remiseTarget', 'giteTimer', 'doubleCooldown', 'roadRuseCooldown', 'eauFin', 'inWater', 'lostTimer', 'contre'];
+        const RAZ_LIEVRE = ['dbl', 'pace', 'rabat', 'tapiFin', 'finBurst', 'aBout', 'ronde', 'parti', 'scareCd', 'paceLast', 'paceV', 'ruseClock', 'respiteT', 'respiteUntil', 'respiteRuse', 'ruseFreeAt', 'pairTarget', 'tapiPres', 'tapiT', 'tapiQuietT', 'changeTarget', 'tiredFor', 'crochetCd', 'crochetBurst', 'lunge', 'dodgeMove', 'calmTime', 'remiseCheck', 'remiseTarget', 'giteTimer', 'doubleCooldown', 'roadRuseCooldown', 'eauFin', 'inWater', 'lostTimer', 'contre'];
         const OTE_LIEVRE = ['loop', 'hc', 'hcBurst', 'relCoiffe', 'relGrace', 'noseHold', 'coiffeTry', 'hideNear', 'hideNearR', 'passeSaid', 'waterHide', 'duo', 'forme', 'formeSink', 'seekCover', 'hideRetUntil', 'relanceT', 'packLeadHound', 'chgEp', 'frais', 'fraisDit', 'filerTry', 'filerN', 'sursautDit', 'signeDit', 'rouB', 'finUses', 'rabatUses', 'tapiFinUses', '_stPrev', 'freshBoltT', 'lostChg'];
         // les deux lièvres changent de corps et de caractère (pas de place)
         function echangeCorps(w) {
@@ -26082,7 +26086,7 @@ void main() { vT = uv;
         // à les éviter sans que cela lui coûte rien, il gardait son fond deux fois plus longtemps
         // (v10.52) « La barre d'énergie descend trop lentement » : en Débutant, le lièvre chassé s'use plus vite, et ce qu'il a perdu ne lui revient plus tout entier : [usure, part du fond perdue pour de bon, souffle repris].
         // L'usure ajoutée compte surtout quand la meute est loin (au trot : × 2,4 ; pressé : × 1,6) : c'est là que la barre ne bougeait presque plus
-        const FOND_USE = { LIEVREDEBUTANT: [1.4, 0.5, 0.6] };
+        const FOND_USE = { LIEVREDEBUTANT: [1, 0.4, 0.75] };   // (v10.80) 1,4 → 1 : il était vidé deux à quatre minutes après le lancer, souvent avant d'avoir pu ruser
         const BATTU_USE = { LIEVRE: 5, RENARD: 3, CHEVREUIL: 3 };
         function battuUse(k) { const x = (BATTU_USE[selectedAnimal] || 0) * k / ((state.profile && state.profile.robust) || 1); if (state.enduAnim > 20) { state.enduAnim = Math.max(20, state.enduAnim - x); state.enduAnimMax = Math.max(30, state.enduAnimMax - x * 0.3); } }
         function battuTick(dt) {
@@ -27395,14 +27399,16 @@ void main() { vT = uv;
                 if (lh && !state.hc && lhd < 60 && (lh.atVue || lhd < 25) && !(state.hcBurst > 0)) {
                     const pf = state.profile || {}, R0 = { LAPIN: [2, 4], LIEVRE: [4, 7], RENARD: [3, 5], CHEVREUIL: [3, 5], LOUP: [1, 3] }[selectedAnimal] || [2, 4];
                     state.hc = { t: 0, cro: 0, max: Math.max(1, Math.round(rnd(R0[0], R0[1]) * (pf.age === 'JEUNE' ? 0.7 : pf.age === 'VIEUX' ? 1.2 : 1))), vH: Math.max(selectedAnimal === 'LAPIN' ? 0.5 * houndV() : 7, lh.speedNow || 9 * houndK()) };
+                    if (state.aBout) state.hc.max = 1 + (Math.random() < 0.4);
                     bstat('hallali-courant'); if (LVL().hudModes) showAlert("HALLALI COURANT : LA MEUTE L'A À VUE !");
-                } else if (state.hc && lhd > 130) { state.hc = null; bstat('se-sort-des-chiens'); }   // il s'est sorti des chiens : la menée reprend
+                } else if (state.aBout && lhd > 60 && state.elapsed - state.aBout > 4) state.aBout = 0;   // les chiens l'ont perdu : il a soufflé
+                else if (state.hc && lhd > 130) { state.hc = null; bstat('se-sort-des-chiens'); }   // il s'est sorti des chiens : la menée reprend
                 if (type.abois !== 'DAGUE') {   // lièvre, chevreuil, renard sur leurs fins
                     const ld = houndLead();
                     if (state.finBurst > 0) { state.finBurst -= dt; state.sprintAnim -= dt * 100 / type.sprintDur * 0.45; drain(0.25);
                         if (state.finBurst <= 0) state.finRuseT = !state.hc || Math.random() < 0.25 ? 0.6 + Math.random() : 0;   // le coup de reins jeté, il cherche sa ruse… ou file encore devant les chiens
                     }
-                    else if (ld < 30 && state.sprintAnim > 12 && (state.finUses || 0) < (selectedAnimal === 'LAPIN' ? 2 : 3) && !(state.vide > 40) && !(state.hc && state.hc.reins) && Math.random() < dt * 2.5) {
+                    else if (ld < 30 && state.sprintAnim > 12 && (state.finUses || 0) < (selectedAnimal === 'LAPIN' ? 2 : 3) && !(state.vide > 40) && !state.aBout && !(state.hc && state.hc.reins) && Math.random() < dt * 2.5) {
                         if (state.hc) state.hc.reins = true;
                         // l'ultime coup de reins : il lui reste un peu de vitesse, il la jette pour se sortir des chiens et reprendre du champ ;
                         // son fond, lui, reste au plus bas : il lui faudra une ruse pour s'en tirer
@@ -27447,7 +27453,8 @@ void main() { vT = uv;
                 }
                 if (state.finBurst > 0) speed = Math.max(type.sprintMps * 0.92, houndSV() * 1.2) * Math.min(1, 0.55 + state.finBurst / 8) * animLandK(a.x, a.z);
                 if (state.hcBurst > 0) { state.hcBurst -= dt; speed = Math.max(speed, Math.max(type.sprintMps * 0.75, houndV() * 1.45) * animLandK(a.x, a.z)); }   // relancé sous le nez des chiens, il jaillit et reprend un peu d'avance
-                if (type.abois !== 'DAGUE' && state.hasLaunched) breakSight(dt);
+                if (type.abois !== 'DAGUE' && state.hasLaunched && !state.aBout) breakSight(dt);
+                if (state.aBout && !(state.hcBurst > 0)) speed = Math.min(speed, Math.max(3.6, houndV() * 0.78) * (state.elapsed - state.aBout > 12 ? 0.85 : 1));   // il ne fait plus que trois petites foulées à la seconde
                 if (state.crochetBurst > 0) { state.crochetBurst -= dt; speed = Math.max(speed, type.sprintMps * (0.5 + 0.3 * Math.min(1, state.enduAnim / 20))); drain(0.5); }
                 if (pd > 300 && !(state.vide > 40)) { state.enduAnim = Math.min(state.enduAnimMax, state.enduAnim + rate * 0.5 * (fu ? fu[2] : 1) * dt); if (state.enduAnim > 35) state.animalState = 'FLUSH'; }
                 else drain(0.3);

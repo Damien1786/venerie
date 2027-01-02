@@ -69,8 +69,9 @@ let bad = 0; const chk = (ok, msg) => { console.log((ok ? 'OK   ' : 'ÉCHEC ') +
       for (const c of cases.filter(c => !gardenMap[cellIdx(c.ax, c.az)] && !gardenMap[cellIdx(c.bx, c.bz)] && !fenceMap[cellIdx(c.ax, c.az)] && !fenceMap[cellIdx(c.bx, c.bz)]).slice(0, 20)) { fN++;   // (on ne part pas du fond d'un jardin clos, ni posé sur une barrière)
         BOCC.fence = true; const rch = occRoute(c.ax, c.az, c.bx, c.bz); BOCC.fence = false; if (!rch) { fEnc++; fN--; continue; }   // (enfermé par des murs et des clôtures : un cheval n'y va pas)
         let rl = 0, q0 = { x: c.ax, z: c.az }; for (const q of rch) { rl += Math.hypot(q.x - q0.x, q.z - q0.z); q0 = q; } const kmax = Math.ceil((rl / Math.max(1.5, F.speed * 0.7) * 1.5 + 15) * 30);   // le temps du tour, largement
-        F.x = c.ax; F.z = c.az; F.tx = c.bx; F.tz = c.bz; F.mode = 'MOVE'; F.jump = null; F.stuck = 0; F.bav = {}; let ok = false;
-        for (let k = 0; k < kmax; k++) { state.elapsed += 1 / 30; F.tx = c.bx; F.tz = c.bz; if (F.mode !== 'MOVE') F.mode = 'MOVE'; updateFollowers(1 / 30); if (inside(F.x, F.z)) fIn++; if (Math.hypot(F.x - c.bx, F.z - c.bz) < 2.5) { ok = true; break; } }
+        F.x = c.ax; F.z = c.az; F.tx = c.bx; F.tz = c.bz; F.mode = 'MOVE'; F.jump = null; F.stuck = 0; F.bav = {}; F.cad = null; F.loin = 0; let ok = false; const droit = [{ x: c.ax, z: c.az }, { x: c.bx, z: c.bz }];
+        for (let k = 0; k < kmax; k++) { state.elapsed += 1 / 30; F.tx = c.bx; F.tz = c.bz; if (F.mode !== 'MOVE') F.mode = 'MOVE'; if (F.path !== droit) { F.path = droit; F.pi = 1; F.plen = rl; F.pgoal = { x: c.bx, z: c.bz }; }   // (depuis la v10.78 un suiveur ne va que par un chemin : on lui en donne un tout droit)
+          updateFollowers(1 / 30); if (inside(F.x, F.z)) fIn++; if (Math.hypot(F.x - c.bx, F.z - c.bz) < 2.5) { ok = true; break; } }
         if (!ok) fFail++; }
       followers.length = 0; followers.push(...keep); }
     out.cheval = { dedans: fIn, bloque: fFail, n: fN, enclos: fEnc, monte: !!(F && F.mounted) };
