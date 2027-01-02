@@ -15350,10 +15350,30 @@ void main() { vT = uv;
             else if (nm === 'neck_01') { const lo = rp(0.842 - V.y), cr = Math.min(rp(V.x - 0.025), rp(0.03 - Math.abs(V.z))); o[j + HCL.CRAVAT] += w * lo * cr; o[j + HCL.CUFF] += w * lo * (1 - cr); o[j + HCL.SKIN] += w * (1 - lo); }
             else o[j + HCL.SKIN] += w;
         }
+        // (v10.79) des doigts à phalanges : sur le modèle, la peau suivait deux os à la fois tout le long du doigt, qui se pliait en arc comme un tuyau. Chaque sommet ne suit plus que l'os de sa phalange ;
+        // le passage de l'une à l'autre se fait sur quelques millimètres, à l'articulation : des segments droits et un vrai pli
+        function humanPhalanges(sm) {
+            const g = sm.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count, B = sm.skeleton.bones, V3 = THREE.Vector3, nk = a => !a.normalized ? 1 : a.array instanceof Uint16Array ? 65535 : a.array instanceof Int16Array ? 32767 : a.array instanceof Uint8Array ? 255 : a.array instanceof Int8Array ? 127 : 1, pk = nk(P), wk = nk(SW), id = {}; B.forEach((b, k) => id[b.name] = k);
+            const M = sm.skeleton.boneInverses.map(m => m.clone().invert()), jp = nm => new V3().setFromMatrixPosition(M[id[nm]]), F = [], mm = (() => { const a = jp('hand_l'), b = jp('middle_01_l'); return a.distanceTo(b) / 103; })();   // (un millimètre, d'après la paume : 10,3 cm)
+            for (const s of ['l', 'r']) for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) { const N = [1, 2, 3].map(i => f + '_0' + i + '_' + s); if (N.some(x => id[x] === undefined)) continue; const J = N.map(jp), d1 = J[1].clone().sub(J[0]).normalize(), d2 = J[2].clone().sub(J[1]).normalize(); F.push({ b: N.map(x => id[x]), J, n1: d1, n2: d1.clone().add(d2).normalize(), n3: d2, th: f === 'thumb', f }); }
+            // les proportions d'une main (v9.91) : le modèle a les premières phalanges courtes (2,9 à 3,9 cm pour 11,4 cm de paume) ; on les allonge dans la peau même, tout du long (avant : on n'écartait que les os, la peau s'étirait à l'articulation)
+            const KP = { index: [1.3, 1.05], middle: [1.18, 1.04], ring: [1.25, 1.05], pinky: [1.3, 1.1] }; for (const f of F) { const k = KP[f.f]; f.l1 = f.J[0].distanceTo(f.J[1]); f.l2 = f.J[1].distanceTo(f.J[2]); if (!k) continue; f.D2 = f.J[1].clone().sub(f.J[0]).multiplyScalar(k[0] - 1); f.D3 = f.J[2].clone().sub(f.J[1]).multiplyScalar(k[1] - 1);
+                [[1, k[0], f.D2], [2, k[1], f.D2.clone().add(f.D3)]].forEach(([i, kk, D]) => { const b = B[f.b[i]]; b.position.multiplyScalar(kk); sm.skeleton.boneInverses[f.b[i]].copy(M[f.b[i]]).premultiply(new THREE.Matrix4().makeTranslation(D.x, D.y, D.z)).invert(); }); }
+            sm.parent.updateMatrixWorld(true); const bmi = sm.bindMatrix.clone().invert();
+            const of = {}; F.forEach((f, k) => f.b.forEach(b => of[b] = k)); const v = new V3(), q = new V3(), st = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, get = (A, i) => [A.getX(i), A.getY(i), A.getZ(i), A.getW(i)];
+            for (let i = 0; i < n; i++) { const I = get(SI, i), W = get(SW, i), S = {}; let t = 0; for (let k = 0; k < 4; k++) { t += W[k]; const f = of[I[k]]; if (f !== undefined && W[k] > 0) S[f] = (S[f] || 0) + W[k]; }
+                let fb = null, fw = 0; for (const f in S) if (S[f] > fw) { fw = S[f]; fb = F[f]; } if (!fb || fw < t * 0.25) continue;
+                v.set(P.getX(i) / pk, P.getY(i) / pk, P.getZ(i) / pk).applyMatrix4(sm.bindMatrix); const s1 = q.subVectors(v, fb.J[0]).dot(fb.n1) / mm, s2 = q.subVectors(v, fb.J[1]).dot(fb.n2) / mm, s3 = q.subVectors(v, fb.J[2]).dot(fb.n3) / mm, u = fb.th ? st(s1, 8, 20) : st(s1, 3, 13); if (u <= 0) continue;
+                const kS = fb.D2 && (v.addScaledVector(fb.D2, u * Math.max(0, Math.min(1, s1 * mm / fb.l1))).addScaledVector(fb.D3, u * Math.max(0, Math.min(1, s2 * mm / fb.l2))), v.applyMatrix4(bmi), P.setXYZ(i, v.x * pk, v.y * pk, v.z * pk)), k2 = st(s2, -3.2, 3.2), k3 = st(s3, -2.8, 2.8), w = {}; for (let k = 0; k < 4; k++) if (W[k] > 0) w[I[k]] = (w[I[k]] || 0) + W[k] / t * (1 - u);
+                for (const [b, x] of [[fb.b[0], 1 - k2], [fb.b[1], k2 * (1 - k3)], [fb.b[2], k2 * k3]]) if (x > 0) w[b] = (w[b] || 0) + x * u;
+                const L = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4), T = L.reduce((a, x) => a + x[1], 0); while (L.length < 4) L.push([0, 0]); const z = L.map(x => wk === 1 ? x[1] / T : Math.round(x[1] / T * wk)); if (wk !== 1) z[0] += wk - z[0] - z[1] - z[2] - z[3];
+                SI.setXYZW(i, +L[0][0], +L[1][0], +L[2][0], +L[3][0]); SW.setXYZW(i, z[0], z[1], z[2], z[3]); }
+            P.needsUpdate = SI.needsUpdate = SW.needsUpdate = true;
+        }
         function humanInit(scene, key, ext) {
             key = key || 'piqueux'; ext = ext || {}; HUMAN.poses = {}; HUMAN.mats = {}; HUMAN.S = ext.S || 1.84; HUMAN.femme = !!ext.femme; HUMAN.key = key; HUMAN.ready = false;
             scene.updateMatrixWorld(true);
-            let sm = null; scene.traverse(o => { if (!sm && o.isSkinnedMesh) sm = o; }); if (!sm || !sm.material.map) return;
+            let sm = null; scene.traverse(o => { if (!sm && o.isSkinnedMesh) sm = o; }); if (!sm || !sm.material.map) return; humanPhalanges(sm);
             const g = sm.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count, bones = sm.skeleton.bones;
             const nk = a => !a.normalized ? 1 : a.array instanceof Uint16Array ? 65535 : a.array instanceof Int16Array ? 32767 : a.array instanceof Uint8Array ? 255 : a.array instanceof Int8Array ? 127 : 1;
             const pk = nk(P), V = new THREE.Vector3(), cls = new Uint8Array(n), spineV = new Uint8Array(n), headV = new Uint8Array(n), legV = new Uint8Array(n);
@@ -15434,7 +15454,8 @@ void main() { vT = uv;
                     const bones = sm.skeleton.bones, by = {}; bones.forEach(b => by[b.name] = b);
                     const order = []; (function walk(o) { if (o.isBone) order.push(o); o.children.forEach(walk); })(g.scene);
                     for (const b of order) { const w = D.bones[b.name]; if (!w) continue; b.parent.updateMatrixWorld(true); const v = new THREE.Vector3(w[0], w[1], w[2]); b.position.copy(b.parent.worldToLocal(v)); b.updateMatrixWorld(true); }
-                    g.scene.updateMatrixWorld(true); sm.skeleton.calculateInverses(); sm.bind(sm.skeleton, sm.matrixWorld);
+                    // (v10.79) sa propre table d'attache : la copie partageait celle du corps principal, et chaque corps prenait les os du dernier chargé (des doigts tordus, la peau à côté des os)
+                    g.scene.updateMatrixWorld(true); sm.skeleton.boneInverses = []; sm.skeleton.calculateInverses(); sm.bind(sm.skeleton, sm.matrixWorld);
                     const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = 'data:image/jpeg;base64,' + D.tex; });
                     const m0 = sm.material.map, t = new THREE.Texture(img); t.flipY = m0.flipY; t.encoding = m0.encoding; t.wrapS = m0.wrapS; t.wrapT = m0.wrapT; t.needsUpdate = true;
                     sm.material = sm.material.clone(); sm.material.map = t;
@@ -15442,17 +15463,13 @@ void main() { vT = uv;
                 } catch (e) { console.warn('corps', k, e); }
             }
             humanUse('piqueux');
+            try { gloveFistHumain(); } catch (e) { console.warn('poing', e); }
         }
         function humanPoseBones(by, pose) {   // les rotations sont données autour des axes du modèle (x vers l'avant, y en haut, z vers la droite)
             const qp = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
             if (pose !== 'BIND') for (const s of ['l', 'r']) { const h = by['hand_' + s]; if (h) { h.scale.set(0.9, 0.9, 0.9); h.updateMatrixWorld(true); }   // des mains de cavalier dans des gants de peau
-                // (v9.91) les proportions d'une main : le modèle a la paume longue et les premières phalanges courtes (2,9 à 3,9 cm pour 11,4 cm de paume) ;
-                // on les allonge (index 4,0, majeur 4,5, annulaire 4,2, auriculaire 3,3 cm pour une paume de 10,3 cm), sans plus amincir les doigts à part de la main
-                // (avant : la main à 0,84 et les doigts encore à 0,86 — des doigts courts et trapus au bout d'un poignet plus gros que la main)
-                for (const [f, k1, k2] of [['index', 1.3, 1.05], ['middle', 1.18, 1.04], ['ring', 1.25, 1.05], ['pinky', 1.3, 1.1]]) {
-                    const b2 = by[f + '_02_' + s], b3 = by[f + '_03_' + s];
-                    if (b2) { b2.userData.p0 = b2.userData.p0 || b2.position.clone(); b2.position.copy(b2.userData.p0).multiplyScalar(k1); }
-                    if (b3) { b3.userData.p0 = b3.userData.p0 || b3.position.clone(); b3.position.copy(b3.userData.p0).multiplyScalar(k2); } } }
+                // (les phalanges allongées : humanPhalanges, v10.79)
+                }
             const rot = (n, ax, a) => { const b = by[n]; if (!b) return; b.parent.updateMatrixWorld(true); b.parent.getWorldQuaternion(qp); const la = ax.clone().applyQuaternion(qp.clone().invert()); b.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(la, a)); b.updateMatrixWorld(true); };
             if (pose === 'SEAT') {   // en selle : le buste droit, les cuisses vers l'avant et écartées sur le cheval, les jambes le long des flancs, les mains aux rênes
                 rot('spine_01', Z, -0.05);
@@ -15466,7 +15483,7 @@ void main() { vT = uv;
             }
         }
         // le poing fermé : chaque phalange se replie autour de son axe propre ; le pouce vient à plat par-dessus (la rêne passe entre le pouce et l'index)
-        const FIST = { ax: 'x', s: 1, k: [1.42, 1.8, 0.97], th: [0.18, 0.22, 0.33], tax: 'x', ts: 1, t2: null };   // (v10.06) autour de l'axe propre des phalanges, comme handCurl (avant : de côté, les doigts se déchiraient sur les rênes et sur la trompe)
+        const FIST = { ax: 'x', s: 1, k: [1.42, 1.8, 0.97], th: [-0.03, 0.8, 1.08], tax: 'x', ts: 1, t2: null };   // (v10.06) autour de l'axe propre des phalanges, comme handCurl (avant : de côté, les doigts se déchiraient sur les rênes et sur la trompe)
         function humanFist(by, s, sx) {
             const F = window.FINGER_CURL || FIST, AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, q = new THREE.Quaternion();
             const sg = F.mir ? sx : 1;
@@ -16195,11 +16212,12 @@ void main() { vT = uv;
             best.push(bd); return best;
         }
         // les doigts repliés (autour de l'axe propre de chaque phalange), le pouce par-dessus ; a = 0 : la main au repos
-        const _hcq = new THREE.Quaternion(), _hcx = new THREE.Vector3(1, 0, 0);
+        const _hcq = new THREE.Quaternion(), _hcx = new THREE.Vector3(1, 0, 0), _hcy = new THREE.Vector3(0, 1, 0);
         function handCurl(A, sd, a) {
             const K = 'fq_' + sd; if (!A[K]) { A[K] = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (let i = 1; i <= 3; i++) { const b = A.by && A.by[f + '_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 1 ? 0.95 : i === 2 ? 1.2 : 0.65]); }   // (v9.91) un vrai poing (a = 1,5) : 83° à la jointure, 100° au milieu, 57° au bout — le bout du doigt vient sur la paume, sans y entrer
-                for (let i = 1; i <= 3; i++) { const b = A.by && A.by['thumb_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 1 ? 0.12 : i === 2 ? 0.15 : 0.22]); } }   // le pouce vient se poser à plat en travers des doigts (v9.91 : plus replié, il rentrait dans la paume et ressortait en boule sur le dessus du poing)
-            for (const [b, q, k] of A[K]) { b.quaternion.copy(q); if (a) b.quaternion.multiply(_hcq.setFromAxisAngle(_hcx, a * k)); }
+                for (let i = 1; i <= 3; i++) { const b = A.by && A.by['thumb_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 1 ? -0.02 : i === 2 ? 0.53 : 0.72, i === 1 ? (sd === 'r' ? -0.1 : 0.1) : 0]); } }   // (v10.79) le pouce se plie lui aussi : sa pulpe vient se poser en travers de l'index et du majeur
+            if (!A.mounted && a < (A.mainR || 0)) a = A.mainR;
+            for (const [b, q, k, y] of A[K]) { b.quaternion.copy(q); if (a && y) b.quaternion.multiply(_hcq.setFromAxisAngle(_hcy, a * y)); if (a) b.quaternion.multiply(_hcq.setFromAxisAngle(_hcx, a * k)); }
         }
         function armFor(C, x, y, z) { let b = null, bd = -9; for (const e of C.arm) { const d = e.d.x * x + e.d.y * y + e.d.z * z; if (d > bd) { bd = d; b = e; } } return b; }
         function personsOf(o) { const L = []; o.traverse(x => { if (x.userData && x.userData.human && x.userData.anim) L.push(x); }); return L; }
@@ -16339,7 +16357,8 @@ void main() { vT = uv;
                 skm.geometry = HUMAN.skinGeo; { const m0 = humanMat(C); skm.material = m0.userData.sk || (m0.userData.sk = Object.assign(m0.clone(), { skinning: true })); }   // (cette version de Three.js demande une matière « skinning »)
                 skm.castShadow = !!GFX.shadows;   // (v9.81) était avalé par le commentaire : le corps des personnages ne portait pas d'ombre
                 const by = {}; root.traverse(o => { if (o.isBone) by[o.name] = o; }); root.updateMatrixWorld(true);
-                humanPoseBones(by, mounted ? 'SEAT' : 'STAND'); rig = humanAnimSetup(by, root); rig.mounted = mounted; body.add(root);
+                humanPoseBones(by, mounted ? 'SEAT' : 'STAND'); rig = humanAnimSetup(by, root); rig.mounted = mounted; body.add(root); rig.mainR = 0.26 + Math.random() * 0.2; if (!mounted) { handCurl(rig, 'l', 0); handCurl(rig, 'r', 0); }   // (v10.79) au repos, des doigts à demi fléchis, un peu différents d'une personne à l'autre
+               
             } else { const mesh = new THREE.Mesh(PZ.geo, humanMat(C)); mesh.castShadow = !!GFX.shadows; body.add(mesh); }
             const tagB = (m, b) => { if (m) m.userData.bone = b; return m; };
             // les accessoires, dans le repère du modèle (x vers l'avant, y en haut, z vers la droite)
@@ -17817,6 +17836,18 @@ void main() { vT = uv;
         // les jointures en relief, le pouce couché par-dessus les deuxièmes phalanges de l'index et du majeur. Repère : x du poignet vers les jointures,
         // y vers l'index, z vers la paume ; l'origine au creux du poing (là où passe la rêne, ou les pattes tenues). C'est une main gauche ; la droite en miroir.
         let _fistGeo = null;
+        // (v10.79) la vraie main du corps animé, fermée, prise une fois pour toutes dans ce repère : elle remplace le poing fait de bouts de tube (mêmes doigts en vue subjective et sur les personnages)
+        function gloveFistHumain() {
+            const g = buildHumanPerson('TENUE', false, {}), A = g.userData.anim; if (!A || !A.by || !A.by.index_01_l) return; let sk = null; g.traverse(o => { if (o.isSkinnedMesh) sk = o; }); if (!sk) return;
+            handCurl(A, 'l', 1.42); g.updateMatrixWorld(true); const V = THREE.Vector3, B = sk.skeleton.bones, w = n => A.by[n + '_l'].getWorldPosition(new V()), h = w('hand'), x = w('middle_01').sub(h).normalize(), y = w('index_01').sub(w('pinky_01')); y.addScaledVector(x, -y.dot(x)).normalize(); const z = new V().crossVectors(x, y), c = poing(A, 'l').c;
+            const M = B.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, sk.skeleton.boneInverses[i])), G = sk.geometry, P = G.attributes.position, SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, n = P.count, ok = new Uint8Array(n), pos = [], id = new Int32Array(n).fill(-1), cle = new Map(), idx = [], p0 = new V(), v = new V(), q = new V(), main = B.map(b => /^(hand|index|middle|ring|pinky|thumb).*_l$/.test(b.name)), bras = B.map(b => /^lowerarm.*_l$/.test(b.name));
+            for (let i = 0; i < n; i++) { let m = 0, r = 0, t = 0; p0.fromBufferAttribute(P, i); v.set(0, 0, 0); for (const k of ['X', 'Y', 'Z', 'W']) { const W = SW['get' + k](i), j = SI['get' + k](i); if (!W) continue; if (main[j]) m += W; if (bras[j]) r += W; t += W; v.addScaledVector(q.copy(p0).applyMatrix4(M[j]), W); } if ((m + r) / t < 0.5) continue; v.multiplyScalar(1 / t).sub(c);
+                const X = v.dot(x), Y = v.dot(y), Z = v.dot(z); if (X < (m / t >= 0.5 ? -0.115 : -0.1)) continue; ok[i] = 1; const K = Math.round(X * 2e4) + ',' + Math.round(Y * 2e4) + ',' + Math.round(Z * 2e4); let e = cle.get(K); if (e === undefined) { e = pos.length / 3; cle.set(K, e); pos.push(X, Y, Z); } id[i] = e; }
+            const I = G.index, nT = I ? I.count / 3 : n / 3, vi = k => I ? I.getX(k) : k; for (let t = 0; t < nT; t++) { const a = vi(t * 3), b = vi(t * 3 + 1), d = vi(t * 3 + 2); if (ok[a] && ok[b] && ok[d]) idx.push(id[a], id[b], id[d]); }
+            if (idx.length < 600) return; const N = new THREE.BufferGeometry(); N.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); N.setIndex(idx); N.computeVertexNormals();
+            const A0 = N.attributes.position, A1 = N.attributes.normal; for (let i = 0; i < A0.count; i++) A0.setXYZ(i, A0.getX(i) + A1.getX(i) * 0.0012, A0.getY(i) + A1.getY(i) * 0.0012, A0.getZ(i) + A1.getZ(i) * 0.0012);   // (l'épaisseur du gant)
+            const O = gloveFistGeo(); O.dispose(); for (const k of Object.keys(O.attributes)) O.deleteAttribute(k); O.setIndex(N.index); O.setAttribute('position', A0); O.setAttribute('normal', A1); O.groups = []; O.boundingSphere = O.boundingBox = null; O.computeBoundingSphere();
+        }
         function gloveFistGeo() {
             if (_fistGeo) return _fistGeo;
             const V = THREE.Vector3, L = [], sx = 0.0115, sz = -0.002;   // (sx, sz : le creux du poing ramené à l'origine)
