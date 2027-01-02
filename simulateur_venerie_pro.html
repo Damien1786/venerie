@@ -13231,6 +13231,7 @@ void main() { vT = uv;
         // (v10.40) LE BALANCEMENT DU CORPS, à la bascule : au poser des antérieurs l'avant-main plonge et la croupe monte ; quand les postérieurs poussent, la croupe s'assied et l'avant se cabre.
         // Pour chaque foulée : [le tangage (°), le va-et-vient de la croupe (m)], au plus fort ; le jeu en prend une part (G.hz.b : un peu dès le lancer, tout sur ses fins). Les pieds, eux, sont résolus après : ils tiennent le sol.
         const HARE_BAL = { C: [15, 0.035], A: [15, 0.035], B: [11, 0.03], H: [9, 0.014], V: [2, 0.004], HL: [16, 0.036] }, HARE_BAL_T = [[0.07, 1], [0.38, -1], [0.62, -0.25], [0.84, 0.55]], HARE_BAL_V = [[0.05, 1], [0.45, -0.2], [0.68, -1], [0.88, 0.2]];   // (v10.56) H et V portent déjà leur balancement
+        const HARE_SIT = { up: 0.13, dz: 0, hip: -46, sp: -44, ch: -36, nk: -12, hd: 2, tl: 34, sc: -30, f: [0.0, 0.01, 4], h: [-0.075, 0.022, -22] };   // (v10.80) assis, d'après les vidéos : arrêté au bout d'un hourvari, l'avant-main droite, le dos à 45°, les oreilles hautes, il écoute
         const HARE_LIE = { up: 0.087, dz: 0, hip: -5, sp: 5, ch: 30, nk: 75, hd: -8, tl: 12, sc: 14, f: [0.285, 0.008, 2], h: [-0.07, 0.022, -22] };   // au gîte : le corps à plat sur le sol, le menton à terre, les avant-bras à plat, les pieds sous lui
         // (v10.56) LA CUISSE DU LIÈVRE (« elle manque un peu de matière et de galbe ») : la croupe n'était qu'une coque lisse, tenue au bassin. On lui donne sa masse (la fesse, le grasset, le mollet, un léger creux au flanc devant la cuisse),
         //  et une part de cette masse suit la cuisse. [hauteur et recul depuis la hanche, rayons, poussée de côté / vers le haut / vers l'avant], en mètres
@@ -13350,8 +13351,11 @@ void main() { vT = uv;
             const L = HARE_LIE, T = { pos: [] }; for (const n of names) T[n] = [];
             for (let i = 0; i < 9; i++) { const br = i % 2; trunk({ ...L, up: L.up + br * 0.0015, sp: L.sp - br * 0.8 }); for (const s of ['L', 'R']) { fore(s, L.f[1], L.f[0], L.f[2], L.sc); hind(s, L.h[1], L.h[0], L.h[2]); } B.Hips.position.toArray(T.pos, i * 3); for (const n of names) B[n].quaternion.toArray(T[n], i * 4); }   // il respire
             const lie = mk('Lie', Array.from({ length: 9 }, (_, i) => i * 0.75), T);
+            const LS = HARE_SIT, TS = { pos: [] }; for (const n of names) TS[n] = [];
+            for (let i = 0; i < 9; i++) { const br = i % 2; trunk({ ...LS, up: LS.up + br * 0.001, sp: LS.sp - br * 0.9 }); for (const s of ['L', 'R']) { fore(s, LS.f[1], LS.f[0], LS.f[2], LS.sc); hind(s, LS.h[1], LS.h[0], LS.h[2]); } B.Hips.position.toArray(TS.pos, i * 3); for (const n of names) B[n].quaternion.toArray(TS[n], i * 4); }   // il respire vite
+            const sit = mk('Sit', Array.from({ length: 9 }, (_, i) => i * 0.3), TS);
             for (const [b, q, p] of keep) { b.quaternion.copy(q); b.position.copy(p); } g.scene.updateMatrixWorld(true);
-            g.animations = g.animations.filter(a => a.name !== 'Run' && a.name !== 'Lie').concat(mk('Run', tm, A), lie);
+            g.animations = g.animations.filter(a => a.name !== 'Run' && a.name !== 'Lie').concat(mk('Run', tm, A), lie, sit);
             // le dessus de l'encolure, du garrot et du dos : les oreilles couchées s'y posent
             const back = []; for (const n of ['Neck', 'Chest', 'Spine']) { const P = tplPoints({ scene: g.scene }, new RegExp('^' + n + '$')).filter(p => Math.abs(p.x) > 0.012 && Math.abs(p.x) < 0.045); for (let z = -0.14; z < 0.13; z += 0.025) { const s = P.filter(p => p.z >= z && p.z < z + 0.025); if (!s.length) continue; const h = s.reduce((a, p) => p.y > a.y ? p : a); if (h.y > 0.38) back.push([n, B[n].worldToLocal(g.scene.localToWorld(h.clone()))]); } }
             const ears = ['L', 'R'].map(s => { const P = tplPoints({ scene: g.scene }, new RegExp('^Ear' + s + '$')), t = P.reduce((a, p) => p.y > a.y ? p : a); return B['Ear' + s].worldToLocal(g.scene.localToWorld(t.clone())); });
@@ -27337,7 +27341,7 @@ void main() { vT = uv;
                 }
             } else if (st0 === 'FLUSH' && state.pace && state.pace.stop > 0) {
                 // il s'arrête, écoute, réfléchit… jusqu'à ce que la menace soit trop près
-                const P = state.pace; P.stop -= dt; pose = 'STAND';
+                const P = state.pace; P.stop -= dt; pose = selectedAnimal === 'LIEVRE' ? 'SIT' : 'STAND';   // (v10.80) le lièvre s'assied
                 lookFlat(animalGroup, th.src.x, th.src.z);
                 state.sprintAnim = Math.min(100, state.sprintAnim + dt * 100 / (type.sprintDur * 4));
                 state.enduAnim = Math.min(state.enduAnimMax, state.enduAnim + dt * rate * 0.3 * (fu ? fu[2] : 1));
@@ -27640,7 +27644,7 @@ void main() { vT = uv;
                     state.ecouteT = 0;   // (v10.31) au gîte, il garde toujours les oreilles plaquées sur le dos (avant : il les redressait parfois pour écouter)
                     G.ecoute = state.formeDresse = state.ecouteT > 0; } }
                 state.standT = pose === 'STAND' && state.animSpeed < 0.2 ? (state.standT || 0) + dt : 0;   // le renard qui s'arrête pour écouter la meute finit par s'asseoir
-                const gp = pose === 'LIE' ? 'LIE' : pose === 'STAND' && selectedAnimal === 'RENARD' && state.standT > 2.5 ? 'SIT' : null; state.animPose = gp;   // (gardée pour le film de la chasse)
+                const gp = pose === 'LIE' ? 'LIE' : pose === 'SIT' && state.animSpeed < 0.3 || pose === 'STAND' && selectedAnimal === 'RENARD' && state.standT > 2.5 ? 'SIT' : null; state.animPose = gp;   // (gardée pour le film de la chasse)
                 const lift = animateGait(animObj, state.animSpeed, dt, gp);
                 if (pose !== 'LIE') { const g0 = groundHeight(a.x, a.z), aj = animalJump(a, dt), jl = state.jumpLift || 0, W = state.wetA || (state.wetA = {});
                     if (aj > 0 || jl > 0) { a.y = g0 + lift + jl + aj; W.m = 0; }   // en l'air, au-dessus de l'eau
