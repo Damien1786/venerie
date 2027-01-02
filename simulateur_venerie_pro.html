@@ -5265,6 +5265,24 @@
             const src = audioCtx.createBufferSource(), lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); src.buffer = L[k]; src.playbackRate.value = 0.96 + Math.random() * 0.08; lp.type = 'lowpass'; lp.frequency.value = 3600 + 6500 * vk; lp.Q.value = 0.5; g.gain.value = gain * 2.1;
             src.connect(lp); lp.connect(g); g.connect(out); const ec = audioCtx.createGain(); ec.gain.value = gain * 0.16; g.connect(ec); try { ec.connect(forestReverb(masterGain)); } catch (e) {} src.start(t0);
         }
+        // (v10.84) LE SABOT SUR LE CHEMIN DE TERRE, calculé d'avance lui aussi (avant : trois bruits filtrés, secs et légers). Cinq cents kilos qui tombent sur une terre tassée : un coup grave (de 110 à 60 Hz) que l'on sent
+        //     plus qu'on ne l'entend, son premier étage (180, 270 Hz) qui le fait entendre même dans de petits haut-parleurs, la corne étouffée par la terre (vers 450 Hz), un souffle de terre écrasée, puis quelques graviers
+        //     qui retombent. Au galop, plus grave, plus long et plus fort qu'au trot ; au pas, le sabot se pose.
+        const SABT = {};
+        function sabotTerre(rang, al, sr, rnd) {
+            rnd = rnd || Math.random; const n = Math.floor(sr * 0.34), d = new Float32Array(n), dv = rang === 'AN', gal = al === 'GALOP', pas = al === 'PAS', a = (x, y) => x + (y - x) * rnd(), P = gal ? 1 : pas ? 0.55 : 0.8;
+            const coup = (t0, g, k) => { const f0 = (gal ? a(56, 64) : a(64, 74)) * k * (dv ? 1 : 1.1), dur = gal ? a(0.075, 0.095) : pas ? 0.045 : a(0.055, 0.07), M = [[f0, dur, 1], [f0 * 2.05, dur * 0.72, 0.85], [f0 * 3.3, dur * 0.42, 0.5], [a(410, 500) * k, a(0.011, 0.016), pas ? 0.16 : 0.34], [a(720, 860) * k, a(0.005, 0.007), pas ? 0.06 : 0.15]], ph = M.map(() => 0);
+                let b1 = 0, b2 = 0, b3 = 0; for (let i = Math.floor(t0 * sr), j = 0; i < n; i++, j++) { const t = j / sr, gl = 1 + 0.9 * Math.exp(-t / 0.012), at = Math.min(1, t / (pas ? 0.004 : 0.0015)); let v = 0;
+                    for (let m = 0; m < M.length; m++) { const q = M[m]; ph[m] += 2 * Math.PI * q[0] * (m < 3 ? gl : 1) / sr; v += Math.sin(ph[m]) * q[2] * Math.exp(-t / q[1]); }
+                    const w = rnd() * 2 - 1; b1 += (w - b1) * 0.16; b2 += (b1 - b2) * 0.1; b3 += (b1 - b3) * 0.02; v += (b1 - b2) * 1.5 * Math.exp(-t / 0.012) + (b2 - b3) * 1.7 * Math.exp(-t / (gal ? 0.045 : 0.03));   // la terre écrasée, sourde
+                    d[i] += v * g * at; } };
+            const ec = a(0.012, 0.02); coup(0.001, 1, 1); coup(0.001 + ec, a(0.3, 0.5), a(1.1, 1.25));   // les talons, puis la pince
+            for (let i = 0, N = Math.round((gal ? 9 : pas ? 2 : 5) * a(0.7, 1.3)); i < N; i++) { const i0 = Math.floor(a(0.018, gal ? 0.2 : 0.13) * sr), f = a(1500, 3800), g = a(0.02, 0.065) * P, k = a(0.0015, 0.004); let p = rnd() * 6; for (let j = 0; j < sr * 0.02 && i0 + j < n; j++) { p += 2 * Math.PI * f / sr; d[i0 + j] += Math.sin(p) * g * Math.exp(-j / sr / k) * (0.6 + 0.4 * (rnd() * 2 - 1)); } }   // les graviers
+            let p = 0; for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * 0.75); p = Math.max(p, Math.abs(d[i])); } const fd = Math.floor(sr * 0.05); for (let i = 0; i < n; i++) d[i] *= 0.95 / p * Math.min(1, (n - i) / fd); return d; }
+        function sabotChemin(rang, gain, vk, t0, out) {
+            const al = vk > 0.9 ? 'GALOP' : vk < 0.6 ? 'PAS' : 'TROT', L = SABT[rang + al] || (SABT[rang + al] = []); if (L.length < 6) { const d = sabotTerre(rang, al, audioCtx.sampleRate), b = audioCtx.createBuffer(1, d.length, audioCtx.sampleRate); b.getChannelData(0).set(d); L.push(b); }
+            let k = Math.floor(Math.random() * L.length); if (k === L.der && L.length > 1) k = (k + 1) % L.length; L.der = k; const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = L[k]; src.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = gain * (al === 'GALOP' ? 1.55 : al === 'TROT' ? 1.75 : 1.1);
+            src.connect(g); g.connect(out); const ec = audioCtx.createGain(); ec.gain.value = 0.07; g.connect(ec); try { ec.connect(forestReverb(masterGain)); } catch (e) {} src.start(t0); }
         function hoofHit(kind, gain, vk, foot, delay, rang) {
             if (!HEAR.noise) { const n = audioCtx.sampleRate, b = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; HEAR.noise = b; }
             const t0 = audioCtx.currentTime + 0.005 + (delay || 0), out = HEAR.hoofOut || (HEAR.hoofOut = (() => { const g = audioCtx.createGain(); g.gain.value = 1; g.connect(masterGain); return g; })());
@@ -5285,6 +5303,7 @@
                     for (let i = 0; i < 4; i++) burst('bandpass', 1500 + Math.random() * 1800, 1.5, 0.002, 0.025, 0.35, 0.01 + i * 0.018 + Math.random() * 0.01);   // le ballast qui roule
                     break;
                 case 'CHEMIN':
+                    if (!foot) { sabotChemin(rang === 'PH' ? 'PH' : 'AN', gain, vk, t0, out); break; }
                     burst('lowpass', 650 * r(), 0, 0.0015, 0.055 + 0.02 * vk, 1.0);   // percutant
                     burst('bandpass', 1200 * r(), 2, 0.001, 0.022, 0.4);
                     burst('highpass', 3200, 0.7, 0.002, 0.03, 0.1, 0.008);   // quelques graviers
@@ -13675,8 +13694,10 @@ void main() { vT = uv;
         const MORT_P = {
             LIEVRE: { MOU: { Thigh: [26, 14], Shin: [-6, -22], Foot: [44, 26], Toe: [50, 34], UpperArm: [14, -6], Forearm: [2, 12], Paw: [46, 62], Spine: -3, Chest: 2, Neck: 22, Head: 14, Ear: -62, Tail1: 0, ret: 9, cou: 7 },
                       RAIDE: { Thigh: [62, 60], Shin: [-20, -22], Foot: [69, 66], Toe: [80, 78], UpperArm: [-11, -13], Forearm: [9, 7], Paw: [34, 37], Spine: 2, Chest: 0, Neck: 4, Head: 10, Ear: -8, Tail1: 12, ret: 0, cou: 0 } },
-            RENARD: { MOU: { Thigh: [20, 6], Shin: [6, -12], Foot: [16, 2], UpperArm: [10, -12], Forearm: [4, 18], Paw: [30, 46], Spine: 0, Chest: 2, Neck: 20, Head: 10, Tail1: 20, ret: 11, cou: 12 } },
-            CERVIDE: { MOU: { Thigh: [22, 6], Shin: [-12, -28], Foot: [20, 2], UpperArm: [6, -12], Forearm: [14, 34], Paw: [26, 52], Spine: 0, Chest: 2, Neck: 34, Neck2: 40, Head: 20, ret: 9, cou: 11 } },
+            RENARD: { MOU: { Thigh: [20, 6], Shin: [6, -12], Foot: [16, 2], UpperArm: [10, -12], Forearm: [4, 18], Paw: [30, 46], Spine: 0, Chest: 2, Neck: 20, Head: 10, Tail1: 20, ret: 11, cou: 12 },
+                      RAIDE: { Thigh: [14, 10], Shin: [2, -2], Foot: [10, 7], UpperArm: [-6, -9], Forearm: [2, 0], Paw: [14, 18], Spine: 1, Chest: 0, Neck: 8, Head: 6, Tail1: 6, ret: 0, cou: 0 } },
+            CERVIDE: { MOU: { Thigh: [22, 6], Shin: [-12, -28], Foot: [20, 2], UpperArm: [6, -12], Forearm: [14, 34], Paw: [26, 52], Spine: 0, Chest: 2, Neck: 34, Neck2: 40, Head: 20, ret: 9, cou: 11 },
+                       RAIDE: { Thigh: [16, 12], Shin: [-2, -6], Foot: [6, 3], UpperArm: [-4, -7], Forearm: [2, 0], Paw: [6, 9], Spine: 0, Chest: 0, Neck: 14, Neck2: 16, Head: 10, ret: 0, cou: 0 } },
             SANGLIER: { MOU: { Thigh: [12, 0], Shin: [-16, -30], Foot: [14, 0], UpperArm: [0, -14], Forearm: [12, 30], Paw: [18, 40], Spine: 0, Chest: 0, Neck: 4, Head: 2, ret: 9, cou: 5 } },
             LOUP: { MOU: { Thigh: [20, 4], Shin: [6, -12], Foot: [14, 0], UpperArm: [12, -10], Forearm: [4, 20], Paw: [26, 44], Spine: 0, Chest: 2, Neck: 22, Head: 12, Tail1: 18, ret: 11, cou: 12 } } };
         const mortK = G => G.sk === 'CERF' || G.sk === 'CHEVREUIL' ? 'CERVIDE' : G.sk === 'LAPIN' ? 'LIEVRE' : MORT_P[G.sk] ? G.sk : 'LOUP', _moA = new THREE.Quaternion(), _moB = new THREE.Quaternion(), _moZ = new THREE.Quaternion();
@@ -13715,7 +13736,7 @@ void main() { vT = uv;
         function mortLift(x, z, yaw) { const L = (MORT_LW[selectedAnimal] || [1])[0] * 0.38, s = Math.sin(yaw), c = Math.cos(yaw); let m = 0; for (const k of [-1, -0.5, 0, 0.5, 1]) { const r = reliefRows(x + s * L * k, z + c * L * k); if (r) { const u = r.off / r.P; m = Math.max(m, r.h * ridgeF(u >= 0 ? u - 0.5 : u + 0.5)); } } return m * 0.85; }
         // la pose finale, à terre : mode FLANC ou COUCHE (comme il se couche, la tête posée) ; raide : 0 à 1 (le lièvre, le lapin bien pris)
         function mortAuSol(x, z, yaw, mode, cote, raide) {
-            const G = mortG(), a = animalGroup.position; if (!G) return false; const r = mode === 'COUCHE' ? 0.1 : 1, rk = mortK(G) === 'LIEVRE' ? raide || 0 : 0; let y = mortY(mortTable(G, cote, 'COUCHE', 'MOU'), r); if (rk) y += (mortY(mortTable(G, cote, 'COUCHE', 'RAIDE'), r) - y) * rk;
+            const G = mortG(), a = animalGroup.position; if (!G) return false; const r = mode === 'COUCHE' ? 0.1 : 1, rk = (MORT_P[mortK(G)] || {}).RAIDE ? raide || 0 : 0; let y = mortY(mortTable(G, cote, 'COUCHE', 'MOU'), r); if (rk) y += (mortY(mortTable(G, cote, 'COUCHE', 'RAIDE'), r) - y) * rk;
             G.mort = { cote, seq: [['COUCHE', 1], ['MOU', mortR(r)], ['RAIDE', rk]] }; animateGait(animObj, 0, 0.001, null); const L = MORT_LW[selectedAnimal] || [1, 0.3]; a.set(x, groundHeight(x, z) + y + mortLift(x, z, yaw), z); animalGroup.rotation.set(0, yaw, 0); layGround(yaw, L[0], L[1], 1); animalGroup.rotateZ(cote * r * Math.PI / 2); animalGroup.updateMatrixWorld(true); return true; }
         // (v10.82) LE GRAND ANIMAL SERVI. Il est rare qu'il tombe sur place : il part encore, fait quelques mètres, la tête de plus en plus basse, chancelle, puis se couche, les jambes repliées, et sa tête
         //   va se poser à terre ; ou l'arrière-main cède et il roule sur le flanc, les membres relâchés. Le chemin est choisi d'avance (il évite les troncs, l'eau et le piqueux) ; le film le rejoue tel quel.
@@ -13735,7 +13756,7 @@ void main() { vT = uv;
             return { v, kc, r, td, x, z, yaw }; }
         // la raideur : un lièvre qui a fait une belle chasse, forcé, est raide comme un piquet ; pris de raccroc (au gîte, d'entrée, par surprise), il reste souple
         function priseRaide() {
-            if (window.FORCE_RAIDE != null) return window.FORCE_RAIDE; if (selectedAnimal !== 'LIEVRE' && selectedAnimal !== 'LAPIN') return 0; const lp = selectedAnimal === 'LAPIN', T = state.elapsed - (state.launchT || state.elapsed), las = state.animalState === 'TIRED' || (state.fatVue || 0) > 0.55;
+            if (window.FORCE_RAIDE != null) return window.FORCE_RAIDE; if (!['LIEVRE', 'LAPIN', 'RENARD', 'CHEVREUIL'].includes(selectedAnimal)) return 0; const lp = selectedAnimal === 'LAPIN', T = state.elapsed - (state.launchT || state.elapsed), las = state.animalState === 'TIRED' || (state.fatVue || 0) > 0.55;
             return mSm((T - (lp ? 50 : 110)) / (lp ? 110 : 230)) * (las ? 1 : 0.45); }
         function gltfGait(G, v, dt, pose) { const r = gltfGait0(G, v, dt, pose); if (!G.mort) return r; mortMix(G, dt); return G.mort.seq.reduce((k, s) => k * (1 - Math.min(1, s[1])), r); }
         function gltfGait0(G, v, dt, pose) {
@@ -17903,7 +17924,7 @@ void main() { vT = uv;
                 if (!mounted && horse && parkedHorse.visible) { parkedHorse.position.set(best.x + 3, groundHeight(best.x + 3, best.z + 2), best.z + 2); horseSnap(); }
                 const B = activeBody(); B.fond = Math.max(5, B.fond - lose / 30);
                 state.rejoins++; streamWorld(true); chron('rejoint', atPrise ? 'Vous arrivez à la prise' : 'Vous rejoignez la chasse par les chemins', camera.position.x, camera.position.z);
-                showAlert(atPrise ? (mounted ? 'VOUS ARRIVEZ À LA PRISE — P : PIED À TERRE, PUIS ÉCARTEZ LES CHIENS (ESPACE)' : 'VOUS ARRIVEZ À LA PRISE — ÉCARTEZ LES CHIENS (ESPACE) ET RELEVEZ L\'ANIMAL') : `VOUS AVEZ REJOINT LA CHASSE`);
+                showAlert(atPrise ? (mounted ? 'VOUS ARRIVEZ À LA PRISE — P : PIED À TERRE, PUIS ÉCARTEZ LES CHIENS (ESPACE)' : 'VOUS ARRIVEZ À LA PRISE — ÉCARTEZ LES CHIENS (ESPACE)' + (['LIEVRE', 'LAPIN'].includes(selectedAnimal) ? ' ET RELEVEZ L\'ANIMAL' : '')) : `VOUS AVEZ REJOINT LA CHASSE`);
             }, 80);
         }
         function resetKeys() { for (const k in keys) keys[k] = false; state.isSniffing = false; HEAR.held = false; }
@@ -32846,19 +32867,19 @@ void main() { vT = uv;
                 }
                 if (P.stage === 'COIFFE' && P.t >= T1) P.stage = 'TENU';
                 if (P.stage === 'TENU' && (P.t >= T2 || (deer && P.t > T1 + 1 && P.ring.filter(h => h.mesh.position.distanceTo(a) < 3).length >= 2))) { if (priseRamene(P)) return; priseBas(); }
-            } else if (P.stage !== 'MEUTE' && P.stage !== 'TENIR' && P.stage !== 'LEVE') {
+            } else if (P.sol || P.stage !== 'MEUTE' && P.stage !== 'TENIR' && P.stage !== 'LEVE') {
                 // à terre : l'animal sur le flanc ; les chiens tout autour, la tête dessus, qui le tiennent et le secouent
                 priseCorpsBas(P, dt);
                 a.y = priseLit(a.x, a.z, P.wid) + P.rollDy; P.layK = Math.min(1, (P.layK || 0) + dt / 0.65);
                 animalGroup.rotation.set(0, P.ang, 0); layGround(P.ang, P.len, P.wid, P.layK * P.layK); if (P.roll) animalGroup.rotateZ(P.roll);
             }
             // les chiens autour de l'animal (ou du piqueux qui le tient)
-            const held = P.stage === 'TENIR' || P.stage === 'MEUTE' || P.stage === 'LEVE', cx = held ? c.x : a.x, cz = held ? c.z : a.z;
+            const held = P.stage === 'TENIR' || P.stage === 'MEUTE' || P.stage === 'LEVE', cx = held && !P.sol ? c.x : a.x, cz = held && !P.sol ? c.z : a.z;
             const ringList = P.stage === 'COIFFE' || P.stage === 'TENU' ? P.ring : P.ring.concat(L); if (held || P.stage !== 'COIFFE') priseRangs(P, ringList, held);
             for (const h of ringList) {
                 const o = h.pr; o.ph += dt;
                 if (held) {   // à la botte, autour de vous, la tête levée vers l'animal que vous tenez
-                    const rr = 1.6 + o.row * 1.05; obsSlot(o, cx, cz, rr, PR_DOG); const { x: tx, z: tz } = priseTour(h, cx, cz, o.an, rr);
+                    const rr = 1.6 + o.row * 1.05 + (P.sol ? P.len * 0.5 + 0.25 : 0); obsSlot(o, cx, cz, rr, PR_DOG); const { x: tx, z: tz } = priseTour(h, cx, cz, o.an, rr);
                     priseMove(h, tx, tz, cx, cz, dt, 11, null); o.jaw += (0 - o.jaw) * Math.min(1, dt * 6); setJaw(h, o.jaw); liftHead(h, dt); continue;
                 }
                 if (o.back > 0) {   // écarté au fouet : il recule et attend ; s'il n'est pas tenu, il revient peu à peu
@@ -32908,7 +32929,7 @@ void main() { vT = uv;
             }
             priseSepar(P);
             if (P.limp && (P.stage === 'LEVE' || P.stage === 'TENIR' || P.stage === 'MEUTE')) priseHoldStep(P, dt);
-            else if (P.stage === 'TENIR' || P.stage === 'MEUTE') {
+            else if (!P.sol && (P.stage === 'TENIR' || P.stage === 'MEUTE')) {
                 const yaw = camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
                 if (['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal)) {   // le lièvre, le lapin, le renard : les quatre pattes réunies dans une main, la tête en bas, le long de la jambe
                     animalGroup.rotation.set(0, 0, 0); lookFlat(animalGroup, a.x + rx, a.z + rz); animalGroup.rotateX(Math.PI / 2);
@@ -32926,7 +32947,7 @@ void main() { vT = uv;
                 if (near >= all.length * 0.75 || P.t - P.meuteT > 25) return priseFinish('');
             }
             // personne ne vient : le valet de chiens relève l'animal
-            if ((P.stage === 'BAS' || P.stage === 'RELEVER') && P.t - P.basT > 210 && Math.hypot(a.x - c.x, a.z - c.z) > 8) return priseFinish(' Le valet de chiens, arrivé le premier, a relevé l\'animal et mis la meute ensemble.');
+            if ((P.stage === 'BAS' || P.stage === 'RELEVER') && P.t - P.basT > 210 && Math.hypot(a.x - c.x, a.z - c.z) > 8) return priseFinish(' Le valet de chiens, arrivé le premier, a ' + (P.sol ? 'écarté les chiens' : 'relevé l\'animal') + ' et mis la meute ensemble.');
             if (P.stage === 'TENIR' && P.t - P.tenirT > 45) priseMeute();
             if (P.stage === 'BAS' && !P.said && Math.hypot(a.x - c.x, a.z - c.z) < 30) { P.said = true; showBanner('Mettez pied à terre, approchez doucement : ESPACE pour écarter les chiens au fouet, sans les frapper.', 6); }
         }
@@ -33044,7 +33065,7 @@ void main() { vT = uv;
             const P = state.prise, a = animalGroup.position, D = { x: Math.sin(P.ang), z: Math.cos(P.ang) };
             P.stage0 = P.stage; P.stage = 'BAS'; P.basT = P.t; state.animSpeed = 0;
             const Gm = animObj.mesh && animObj.mesh.userData.gltf;
-            P.limp = !!(Gm && Gm.acts.death && Gm.acts.hang && ['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal));
+            P.limp = !!(Gm && Gm.acts.death && Gm.acts.hang && ['LIEVRE', 'LAPIN'].includes(selectedAnimal)); P.sol = ['RENARD', 'CHEVREUIL'].includes(selectedAnimal);   // (v10.84) le renard, le chevreuil restent où ils sont tombés : le piqueux ne les porte pas
             animalGroup.rotation.set(0, 0, 0); lookFlat(animalGroup, a.x + D.x, a.z + D.z);
             // (v10.82) ce sont les chiens qui le couchent : il plie, puis, tiré de chaque côté, il roule sur le flanc à mesure de leurs secousses (priseCorpsBas)
             P.fallK = 0; P.raide = priseRaide(); { const flot = P.stage0 === 'RAMENE'; P.mo = { t: flot ? 1.2 : 0, cote: 0, r: flot ? 1 : 0, vr: 0, y0: flot ? 0 : Math.max(0, a.y - groundHeight(a.x, a.z)) }; if (flot) P.mo.cote = P.coteE || 1; }
@@ -33062,7 +33083,7 @@ void main() { vT = uv;
             P.bas0 = { x: a.x, z: a.z };
             state.guideMark = { x: a.x, z: a.z, f: null };
             playFanfare('HALLALI', null, null, true);
-            showAlert(`LA MEUTE L'A MIS BAS ! ${isMounted() ? 'PIED À TERRE (P), ' : ''}ÉCARTEZ LES CHIENS AU FOUET (ESPACE) ET RELEVEZ ${GAME_TYPES[selectedAnimal].le.toUpperCase()}`);
+            showAlert(`LA MEUTE L'A MIS BAS ! ${isMounted() ? 'PIED À TERRE (P), ' : ''}ÉCARTEZ LES CHIENS AU FOUET (ESPACE)${P.sol ? '' : ` ET RELEVEZ ${GAME_TYPES[selectedAnimal].le.toUpperCase()}`}`);
         }
         function prisePress() {
             const P = state.prise; if (!P) return; const a = animalGroup.position, c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z);
@@ -33078,6 +33099,7 @@ void main() { vT = uv;
                 for (const h of on.slice(0, 4)) h.pr.back = 11 + Math.random() * 3;
                 const left = on.length - Math.min(4, on.length);
                 if (left) showBanner(`Derrière ! ${Math.min(4, on.length)} chien${on.length > 1 ? 's' : ''} recule${on.length > 1 ? 'nt' : ''}… encore ${left} sur l'animal.`, 2.5);
+                else if (P.sol) { P.stage = 'TENIR'; P.tenirT = P.t; state.guideMark = null; for (const h of P.ring.concat(P.lead)) h.pr.back = 0; showBanner((P.raide || 0) > 0.5 ? `La meute est écartée. ${GAME_TYPES[selectedAnimal].le.replace(/^./, x => x.toUpperCase())} reste où il est tombé, déjà raide.` : `La meute est écartée. ${GAME_TYPES[selectedAnimal].le.replace(/^./, x => x.toUpperCase())} reste où il est tombé.`, 5); showAlert(`VOUS TENEZ LES CHIENS AUTOUR ${/^l/i.test(GAME_TYPES[selectedAnimal].le) ? 'DE L’ANIMAL' : 'DE LUI'} — R : METTEZ LA MEUTE ENSEMBLE`); }
                 else { P.stage = 'RELEVER'; showBanner(`La meute est écartée : vite, ramassez ${GAME_TYPES[selectedAnimal].le} (ESPACE) avant qu'elle ne revienne.`, 4); }
                 return;
             }
@@ -33094,10 +33116,10 @@ void main() { vT = uv;
         }
         function priseMeute() {
             const P = state.prise; if (!P) return;
-            if (P.stage !== 'TENIR') { if (P.stage !== 'MEUTE') showAlert("RELEVEZ D'ABORD L'ANIMAL (ESPACE)"); return; }
+            if (P.stage !== 'TENIR') { if (P.stage !== 'MEUTE') showAlert(P.sol ? "ÉCARTEZ D'ABORD LES CHIENS (ESPACE)" : "RELEVEZ D'ABORD L'ANIMAL (ESPACE)"); return; }
             P.stage = 'MEUTE'; P.meuteT = P.t; playVoice();
             for (const h of pack) if (!h.pr && !['CAMION', 'TENU'].includes(h.mode) && h.mesh.visible) priseJoin(h, 'GATHER');
-            showBanner('🗣 « Ensemble, mes beaux ! » — la meute se rassemble autour de vous.', 4);
+            showBanner('🗣 « Ensemble, mes beaux ! » — la meute se rassemble autour de ' + (P.sol ? 'l’animal.' : 'vous.'), 4);
         }
         function priseHint() {
             const P = state.prise; if (!P) return ''; const a = animalGroup.position, c = camera.position, d = Math.hypot(a.x - c.x, a.z - c.z);
@@ -33106,7 +33128,7 @@ void main() { vT = uv;
             if (P.stage === 'RAMENE') return 'Pris à l\'eau : la meute le ramène à la berge — attendez-les au bord';
             if (P.stage === 'TENIR') return 'R : mettre la meute ensemble';
             if (P.stage === 'MEUTE') return 'La meute se rassemble autour de vous…';
-            if (isMounted()) return d < 40 ? 'P : pied à terre, puis allez relever l\'animal' : 'Rejoignez la meute (colonne jaune), puis pied à terre';
+            if (isMounted()) return d < 40 ? (P.sol ? 'P : pied à terre, puis allez écarter les chiens' : 'P : pied à terre, puis allez relever l\'animal') : 'Rejoignez la meute (colonne jaune), puis pied à terre';
             if (d > 4.5) return 'Approchez doucement des chiens';
             if (P.stage === 'RELEVER') return d > 2.2 ? 'Approchez de l\'animal' : 'ESPACE : ramasser l\'animal';
             const on = P.ring.concat(P.lead).filter(h => !(h.pr.back > 0)).length;
@@ -33118,7 +33140,7 @@ void main() { vT = uv;
             priseArmHide(); pattesLibres(P);
             for (const h of pack) if (h.pr) { setJaw(h, 0); const G = h.mesh.userData.gltf; if (G && G.dip) G.dip = 0; h.pr = null; h.mode = 'QUETE'; h.searchTimer = 0; }
             const c = camera.position, yaw = camera.rotation.y, a = animalGroup.position;
-            if (P.stage === 'TENIR' || P.stage === 'MEUTE' || P.stage === 'LEVE') { a.set(c.x - Math.sin(yaw) * 1.2, 0, c.z - Math.cos(yaw) * 1.2); a.y = groundHeight(a.x, a.z); }
+            if (!P.sol && (P.stage === 'TENIR' || P.stage === 'MEUTE' || P.stage === 'LEVE')) { a.set(c.x - Math.sin(yaw) * 1.2, 0, c.z - Math.cos(yaw) * 1.2); a.y = groundHeight(a.x, a.z); }
             animalGroup.rotation.set(0, P.ang, 0);
             state.mortFin = { mode: 'FLANC', cote: P.mo && P.mo.cote || 1, raide: P.raide || 0 }; state.prise = null; state.guideMark = null; state.priseHeld = !!P.limp;   // relevé (par vous ou par le valet) : à l'hallali, on le tient haut
             endGame(true, P.msg + (extra || ''));
@@ -33208,7 +33230,7 @@ void main() { vT = uv;
             // l'hallali courant d'un lièvre, d'un lapin, d'un renard pris par les chiens et relevé : le piqueux le tient haut, à bout de bras, la tête en bas,
             // au-dessus de la meute qui l'entoure, saute après en se récriant ; ni nappe ni fouet — personne ne le pose à terre devant les chiens
             HAL.held = null;
-            { const Gm = animObj.mesh && animObj.mesh.userData.gltf, ok = state.priseHeld && Gm && Gm.acts.hang && ['LIEVRE', 'LAPIN', 'RENARD'].includes(selectedAnimal); state.priseHeld = false;
+            { const Gm = animObj.mesh && animObj.mesh.userData.gltf, ok = state.priseHeld && Gm && Gm.acts.hang && ['LIEVRE', 'LAPIN'].includes(selectedAnimal); state.priseHeld = false;
               if (ok) { const pq = HAL.people[0], an0 = freeAn(0.5, ang + Math.PI, 0.4), p0 = at(0.5, an0); pq.position.set(p0.x, p0.y, p0.z); pq.lookAt(c.x, p0.y, c.z);
                 const vn = freeAn(2.2, ang + Math.PI + 1.3, 0.4), v0 = at(2.2, vn); valet.position.set(v0.x, v0.y, v0.z); valet.lookAt(p0.x, v0.y, p0.z); HAL.whip.group.visible = false;
                 const DIM = { LAPIN: 0.38, LIEVRE: 0.58, RENARD: 0.7 }[selectedAnimal], sc = (state.profile && state.profile.look && state.profile.look.scale) || 1;
