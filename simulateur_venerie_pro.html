@@ -15650,7 +15650,7 @@ void main() { vT = uv;
                 } catch (e) { console.warn('corps', k, e); }
             }
             humanUse('piqueux');
-            try { gloveFistHumain(); } catch (e) { console.warn('poing', e); }
+            try { gloveFistHumain(); gloveFistHumain(true); } catch (e) { console.warn('poing', e); }
         }
         function humanPoseBones(by, pose) {   // les rotations sont données autour des axes du modèle (x vers l'avant, y en haut, z vers la droite)
             const qp = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -18214,16 +18214,17 @@ void main() { vT = uv;
         // y vers l'index, z vers la paume ; l'origine au creux du poing (là où passe la rêne, ou les pattes tenues). C'est une main gauche ; la droite en miroir.
         let _fistGeo = null;
         // (v10.79) la vraie main du corps animé, fermée, prise une fois pour toutes dans ce repère : elle remplace le poing fait de bouts de tube (mêmes doigts en vue subjective et sur les personnages)
-        function gloveFistHumain() {
+        let _prisGeo = null; const prisGeo = () => _prisGeo || (_prisGeo = gloveFistGeo().clone());   // (v10.84) la main qui tient les deux pattes de derrière : les doigts moins fermés, les pattes dans le creux
+        function gloveFistHumain(pris) {
             const g = buildHumanPerson('TENUE', false, {}), A = g.userData.anim; if (!A || !A.by || !A.by.index_01_l) return; let sk = null; g.traverse(o => { if (o.isSkinnedMesh) sk = o; }); if (!sk) return;
-            handCurl(A, 'l', 1.42); g.updateMatrixWorld(true); const V = THREE.Vector3, B = sk.skeleton.bones, w = n => A.by[n + '_l'].getWorldPosition(new V()), h = w('hand'), x = w('middle_01').sub(h).normalize(), y = w('index_01').sub(w('pinky_01')); y.addScaledVector(x, -y.dot(x)).normalize(); const z = new V().crossVectors(x, y), c = poing(A, 'l').c;
+            handCurl(A, 'l', pris ? 1.0 : 1.42, pris ? 0.9 : null); g.updateMatrixWorld(true); const V = THREE.Vector3, B = sk.skeleton.bones, w = n => A.by[n + '_l'].getWorldPosition(new V()), h = w('hand'), x = w('middle_01').sub(h).normalize(), y = w('index_01').sub(w('pinky_01')); y.addScaledVector(x, -y.dot(x)).normalize(); const z = new V().crossVectors(x, y), c = pris ? creuxMain(A, 'l') : poing(A, 'l').c;
             const M = B.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, sk.skeleton.boneInverses[i])), G = sk.geometry, P = G.attributes.position, SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, n = P.count, ok = new Uint8Array(n), pos = [], id = new Int32Array(n).fill(-1), cle = new Map(), idx = [], p0 = new V(), v = new V(), q = new V(), main = B.map(b => /^(hand|index|middle|ring|pinky|thumb).*_l$/.test(b.name)), bras = B.map(b => /^lowerarm.*_l$/.test(b.name));
             for (let i = 0; i < n; i++) { let m = 0, r = 0, t = 0; p0.fromBufferAttribute(P, i); v.set(0, 0, 0); for (const k of ['X', 'Y', 'Z', 'W']) { const W = SW['get' + k](i), j = SI['get' + k](i); if (!W) continue; if (main[j]) m += W; if (bras[j]) r += W; t += W; v.addScaledVector(q.copy(p0).applyMatrix4(M[j]), W); } if ((m + r) / t < 0.5) continue; v.multiplyScalar(1 / t).sub(c);
                 const X = v.dot(x), Y = v.dot(y), Z = v.dot(z); if (X < (m / t >= 0.5 ? -0.115 : -0.1)) continue; ok[i] = 1; const K = Math.round(X * 2e4) + ',' + Math.round(Y * 2e4) + ',' + Math.round(Z * 2e4); let e = cle.get(K); if (e === undefined) { e = pos.length / 3; cle.set(K, e); pos.push(X, Y, Z); } id[i] = e; }
             const I = G.index, nT = I ? I.count / 3 : n / 3, vi = k => I ? I.getX(k) : k; for (let t = 0; t < nT; t++) { const a = vi(t * 3), b = vi(t * 3 + 1), d = vi(t * 3 + 2); if (ok[a] && ok[b] && ok[d]) idx.push(id[a], id[b], id[d]); }
             if (idx.length < 600) return; const N = new THREE.BufferGeometry(); N.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); N.setIndex(idx); N.computeVertexNormals();
             const A0 = N.attributes.position, A1 = N.attributes.normal; for (let i = 0; i < A0.count; i++) A0.setXYZ(i, A0.getX(i) + A1.getX(i) * 0.0012, A0.getY(i) + A1.getY(i) * 0.0012, A0.getZ(i) + A1.getZ(i) * 0.0012);   // (l'épaisseur du gant)
-            const O = gloveFistGeo(); O.dispose(); for (const k of Object.keys(O.attributes)) O.deleteAttribute(k); O.setIndex(N.index); O.setAttribute('position', A0); O.setAttribute('normal', A1); O.groups = []; O.boundingSphere = O.boundingBox = null; O.computeBoundingSphere();
+            const O = pris ? prisGeo() : gloveFistGeo(); O.dispose(); for (const k of Object.keys(O.attributes)) O.deleteAttribute(k); O.setIndex(N.index); O.setAttribute('position', A0); O.setAttribute('normal', A1); O.groups = []; O.boundingSphere = O.boundingBox = null; O.computeBoundingSphere();
         }
         function gloveFistGeo() {
             if (_fistGeo) return _fistGeo;
@@ -18248,7 +18249,7 @@ void main() { vT = uv;
             return _fistGeo = mergeGeos(L);
         }
         // le poing posé dans le repère de son support : rotY tourne x (poignet → jointures) vers l'avant voulu ; droite : en miroir (la main droite)
-        function gloveFist(parent, mat, rotY, droite) { const o = new THREE.Group(), m = new THREE.Mesh(gloveFistGeo(), mat); m.rotation.y = rotY; o.add(m); if (droite) o.scale.x = -1; parent.add(o); return o; }
+        function gloveFist(parent, mat, rotY, droite, geo) { const o = new THREE.Group(), m = new THREE.Mesh(geo || gloveFistGeo(), mat); m.rotation.y = rotY; o.add(m); if (droite) o.scale.x = -1; parent.add(o); return o; }
         // Le cheval vu de la selle : garrot, encolure galbée, crinière, tête et oreilles mobiles, bride, rênes et mains gantées
         const horseView = new THREE.Group();
         const HV = {};
@@ -19668,10 +19669,10 @@ void main() { vT = uv;
             // à la prise, vu de derrière : c'est la main droite de l'avatar qui tient l'animal (le bras de la vue subjective est caché : sinon, trois bras)
             const who2 = mounted ? (() => { let r = null; if (VIEW.horseG) VIEW.horseG.traverse(o => { if (!r && o.userData && o.userData.human && o.userData.anim) r = o; }); return r; })() : VIEW.footG;
             let paV = false, aOff = null;
-            if (state.prise && priseArm.g.visible && state.prise.fist && who2) { paV = true; priseArm.g.visible = false; aOff = priseAvatarArm(who2, state.prise.fist); if (aOff) animalGroup.position.add(aOff); }
+            if (state.prise && priseArm.g.visible && state.prise.fist && who2) { paV = true; priseArm.g.visible = false; aOff = priseAvatarArm(who2, state.prise.fist, state.prise); if (aOff) animalGroup.position.add(aOff); }
             else if (state.soin && state.soin.st === 'BRAS' && !mounted) soinAvatar(VIEW.footG);
             else if (VIEW.soinOn && VIEW.footG) { VIEW.soinOn = false; VIEW.soinSeed = null; const A = VIEW.footG.userData.anim; if (A) for (const n of ['upperarm_r', 'lowerarm_r', 'upperarm_l', 'lowerarm_l']) hset(A, n, 0, 0, 0); }
-            else if (VIEW.priseArmOn && who2) { VIEW.priseArmOn = false; const A = who2.userData.anim; if (A) for (const n of ['upperarm_r', 'lowerarm_r']) hset(A, n, 0, 0, 0); }
+            else if (VIEW.priseArmOn && who2) { VIEW.priseArmOn = false; const A = who2.userData.anim; if (A) { for (const n of ['upperarm_r', 'lowerarm_r', 'hand_r']) hset(A, n, 0, 0, 0); handCurl(A, 'r', 0); } }
             const p0 = c.clone(), q0 = camera.quaternion.clone(), hv = horseView.visible;
             horseView.visible = false; camera.position.copy(VIEW.cam); camera.lookAt(look);
             if (mounted) lashMoi(dt); postRender();
@@ -32937,20 +32938,22 @@ void main() { vT = uv;
         const priseArm = (() => { const g = new THREE.Group(), fist = new THREE.Group();
             const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.046, 1, 10), HV.sleeve), cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.05, 10), HV.cuff);
             // le poing (y : le long des pattes tenues ; z : vers les doigts) : la paume derrière les pattes, les quatre doigts refermés devant, le pouce par-dessus
-            gloveFist(fist, HV.glove, -Math.PI / 2, true);   // (v9.91) la main droite : les jointures vers l'avant, les pattes dans le creux, le pouce dessus
+            gloveFist(fist, HV.glove, -Math.PI / 2, true, prisGeo());   // (v9.91) la main droite : les jointures vers l'avant, les pattes dans le creux, le pouce dessus
             g.add(sleeve, cuff, fist); g.visible = false; scene.add(g); return { g, sleeve, cuff, fist }; })();
         const _pv = new THREE.Vector3(), _pv2 = new THREE.Vector3(), _pg = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pDown = new THREE.Vector3(0, -1, 0), _pE = new THREE.Euler();
         function camPt(o, out) { const c = camera.position, y = camera.rotation.y, fx = -Math.sin(y), fz = -Math.cos(y);
             return (out || new THREE.Vector3()).set(c.x - fz * o.r + fx * o.f, c.y + o.u, c.z + fx * o.r + fz * o.f); }
-        function priseArmSet(F, S) {   // le bras, de l'épaule S au poing F
-            const A = priseArm, d = _pv2.subVectors(F, S), L = Math.max(0.1, d.length()); d.divideScalar(L);
-            A.g.visible = true; A.fist.position.copy(F); A.fist.rotation.set(0, Math.atan2(d.x, d.z), 0);
-            const Ls = Math.max(0.05, L - 0.06); A.sleeve.position.copy(S).addScaledVector(d, Ls / 2); A.sleeve.scale.set(1, Ls, 1); A.sleeve.quaternion.setFromUnitVectors(AX_Y, d);
+        const _paB = new THREE.Matrix4();
+        function priseArmSet(F, S, Y) {   // le bras, de l'épaule S au poing F ; Y : l'axe de ce qu'il tient, vers le pouce (v10.84)
+            const A = priseArm, d = _pv2.subVectors(F, S), V = THREE.Vector3, y = (Y ? Y.clone() : new V(0, 1, 0)).normalize(), z = d.clone().addScaledVector(y, -d.dot(y)); if (z.lengthSq() < 1e-6) z.set(0, 0, 1); z.normalize(); const x = new V().crossVectors(y, z);
+            A.g.visible = true; A.fist.position.copy(F); A.fist.quaternion.setFromRotationMatrix(_paB.makeBasis(x, y, z));
+            d.addScaledVector(z, -0.09).addScaledVector(x, -0.02); const L = Math.max(0.1, d.length()); d.divideScalar(L); const Ls = Math.max(0.05, L); A.sleeve.position.copy(S).addScaledVector(d, Ls / 2); A.sleeve.scale.set(1, Ls, 1); A.sleeve.quaternion.setFromUnitVectors(AX_Y, d);
             A.cuff.position.copy(S).addScaledVector(d, Ls - 0.02); A.cuff.quaternion.copy(A.sleeve.quaternion);
         }
         // le bras droit de l'avatar tendu vers le poing F ; renvoie le décalage de sa main réelle (pour y accrocher l'animal le temps de l'image)
-        function priseAvatarArm(g, F) {
-            const A = g.userData.anim; if (!A || !A.b.upperarm_r || !A.b.hand_r) return null; const C = lifeCal(!!A.mounted); if (!C) return null;
+        function priseAvatarArm(g, F, P) {
+            const A = g.userData.anim; if (!A || !A.b.upperarm_r || !A.b.hand_r) return null;
+            if (P && P.hY && A.by && A.by.index_01_r) { g.updateMatrixWorld(true); const a = _axes(g), M = poingTient(A, 'r', F, P.hZ, P.hY, _dir(a, -0.1, -0.7, -1), 1.0, 0.9, creuxMain); VIEW.priseArmOn = true; const o = M.sub(F); return o.length() < 1.2 ? o : null; }   // (v10.84) la vraie main, les doigts refermés sur les pattes const C = lifeCal(!!A.mounted); if (!C) return null;
             g.updateMatrixWorld(true); const sh = A.b.upperarm_r.b.getWorldPosition(new THREE.Vector3()), gqi = g.getWorldQuaternion(new THREE.Quaternion()).invert();
             const d = F.clone().sub(sh), L = d.length(); d.applyQuaternion(gqi).normalize(); const e = armFor(C, d.x, d.y, d.z);
             hset(A, 'upperarm_r', e.rz, e.ry, 0); hset(A, 'lowerarm_r', Math.max(0.15, 2 * Math.acos(Math.min(1, L / 0.62)) * 0.8), 0, 0); VIEW.priseArmOn = true;
@@ -32960,8 +32963,25 @@ void main() { vT = uv;
         function priseGrip(P, out) {
             if (!P.hb) { const r = animObj.mesh; P.hb = { fl: boneOf(r, /^Foot\.?L$/), fr: boneOf(r, /^Foot\.?R$/), hd: boneOf(r, /^Head$/) }; }
             const B = P.hb; animalGroup.updateMatrixWorld(true); B.fl.getWorldPosition(out); B.fr.getWorldPosition(_pg); out.add(_pg).multiplyScalar(0.5);
-            const e = B.fl.matrixWorld.elements; _pg.set(e[4], e[5], e[6]).normalize(); return out.addScaledVector(_pg, P.len * 0.05);
+            const e = B.fl.matrixWorld.elements; _pg.set(e[4], e[5], e[6]).normalize(); return out.addScaledVector(_pg, P.len * PATTE_G);
         }
+        // (v10.84) LES DEUX PATTES DANS LA MAIN. Avant, elles passaient de part et d'autre du poing (8 cm entre elles) et le poignet en traversait une. Ici : les deux pattes jointes l'une contre l'autre, dans le creux
+        //   de la main, l'une derrière l'autre dans le sens des doigts, le poil serré ; le poing tourne avec elles. d : la direction de l'avant-bras ; w : de 0 (pas encore saisies) à 1 ; renvoie dans P.hY l'axe du poing (vers le pouce), P.hZ vers les jointures
+        const PATTE_G = 0.095, RAIDE_T = 4, RAIDE_D = 1.5;
+        function rotMonde(b, q) { const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); b.updateMatrixWorld(true); }
+        function pattesTenues(P, d, w, raide, tr) {
+            const V = THREE.Vector3, Q = THREE.Quaternion, r = animObj.mesh; if (!P.hb) priseGrip(P, new V()); const B = P.hb; if (!B.tl) { for (const [k, n] of [['tl', 'Thigh.?L'], ['tr', 'Thigh.?R'], ['ol', 'Toe.?L'], ['or', 'Toe.?R'], ['hi', 'Hips'], ['ch', 'Chest']]) B[k] = boneOf(r, new RegExp('^' + n + '$')); }
+            animalGroup.updateMatrixWorld(true); const ax = b => { const e = b.matrixWorld.elements; return new V(e[4], e[5], e[6]).normalize(); }, pt = b => b.getWorldPosition(new V()).addScaledVector(ax(b), P.len * PATTE_G), L = ax(B.fl).add(ax(B.fr)).normalize(), Z = d.clone().addScaledVector(L, -d.dot(L)).normalize();
+            if (w > 0 && B.tl && B.tr) { const s = pt(B.fl).sub(pt(B.fr)).dot(Z) >= 0 ? 1 : -1, e = 0.0115 * (P.len / 0.58 * 0.5 + 0.5);
+                for (let i = 0; i < 2; i++) { const M = pt(B.fl).add(pt(B.fr)).multiplyScalar(0.5); for (const [t, f, c] of [[B.tl, B.fl, s], [B.tr, B.fr, -s]]) { const o = t.getWorldPosition(new V()), g0 = pt(f).sub(o).normalize(), g1 = M.clone().addScaledVector(Z, c * e).sub(o).normalize(), q = new Q().setFromUnitVectors(g0, g1); rotMonde(t, new Q().slerp(q, w)); rotMonde(f, new Q().slerp(new Q().setFromUnitVectors(ax(f), L), w)); } }
+                const k = 1 - 0.38 * w; for (const [f, o] of [[B.fl, B.ol], [B.fr, B.or]]) { f.scale.set(k, 1, k); if (o) o.scale.set(0.9 / k, 1, 0.9 / k); } P.serre = true; animalGroup.updateMatrixWorld(true); }
+            if (B.hi && B.ch && P.phi == null && raide) { const v = B.hi.getWorldPosition(new V()).add(B.ch.getWorldPosition(new V())).multiplyScalar(0.5).sub(pt(B.fl)).applyQuaternion(animalGroup.quaternion.clone().invert()); P.phi = 0.42 * Math.atan2(v.y, v.z); }   // où est le poids du corps, par rapport au poing : pendu, il vient dessous (en partie : le poignet le tient, les jarrets cèdent un peu)
+            // tenu raide à l'horizontale, comme un bâton, le pouce du côté du corps ; quand il bascule, on le reprend, le pouce du côté des pieds
+            const g = !raide ? 1 : mSm((tr - RAIDE_T - 0.3) / 0.8); let Y = L.clone().multiplyScalar(g < 0.5 ? -1 : 1);
+            if (raide && g > 0 && g < 1) { const N = new V().crossVectors(L, Z); if (!P.rs) P.rs = N.y >= 0 ? 1 : -1; Y = L.clone().multiplyScalar(-Math.cos(Math.PI * g)).addScaledVector(N, P.rs * Math.sin(Math.PI * g)); }
+            P.hY = Y; P.hZ = Z; return Y; }
+        function pattesLibres(P) { const B = P && P.hb; if (!B || !P.serre) return; for (const k of ['fl', 'fr', 'ol', 'or']) if (B[k]) B[k].scale.set(1, 1, 1); P.serre = false; }
+        const raideK = (raide, tr) => raide ? mSm((tr - RAIDE_T) / RAIDE_D) : 1;   // 0 : à l'horizontale ; 1 : la tête en bas
         function priseHoldStep(P, dt) {
             const a = animalGroup.position, gy = groundHeight(a.x, a.z), ease = x => x * x * (3 - 2 * x), c = camera.position;
             P.fist = P.fist || camPt(PRISE_REST);
@@ -32982,13 +33002,14 @@ void main() { vT = uv;
                     P.fist.copy(P.g0).lerp(camPt((P.raide || 0) > 0.5 ? PRISE_RAIDE : PRISE_HOLD, _pv), k);
                     if (t >= T1 + T2) { P.stage = 'TENIR'; P.tenirT = P.t; if (selectedAnimal !== 'RENARD') showBanner((P.raide || 0) > 0.5 ? 'Il est raide comme un piquet : il a été bien pris.' : 'Il est encore souple : pris de raccroc, sans avoir été forcé.', 5); showAlert(`VOUS AVEZ RELEVÉ ${GAME_TYPES[selectedAnimal].le.toUpperCase()} — R : METTEZ LA MEUTE ENSEMBLE AUTOUR DE VOUS`); }
                 }
-            } else P.fist.lerp(camPt((P.raide || 0) > 0.5 ? PRISE_RAIDE : PRISE_HOLD, _pv), Math.min(1, dt * 10));   // tenu haut : la main suit le regard, avec un peu de retard
-            camera.updateMatrixWorld(); priseArmSet(P.fist, camera.localToWorld(_pv.copy(PRISE_SHOULDER)));
-            const G = mortG(), raide = (P.raide || 0) > 0.5, kL = P.stage === 'LEVE' ? (P.grab ? ease(Math.min(1, (P.t - P.leveT - PRISE_LEVE[0]) / PRISE_LEVE[1])) : 0) : 1;
+            } else P.fist.lerp(camPt(PRISE_RAIDE, _pv).lerp(camPt(PRISE_HOLD, _pv2), raideK((P.raide || 0) > 0.5, P.t - P.tenirT)), Math.min(1, dt * 10));   // tenu haut : la main suit le regard, avec un peu de retard
+            camera.updateMatrixWorld(); const S0 = camera.localToWorld(new THREE.Vector3().copy(PRISE_SHOULDER)), dB = P.fist.clone().sub(S0).normalize();
+            const G = mortG(), raide = (P.raide || 0) > 0.5, tr = P.stage === 'LEVE' ? 0 : P.t - P.tenirT, kv = raideK(raide, tr), kL = P.stage === 'LEVE' ? (P.grab ? ease(Math.min(1, (P.t - P.leveT - PRISE_LEVE[0]) / PRISE_LEVE[1])) : 0) : 1;
             if (G) G.mort = raide ? { cote: P.mo ? P.mo.cote : 1, seq: [['RAIDE', 1]] } : kL < 1 ? { cote: P.mo ? P.mo.cote : 1, seq: [['MOU', 1 - kL]] } : null;
-            animateGait(animObj, 0, dt, raide || !P.grab && P.stage === 'LEVE' ? null : 'HANG'); if (P.stage === 'LEVE' && !P.grab) return;
+            animateGait(animObj, 0, dt, raide || !P.grab && P.stage === 'LEVE' ? null : 'HANG');
+            if (P.stage === 'LEVE' && !P.grab) { const k = ease(Math.min(1, (P.t - P.leveT) / PRISE_LEVE[0])), Y = pattesTenues(P, dB, 0, raide, 0); priseArmSet(P.fist, S0, new THREE.Vector3(0, 1, 0).lerp(Y, k)); return; }
             // pendu, le flanc tourné vers vous ; puis penché par le balancement (un pendule accroché à la main)
-            const y = camera.rotation.y; _pq.setFromEuler(_pE.set(0, Math.atan2(Math.cos(y), -Math.sin(y)) + (raide ? Math.PI : 0), 0)); _pq2.setFromAxisAngle(AX_X, raide ? 0 : Math.PI / 2); _pq.multiply(_pq2);   // (v10.82) bien pris, il est raide comme un piquet : tenu par les pattes de derrière, il reste droit au-dessus du poing
+            const y = camera.rotation.y; _pq.setFromEuler(_pE.set(0, Math.atan2(Math.cos(y), -Math.sin(y)) + (raide ? Math.PI : 0), 0)); _pq2.setFromAxisAngle(AX_X, raide ? kv * (Math.PI / 2 + (P.phi || 0)) : Math.PI / 2); _pq.multiply(_pq2);   // (v10.82) bien pris, il est raide comme un piquet : tenu par les pattes de derrière, il reste droit au-dessus du poing ; (v10.84) quelques secondes seulement : il pèse, on le reprend la tête en bas, toujours raide
             const S = P.sw || (P.sw = { x: 0, z: 0, vx: 0, vz: 0, px: P.fist.x, pz: P.fist.z, ux: 0, uz: 0 });
             const ux = (P.fist.x - S.px) / Math.max(dt, 1e-3), uz = (P.fist.z - S.pz) / Math.max(dt, 1e-3), ax = Math.max(-25, Math.min(25, (ux - S.ux) / Math.max(dt, 1e-3))), az = Math.max(-25, Math.min(25, (uz - S.uz) / Math.max(dt, 1e-3)));
             S.px = P.fist.x; S.pz = P.fist.z; S.ux = ux; S.uz = uz;
@@ -32999,9 +33020,10 @@ void main() { vT = uv;
                 const l = Math.max(0.12, (P.hangL || 0.6) * 0.5), w2 = 9.8 / l, cD = 3.4, st = Math.min(dt, 0.05);
                 S.vx += (-w2 * S.x - cD * S.vx - ax / l) * st; S.vz += (-w2 * S.z - cD * S.vz - az / l) * st;
                 S.x = Math.max(-0.8, Math.min(0.8, S.x + S.vx * st)); S.z = Math.max(-0.8, Math.min(0.8, S.z + S.vz * st));
-                _pq2.setFromUnitVectors(_pDown, raide ? _pv.set(-S.x * 0.18, -1, -S.z * 0.18).normalize() : _pv.set(S.x, -1, S.z).normalize()); _pq.premultiply(_pq2);
+                _pq2.setFromUnitVectors(_pDown, raide ? _pv.set((kv * 0.95 - 0.18) * S.x, -1, (kv * 0.95 - 0.18) * S.z).normalize() : _pv.set(S.x, -1, S.z).normalize()); _pq.premultiply(_pq2);
             }
-            animalGroup.quaternion.copy(_pq);
+            animalGroup.quaternion.copy(_pq); priseArmSet(P.fist, S0, pattesTenues(P, dB, P.stage === 'LEVE' ? Math.min(1, (P.t - P.leveT - PRISE_LEVE[0]) / 0.25) : 1, raide, tr));
+            if (raide && !P.repris && tr > RAIDE_T) { P.repris = true; showBanner('Il pèse, à bout de bras : vous le reprenez la tête en bas.', 3); }
             priseGrip(P, _pv); a.add(P.fist).sub(_pv);
             animalGroup.updateMatrixWorld(true); if (P.hb.hd) P.hangL = P.hb.hd.getWorldPosition(_pv2).distanceTo(P.fist);
             if (P.hb.hd && P.stage === 'LEVE') { const lo = groundHeight(_pv2.x, _pv2.z) + 0.03 - _pv2.y; if (lo > 0) a.y += lo; }   // la tête ne s'enfonce pas
@@ -33093,7 +33115,7 @@ void main() { vT = uv;
         function priseFinish(extra) {
             const P = state.prise; if (!P) return;
             if (P.q0 && animObj.mesh) animObj.mesh.position.copy(P.q0);
-            priseArmHide();
+            priseArmHide(); pattesLibres(P);
             for (const h of pack) if (h.pr) { setJaw(h, 0); const G = h.mesh.userData.gltf; if (G && G.dip) G.dip = 0; h.pr = null; h.mode = 'QUETE'; h.searchTimer = 0; }
             const c = camera.position, yaw = camera.rotation.y, a = animalGroup.position;
             if (P.stage === 'TENIR' || P.stage === 'MEUTE' || P.stage === 'LEVE') { a.set(c.x - Math.sin(yaw) * 1.2, 0, c.z - Math.cos(yaw) * 1.2); a.y = groundHeight(a.x, a.z); }
@@ -33266,23 +33288,24 @@ void main() { vT = uv;
         }
         // celui qui tient l'animal le remet à un autre (le piqueux au valet, avant les honneurs)
         function halHeldGive(g) { const S = HAL.held; if (!S || !g || S.holder === g) return; const A = S.holder.userData.anim; if (A) { for (const n of ['upperarm_r', 'lowerarm_r', 'hand_r']) hset(A, n, 0, 0, 0); handCurl(A, 'r', 0); } S.holder = g; }
-        function halHeldEnd() { const S = HAL.held; if (!S) return; halHeldGive(null); const A = S.holder.userData.anim; if (A) { for (const n of ['upperarm_r', 'lowerarm_r', 'hand_r']) hset(A, n, 0, 0, 0); handCurl(A, 'r', 0); } VIEW.priseArmOn = false; HAL.held = null; if (HAL.whip) HAL.whip.group.visible = true; }
+        function halHeldEnd() { const S = HAL.held; if (!S) return; pattesLibres(S.P); halHeldGive(null); const A = S.holder.userData.anim; if (A) { for (const n of ['upperarm_r', 'lowerarm_r', 'hand_r']) hset(A, n, 0, 0, 0); handCurl(A, 'r', 0); } VIEW.priseArmOn = false; HAL.held = null; if (HAL.whip) HAL.whip.group.visible = true; }
         // (v10.79) l'animal tenu haut : le bras presque tendu, levé devant ; le poing fermé sur les deux pattes de derrière, qui le traversent de bas en haut — elles ne courent plus le long de la manche
-        function tientHaut(g, t) {
+        function tientHaut(g, t, P) {
             const A = g.userData.anim; if (!A || !A.b.upperarm_r || !A.by.index_01_r) return null; g.updateMatrixWorld(true); const a = _axes(g), S = A.b.upperarm_r.b.getWorldPosition(new THREE.Vector3()), L = S.distanceTo(A.b.lowerarm_r.b.getWorldPosition(new THREE.Vector3())) + A.b.lowerarm_r.b.getWorldPosition(new THREE.Vector3()).distanceTo(A.b.hand_r.b.getWorldPosition(new THREE.Vector3()));
-            const c = S.clone().add(_dir(a, 0.92 * L, -0.16 * L, (0.62 + 0.06 * Math.sin(t * 1.9)) * L)); return poingTient(A, 'r', c, _dir(a, 0.8, 0.55, 0.12), _dir(a, -0.12, 0, 1), _dir(a, -0.1, -0.7, -1), 1.42);
+            const c = S.clone().add(_dir(a, 0.92 * L, -0.16 * L, (0.62 + 0.06 * Math.sin(t * 1.9)) * L)); return poingTient(A, 'r', c, P.hZ, P.hY, _dir(a, -0.1, -0.7, -1), 1.0, 0.9, creuxMain);
         }
         // le bras droit levé devant ; l'animal pend de la main par les pattes de derrière, et se balance un peu quand il le brandit
         function halHeldPose(dt) {
             const S = HAL.held, g = S.holder, gp = g.position, f = g.getWorldDirection(_pv2), rx = -f.z, rz = f.x, t = S.t;
-            const c0 = tientHaut(g, t);
-            if (c0) S.hand.copy(c0); else { const F = new THREE.Vector3(gp.x + f.x * 0.26 + rx * 0.16, gp.y + 2.0 + 0.05 * Math.sin(t * 1.9), gp.z + f.z * 0.26 + rz * 0.16), off = priseAvatarArm(g, F); VIEW.priseArmOn = false; S.hand.copy(F); if (off) S.hand.add(off); }
-            const Gt = mortG(), raide = (HAL.raide || 0) > 0.5; if (Gt) Gt.mort = raide ? { cote: 1, seq: [['RAIDE', 1]] } : null;
+            const raide = (HAL.raide || 0) > 0.5, kv = raideK(raide, t), Gt = mortG(); if (Gt) Gt.mort = raide ? { cote: 1, seq: [['RAIDE', 1]] } : null;
             animateGait(animObj, 0, dt, raide ? null : 'HANG');
             const tw = 0.22 * Math.sin(t * 0.8), fx = -f.x * Math.cos(tw) + f.z * Math.sin(tw), fz = -f.z * Math.cos(tw) - f.x * Math.sin(tw), l = Math.hypot(fx, fz) || 1;
-            _pq.setFromEuler(_pE.set(0, Math.atan2(-fz / l, fx / l), 0)); _pq2.setFromAxisAngle(AX_X, raide ? 0 : Math.PI / 2); _pq.multiply(_pq2);   // pendu (ou raide, droit sur le poing), le flanc vers la meute (v10.79 : il tourne un peu avec le poing, et non plus avec la caméra, ce qui faisait glisser les pattes dans la main)
-            { const q = raide ? 0.35 : 1; _pq2.setFromUnitVectors(_pDown, _pv.set(0.12 * q * Math.sin(t * 2.3), -1, 0.09 * q * Math.sin(t * 1.7 + 1)).normalize()); } _pq.premultiply(_pq2);
+            _pq.setFromEuler(_pE.set(0, Math.atan2(-fz / l, fx / l), 0)); _pq2.setFromAxisAngle(AX_X, raide ? kv * (Math.PI / 2 + (S.P.phi || 0)) : Math.PI / 2); _pq.multiply(_pq2);   // pendu (ou raide, droit sur le poing, quelques secondes), le flanc vers la meute (v10.79 : il tourne un peu avec le poing, et non plus avec la caméra, ce qui faisait glisser les pattes dans la main)
+            { const q = raide ? 0.35 + 0.5 * kv : 1; _pq2.setFromUnitVectors(_pDown, _pv.set(0.12 * q * Math.sin(t * 2.3), -1, 0.09 * q * Math.sin(t * 1.7 + 1)).normalize()); } _pq.premultiply(_pq2);
             animalGroup.visible = true; animalGroup.quaternion.copy(_pq); animalGroup.updateMatrixWorld(true);
+            pattesTenues(S.P, _dir(_axes(g), 0.8, 0.55, 0.12).normalize(), 1, raide, t);
+            const c0 = tientHaut(g, t, S.P);
+            if (c0) S.hand.copy(c0); else { const F = new THREE.Vector3(gp.x + f.x * 0.26 + rx * 0.16, gp.y + 2.0 + 0.05 * Math.sin(t * 1.9), gp.z + f.z * 0.26 + rz * 0.16), off = priseAvatarArm(g, F); VIEW.priseArmOn = false; S.hand.copy(F); if (off) S.hand.add(off); }
             priseGrip(S.P, _pv); animalGroup.position.add(S.hand).sub(_pv);
         }
         // le fouet de vénerie : un manche court, une longue lanière de cuir tressé, et la flotte, en ficelle, au bout
@@ -34323,6 +34346,8 @@ void main() { vT = uv;
             const by = (A && A.by) || {}, p = n => by[n + '_' + sd] ? by[n + '_' + sd].getWorldPosition(new THREE.Vector3()) : null, L = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (const k of ['_01', '_02', '_03']) { const q = p(f + k); if (q) L.push(q); }
             const i1 = p('index_01'), p1 = p('pinky_01'); if (L.length < 8 || !i1 || !p1) return null; const c = new THREE.Vector3(); for (const q of L) c.add(q); c.multiplyScalar(1 / L.length); return { c, ax: i1.sub(p1).normalize() };
         }
+        // (v10.84) le creux de la main à demi refermée, là où passent les pattes tenues
+        function creuxMain(A, sd) { const V = THREE.Vector3, w = n => A.by[n + '_' + sd].getWorldPosition(new V()), h = (A.b['hand_' + sd] ? A.b['hand_' + sd].b : A.by['hand_' + sd]).getWorldPosition(new V()), x = w('middle_01').sub(h).normalize(), y = w('index_01').sub(w('pinky_01')); y.addScaledVector(x, -y.dot(x)).normalize(); const z = new V().crossVectors(x, y); if (sd === 'r') z.negate(); return h.addScaledVector(x, 0.08).addScaledVector(y, -0.006).addScaledVector(z, 0.025); }
         // tenu d'une main : serré dans le poing, la natte dépasse un peu du dessus, le pied pend
         function piedEnMain(PH, A, sd, face) {
             const V = THREE.Vector3, P0 = poing(A, sd); if (!P0) return false; const up = P0.ax.clone(); if (up.y < 0) up.negate();
