@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.78</title>
+    <title>Simulateur Vénerie Pro — v10.79</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4586,7 +4586,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.78</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.79</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 26px"><button class="btn" id="bambino-btn" onclick="bbOpen()" style="border-color:#ff9a1f;background:#7a4410;font-size:1.15rem">🧸 MODE BAMBINO <span style="font-weight:normal;font-size:0.75em;color:#ffe0b0">— dès 3 ans, une seule touche ; puis il grandit : le pied, les ruses, les défauts à relever</span></button></div>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
@@ -4625,6 +4625,7 @@
         <div class="vol-row" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()">
             <label>🔊 Général <input class="vol-slider" data-k="master" type="range" min="0" max="100" oninput="setVolume('master', this.value)"></label>
             <label>🐕 Chiens <input class="vol-slider" data-k="hounds" type="range" min="0" max="100" oninput="setVolume('hounds', this.value)"></label>
+            <label title="La voix de chaque chien de ma meute dont vous avez ouvert l'enregistrement, par-dessus celle de la meute.">🗣 Voix de mes chiens <input class="vol-slider" data-k="mine" type="range" min="0" max="100" oninput="setVolume('mine', this.value)"></label>
             <label>🎺 Trompes <input class="vol-slider" data-k="horns" type="range" min="0" max="200" oninput="setVolume('horns', this.value)"></label>
             <label title="L'Arrivée au rendez-vous, le Nouveau Départ, et les fanfares du retour. Celles de la chasse sonnent toujours.">🎺 Fanfares du rendez-vous et du retour <input class="fan-eq" type="checkbox" checked onchange="fanEqRegle(this.checked)"></label>
             <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
@@ -4668,7 +4669,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.78)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.79)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4825,7 +4826,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.78</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.79</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -4833,6 +4834,7 @@
         <div class="vol-row" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()">
             <label>🔊 Général <input class="vol-slider" data-k="master" type="range" min="0" max="100" oninput="setVolume('master', this.value)"></label>
             <label>🐕 Chiens <input class="vol-slider" data-k="hounds" type="range" min="0" max="100" oninput="setVolume('hounds', this.value)"></label>
+            <label title="La voix de chaque chien de ma meute dont vous avez ouvert l'enregistrement, par-dessus celle de la meute.">🗣 Voix de mes chiens <input class="vol-slider" data-k="mine" type="range" min="0" max="100" oninput="setVolume('mine', this.value)"></label>
             <label>🎺 Trompes <input class="vol-slider" data-k="horns" type="range" min="0" max="200" oninput="setVolume('horns', this.value)"></label>
             <label title="L'Arrivée au rendez-vous, le Nouveau Départ, et les fanfares du retour. Celles de la chasse sonnent toujours.">🎺 Fanfares du rendez-vous et du retour <input class="fan-eq" type="checkbox" checked onchange="fanEqRegle(this.checked)"></label>
             <label title="Les chiens et les trompes placés autour de votre tête : devant, derrière, de côté. Au casque surtout.">🎧 Son 3D <input class="son3d-box" type="checkbox" onchange="setSon3d(this.checked)"></label>
@@ -5041,7 +5043,7 @@
         const AUDIO_OUT = masterGain;
         const houndBus = audioCtx.createGain(); houndBus.connect(masterGain);   // voix des chiens
         const hornLevel = audioCtx.createGain(); hornLevel.connect(masterGain); // trompes, pibole
-        const VOLUME = { master: 0.8, hounds: 0.55, horns: 0.8 };
+        const VOLUME = { master: 0.8, hounds: 0.55, horns: 0.8, mine: 0.5 };
         try { Object.assign(VOLUME, JSON.parse(localStorage.getItem('venerie-volume') || '{}')); } catch (e) {}
         function applyVolume() {
             masterGain.gain.value = VOLUME.master; houndBus.gain.value = VOLUME.hounds; hornLevel.gain.value = VOLUME.horns;
@@ -7384,17 +7386,23 @@ void main() { vT = uv;
             PACKLOOP.pos = pos; PACKLOOP.act = tM + tV + tA; PACKLOOP.posC = posC; PACKLOOP.actC = tC;
             if (HEAR.held && audioCtx.state === 'running') { if (pos && PACKLOOP.act > 0.05) hearNote(pos, 'C', spatialParams(pos, CONFIG.houndHearRange * 1.3).fall); if (posC && tC > 0.05) hearNote(posC, 'C', spatialParams(posC, CONFIG.houndHearRange * 1.3).fall); }   // la menée enregistrée : l'oreille la situe aussi
             if (PACKLOOP.C) { const o = PACKLOOP.C, spC = posC ? spatialParams(posC, CONFIG.houndHearRange * 1.3) : { fall: 0, pan: 0, lpf: 8000 }, nw = audioCtx.currentTime;
-                o.lvl.gain.setTargetAtTime(tC * spC.fall * o.norm * 1.6, nw, tC > o.cur ? 0.3 : 1.2); o.cur = tC; o.lp.frequency.setTargetAtTime(spC.lpf, nw, 0.3); if (o.pn) o.pn.pan.setTargetAtTime(spC.pan, nw, 0.2); }
+                const kc = PACKLOOP.cede && nw < PACKLOOP.cede.t ? PACKLOOP.cede.k : 1; o.lvl.gain.setTargetAtTime(tC * kc * spC.fall * o.norm * 1.6, nw, tC > o.cur ? 0.3 : kc < 1 ? 0.15 : tC < o.cur ? 1.2 : 0.5); o.cur = tC; o.lp.frequency.setTargetAtTime(spC.lpf, nw, 0.3); if (o.pn) o.pn.pan.setTargetAtTime(spC.pan, nw, 0.2); }
             const sp = pos ? spatialParams(pos, CONFIG.houndHearRange * 1.3) : { fall: 0, pan: 0, lpf: 8000 }, now = audioCtx.currentTime;
             const kC = PACKLOOP.cede && now < PACKLOOP.cede.t ? PACKLOOP.cede.k : 1, MX = tM > 0.001 && pos ? packMix(tM, pack.filter(h => h.mode === 'VOIE' && !h.prey), pos) : {};   // (v10.75)
             for (const [k, t0] of [['MEUTE_MENEE', MX.MEUTE_MENEE || 0], ['MEUTE_VUE', tV], ['MEUTE_ABOIS', tA], ['MEUTE_RAPPROCHE', MX.MEUTE_RAPPROCHE || 0], ['MEUTE_LANCER', MX.MEUTE_LANCER || 0], ['MEUTE_LOIN', MX.MEUTE_LOIN || 0], ['MEUTE_FORLONGE', MX.MEUTE_FORLONGE || 0]]) { const o = PACKLOOP.L[k], t = t0 * kC; if (!o) continue;
-                o.lvl.gain.setTargetAtTime(t * sp.fall * o.norm * 1.6, now, t > o.cur ? 0.25 : 0.9); o.cur = t;   // le récri part vite ; au défaut, la menée s'éteint plus doucement
+                o.lvl.gain.setTargetAtTime(t * sp.fall * o.norm * 1.6, now, t > o.cur ? (kC === 1 && o.kC < 1 ? 0.5 : 0.25) : kC < 1 ? 0.15 : 0.9); o.cur = t; o.kC = kC;   // le récri part vite ; au défaut, la menée s'éteint plus doucement
                 o.lp.frequency.setTargetAtTime(sp.lpf, now, 0.3); if (o.pn) o.pn.pan.setTargetAtTime(sp.pan, now, 0.2); }
         }
         // Limiteur : au plus 4 voix de chien simultanées (5 pour un récri), les plus proches d'abord ;
         // un seul récri toutes les 0,15 s, même quand toute la meute prend la voie d'un coup.
         const MAX_VOICES = 4;
         let DEF_V = null, DEF_T = 0;   // (v10.78) au défaut, le premier qui se récrie est entendu seul : c'est à sa voix qu'on décide de rallier, ou non
+        // (v10.79) LA VOIX DE CHAQUE CHIEN, PAR-DESSUS CELLE DE LA MEUTE, à toutes les phases (rapprocher, menée, à vue, change, abois). On n'y entend que les chiens de ma meute dont on a la voix ET qui crient à cet instant :
+        //     s'ils se taisent, rien — c'est ce silence qui dit qu'on n'est pas sur le bon animal. Un seul à la fois, chacun son tour (celui qu'on n'a pas entendu depuis le plus longtemps), un souffle entre deux ; la meute passe légèrement derrière
+        function surTour(v, now) {
+            v.crieAt = now; if (now < SOLO_T) return false;
+            const vif = pack.filter(h => h.voice && h.voice.own && h.voice !== v && now - (h.voice.crieAt ?? -99) < 2.5 && (h.mode === 'VOIE' || h.mode === 'ABOIS') && h.mesh.position.distanceTo(camera.position) < CONFIG.houndHearRange * HEAR.k);
+            return now > SOLO_T + 1.6 || !vif.some(h => (h.voice.surAt ?? -99) < (v.surAt ?? -99)); }
         let SOLO_T = 0;   // (v10.78) un chien de ma meute dont on a la voix passe devant : la meute enregistrée baisse le temps de son récri, et son nom paraît
         let lastRecriAt = 0;
         // (v10.75) les récris d'un enregistrement : là où le chien donne (au-dessus du quart du niveau franc), les silences de moins de 0,25 s restent dans la phrase ; [début, durée] en secondes
@@ -7421,23 +7429,26 @@ void main() { vT = uv;
             if (d > CONFIG.houndHearRange * HEAR.k * (seul ? 1.3 : 1)) return false;
             const maxV = MAX_VOICES + (vue ? 3 : hot ? 2 : 0);   // à vue, toute la meute donne de la voix
             if (recri) { if (!seul && (now - lastRecriAt < 0.15 || SL.length >= maxV + 1)) return false; lastRecriAt = now; }
-            else if (SL.length >= (chg ? 3 : maxV)) return false;
-            else if (SL.length >= 2 && d > 120 && Math.random() < 0.5 - 0.3 * HEAR.listen) return false; // les chiens lointains se fondent dans la menée (qu'on démêle mieux en écoutant)
-            const ch = spatialChain(pos, CONFIG.houndHearRange * (seul ? 1.3 : 1), houndBus);
-            if (ch.fall < 0.004) return false;
+            else if (!v.own && SL.length >= (chg ? 3 : maxV)) return false;
+            else if (!v.own && SL.length >= 2 && d > 120 && Math.random() < 0.5 - 0.3 * HEAR.listen) return false; // les chiens lointains se fondent dans la menée (qu'on démêle mieux en écoutant)
+            if (v.own && !seul && !muffled && !bal && !window.BB_ON && (!howl || PACKLOOP.act > 0.05)) {
+                if (surTour(v, now)) v.soloOk = true; else { v.soloOk = false; if (PACKLOOP.act > 0.05 || chg && PACKLOOP.actC > 0.05 || now < SOLO_T && SL.length) return true; } }   // (ce n'est pas son tour : il crie avec les autres, dans la voix de la meute)
+            else v.soloOk = false;
+            const ch = spatialChain(pos, CONFIG.houndHearRange * (seul || v.soloOk ? 1.3 : 1), houndBus);
+            if (ch.fall < 0.004) { if (v.soloOk) v.soloOk = false; return false; }
             const finSeul = L => { if (!seul) return; DEF_V = v; DEF_T = now + Math.max(1.6, L) + 0.3; PACKLOOP.cede = { t: DEF_T, k: 0 }; v.soloAt = state.elapsed; bstat('récri-au-défaut'); };
             const out = audioCtx.createGain(); out.gain.value = (0.5 + 0.5 * Math.min(1, intensity)) * (muffled ? 0.45 : 1) * (vue ? 2.3 : hot ? 1.8 : howl ? 1.1 : froid ? 0.75 : bal ? 0.55 : chg ? 1.05 : 1);
             out.connect(ch.input);
             let t = now + 0.01;
             if (v.own) {   // un chien de ma meute, avec sa vraie voix : le bon enregistrement pour ce qu'il fait
-                if (seul) out.gain.value *= 1.9; v.soloOk = !seul && !muffled && !howl && !chg && !bal && d < 170 && now >= SOLO_T && !(window.BB_ON);
+                if (seul) out.gain.value *= 1.9; if (v.soloOk) out.gain.value = 1.7 * (0.75 + 0.25 * Math.min(1, intensity)) * (froid ? 0.85 : 1) * VOLUME.mine * 2;   // (au-dessus de la meute, mais d'un niveau égal d'un chien à l'autre)
                 const O = v.own, pick = (...ks) => { for (const k of ks) if (O[k] && O[k].length) return O[k][Math.floor(Math.random() * O[k].length)]; return null; };
-                const buf = howl ? pick('HURLE', 'ABOIS', 'RECRI', 'MENEE') : vue ? pick('VUE', 'RECRI', 'MENEE') : bal ? pick('BALANCE', 'MENEE', 'RECRI') : froid ? pick('MENEE', 'RECRI') : recri || hot ? pick('RECRI', 'MENEE', 'VUE') : kind === 'ABOIS' ? pick('ABOIS', 'RECRI') : pick('MENEE', 'RECRI', 'VUE');
+                const buf = howl && v.soloOk ? pick('ABOIS', 'RECRI', 'VUE', 'MENEE', 'HURLE') : howl ? pick('HURLE', 'ABOIS', 'RECRI', 'MENEE') : vue ? pick('VUE', 'RECRI', 'MENEE') : bal ? pick('BALANCE', 'MENEE', 'RECRI') : froid ? pick('MENEE', 'RECRI') : recri || hot ? pick('RECRI', 'MENEE', 'VUE') : kind === 'ABOIS' ? pick('ABOIS', 'RECRI') : pick('MENEE', 'RECRI', 'VUE');
                 if (buf) { out.gain.value *= soundGain(buf, 'HOUNDS', 0.22); const SG = voixCoupes(buf), sg = SG[Math.floor(Math.random() * SG.length)];   // (v10.75) un long enregistrement porte plusieurs récris : un passage au hasard, jamais toujours le début
                     const s = audioCtx.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.97 + Math.random() * 0.06;   // sa voix à lui : on n'en change pas la hauteur
                     if (muffled) { const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; s.connect(lp); lp.connect(out); } else s.connect(out);
-                    const dur = sg[1] / s.playbackRate.value, cut = bal ? Math.min(dur, 0.5) : froid ? Math.min(dur, v.soloOk ? 2.5 : 0.9) : Math.min(dur, 4); finSeul(cut);
-                    if (v.soloOk) { SOLO_T = now + cut + (state.hasLaunched ? 4 + Math.random() * 5 : 1.5 + Math.random() * 2.5); v.soloAt = state.elapsed; out.gain.value *= (froid ? 2.6 : 2.1); const P = PACKLOOP.cede; if (!P || P.t < now + cut) PACKLOOP.cede = { t: now + cut, k: Math.min(0.3, P && P.t > now ? P.k : 1) }; }
+                    const dur = sg[1] / s.playbackRate.value, cut = bal ? Math.min(dur, 0.5) : v.soloOk ? Math.min(dur, froid ? 2.4 : 2.8) : froid ? Math.min(dur, 0.9) : Math.min(dur, 4); finSeul(cut);
+                    if (v.soloOk) { SOLO_T = now + cut + 0.25 + Math.random() * 1.1; v.surAt = now; v.soloAt = state.elapsed; const P = PACKLOOP.cede; if (!P || P.t < now + cut) PACKLOOP.cede = { t: now + cut, k: P && P.t > now ? Math.min(P.k, 0.6) : 0.6 }; bstat('voix:' + (chg ? 'change' : howl ? 'abois' : vue ? 'vue' : state.hasLaunched ? 'menée' : 'rapprocher')); }
                     s.start(t, sg[0]); if (cut < (buf.duration - sg[0]) / s.playbackRate.value - 0.02) { out.gain.setValueAtTime(out.gain.value, t + cut * 0.75); out.gain.linearRampToValueAtTime(0.0001, t + cut); s.stop(t + cut + 0.02); } SL.push(t + cut);
                     return true; }
             }
@@ -33580,7 +33591,6 @@ void main() { vT = uv;
                 const lat = Math.hypot(C.x + (T.x - C.x) * Math.max(0, Math.min(1, t)) - q.x, C.z + (T.z - C.z) * Math.max(0, Math.min(1, t)) - q.z);
                 const block = (t > -0.15 && t < 0.92 && lat < (g.userData && g.userData.mounted ? 1.1 : 0.65)) || Math.hypot(q.x - C.x, q.z - C.z) < 0.9;
                 if (block && g.visible) { g.visible = false; O.hid.push(g); } else if (!block && !g.visible && O.hid.includes(g)) g.visible = true; } }
-        function honBras(A, k, r) { for (const s2 of ['l', 'r']) { const sx = s2 === 'l' ? 1 : -1; hset(A, 'upperarm_' + s2, POSE_PRESENTE[0] * k * (1 - 1.1 * (r || 0)), POSE_PRESENTE[1] * sx * k * (1 + 0.12 * (r || 0)), 0); hset(A, 'lowerarm_' + s2, POSE_PRESENTE[2] * k, 0, 0); } }
         function honStep(dt) {
             const H = HAL, O = H.hon; O.t += dt; const pq = O.pq, A = pq.userData.anim;
             if (O.st === 'CHOIX' && O.t > 25) { O.timeout = true; const cl = O.cands.map(honClaim); honChoose(cl.indexOf(Math.max(...cl))); }
