@@ -32737,6 +32737,36 @@ void main() { vT = uv;
             L.pr.jaw += (jaw - L.pr.jaw) * Math.min(1, dt * 22); setJaw(L, L.pr.jaw);
             if (u >= 0.3 && !P.clac) { P.clac = true; showBanner(P.va === 'CULBUTE' ? `${L.name} l'a heurté sans le tenir : il repart !` : P.va === 'SAUT' ? `${L.name} passe dessous, la gueule vide !` : P.nb === 2 ? `${L.name} le manque à son tour !` : `${L.name} claque dans le vide : il l'a débordé !`, 2); }
         }
+        // (v10.84) LES PLACES AUTOUR DE L'ANIMAL. Avant, chacun visait l'endroit d'où il arrivait, et le second rang se tenait dans le corps du premier : un tas de chiens les uns dans les autres.
+        //  Au premier rang, autant de chiens qu'il y tient d'épaules (cinq au lapin, six au lièvre, sept au renard, neuf au chevreuil) ; les autres derrière, sur un deuxième puis un troisième rang ; dans chaque rang, ils s'écartent les uns des autres
+        const PRISE_RG = { LAPIN: 5, LIEVRE: 6, RENARD: 7, CHEVREUIL: 9 };
+        const priseRr = o => o.row ? 0.15 + o.row * 0.95 : 0;   // de combien un rang est en retrait du premier
+        function priseRangs(P, L, held) {
+            const wr = x => Math.atan2(Math.sin(x), Math.cos(x)), cap = [held ? 11 : PRISE_RG[selectedAnimal] || 7, held ? 15 : 12, 99], R = [[], [], []]; for (const h of L) if (!(h.pr.back > 0)) R[Math.min(2, h.pr.row || 0)].push(h);
+            for (const r of [0, 1]) { const a = animalGroup.position; while (R[r].length > cap[r]) { let i = R[r].findIndex(h => !h.pr.bit && h !== P.lead), d = -1; R[r].forEach((h, k) => { const e = h.mesh.position.distanceTo(a); if (!h.pr.bit && h !== P.lead && e > d) { d = e; i = k; } }); if (i < 0) i = R[r].findIndex(h => h !== P.lead); const h = R[r].splice(i, 1)[0]; h.pr.row = r + 1; h.pr.bit = false; h.pr.vi = null; h.pr.turn = P.t; R[r + 1].push(h); }
+                while (R[r].length < cap[r] && R[r + 1].length && !held) {   // une place se libère : le plus proche du vide y passe — s'il y a vraiment un vide, large d'une épaule de plus
+                    const A = R[r].map(h => wr(h.pr.an)).sort((x, y) => x - y), g = r ? 0.42 : Math.PI * 2 / cap[0] * 0.85; let m = 0, t = -9; if (!A.length) m = P.ang; A.forEach((x, i) => { const y = i + 1 < A.length ? A[i + 1] : A[0] + Math.PI * 2; if (y - x > t) { t = y - x; m = (x + y) / 2; } }); if (A.length && t < g * 1.7) break;
+                    let h = null, b = 9; for (const q of R[r + 1]) { const e = Math.abs(wr(q.pr.an - m)); if (P.t >= (q.pr.recul || 0) && e < b) { b = e; h = q; } } if (!h) break; R[r + 1].splice(R[r + 1].indexOf(h), 1); h.pr.row = r; h.pr.an = m; h.pr.turn = P.t; R[r].push(h); } }
+            if (!held) { const a = animalGroup.position, M = R[0].filter(h => h.pr.bit); for (const h of M) { const p = h.mesh.position; h.pr.an = Math.atan2(p.x - a.x, p.z - a.z); }   // celui qui tient est là où il est
+                for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) if (M[i].pr.bit && M[j].pr.bit && priseChoc(M[i], M[j])) { const w = M[j] === P.lead || M[i] !== P.lead && (M[j].pr.bt || 0) < (M[i].pr.bt || 0) ? M[i] : M[j]; w.pr.bit = false; w.pr.vi = null; w.pr.ox = w.pr.oz = 0; w.pr.nlib = (w.pr.nlib || 0) + 1; if (w.pr.nlib > 1 && R[0].length > 3) { w.pr.nlib = 0; w.pr.row = 1; w.pr.recul = P.t + 4; R[0].splice(R[0].indexOf(w), 1); R[1].push(w); } } }   // deux chiens au même endroit : le dernier venu lâche et se place à côté ; s'il ne trouve pas, il passe derrière
+            R.forEach((Q, r) => { const n = Q.length; if (n < 2) return; Q.sort((x, y) => wr(x.pr.an) - wr(y.pr.an)); const g = Math.min(Math.PI * 2 / n * 0.97, held ? 0.5 : r ? 0.42 : Math.PI * 2 / cap[0] * 0.85), fx = h => r === 0 && !held && (h.pr.bit || h === P.lead && P.stage !== 'BAS');
+                for (let it = 0; it < 4; it++) for (let i = 0; i < n; i++) { const u = Q[i], v = Q[(i + 1) % n], d = (v.pr.an - u.pr.an) % (Math.PI * 2), e = d < -1e-3 ? d + Math.PI * 2 : d; if (e >= g) continue; const fu = fx(u), fv = fx(v), k = g - e;
+                    if (fu && fv) continue;
+                    u.pr.an -= fu ? 0 : fv ? k : k / 2; v.pr.an += fv ? 0 : fu ? k : k / 2; } });
+        }
+        // deux corps l'un dans l'autre : deux segments de 0,75 m (du poitrail à la croupe) à moins de 18 cm (les têtes, elles, peuvent se toucher)
+        function priseChoc(u, v) { const p = u.mesh.position, q = v.mesh.position; if (Math.hypot(p.x - q.x, p.z - q.z) > 1) return false; const f = headingOf(u.mesh), a = { x: f.x, z: f.z }, b = headingOf(v.mesh); for (let s = -0.38; s <= 0.26; s += 0.126) for (let w = -0.38; w <= 0.26; w += 0.126) if (Math.hypot(p.x + a.x * s - q.x - b.x * w, p.z + a.z * s - q.z - b.z * w) < 0.18) return true; return false; }
+        // pour passer de l'autre bord, il fait le tour : il ne marche ni sur l'animal, ni dans les jambes du piqueux
+        function priseTour(h, cx, cz, an, rr) { const p = h.mesh.position, ca = Math.atan2(p.x - cx, p.z - cz), da = Math.atan2(Math.sin(an - ca), Math.cos(an - ca)), b = Math.abs(da) > 0.9 ? ca + Math.sign(da) * 0.7 : an, r = Math.abs(da) > 0.9 ? Math.max(rr, Math.min(rr + 0.5, Math.hypot(p.x - cx, p.z - cz))) : rr; return { x: cx + Math.sin(b) * r, z: cz + Math.cos(b) * r }; }
+        // ils ne se rentrent pas dedans : celui qui a les crocs posés ne bouge pas, les autres s'écartent (un ovale de 1 m sur 0,5 m)
+        function priseSepar(P) {
+            const L = pack.filter(h => h.pr && h.mode === 'PRISE' && h.mesh.visible), fixe = h => h.pr.bit || h === P.lead && (P.stage === 'COIFFE' || P.stage === 'TENU'), DA = 1, DL = 0.5; let bouge = false;
+            for (let it = 0; it < 2; it++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const u = L[i], v = L[j], p = u.mesh.position, q = v.mesh.position; let dx = q.x - p.x, dz = q.z - p.z; const d2 = dx * dx + dz * dz; if (d2 >= DA * DA) continue; const fu = fixe(u), fv = fixe(v); if (fu && fv) continue;
+                const hu = headingOf(u.mesh), hv = headingOf(v.mesh); let fx = hu.x + hv.x, fz = hu.z + hv.z; const fl = Math.hypot(fx, fz); let d = Math.sqrt(d2); if (d < 1e-3) { dx = 1e-3 * Math.cos(i * 7 + j); dz = 1e-3 * Math.sin(i * 7 + j); d = 1e-3; }
+                let e, mx = dx / d, mz = dz / d; if (fl < 0.5) e = d2 / 0.56; else { fx /= fl; fz /= fl; const al = dx * fx + dz * fz, la = -dx * fz + dz * fx; e = (al / DA) ** 2 + (la / DL) ** 2; const s = la >= 0 ? 1 : -1; mx = mx * 0.4 - fz * s * 0.6; mz = mz * 0.4 + fx * s * 0.6; }   // de préférence de côté, épaule contre épaule
+                if (e >= 1) continue; const k = Math.min(0.06, d * (1 / Math.sqrt(Math.max(e, 1e-4)) - 1)), ku = fu ? 0 : fv ? 1 : 0.5; p.x -= mx * k * ku; p.z -= mz * k * ku; q.x += mx * k * (1 - ku); q.z += mz * k * (1 - ku); bouge = true; }
+            if (bouge) for (const h of L) if (!fixe(h)) { const p = h.mesh.position, g0 = priseY(p.x, p.z, chienH(h), h.mesh); if (Math.abs(p.y - g0) < 0.25) p.y = Math.max(p.y, g0); }
+        }
         function priseStep(dt) {
             const P = state.prise; if (!P) return;
             P.t += dt; const a = animalGroup.position, c = camera.position, type = GAME_TYPES[selectedAnimal];
@@ -32811,11 +32841,11 @@ void main() { vT = uv;
             }
             // les chiens autour de l'animal (ou du piqueux qui le tient)
             const held = P.stage === 'TENIR' || P.stage === 'MEUTE' || P.stage === 'LEVE', cx = held ? c.x : a.x, cz = held ? c.z : a.z;
-            const ringList = P.stage === 'COIFFE' || P.stage === 'TENU' ? P.ring : P.ring.concat(L);
+            const ringList = P.stage === 'COIFFE' || P.stage === 'TENU' ? P.ring : P.ring.concat(L); if (held || P.stage !== 'COIFFE') priseRangs(P, ringList, held);
             for (const h of ringList) {
                 const o = h.pr; o.ph += dt;
                 if (held) {   // à la botte, autour de vous, la tête levée vers l'animal que vous tenez
-                    const rr = 1.6 + o.row * 0.8 + (o.role === 'GATHER' ? 0.6 : 0); obsSlot(o, cx, cz, rr, PR_DOG); const tx = cx + Math.sin(o.an) * rr, tz = cz + Math.cos(o.an) * rr;
+                    const rr = 1.6 + o.row * 1.05; obsSlot(o, cx, cz, rr, PR_DOG); const { x: tx, z: tz } = priseTour(h, cx, cz, o.an, rr);
                     priseMove(h, tx, tz, cx, cz, dt, 11, null); o.jaw += (0 - o.jaw) * Math.min(1, dt * 6); setJaw(h, o.jaw); liftHead(h, dt); continue;
                 }
                 if (o.back > 0) {   // écarté au fouet : il recule et attend ; s'il n'est pas tenu, il revient peu à peu
@@ -32826,22 +32856,23 @@ void main() { vT = uv;
                 }
                 const aTerre = P.stage !== 'COIFFE' && P.stage !== 'TENU';
                 if (P.cro && !aTerre && P.stage === 'COIFFE') {   // (v10.56) ils arrivent l'un après l'autre : le deuxième quand le premier le saisit, cinq ou six dans les deux secondes ; en attendant, ils accourent sans lui couper la route
-                    if (o.arr == null) { const R = P.ring.filter(q => q.pr.arr == null).sort((x, y) => x.mesh.position.distanceTo(a) - y.mesh.position.distanceTo(a)), n0 = P.ring.length - R.length; R.forEach((q, i) => { q.pr.arr = CRO_TB - 0.1 + 0.13 * (n0 + i); q.pr.rg = n0 + i; }); }
-                    const p = h.mesh.position, d = Math.hypot(p.x - a.x, p.z - a.z), left = Math.max(0.12, (P.tc == null ? 0.4 : P.tc - P.t) + o.arr), rr = P.r + o.ml + 0.1, ca = Math.atan2(p.x - a.x, p.z - a.z), wr = x => Math.atan2(Math.sin(x), Math.cos(x)); let an = ca; if (P.sd && o.rg < 5) { const D0 = dir(), A0 = Math.atan2(D0.z * P.sd, -D0.x * P.sd) + (o.rg === 2 ? 0 : Math.PI), q = P.ang + Math.PI, s = Math.sign(wr(q - A0)) || 1, w = wr((o.rg === 4 ? q : A0 + s * [0, 0.75, 0.6, -0.7][o.rg]) - ca); an = ca + Math.max(-1, Math.min(1, w)) * Math.min(1, 2.6 / d); }   // (v10.82) ils se répartissent en arrivant : la plupart de l'autre bord, un du côté du chien de tête, un derrière
+                    if (o.arr == null) { const R = P.ring.filter(q => q.pr.arr == null).sort((x, y) => x.mesh.position.distanceTo(a) - y.mesh.position.distanceTo(a)), n0 = P.ring.length - R.length, c0 = (PRISE_RG[selectedAnimal] || 7) - 1; R.forEach((q, i) => { q.pr.arr = CRO_TB - 0.1 + 0.13 * (n0 + i); q.pr.rg = n0 + i; q.pr.row = n0 + i < c0 ? 0 : n0 + i < c0 + 12 ? 1 : 2; }); }
+                    const p = h.mesh.position, d = Math.hypot(p.x - a.x, p.z - a.z), left = Math.max(0.12, (P.tc == null ? 0.4 : P.tc - P.t) + o.arr), rr = P.r + o.ml + 0.1 + priseRr(o), ca = Math.atan2(p.x - a.x, p.z - a.z), wr = x => Math.atan2(Math.sin(x), Math.cos(x)); let an = ca; if (P.sd && o.rg < 5) { const D0 = dir(), A0 = Math.atan2(D0.z * P.sd, -D0.x * P.sd) + (o.rg === 2 ? 0 : Math.PI), q = P.ang + Math.PI, s = Math.sign(wr(q - A0)) || 1, w = wr((o.rg === 4 ? q : A0 + s * [0, 0.75, 0.6, -0.7][o.rg]) - ca); an = ca + Math.max(-1, Math.min(1, w)) * Math.min(1, 2.6 / d); }   // (v10.82) ils se répartissent en arrivant : la plupart de l'autre bord, un du côté du chien de tête, un derrière
                     o.an = an;
                     priseMove(h, a.x + Math.sin(an) * rr, a.z + Math.cos(an) * rr, a.x, a.z, dt, Math.max(2, Math.min(9.5, (d - rr) / left)), null); o.jaw += (0.35 + 0.5 * Math.max(0, Math.sin(o.ph * 6)) - o.jaw) * Math.min(1, dt * 8); setJaw(h, o.jaw); liftHead(h, dt); continue; }
                 if (!aTerre && !P.cro || P.t < (o.turn ?? 0) || o.row || !aTerre && P.t < (P.tc || 0) + (o.arr ?? 9)) {   // pendant la course, ou en attendant son tour : autour, la gueule ouverte, il se récrie et cherche sa place
-                    const rr = P.r + o.ml + 0.7 + o.row * 0.45; obsSlot(o, a.x, a.z, rr, 0.2);
+                    const rr = P.r + o.ml + (o.row ? priseRr(o) : 0.7); obsSlot(o, a.x, a.z, rr, 0.2);
                     const an = aTerre ? o.an : P.ang + Math.PI + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(o.an - P.ang - Math.PI), Math.cos(o.an - P.ang - Math.PI))));   // pendant la course, ils suivent derrière, pas tout autour
-                    const tx = a.x + Math.sin(an) * rr, tz = a.z + Math.cos(an) * rr;
+                    const { x: tx, z: tz } = aTerre ? priseTour(h, a.x, a.z, an, rr) : { x: a.x + Math.sin(an) * rr, z: a.z + Math.cos(an) * rr };
                     const d = priseMove(h, tx, tz, a.x, a.z, dt, 12, null); o.jaw += ((d < 4 ? 0.35 + 0.5 * Math.max(0, Math.sin(o.ph * 6)) : 0) - o.jaw) * Math.min(1, dt * 8); setJaw(h, o.jaw); liftHead(h, dt);
                     if (aTerre && o.row && P.t > (o.turn ?? 0) + 4) {   // derrière, il joue des épaules et finit par prendre la place d'un autre, qui passe derrière à son tour
-                        const w = P.ring.filter(q => q !== h && !q.pr.row && q.pr.bit && !(q.pr.back > 0)).sort((u, v) => Math.abs(Math.atan2(Math.sin(u.pr.an - o.an), Math.cos(u.pr.an - o.an))) - Math.abs(Math.atan2(Math.sin(v.pr.an - o.an), Math.cos(v.pr.an - o.an))))[0];
-                        if (w) { const an = w.pr.an; w.pr.an = o.an; o.an = an; w.pr.row = 1; w.pr.bit = false; w.pr.turn = P.t; o.row = 0; o.turn = P.t; } else o.turn = P.t; }
+                        o.turn = P.t; const w = P.ring.filter(q => q !== h && q !== L && !q.pr.row && q.pr.bit && P.t - (q.pr.bt || 0) > 5 && !(q.pr.back > 0)).sort((u, v) => Math.abs(Math.atan2(Math.sin(u.pr.an - o.an), Math.cos(u.pr.an - o.an))) - Math.abs(Math.atan2(Math.sin(v.pr.an - o.an), Math.cos(v.pr.an - o.an))))[0];
+                        if (w) { const an = w.pr.an; w.pr.an = o.an; o.an = an; w.pr.row = o.row; w.pr.bit = false; w.pr.vi = null; w.pr.turn = P.t; o.row = 0; o.turn = P.t; } else o.turn = P.t; }
                     continue;
                 }
                 // son tour : il vient poser les crocs sur l'animal — la gueule au contact de son corps, il la referme et tient, en secouant la tête
                 obsSlot(o, a.x, a.z, P.r + o.ml, 0.2); const B = priseBodyPt(P, o.an);
+                if (PRISE_RG[selectedAnimal] < 9) { const k = PRISE_RG[selectedAnimal] === 7 ? 0.6 : 1; B.dx += (Math.sin(o.an) - B.dx) * k; B.dz += (Math.cos(o.an) - B.dz) * k; const l = Math.hypot(B.dx, B.dz) || 1; B.dx /= l; B.dz /= l; }   // (v10.84) sur un petit animal, les chiens tirent en étoile (perpendiculaires au flanc, trois corps n'y tenaient pas côte à côte)
                 if (h === L && !o.led) { o.led = true; o.vi = P.vi; o.viT = P.t + 0.8; o.bit = true; }   // le chien de tête n'a pas lâché
                 if (o.vi == null || (!o.bit || h === L) && P.t > o.viT) { o.vi = skinPick(o.an, 2, h); o.viT = h === L && o.bit ? 1e9 : P.t + 1.2; }
                 { animalGroup.updateMatrixWorld(true); const w = skinPt(o.vi); if (w) { B.x = w.x; B.y = Math.max(w.y, groundHeight(w.x, w.z) + 0.03); B.z = w.z; } }
@@ -32857,11 +32888,12 @@ void main() { vT = uv;
                 { const hp = h.mesh.position, ca = Math.atan2(hp.x - a.x, hp.z - a.z), da = Math.atan2(Math.sin(o.an - ca), Math.cos(o.an - ca)); if (Math.abs(da) > 1) { const an = ca + Math.sign(da) * 0.75, rr = P.r + o.ml + 0.1; tx = a.x + Math.sin(an) * rr; tz = a.z + Math.cos(an) * rr; } }   // (v10.82) pour passer de l'autre bord, il fait le tour, il ne marche pas dessus
                 const d = priseMove(h, tx, tz, a.x, a.z, dt, 9, null);
                 if (d < 0.6) { const dC = reachTo(h, o, B, dt);
-                    if (dC < 0.16 && !o.bit) { o.bit = true; o.bk = 0; if (P.noteT <= P.t) { P.noteT = P.t + 1.2; if (h.voice) playHoundVoice(h.mesh.position, h.voice, 0.7, false, false, 'HURLE'); } }
+                    if (dC < 0.16 && !o.bit) { o.bit = true; o.bt = P.t; o.bk = 0; if (P.noteT <= P.t) { P.noteT = P.t + 1.2; if (h.voice) playHoundVoice(h.mesh.position, h.voice, 0.7, false, false, 'HURLE'); } }
                     const want = 0.8;
                     o.jaw += (want - o.jaw) * Math.min(1, dt * 12); setJaw(h, o.jaw);
                 } else { o.jaw += ((d < 4 ? 0.8 : 0) - o.jaw) * Math.min(1, dt * 8); setJaw(h, o.jaw); liftHead(h, dt); }
             }
+            priseSepar(P);
             if (P.limp && (P.stage === 'LEVE' || P.stage === 'TENIR' || P.stage === 'MEUTE')) priseHoldStep(P, dt);
             else if (P.stage === 'TENIR' || P.stage === 'MEUTE') {
                 const yaw = camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
