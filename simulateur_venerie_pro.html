@@ -7843,7 +7843,7 @@ void main() { vT = uv;
                            sprintMps: 11, cruiseMps: 4.1, trotMps: 2.4, tiredMps: 3.0, sprintDur: 3, fondDur: 110,
                            timeLimit: 900, timeK: 1, lostLimit: 120, pack: 10, followers: [3, 6], doubleRate: 1.3, doubleLen: [5, 25], remiseChance: 0.85, blasts: 2, prise: 'TERRE' },
             'LIEVRE':    { name: "Lièvre", article: "un lièvre", le: "le lièvre", scentStr: 1.3, mount: 'PIED', ruse: "CHANGE",
-                           sprintMps: 19.4, cruiseMps: 9.5, trotMps: 5.5, tiredMps: 6.5, sprintDur: 12, fondDur: 340,
+                           sprintMps: 19.4, cruiseMps: 9.5, trotMps: 5.5, tiredMps: 6.5, sprintDur: 12, fondDur: 430,
                            timeLimit: 1500, timeK: 1, lostLimit: 150, pack: 18, packRange: [15, 20], followers: [5, 9], doubleRate: 0.9, doubleLen: [10, 60], remiseChance: 0.7, blasts: 2, prise: 'TERRE' },
             'RENARD':    { name: "Renard", article: "un renard", le: "le renard", scentStr: 1.8, mount: 'CHEVAL', ruse: "TERRIER",
                            sprintMps: 13.5, cruiseMps: 8.5, trotMps: 5, tiredMps: 6.3, sprintDur: 15, fondDur: 520,
@@ -26916,6 +26916,10 @@ void main() { vT = uv;
             return 'bout';
         }
         // (v10.00) le lièvre, au début de sa chasse, ne ruse pas encore : il court ses grandes boucles et prend de l'avance
+        // (v10.85) L'AVANCE DU LIÈVRE. Il court bien plus vite que des chiens qui travaillent une voie nez à terre : frais, il les sème, « il peut avoir cinq à dix minutes d'avance, un kilomètre, un kilomètre et demi ». Avant, son train de chasse (9,5 m/s)
+        // était celui de la meute : il n'était jamais qu'à soixante mètres devant. L'aisance tombe avec le fond : entamé, il n'a plus que le train des chiens, et la chasse se resserre.
+        const HARE_AISE = { DEBUTANT: 0.22, INTERMEDIAIRE: 0.3, EXPERT: 0.34, TRADITION: 0.34 };
+        function hareAise() { return 1 + (HARE_AISE[selectedLevel] || 0.3) * Math.max(0, Math.min(1, (state.enduAnim - 32) / 38)); }
         function hareEarly() { return selectedAnimal === 'LIEVRE' && state.hasLaunched && state.ruseFreeT != null && (state.ruseClock || 0) < state.ruseFreeT && !state.changeTarget; }
         // (v10.00) « plus la voie est bonne et plus les chiens poussent fort derrière, plus il est contraint de tirer droit ou de faire de grandes boucles ;
         //  si la voie est médiocre, voire mauvaise, il se rend compte rapidement qu'il peut raccourcir ses boucles, faire des doubles… et s'amuser avec les chiens. »
@@ -27596,7 +27600,7 @@ void main() { vT = uv;
                 if (!sprinting) state.sprintAnim = Math.min(100, state.sprintAnim + dt * 100 / (type.sprintDur * 6));
                 // encore frais, serré de près, il distance les chiens qui le voient ; entamé, il ne le peut plus
                 if (P && !sprinting && !(state.crochetBurst > 0)) {
-                    speed *= paceMul() * (state.parti ? B.partiMul || 1 : 1) * (state.ronde && state.ronde.cerf ? 0.75 : 1);   // battu dans l'enceinte, il ruse plus qu'il ne fuit
+                    speed *= paceMul() * (state.parti ? B.partiMul || 1 : 1) * (state.ronde && state.ronde.cerf ? 0.75 : 1) * (selectedAnimal === 'LIEVRE' ? hareAise() : 1);   // battu dans l'enceinte, il ruse plus qu'il ne fuit
                     // la meute loin derrière : il prend son temps, au trot, l'oreille tendue
                     // l'avance qu'il se contente de garder varie : d'ordinaire assez courte, mais par moments il s'en va (le lièvre surtout)
                     if (B.leadVar && state.elapsed > (state.leadKT || 0)) { state.leadKT = state.elapsed + rnd(50, 140); state.leadK = Math.random() < B.leadVar ? rnd(1.4, 2.2) : 1; }
