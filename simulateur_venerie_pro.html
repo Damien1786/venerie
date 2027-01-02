@@ -5297,7 +5297,7 @@
             let p = 0; for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * 0.6); p = Math.max(p, Math.abs(d[i])); } const fd = Math.floor(sr * 0.05); for (let i = 0; i < n; i++) d[i] *= 0.95 / p * Math.min(1, (n - i) / fd); return d; }
         function sabotChemin(rang, gain, vk, t0, out) {
             const al = vk > 0.9 ? 'GALOP' : vk < 0.6 ? 'PAS' : 'TROT', L = SABT[rang + al] || (SABT[rang + al] = []); if (L.length < 6) { const d = sabotTerre(rang, al, audioCtx.sampleRate), b = audioCtx.createBuffer(1, d.length, audioCtx.sampleRate); b.getChannelData(0).set(d); L.push(b); }
-            let k = Math.floor(Math.random() * L.length); if (k === L.der && L.length > 1) k = (k + 1) % L.length; L.der = k; const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = L[k]; src.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = gain * (al === 'GALOP' ? 1.55 : al === 'TROT' ? 1.75 : 1.1);
+            let k = Math.floor(Math.random() * L.length); if (k === L.der && L.length > 1) k = (k + 1) % L.length; L.der = k; const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = L[k]; src.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = gain * (al === 'GALOP' ? 2.1 : al === 'TROT' ? 2.0 : 1.35);
             src.connect(g); g.connect(out); const ec = audioCtx.createGain(); ec.gain.value = 0.07; g.connect(ec); try { ec.connect(forestReverb(masterGain)); } catch (e) {} src.start(t0); }
         function hoofHit(kind, gain, vk, foot, delay, rang) {
             if (!HEAR.noise) { const n = audioCtx.sampleRate, b = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; HEAR.noise = b; }
@@ -29348,6 +29348,10 @@ void main() { vT = uv;
             }
             if (f.mode === 'TIENT') {
                 const held = pack.filter(h => h.mode === 'ARRETE' && h.holder === f);
+                // (v10.85) il ne les tient pas indéfiniment : la menée de l'animal de chasse s'entend, il les y renvoie ; sinon, au bout d'un moment, il vous les ramène
+                const T = held.length && state.hasLaunched && state.elapsed - f.tienT > 15 ? teteMeute() : null;
+                if (held.length && ((T && T.v) || state.elapsed - f.tienT > 45)) { for (const h of held) { h.mode = 'RALLIE'; h.holder = null; h.prey = null; h.ralT = 0; h.rallyTo = T && T.v ? T.h : null; }
+                    const m = `${f.name} ${T && T.v ? `renvoie ${held.length} chien${held.length > 1 ? 's' : ''} à la tête de la chasse` : `vous renvoie ${held.length} chien${held.length > 1 ? 's' : ''}`}.`; showBanner(m, 5); chron('arret', m, f.x, f.z); state.guideMark = null; f.mode = 'POSTE'; f.repost = 10; return; }
                 if (!held.length || state.elapsed - f.tienT > 240) { f.mode = 'POSTE'; f.repost = 10; for (const h of held) { h.mode = 'RALLIE'; h.holder = null; } }
             }
         }
@@ -30287,24 +30291,36 @@ void main() { vT = uv;
             tutoEv('rally');
             playVoice(); showBanner('🗣 Vous ralliez les chiens à la voix', 3);
             for (const h of pack) if (h.mesh.userData.gltf && h.mesh.position.distanceTo(camera.position) < CONFIG.houndHearRange) h.mesh.userData.gltf.headUp = 1.8;
-            const lead = pack.filter(h => huntingAhead(h));
+            // (v10.85) LE RALLIEMENT SE FAIT SUR LA TÊTE. Le chien le plus avant sur la bonne voie, et ceux qui chassent avec lui, ne lèvent jamais le nez pour venir au piqueux : ce sont les autres qui les rejoignent, au plus court.
+            // (Avant : si la tête balançait à cet instant, ou si l'animal venait d'être relancé, elle n'était plus reconnue comme « chassant » et toute la meute revenait au cheval en lâchant sa voie.)
+            const T = teteMeute(), c = camera.position, aMoi = T && !T.v && findTrailNear(mainLog, c.x, c.z, 25, T.idx + 12) >= 0;   // la tête est en défaut et vous êtes, vous, plus loin sur la voie : c'est à vous qu'on rallie
+            const garde = aMoi ? [] : pack.filter(h => T && teteAvec(h, T));
             if (state.rappel && state.rappel.h.mesh.position.distanceTo(camera.position) < CONFIG.houndHearRange) rappelEnd(true);
             let n = 0;
             for (const h of pack) {
                 if (h.mode === 'ABOIS' || h.mode === 'REPOS' || h.mode === 'TENU' || h.mode === 'CAMION') continue;
-                if (huntingAhead(h)) continue;
+                if (garde.includes(h)) continue;
                 if (h.mode === 'PERDU') { if (h.perdu && !h.perdu.come && !h.perdu.ferme && h.mesh.position.distanceTo(camera.position) < 400) { h.perdu.come = true; h.perdu.answerT = 1; } continue; }   // perdu : il ne vous entend que d'assez près
-                if (h.mode === 'BOTTE') { h.botteHold = false; if (!lead.length && !state.hasLaunched) continue; }   // à la botte avant le lancer : ils restent derrière vous
-                h.mode = 'RALLIE'; h.prey = null; h.water = null; h.percer = null; n++;
-                let best = null, bd = Infinity;
-                for (const o of lead) { const d = o.mesh.position.distanceTo(h.mesh.position); if (d < bd) { bd = d; best = o; } }
-                h.rallyTo = best;
+                if (h.mode === 'BOTTE') { h.botteHold = false; if (!garde.length && !state.hasLaunched) continue; }   // à la botte avant le lancer : ils restent derrière vous
+                rallieTete(h, aMoi ? null : T); n++;
             }
-            if (n) { const c0 = camera.position; chron('rallie', `Ralliement : ${n} chien${n > 1 ? 's' : ''} rallient`, c0.x, c0.z); }
-            showAlert(!n ? "TOUTE LA MEUTE CHASSE : PERSONNE À RALLIER"
-                : lead.length ? `RALLIEMENT : ${n} CHIEN${n > 1 ? 'S' : ''} RALLIENT À LA CHASSE — ${lead.length} CONTINUENT LA VOIE`
+            if (n) { const c0 = camera.position; chron('rallie', `Ralliement : ${n} chien${n > 1 ? 's' : ''} rallient${garde.length ? ' à la tête' : ''}`, c0.x, c0.z); }
+            showAlert(!n ? "TOUTE LA MEUTE CHASSE ENSEMBLE : PERSONNE À RALLIER"
+                : garde.length ? `RALLIEMENT : ${n} CHIEN${n > 1 ? 'S' : ''} RALLIE${n > 1 ? 'NT' : ''} ${T.v ? 'LA TÊTE' : 'LA TÊTE, QUI BALANCE'} — ${garde.length} ${T.v ? 'GARDE' + (garde.length > 1 ? 'NT' : '') + ' LA VOIE' : 'Y TRAVAILLE' + (garde.length > 1 ? 'NT' : '')}`
                 : state.hasLaunched ? "RALLIEMENT : À MOI, LES CHIENS ! — TENEZ-VOUS SUR SA VOIE DE FUITE : ILS LA PRENDRONT EN ARRIVANT" : "RALLIEMENT : À MOI, LES CHIENS !");
         }
+        // (v10.85) la tête de la meute : le chien le plus avant sur la bonne voie, dans le bon sens (v : il chasse) ; à défaut, celui qui vient juste de lever le nez au bout de la voie (v faux : il balance)
+        function teteMeute() {
+            let a = null, b = null; const on = pack.filter(h => onTrueVoie(h) && h.dir > 0), cd = on.filter(h => !behindLaunch(h));
+            for (const h of cd.length ? cd : on) if (!a || h.idx > a.idx) a = { h, idx: h.idx, v: true };
+            for (const h of pack) if (h.mode === 'DEFAUT' && !h.prey && (h.defautTimer || 0) < 12 && h.lastIdx != null && !(state.hasLaunched && state.launchIdx != null && h.lastIdx < state.launchIdx - 2) && (!b || h.lastIdx > b.idx)) b = { h, idx: h.lastIdx, v: false };
+            return a && (!b || a.idx >= b.idx - 40) ? a : b || a; }
+        function teteAvec(h, T) {   // il chasse avec la tête (ou balance avec elle) : on n'y touche pas
+            if (h === T.h) return true; const d = h.mesh.position.distanceTo(T.h.mesh.position); if (d > 110) return false;
+            return huntingAhead(h) || (onTrueVoie(h) && h.dir > 0 && !T.v) || (h.mode === 'DEFAUT' && !h.prey && (h.defautTimer || 0) < 12 && (h.lastIdx || 0) >= T.idx - 60) || (onTrueVoie(h) && h.dir > 0 && behindLaunch(T.h)); }
+        function rallieTete(h, T) {
+            h.mode = 'RALLIE'; h.prey = null; h.water = null; h.percer = null; h.field = null; h.toRep = null; h.rallyTo = null; h.ralT = 0; h.holder = null; if (!T) return;
+            if (T.v) h.rallyTo = T.h; else { const p = mainLog[Math.max(0, Math.min(mainLog.length - 1, T.idx))]; if (p) h.toRep = { x: p.x, z: p.z, idx: T.idx, until: state.elapsed + 60 }; } }   // la tête balance : il court au bout de la voie, et l'y travaille avec elle
         // V : la voix du piqueux remet à la voie les chiens proches, s'il se tient sur la voie
         function voicePack() {
             if (refugeVoice()) return;
@@ -31504,14 +31520,15 @@ void main() { vT = uv;
                     if (d < 8) { h.rallyTo = null; startVoie(h, R.idx, null, false, true); }
                 } else if (h.mode === 'RALLIE' && h.rallyTo) {
                     // celui qu'il ralliait a perdu la voie : il rallie un autre chien qui chasse, ou quête là où la menée s'est tue
-                    let o = null, bd = CONFIG.houndHearRange * HEAR.wx; for (const q of pack) { if (q === h || !onTrueVoie(q) || q.dir < 0) continue; const d = q.mesh.position.distanceTo(hp); if (d < bd) { bd = d; o = q; } }
-                    if (o) h.rallyTo = o; else { const rp = h.rallyTo.mesh.position; h.rallyTo = null; h.mode = 'QUETE'; h.anchor = { x: rp.x, z: rp.z, until: state.elapsed + 45 }; h.retargetTimer = 0; }
+                    let o = null, bd = CONFIG.houndHearRange * HEAR.wx; const T = teteMeute(); if (T && T.h !== h && T.h.mesh.position.distanceTo(hp) < bd * 1.5) { if (T.v) o = T.h; else rallieTete(h, T); }
+                    if (!o && !h.toRep) for (const q of pack) { if (q === h || !onTrueVoie(q) || q.dir < 0) continue; const d = q.mesh.position.distanceTo(hp); if (d < bd) { bd = d; o = q; } }
+                    if (o) h.rallyTo = o; else if (!h.toRep) { const rp = h.rallyTo.mesh.position; h.rallyTo = null; h.mode = 'QUETE'; h.anchor = { x: rp.x, z: rp.z, until: state.elapsed + 45 }; h.retargetTimer = 0; }
                 } else if (h.mode === 'ARRETE') {   // arrêté par un suiveur au change : il attend près de lui ; vous arrivez à 30 m, ou 3 minutes ont passé : il vous rallie
                     const f = h.holder, ang = i * 2.4, rr = 2 + (i % 4);
                     if (!f || cam.distanceTo(hp) < 30 || state.elapsed - h.arreteT > 180) { h.mode = 'RALLIE'; h.holder = null; }
                     else moveDog(h, f.x + Math.cos(ang) * rr, f.z + Math.sin(ang) * rr, CONFIG.houndRallySpeed * h.vigor, dt);
                 } else if (h.mode === 'RALLIE' || h.mode === 'TENU') {
-                    h.rallyTo = null;
+                    h.rallyTo = null; if (h.mode === 'RALLIE' && state.hasLaunched && (h.ralT = (h.ralT || 0) + dt) > 5) { h.ralT = 3; const T = teteMeute(); if (T && T.v && T.h !== h && T.h.mesh.position.distanceTo(hp) < CONFIG.houndHearRange * HEAR.wx) { h.rallyTo = T.h; h.ralT = 0; } }   // (v10.85) en chemin vers vous, il entend la menée : il y va (les paquets se reforment)
                     const ang = i * 2.4, rr = 3 + (i % 6);
                     const rx = cam.x + Math.cos(ang) * rr, rz = cam.z + Math.sin(ang) * rr, d0 = Math.hypot(rx - hp.x, rz - hp.z);   // (v9.53) il arrive au galop, finit au trot, puis au pas
                     const d = moveDog(h, rx, rz, Math.min(CONFIG.houndRallySpeed * h.vigor, 1.2 + d0 * 0.45), dt);
