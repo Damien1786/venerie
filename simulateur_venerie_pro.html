@@ -7700,6 +7700,9 @@ void main() { vT = uv;
                 <tr><td><kbd>Entrée</kbd></td><td>Pendant une chasse guidée : passer l'étape.</td></tr>
                 <tr><td>${hk('KeyE')}</td><td>Un chien blessé : à pied près de lui, le panser, puis le prendre dans vos bras ; ${hk('KeyK')} appelle le camion, où un valet l'emmène au vétérinaire.</td></tr>
                 <tr><td><kbd>Maj</kbd> + ${hk('KeyE')}</td><td>Envoyer un valet : au secours du chien blessé, ou rentrer le bétail échappé et voir le propriétaire.</td></tr>
+                <tr><td colspan="2" style="padding-top:8px"><b>La prise : au lièvre, au lapin, au renard, arrivez vite</b></td></tr>
+                <tr><td><kbd>Espace</kbd></td><td>Écarter les chiens au fouet, puis relever l'animal. Des chiens laissés seuls le mangent sur place : c'est la <b>curée chaude</b>, sans honneurs ni curée, et l'équipage vous le reproche. Une meute qui prend souvent, qui a beaucoup chassé ou qui a chaud y pense moins ; un suiveur arrivé le premier la tient.</td></tr>
+                <tr><td>${hk('KeyV')}</td><td>Près de la prise : la laisser faire curée chaude. Utile en début de saison (mordant, moral, requérance), plus guère après quelques prises. En carrière, on peut aussi en donner la consigne avant de partir.</td></tr>
                 <tr><td colspan="2" style="padding-top:8px"><b>Après la prise : les honneurs du pied, puis la curée</b> (Espace pendant l'hallali y mène, Échap va droit au rapport)</td></tr>
                 <tr><td><kbd>1</kbd>…<kbd>6</kbd> (clic)</td><td>Les honneurs du pied : à qui le piqueux, tête nue, présente le pied sur sa bombe. Pesez l'hôte, les terres où l'animal a été pris, le renom (★), la dernière vue ; n'honorez pas deux fois la même personne dans la saison. En carrière, un bon choix fait la renommée ; un impair froisse l'oublié (invitations retirées, voisins fâchés).</td></tr>
                 <tr><td><kbd>Espace</kbd> (clic)</td><td>La curée : « Derrière ! » — tenir la meute à la nappe ; le valet fait passer la flotte devant le nez des plus avancés. Un chien qui atteint la nappe vole la curée.</td></tr>
@@ -7752,7 +7755,7 @@ void main() { vT = uv;
                 <tr><td>En haut à gauche</td><td><b>L'animal</b> : son comportement, son énergie de fuite et son fond (ce qui lui reste). Dessous, <b>la meute</b> : une pastille par chien, aux couleurs de la carte.</td></tr>
                 <tr><td>En haut à droite</td><td><b>L'environnement</b> : le sol (et la qualité de la voie), le <b>vent</b> (la flèche montre où il va, les barres sa force ; le son et le sentiment portent sous le vent), le relief, la météo.</td></tr>
                 <tr><td>En haut au milieu</td><td>L'heure du jour : quand le jour baisse, il faut prendre ou sonner la retraite.</td></tr>
-                <tr><td>En bas à gauche</td><td>Vos <b>jauges</b> (ou celles du cheval) : la réserve de sprint, l'allure par rapport à votre souffle, l'énergie de fond. Dessous : la lecture de la voie (Espace).</td></tr>
+                <tr><td>En bas à gauche</td><td>Vos <b>jauges</b> (ou celles du cheval) : la réserve de sprint, l'allure par rapport à votre souffle, l'énergie de fond. Le cheval qu'on laisse souffler (au pas, à l'arrêt, pendant un défaut) reprend en quelques minutes ; la part rougie, au bout de sa jauge, elle, ne reviendra plus de la journée. Dessous : la lecture de la voie (Espace).</td></tr>
                 <tr><td>En bas au milieu</td><td><b>La menée</b> : d'où vient la voix des chiens, à quelle distance, si elle s'éloigne. À cheval : votre allure.</td></tr>
                 <tr><td>À droite</td><td>Le <b>fil des messages</b> (cliquez, ou ², pour tout relire) ; dessous, la <b>minicarte</b>.</td></tr>
                 <tr><td>Au centre</td><td>Les annonces importantes (lancer, défaut, vue…) et ce que vous pouvez faire ici (« E : parler à… »).</td></tr>
@@ -33216,7 +33219,7 @@ void main() { vT = uv;
             if (CAREER.on && CAREER.run && CAREER.data) return chaudeEtat(CAREER.data).h.filter(x => x).length;
             try { return JSON.parse(localStorage.getItem('venerie-carnet') || '[]').filter(e => e.an === selectedAnimal).slice(-6).filter(e => e.win).length; } catch (e) { return 0; } }
         const mordant = () => CAREER.on && CAREER.run && CAREER.data && !window.ADV_ON ? Math.max(-0.35, Math.min(0.65, chaudeEtat(CAREER.data).m - 0.35)) : 0;   // l'écart à l'ordinaire
-        function chaudeOk(P) { return !!CHAUDE[selectedAnimal] && !P.sol && !window.BB_ON && !window.ADV_ON && !window.NO_CHAUDE && !(typeof TUTO !== 'undefined' && TUTO.on) && !state.refuge; }
+        function chaudeOk(P) { return !!CHAUDE[selectedAnimal] && !window.BB_ON && !window.ADV_ON && !window.NO_CHAUDE && !(typeof TUTO !== 'undefined' && TUTO.on) && !state.refuge; }
         // l'envie de manger : 0 à 1
         function chaudeEnvie() {
             const L = pack.filter(h => h.pr), fat = L.length ? L.reduce((s, h) => s + (100 - (h.stamina ?? 80)), 0) / L.length / 100 : 0.2, T = airTemp(DAY.h), chaud = T == null ? 0 : Math.max(0, Math.min(1, (T - 11) / 9)), pr = chaudePrises(), km = (state.hareDist || 0) * DIST_K / 1000;
@@ -33235,7 +33238,8 @@ void main() { vT = uv;
         function chaudeInit(P) {
             if (P.ch) return P.ch; const K = CHAUDE[selectedAnimal], E = chaudeEnvie(), lv = CHAUDE_K[isTrad() ? 'TRADITION' : selectedLevel] || 1, R = CAREER.on && CAREER.run, cons = !!(R && R.laisser), f = window.FORCE_CHAUDE;
             const oui = cons || (f != null ? !!f : Math.random() < E.e);
-            return P.ch = { E, oui, cons, on: false, voulue: false, k: 0, at: (cons ? 0.35 : 1) * K.at * lv * (0.8 + 0.4 * Math.random()) * (1 + 0.28 * E.pr + 0.7 * E.fat + 0.4 * E.chaud), gr: 0 }; }
+            const at = (cons ? 0.35 : 1) * K.at * lv * (0.8 + 0.4 * Math.random()) * (1 + 0.28 * E.pr + 0.7 * E.fat + 0.4 * E.chaud);   // (passé 210 s, le valet est là)
+            return P.ch = { E, oui, cons, on: false, voulue: false, k: 0, at: lv < 2 ? Math.min(at, 190) : at, gr: 0 }; }
         function chaudeStep(P, dt, d) {   // vrai : c'est fini
             if (!chaudeOk(P) || P.stage !== 'BAS' && P.stage !== 'RELEVER') return false;
             const H = chaudeInit(P), K = CHAUDE[selectedAnimal], le = GAME_TYPES[selectedAnimal].le, t = P.t - P.basT, a = animalGroup.position;
