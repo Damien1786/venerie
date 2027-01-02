@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulateur Vénerie Pro — v10.80</title>
+    <title>Simulateur Vénerie Pro — v10.81</title>
     <style>
         body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #111; user-select: none; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
@@ -4586,7 +4586,7 @@
     <!-- START SCREEN -->
     <div id="start-screen" class="overlay-screen">
         <button class="btn btn-small" style="position:absolute; top:12px; right:14px" title="Plein écran (F2)" onclick="toggleFullscreen()">⛶ Plein écran</button>
-        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.80</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">Simulateur Vénerie Pro <span id="game-version" style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.81</span></h1>
         <p style="color:#ccc; margin-bottom: 30px;">Vous êtes le <b>piqueux</b> : à pied pour le lièvre, à cheval pour les autres animaux.<br>Suivez la meute, remettez-la à la voie, déjouez le change… et servez l'animal aux abois.</p>
         <div class="btn-row" style="margin:-18px 0 26px"><button class="btn" id="bambino-btn" onclick="bbOpen()" style="border-color:#ff9a1f;background:#7a4410;font-size:1.15rem">🧸 MODE BAMBINO <span style="font-weight:normal;font-size:0.75em;color:#ffe0b0">— dès 3 ans, une seule touche ; puis il grandit : le pied, les ruses, les défauts à relever</span></button></div>
         <div class="btn-row" style="margin:-18px 0 14px"><button class="btn" id="tuto-btn" onclick="startTutorial('PIED')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🥾 À PIED <span id="tuto-reco" style="font-weight:normal;font-size:0.8em;color:#e0c070">— le lièvre, pour commencer</span></button><button class="btn" id="tuto-btn2" onclick="startTutorial('CHEVAL')" style="border-color:#e0b040">🎓 CHASSE GUIDÉE 🐎 À CHEVAL <span style="font-weight:normal;font-size:0.8em;color:#e0c070">— le chevreuil</span></button></div>
@@ -4669,7 +4669,7 @@
     <!-- MA MEUTE -->
     <div id="liste-jour" class="overlay-screen"></div>
     <div id="meute-lib" class="overlay-screen">
-        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.80)</span></h2>
+        <h2 style="color:#ffaa00; margin-top:0;">🐕 Ma meute <span style="font-size:0.7rem;color:#888;font-weight:normal">(version du jeu : v10.81)</span></h2>
         <p style="font-size:0.85rem; color:#ccc;">Vos vrais chiens, pour la carrière « Mon équipage » et la chasse libre (choisissez « Ma meute » dans la liste des meutes). Importez l'export de votre carnet de chasse — <b>JSON</b> (n'importe quelle forme : le jeu y cherche la liste des chiens) ou <b>CSV</b> (une ligne par chien : nom, sexe, naissance, robe, père, mère, lignée, origine, et si vous voulez vos notes de 1 à 5). Réimporter met à jour sans perdre vos jugements.
         <b>Tout reste dans ce navigateur</b> : rien n'est écrit dans le fichier du jeu, rien n'est envoyé. Les champs de personnes (propriétaire, naisseur, éleveur, contact) sont ignorés.</p>
         <p style="font-size:0.8rem; color:#aaa; margin:4px 0;">Photos et voix : nommez chaque fichier comme le chien (« Fanfaro.jpg » ; les profils « Fanfaro_G.jpg », « Fanfaro_D.jpg » et la face « Fanfaro_F.jpg » servent à lire sa robe, comme les photos « Profil gauche / droit / Face » du carnet ; « Fanfaro recri.m4a », « Fanfaro menee 2.wav », « Fanfaro vue.mp3 », « Fanfaro hurle.m4a », « Fanfaro balance.wav ») et chargez-les tous d'un coup. Un récri de 5 à 10 s, le chien seul à donner de la voix, suffit ; sans voix enregistrée, le chien garde une voix de synthèse.</p>
@@ -4826,7 +4826,7 @@
         <div class="btn-row" style="margin-top:8px"><button class="btn btn-small" onclick="event.stopPropagation(); closeFeedLog()">Reprendre la chasse (² ou Échap)</button></div>
     </div>
     <div id="pause-screen" class="overlay-screen">
-        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.80</span></h1>
+        <h1 style="color: #ffaa00; margin-top:0;">PAUSE <span style="font-size:0.45em; color:#bbb; font-weight:normal; vertical-align:middle">v10.81</span></h1>
         <p>Cliquez n'importe où pour reprendre la chasse.</p>
         <div id="bois-pause" style="display:none"><button class="btn btn-small" onclick="event.stopPropagation(); endBois()">Rentrer au rapport maintenant</button></div>
         <div class="btn-row" style="margin:4px 0"><button class="btn btn-small" onclick="event.stopPropagation(); openHelp()">❓ Aide</button><button class="btn btn-small" onclick="event.stopPropagation(); openKeys()">⌨️ Touches</button><button class="btn btn-small" onclick="event.stopPropagation(); openFeedLog()">📜 Messages</button><button class="btn btn-small" onclick="event.stopPropagation(); toggleFullscreen()">⛶ Plein écran</button><button class="btn btn-small" title="Un bug, une remarque : le jeu prépare le message (F9)" onclick="event.stopPropagation(); openRetour()">✉️ Envoyer un retour</button></div>
@@ -5216,8 +5216,8 @@
             for (const [bt, k, w] of beats) { const crossed = p0 <= p1 ? (bt > p0 && bt <= p1) : (bt > p0 || bt <= p1); if (!crossed) continue;
                 const c = camera.position, kind = hoofSurface(c.x, c.z);
                 if (m) { const g = (0.055 + 0.075 * Math.min(1, v / 14)) * k * (0.88 + Math.random() * 0.24) * (gal ? 1.15 : 1);
-                    hoofHit(kind, g, gal ? 1 : tro ? 0.7 : 0.45, false);
-                    if (w === 'DI') hoofHit(kind, g * 0.7, gal ? 1 : 0.7, false, 0.012 + Math.random() * 0.01); }   // le bipède diagonal : deux sabots à quelques millisecondes
+                    hoofHit(kind, g, gal ? 1 : tro ? 0.7 : 0.45, false, 0, w === 'PH' ? 'PH' : 'AN');
+                    if (w === 'DI') hoofHit(kind, g * 0.7, gal ? 1 : 0.7, false, 0.012 + Math.random() * 0.01, 'PH'); }   // le bipède diagonal : deux sabots à quelques millisecondes
                 else hoofHit(kind, (0.022 + 0.016 * Math.min(1, v / 6)) * (0.9 + Math.random() * 0.2), 0.3, true); }
         }
         // le sol sous le pied : ce qui sonne
@@ -5241,7 +5241,30 @@
         //  FUTAIE : feutré, soyeux — un coup étouffé dans l'humus et le froissement des feuilles ; TAILLIS : idem, et des brindilles qui cassent ;
         //  PRE : un coup mat dans l'herbe ; CHAMP / CHAUME : plus lourd, la terre qui s'émiette (le chaume qui craque) ;
         //  LABOUR : lourd, le sabot s'enfonce — un coup grave, puis la succion quand il s'arrache ; EAU : la gerbe ; PIERRE : le ballast qui roule.
-        function hoofHit(kind, gain, vk, foot, delay) {
+        // (v10.81) LE FER SUR LE GOUDRON, calculé d'avance, sabot par sabot (avant : du bruit filtré qui tintait comme une clochette). Un sabot ferré qui frappe la route, c'est :
+        //     le choc du fer, sec, qui couvre tout le spectre en deux millièmes de seconde ; puis le « clop » de la boîte de corne, creuse, dont la note glisse vers le grave (de 1 300 à 700 Hz environ) et s'éteint en trois centièmes ;
+        //     le poids du cheval dessous, sourd ; un peu d'acier, vite étouffé (le fer est cloué sur la corne) ; les talons puis la pince, à quelques millièmes ; un grattement sur le grain du goudron. Devant, plus grave et plus fort que derrière.
+        const FERS = { AN: [], PH: [] };
+        function ferCalc(rang, sr, rnd) {
+            rnd = rnd || Math.random; const n = Math.floor(sr * 0.24), d = new Float32Array(n), dv = rang === 'AN', al = (a, b) => a + (b - a) * rnd(), coup = (t0, g, k) => {
+                const M = [[(dv ? al(690, 790) : al(840, 980)) * k, al(0.01, 0.014), 1], [(dv ? al(1180, 1330) : al(1400, 1620)) * k, al(0.006, 0.009), 0.66], [al(2050, 2500) * k, al(0.0035, 0.005), 0.42],   // la corne
+                    [al(2850, 3200), al(0.012, 0.02), 0.085], [al(4200, 4700), al(0.01, 0.017), 0.075], [al(6300, 7200), al(0.006, 0.01), 0.05]], ph = M.map(() => rnd() * 0.6);   // l'acier
+                const i0 = Math.floor(t0 * sr); let b1 = 0, b2 = 0;
+                for (let i = i0; i < n; i++) { const t = (i - i0) / sr; if (t > 0.17) break; let v = 0; const gl = 1 + 0.75 * Math.exp(-t / 0.0028), at = Math.min(1, t / 0.0004);
+                    for (let m = 0; m < M.length; m++) { const q = M[m]; ph[m] += 2 * Math.PI * q[0] * (m < 3 ? gl : 1) / sr; v += Math.sin(ph[m]) * q[2] * Math.exp(-t / q[1]); }
+                    v += 0.55 * Math.sin(2 * Math.PI * (115 * t + 0.35 * (1 - Math.exp(-t / 0.006)))) * Math.exp(-t / 0.02);   // le poids
+                    const w = rnd() * 2 - 1; b1 += (w - b1) * 0.35; b2 += (b1 - b2) * 0.1; v += (w - b1) * 1.5 * Math.exp(-t / 0.0011) + (b1 - b2) * (1.15 * Math.exp(-t / 0.011) + 0.09 * Math.exp(-t / 0.05));   // le choc, puis le grain de la route
+                    d[i] += v * g * at; } };
+            const ec = al(0.007, 0.013); coup(0.001, 1, 1); coup(0.001 + ec, al(0.35, 0.6), al(1.04, 1.14)); if (rnd() < 0.5) coup(0.001 + ec + al(0.012, 0.02), al(0.1, 0.2), al(1.1, 1.3));
+            let p = 0; for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * 0.55); p = Math.max(p, Math.abs(d[i])); } const fd = Math.floor(sr * 0.03); for (let i = 0; i < n; i++) d[i] *= 0.95 / p * Math.min(1, (n - i) / fd); return d;
+        }
+        function ferRoute(rang, gain, vk, t0, out) {
+            const L = FERS[rang] || FERS.AN; if (L.length < 7) { const d = ferCalc(rang, audioCtx.sampleRate), b = audioCtx.createBuffer(1, d.length, audioCtx.sampleRate); b.getChannelData(0).set(d); L.push(b); }
+            let k = Math.floor(Math.random() * L.length); if (k === L.der && L.length > 1) k = (k + 1) % L.length; L.der = k;
+            const src = audioCtx.createBufferSource(), lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); src.buffer = L[k]; src.playbackRate.value = 0.96 + Math.random() * 0.08; lp.type = 'lowpass'; lp.frequency.value = 3600 + 6500 * vk; lp.Q.value = 0.5; g.gain.value = gain * 2.1;
+            src.connect(lp); lp.connect(g); g.connect(out); const ec = audioCtx.createGain(); ec.gain.value = gain * 0.16; g.connect(ec); try { ec.connect(forestReverb(masterGain)); } catch (e) {} src.start(t0);
+        }
+        function hoofHit(kind, gain, vk, foot, delay, rang) {
             if (!HEAR.noise) { const n = audioCtx.sampleRate, b = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; HEAR.noise = b; }
             const t0 = audioCtx.currentTime + 0.005 + (delay || 0), out = HEAR.hoofOut || (HEAR.hoofOut = (() => { const g = audioCtx.createGain(); g.gain.value = 1; g.connect(masterGain); return g; })());
             const burst = (type, f, Q, a, dec, gn, at, rate, f2) => {   // un bruit filtré : attaque a, décroissance dec (s), gain gn, au temps at
@@ -5252,9 +5275,9 @@
             const r = () => 0.85 + Math.random() * 0.3;
             switch (kind) {
                 case 'ROUTE':
+                    if (!foot) { ferRoute(rang === 'PH' ? 'PH' : 'AN', gain, vk, t0, out); break; }
                     burst('lowpass', 520 * r(), 0, 0.001, 0.035, 0.75);   // le choc
-                    burst('highpass', 2600 * r(), 0.7, 0.0008, 0.022, foot ? 0.35 : 0.7);   // le claquement
-                    if (!foot) { burst('bandpass', 2900 * r(), 28, 0.001, 0.09 + 0.05 * vk, 1.6); burst('bandpass', 4700 * r(), 30, 0.001, 0.07, 0.9); }   // le fer qui tinte
+                    burst('highpass', 2600 * r(), 0.7, 0.0008, 0.022, 0.35);   // le claquement
                     break;
                 case 'PIERRE':
                     burst('lowpass', 480 * r(), 0, 0.001, 0.04, 0.7); burst('highpass', 2200, 0.7, 0.001, 0.02, foot ? 0.25 : 0.45);
@@ -15809,14 +15832,56 @@ void main() { vT = uv;
             if (!LASHES.length) return; const c = camera.position; let live = 0;
             for (let i = LASHES.length - 1; i >= 0; i--) { const L = LASHES[i];
                 if (L.owner && !inScene(L.owner)) { if (L.mesh.parent) { scene.remove(L.mesh); scene.remove(L.fmesh); } LASHES.splice(i, 1); continue; }
-                if (!L.tip) continue;
+                if (!L.tip || L.tMoi && performance.now() - L.tMoi < 250) continue;
                 L.tip.getWorldPosition(_lw); const near = L.owner.visible !== false && _lw.distanceToSquared(c) < 34 * 34 && live < 8 && visibleChain(L.tip);
                 if (!near) { if (L.mesh.parent) { scene.remove(L.mesh); scene.remove(L.fmesh); } L.live = false; continue; }
                 if (!L.mesh.parent) { scene.add(L.mesh); scene.add(L.fmesh); }
                 live++; _ld.copy(L.dirLocal).applyQuaternion(L.tip.parent.getWorldQuaternion(_lq)).normalize();
-                L.ground = groundHeight(_lw.x, _lw.z) + 0.03; lashStep(L, _lw, _ld, dt);
+                L.ground = groundHeight(_lw.x, _lw.z) + 0.03; const C = L.owner.userData.coup; if (C) lashCoup(L, _lw, _ld, dt, C); else { L.pull = null; if (L.seg0) L.seg += (L.seg0 - L.seg) * Math.min(1, dt * 3); lashStep(L, _lw, _ld, dt); }
             }
         }
+        // (v10.81) LE COUP DE FOUET EN SELLE. Deux coups : la main quitte les rênes et s'arme en arrière, au-dessus de l'épaule, la lanière filant derrière elle ; le bras se détend vers les chiens, du côté droit
+        //     (jamais devant la tête du cheval), et s'arrête net. La boucle court alors le long de la lanière, de plus en plus vite, et c'est au bout, quand elle s'ouvre, que la mèche claque : le bruit est calé sur cet instant (FOUET_T).
+        const FOUET_T = [0.62, 1.32], FOUET_FIN = 2.15;
+        function fouetClaque(g, az) { if (!g || !g.userData.anim || !g.userData.anim.mounted || !g.userData.lash) return false; const c = g.userData.coup; if (c && c.t < 1.4) return true; g.userData.coup = { t: 0, az: Math.max(0.32, Math.min(1.3, az == null ? 0.45 : az)), w: 0, D: new THREE.Vector3(0, 0, 1), R: new THREE.Vector3(-1, 0, 0) }; return true; }
+        // les temps d'un coup, par rapport au claquement : [temps, la main depuis l'épaule (vers les chiens, à droite, en haut), le manche (de même), le buste]
+        const FOUET_K = [[-0.3, -0.12, 0.3, 0.3, -0.75, 0.25, 0.62, -0.3], [-0.19, -0.05, 0.3, 0.4, -0.35, 0.2, 0.92, -0.24], [-0.11, 0.3, 0.2, 0.33, 0.45, 0.1, 0.88, 0.08], [-0.045, 0.52, 0.08, 0.06, 0.97, 0, 0.12, 0.24], [0.1, 0.47, 0.1, 0.0, 0.9, 0.05, 0.3, 0.2], [0.24, 0.4, 0.14, -0.08, 0.8, 0.1, 0.35, 0.1]];
+        function riderFouet(g, A, dt, lean) {
+            const C = g.userData.coup, L = g.userData.lash, V = THREE.Vector3, Q = THREE.Quaternion; C.t += dt; const t = C.t, gr = L.tip && L.tip.parent; if (!gr) { g.userData.coup = null; return 0; }
+            if (!L.gr0) L.gr0 = gr.quaternion.clone(); if (t >= FOUET_FIN) { g.userData.coup = null; gr.quaternion.copy(L.gr0); hset(A, 'hand_r', 0, 0, 0); return 0; }
+            const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, w = C.w = sm(t / 0.26) * (1 - sm((t - 1.6) / (FOUET_FIN - 1.6))), tl = []; for (const tc of FOUET_T) for (const k of FOUET_K) tl.push([tc + k[0], k]);
+            let i = 0; while (i < tl.length - 1 && tl[i + 1][0] <= t) i++; const a = tl[i], b = tl[Math.min(tl.length - 1, i + 1)], u = b === a ? 1 : sm((t - a[0]) / (b[0] - a[0])), K = a[1].map((v, j) => v + (b[1][j] - v) * u); if (C.vu) K[2] -= 0.17 * sm((K[1] - 0.1) / 0.35);   // de la selle, le bras passe devant les yeux du piqueux
+            hset(A, 'spine_03', -lean * 0.2, K[7] * w, 0); g.updateWorldMatrix(true, true);
+            const F = g.getWorldDirection(new V()); F.y = 0; F.normalize(); const R = C.R.set(-F.z, 0, F.x), D = C.D.copy(F).multiplyScalar(Math.cos(C.az)).addScaledVector(R, Math.sin(C.az)), P = (x, y, z) => new V().addScaledVector(D, x).addScaledVector(R, y).add(new V(0, z, 0));
+            const E = A.b.upperarm_r.b.getWorldPosition(new V()), H0 = A.b.hand_r.b.getWorldPosition(new V()), T = H0.clone().lerp(E.clone().add(P(K[1], K[2], K[3])), w), dm = P(K[4], K[5], K[6]).normalize(), pole = new V(0, -0.75, 0).addScaledVector(R, 0.65).addScaledVector(F, -0.3);
+            membreIK(A, 'upperarm_r', 'lowerarm_r', 'hand_r', T, pole); mainDebout(A, 'r', w, dm);
+            { const f0 = poing(A, 'r'), hb = A.b.hand_r.b; if (f0) { const q = new Q().setFromUnitVectors(f0.ax, dm), an = 2 * Math.acos(Math.min(1, Math.abs(q.w))), k = an > 1e-3 ? Math.min(1, 0.75 / an) * w : 0, pq = hb.parent.getWorldQuaternion(new Q()), r = new Q().slerp(q, k); hb.quaternion.premultiply(pq.clone().invert().multiply(r).multiply(pq)); hb.updateMatrixWorld(true); } }   // le poignet suit, 43° au plus
+            const f = poing(A, 'r'); if (f) { const kg = sm(t / 0.18) * (1 - sm((t - 1.75) / 0.3)), pq = gr.parent.getWorldQuaternion(new Q()), d0 = L.dirLocal.clone().applyQuaternion(L.gr0).normalize(), d1 = f.ax.clone().applyQuaternion(pq.clone().invert()).normalize(); gr.quaternion.copy(L.gr0).premultiply(new Q().slerp(new Q().setFromUnitVectors(d0, d1), kg)); gr.updateMatrixWorld(true); }   // le manche, qui pendait, se redresse dans le poing
+            return w;
+        }
+        // la lanière pendant le coup : armée, elle file derrière la main ; puis la boucle qui court jusqu'à la mèche
+        function lashCoup(L, a, dir, dt, C) {
+            if (!L.seg0) L.seg0 = L.seg; const t = C.t, j = FOUET_T.findIndex((x, q) => t < x || q >= (C.nb || 0)), r = j < 0 ? 9 : Math.min(0, t - FOUET_T[j]), up = new THREE.Vector3(0, 1, 0), pa = (L.pa || a).clone();
+            L.seg += (L.seg0 * (t > 1.75 ? 1 : 1.7) - L.seg) * Math.min(1, dt * (t > 1.75 ? 3 : 5 * Math.min(1, t / 0.2)));   // il laisse filer la lanière, puis la reprend
+            if (r < -0.23) { L.pull = a.clone().addScaledVector(C.D, -1.9).addScaledVector(up, 0.25).addScaledVector(C.R, 0.35); L.pullK = 150 * Math.min(1, t / 0.3) ** 2; return lashStep(L, a, dir, dt); }
+            L.pull = null; if (r > 0) return lashStep(L, a, dir, dt); if (r === 0) C.nb = j + 1;   // l'instant du claquement est toujours montré, même si l'image est lente
+            lashStep(L, a, dir, dt); const mv = a.clone().sub(pa), n = L.n, u = Math.max(0, Math.min(1, (r + 0.23) / 0.23)), lg = L.seg * (n - 1) + L.fs * L.nf, sf = lg * Math.pow(u, 2.8), Rb = 0.3 * (1 - u) + 0.02, N = up.clone().multiplyScalar(0.88).addScaledVector(C.R, 0.47).normalize(), D = C.D.clone().addScaledVector(up, 0.04 - 0.1 * u).normalize(), k = (x => x * x * (3 - 2 * x))(Math.min(1, u / 0.85));
+            const at = (s, p) => { const q = new THREE.Vector3().copy(a); if (s <= sf) q.addScaledVector(D, s); else if (s <= sf + Math.PI * Rb) { const f = (s - sf) / Rb; q.addScaledVector(D, sf + Rb * Math.sin(f)).addScaledVector(N, Rb * (1 - Math.cos(f))); } else q.addScaledVector(D, sf - (s - sf - Math.PI * Rb)).addScaledVector(N, 2 * Rb); p.lerp(q, k); };
+            for (let i = 1; i < n; i++) { at(i * L.seg, L.p[i]); L.o[i].copy(L.p[i]).sub(mv); } for (let j = 0; j < L.nf; j++) { at(L.seg * (n - 1) + (j + 1) * L.fs, L.fp[j]); L.fo[j].copy(L.fp[j]).sub(mv); }
+            return lashGeo(L);
+        }
+        // la lanière du joueur est calculée au moment de l'image, une fois l'avatar en place (avant : au galop, elle partait 20 cm derrière le manche)
+        function lashMoi(dt) {
+            const g = VIEW.cavalier && VIEW.cavalier(), L = g && g.userData.lash; if (!L || !L.tip) return; if (!visibleChain(L.tip)) { if (L.mesh.parent) { scene.remove(L.mesh); scene.remove(L.fmesh); } L.live = false; return; }
+            if (!L.mesh.parent) { scene.add(L.mesh); scene.add(L.fmesh); } L.tMoi = performance.now(); VIEW.g.updateMatrixWorld(true); L.tip.getWorldPosition(_lw); _ld.copy(L.dirLocal).applyQuaternion(L.tip.parent.getWorldQuaternion(_lq)).normalize(); L.ground = groundHeight(_lw.x, _lw.z) + 0.03;
+            const C = g.userData.coup; if (C) lashCoup(L, _lw, _ld, dt, C); else { L.pull = null; if (L.seg0) L.seg += (L.seg0 - L.seg) * Math.min(1, dt * 3); lashStep(L, _lw, _ld, dt); }
+        }
+        // le piqueux, à cheval, fait claquer son fouet : vers ces chiens-là, s'il y en a
+        function fouetMoi(H) {
+            if (!isMounted() || state.mountAnim || VIEW.sonneT > 0) return false; const g = VIEW.cavalier && VIEW.cavalier(); if (!g) return false; let x = 0, z = 0, n = 0; const c = camera.position; for (const h of H || []) { const p = h.mesh.position, d = Math.hypot(p.x - c.x, p.z - c.z) || 1; x += (p.x - c.x) / d; z += (p.z - c.z) / d; n++; }
+            const hd = state.hd ?? camera.rotation.y, az = n ? wrapAngle(Math.atan2(-Math.sin(hd), -Math.cos(hd)) - Math.atan2(x, z)) : VIEW.tp ? 0.42 : 0.36; if (!fouetClaque(g, VIEW.tp ? az : Math.min(0.9, az))) return false; g.userData.coup.vu = !VIEW.tp; return true;
+        }
+        function fouetSuiveur(f) { try { const P = f.persons || (f.persons = personsOf(f.mesh)); for (const p of P) if (fouetClaque(p)) return; } catch (e) {} }   // le valet de chiens, le suiveur à cheval qui arrête au change : le même geste
         function visibleChain(o) { while (o) { if (o.visible === false) return false; o = o.parent; } return true; }
         // (v10.79) LE VISAGE : huit mouvements taillés dans le visage même du modèle (les mêmes muscles que les nôtres), dosés pour chaque personne :
         //     0 le sourire, 1 les paupières, 2 les sourcils levés, 3 la bouche entrouverte, 4 les sourcils froncés, 5 les joues gonflées du sonneur, 6 et 7 le regard (de côté, en hauteur)
@@ -16157,6 +16222,7 @@ void main() { vT = uv;
                 if (SN && w > 0.01 && n === 'hand_' + SN.sd) { const o = SN.sd === 'r' ? 'hand_l' : 'hand_r'; fistHollow(A, o.slice(-1), _rwo); g.worldToLocal(_rwo); _rwo.x += SN.sd === 'r' ? -0.025 : 0.025; _rw.lerp(_rwo, Math.min(1, w * 1.5)); }
                 g.userData.hands[k].copy(_rw); }
         }
+        const FOUET_SN = { sd: 'r' };
         function riderAnim(g, G) {
             const A = g && g.userData && g.userData.anim; if (!A || !A.mounted) return; const dt = Math.min(0.1, G.dt || 0.016);
             const LF = g.userData.life, SN = LF && LF.sonA > 0.01 && LF.sonP ? LF.sonP : null, sw = SN ? Math.min(1, LF.sonA) : 0;
@@ -16179,8 +16245,9 @@ void main() { vT = uv;
             }
             if (A.body) { A.body.position.y = A.y0 + up; A.body.position.z = A.z0 + fwd; }
             if (G.jp != null && G.jw > 0.01) { riderJump(A, G, Math.min(1, G.jw), nk); if (SN) riderSonne(A, SN, sw); }
-            // les rênes partent des mains (en sonnant, toutes deux de la main qui ne sonne pas)
-            riderReins(g, A, SN, sw);
+            if (g.userData.coup && SN) g.userData.coup = null; const cf = g.userData.coup ? riderFouet(g, A, dt, lean) : 0;
+            // les rênes partent des mains (en sonnant, ou le fouet levé, toutes deux de la main qui reste)
+            riderReins(g, A, SN || (cf > 0.01 ? FOUET_SN : null), SN ? sw : cf);
         }
         // =====================================================================
         // --- LA VIE DES GENS : le regard (la tête suit ce qui l'intéresse : l'animal qui passe, les chiens qui chassent, le piqueux, son voisin ;
@@ -19432,6 +19499,7 @@ void main() { vT = uv;
             VIEW.tp = !VIEW.tp; try { localStorage.setItem('venerie-vue', VIEW.tp ? '3' : '1'); } catch (e) {}
             VIEW.cam = null; showAlert(VIEW.tp ? "VUE À LA TROISIÈME PERSONNE (C POUR REVENIR)" : "VUE DE LA SELLE");
         }
+        VIEW.cavalier = () => { if (!VIEW.horseG) return null; if (VIEW.cavG !== VIEW.horseG || !VIEW.cavR) { VIEW.cavG = VIEW.horseG; VIEW.cavR = null; VIEW.horseG.traverse(o => { if (!VIEW.cavR && o.userData && o.userData.human && o.userData.anim) VIEW.cavR = o; }); } return VIEW.cavR; };
         function viewAvatar(mounted) {
             if (!VIEW.g) { VIEW.g = new THREE.Group(); scene.add(VIEW.g); }
             const key = playerCoat + '|' + playerBreed;
@@ -19462,7 +19530,7 @@ void main() { vT = uv;
             const n0 = camera.near, z0 = camera.rotation.z, lean = (state.lean || 0) * 0.45, hv = horseView.visible; horseView.visible = false;
             { const d = Math.abs(wrapAngle(camera.rotation.y - (state.hd ?? camera.rotation.y))); camera.near = SELLE.near + Math.max(0.3 * Math.min(1, d / 1.1), VIEW.gl && VIEW.gl.jp != null ? 0.16 * Math.min(1, VIEW.gl.jw * 1.5) : 0); }   // de côté et en arrière : ses propres épaules aussi
             camera.updateProjectionMatrix(); if (lean) camera.rotation.z = z0 + lean;
-            postRender();
+            lashMoi(dt); postRender();
             camera.rotation.z = z0; camera.near = n0; camera.updateProjectionMatrix(); horseView.visible = hv;
         }
         function renderWorld() {
@@ -19512,7 +19580,7 @@ void main() { vT = uv;
             else if (VIEW.priseArmOn && who2) { VIEW.priseArmOn = false; const A = who2.userData.anim; if (A) for (const n of ['upperarm_r', 'lowerarm_r']) hset(A, n, 0, 0, 0); }
             const p0 = c.clone(), q0 = camera.quaternion.clone(), hv = horseView.visible;
             horseView.visible = false; camera.position.copy(VIEW.cam); camera.lookAt(look);
-            postRender();
+            if (mounted) lashMoi(dt); postRender();
             camera.position.copy(p0); camera.quaternion.copy(q0); horseView.visible = hv;
             if (paV) { priseArm.g.visible = true; if (aOff) animalGroup.position.sub(aOff); }
         }
@@ -29101,7 +29169,7 @@ void main() { vT = uv;
                     let g = f.cut; if (!g) { const lp = lead.mesh.position, hd = headingOf(lead.mesh); g = { x: lp.x + hd.x * 40, z: lp.z + hd.z * 40 }; }
                     if (!followerRoute(f, g.x, g.z, 24) && !followerRoute(f, g.x, g.z, 240)) { f.path = null; f.tx = f.x; f.tz = f.z; } }
                 if (dist < 50) {   // le fouet claque : « Derrière ! »
-                    playWhip(Math.hypot(f.x - camera.position.x, f.z - camera.position.z)); const nb = H.filter(h => h.mesh.position.distanceTo(new THREE.Vector3(f.x, h.mesh.position.y, f.z)) < 60);
+                    fouetSuiveur(f); playWhip(Math.hypot(f.x - camera.position.x, f.z - camera.position.z)); const nb = H.filter(h => h.mesh.position.distanceTo(new THREE.Vector3(f.x, h.mesh.position.y, f.z)) < 60);
                     const got = f.stopFail ? nb.filter(() => Math.random() < 0.35) : nb;
                     for (const h of got) { h.mode = 'ARRETE'; h.holder = f; h.prey = null; h.arreteT = state.elapsed; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; h.chgStop = true; }
                     changeRespite(got.length); f.mode = 'TIENT'; f.tienT = state.elapsed; lifeGesture((f.persons || (f.persons = personsOf(f.mesh)))[0], 'SALUE', null, 1.2);
@@ -30104,21 +30172,24 @@ void main() { vT = uv;
 
         // C : ROMPRE. Le piqueux arrête au fouet et à la voix (« Derrière ! ») les chiens qui chassent près de lui.
         // Sur le change, c'est une correction (ils s'en souviennent) ; sur la bonne voie, c'est une faute : on a coupé la chasse.
+        // (v10.81) le claquement du fouet : la lanière siffle (de plus en plus haut), puis la mèche passe le mur du son — une onde brève, sèche, qui couvre tout le spectre, et que les bois renvoient
+        const FOUETS = []; function fouetCalc(sr) { const n = Math.floor(sr * 0.09), d = new Float32Array(n), e = 0.00045 + Math.random() * 0.0002, t1 = 0.0035 + Math.random() * 0.003; let b = 0;
+            for (let i = 0; i < n; i++) { const t = i / sr, N = (x, g) => x >= 0 && x < e ? g * (1 - 2 * x / e) : 0, w = Math.random() * 2 - 1; b += (w - b) * 0.45; d[i] = N(t - 0.001, 1) + N(t - 0.001 - t1, 0.55) + (w - b) * 0.9 * Math.exp(-Math.max(0, t - 0.001) / 0.0022) * (t > 0.001 ? 1 : 0) + b * (0.35 * Math.exp(-t / 0.007) + 0.07 * Math.exp(-t / 0.026)); }
+            let p = 0; for (const v of d) p = Math.max(p, Math.abs(v)); for (let i = 0; i < n; i++) d[i] *= 0.95 / p * Math.min(1, (n - i) / (sr * 0.01)); return d; }
         function playWhip(far) {
             const vol = far == null ? 1 : Math.pow(Math.max(0, 1 - far / (300 * HEAR.k)), 2); if (vol < 0.02) return;
             if (audioCtx.state === 'suspended') audioCtx.resume();
-            const t0 = audioCtx.currentTime + 0.55, n = Math.floor(audioCtx.sampleRate * 0.12), buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate), d = buf.getChannelData(0);
-            for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);
-            for (const dt0 of [0, 0.35]) {
-                const src = audioCtx.createBufferSource(), hp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
-                src.buffer = buf; hp.type = 'highpass'; hp.frequency.value = 1400; g.gain.value = 0.9 * vol;
-                src.connect(hp); hp.connect(g); g.connect(AUDIO_OUT); src.start(t0 + dt0);
-            }
+            const now = audioCtx.currentTime, sr = audioCtx.sampleRate; while (FOUETS.length < 4) { const d = fouetCalc(sr), b = audioCtx.createBuffer(1, d.length, sr); b.getChannelData(0).set(d); FOUETS.push(b); }
+            FOUET_T.forEach((tc, i) => { const t0 = now + tc, src = audioCtx.createBufferSource(), lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain(), ec = audioCtx.createGain();
+                src.buffer = FOUETS[Math.floor(Math.random() * FOUETS.length)]; src.playbackRate.value = 0.94 + Math.random() * 0.12; lp.type = 'lowpass'; lp.frequency.value = far == null ? 16000 : 1500 + 11000 * vol; g.gain.value = (i ? 0.95 : 0.8) * vol; ec.gain.value = 0.55;
+                src.connect(lp); lp.connect(g); g.connect(AUDIO_OUT); g.connect(ec); try { ec.connect(forestReverb(AUDIO_OUT)); } catch (e) {} src.start(t0);
+                if (far == null || far < 12) { const s = audioCtx.createBufferSource(), nb = audioCtx.createBuffer(1, Math.floor(sr * 0.24), sr), q = nb.getChannelData(0); for (let k = 0; k < q.length; k++) q[k] = Math.random() * 2 - 1;
+                    const bp = audioCtx.createBiquadFilter(), sg = audioCtx.createGain(); s.buffer = nb; bp.type = 'bandpass'; bp.Q.value = 1.6; bp.frequency.setValueAtTime(350, t0 - 0.22); bp.frequency.exponentialRampToValueAtTime(3200, t0); sg.gain.setValueAtTime(0.0001, t0 - 0.22); sg.gain.exponentialRampToValueAtTime(0.16 * vol, t0 - 0.02); sg.gain.linearRampToValueAtTime(0.0001, t0 + 0.01); s.connect(bp); bp.connect(sg); sg.connect(AUDIO_OUT); s.start(t0 - 0.22); } });   // le sifflement
         }
         function rompreChiens() {
             if (refugeRompre()) return;
             if (state.inAbois) return;
-            playVoice(); playWhip(); setTimeout(() => horseSpook('fouet'), 500);
+            playVoice(); playWhip(); fouetMoi(pack.filter(h => h.mode === 'VOIE' && h.mesh.position.distanceTo(camera.position) <= CONFIG.rompreRange)); setTimeout(() => horseSpook('fouet'), 620);
             const c = camera.position, L = LVL();
             let nChange = 0, nGood = 0, nContre = 0;
             for (const h of pack) {
@@ -30489,7 +30560,7 @@ void main() { vT = uv;
             const S = state.botteStats || (state.botteStats = { n: 0, chiens: 0, bons: 0, echap: 0, lache: 0 });
             if (!n && held.length) { botteLacher(); return; }
             if (!n) { showAlert('À LA BOTTE : AUCUN CHIEN PRÈS DE VOUS — PORTEZ-VOUS SUR LES CHIENS (OU RALLIEZ-LES, R)'); return; }
-            playVoice(); if (nV) { playWhip(); setTimeout(() => horseSpook('fouet'), 500); }
+            playVoice(); if (nV) { playWhip(); fouetMoi(); setTimeout(() => horseSpook('fouet'), 620); }
             for (const h of pack) if (h.mode === 'BOTTE' && h.mesh.userData.gltf) h.mesh.userData.gltf.headUp = 1.4;
             S.n++; S.chiens += n; S.bons += nG; state.botteT0 = state.elapsed; if (nChg) (state.chgStats || (state.chgStats = { refus: 0, stop: 0, rallies: 0, temoins: 0 })).stop += nChg; changeRespite(nChg);
             const tot = n + held.length;
@@ -30635,7 +30706,7 @@ void main() { vT = uv;
                 let r = 0; const lead = state.packLeadHound && onTrueVoie(state.packLeadHound) ? state.packLeadHound : null;
                 for (const h of pack) { if (!(h.mode === 'VOIE' && h.prey) || h.mesh.position.distanceTo(vp) > 45 || (h.valetT || 0) > state.elapsed) continue;
                     h.valetT = state.elapsed + 60; if (Math.random() < 0.7) { h.prey = null; h.mode = 'RALLIE'; h.rallyTo = lead; h.chgStop = true; h.corrections = (h.corrections || 0) + 1; h.temptCooldown = 30; r++; } }
-                if (r) { v.cnt.rompus += r; changeRespite(r); playWhip(Math.hypot(vp.x - camera.position.x, vp.z - camera.position.z)); if (state.elapsed - v.rompT > 30) { v.rompT = state.elapsed; showBanner(`${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change et les renvoie à la tête.`, 4); chron('valetrompt', `${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change`, v.x, v.z); } }
+                if (r) { v.cnt.rompus += r; changeRespite(r); fouetSuiveur(v); playWhip(Math.hypot(vp.x - camera.position.x, vp.z - camera.position.z)); if (state.elapsed - v.rompT > 30) { v.rompT = state.elapsed; showBanner(`${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change et les renvoie à la tête.`, 4); chron('valetrompt', `${v.name} arrête ${r} chien${r > 1 ? 's' : ''} au change`, v.x, v.z); } }
             }
         }
         // --- les cartes : glisser pour déplacer, molette (ou + / −) pour zoomer, double-clic pour recentrer ; en lieu réel, le Plan IGN en fond ---
@@ -31776,7 +31847,7 @@ void main() { vT = uv;
             const R = state.refuge; if (!R || R.phase !== 'SERRE') return false;
             const c = camera.position, a = animalGroup.position, d = Math.hypot(c.x - a.x, c.z - a.z);
             if (d > 70) { showAlert(`TROP LOIN POUR ROMPRE (${Math.round(d * DIST_K)} M) : APPROCHEZ-VOUS DES CHIENS, À LA MAISON`); return true; }
-            playVoice(); playWhip(); setTimeout(() => horseSpook('fouet'), 500);
+            playVoice(); playWhip(); fouetMoi(); setTimeout(() => horseSpook('fouet'), 620);
             let n = 0; for (const h of pack) if (!['REPOS', 'CAMION'].includes(h.mode)) { h.mode = 'TENU'; h.prey = null; n++; }
             R.phase = 'ROMPU'; R.rompuT = state.elapsed;
             chron('rompre', `Vous rompez les chiens devant ${R.kind === 'FERME' ? 'la ferme' : R.kind === 'VILLAGE' ? 'les maisons' : 'la propriété'} ; les valets les prennent à la main`, c.x, c.z);
