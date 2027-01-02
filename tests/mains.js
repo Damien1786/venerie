@@ -12,7 +12,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     const g = buildHumanPerson('TENUE', false, {}); st.add(g); const A = g.userData.anim; humanAnim(g, 0, 1); { const e = armFor(lifeCal(false), 0.15, -0.35, 0.9); hset(A, 'upperarm_r', e.rz, e.ry, 0); } g.updateMatrixWorld(true); g.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; });
     const hb = A.b.hand_r.b, w = n => A.by[n + '_r'].getWorldPosition(new V()); const cols = [['ouverte', 0], ['au repos', 0.35], ['à demi', 0.8], ['fermée', 1.5]];
     const vues = (j0, sd) => cols.forEach(([t, a], i) => { handCurl(A, sd, a); g.updateMatrixWorld(true); const k = A.by['middle_01_' + sd].getWorldPosition(new V()), h = A.b['hand_' + sd].b.getWorldPosition(new V()), i1 = A.by['index_01_' + sd].getWorldPosition(new V()), p1 = A.by['pinky_01_' + sd].getWorldPosition(new V());
-      const ax = k.clone().sub(h).normalize(), tr = i1.clone().sub(p1); tr.addScaledVector(ax, -tr.dot(ax)).normalize(); const no = ax.clone().cross(tr).normalize(), c = h.clone().lerp(k, 0.95);
+      const ax = k.clone().sub(h).normalize(), tr = i1.clone().sub(p1); tr.addScaledVector(ax, -tr.dot(ax)).normalize(); const no = ax.clone().cross(tr).normalize().multiplyScalar(sd === 'r' ? -1 : 1), c = h.clone().lerp(k, 0.95);
       [['dos', no.clone().multiplyScalar(-1)], ['paume', no], ['côté pouce', tr]].forEach(([n, d], j) => { const cam = new THREE.PerspectiveCamera(30, 1, 0.02, 20); cam.position.copy(c).addScaledVector(d, 0.42).addScaledVector(ax, 0.06); cam.up.copy(ax).negate(); cam.lookAt(c); put(i, j0 + j, `${t} — ${n}`, cam); }); });
     vues(0, 'r');
     // le poing de la vue subjective, sous deux angles, avec les pattes tenues
