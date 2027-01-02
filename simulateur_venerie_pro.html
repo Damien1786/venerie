@@ -15423,7 +15423,7 @@ void main() { vT = uv;
             HUMAN.wid = wid; HUMAN.nw = nw; HUMAN.nb = nb.map(x => Int32Array.from(x)); HUMAN.wcls = wcls; HUMAN.wtorso = wtorso; HUMAN.headV = headV;
             HUMAN.sm = sm; HUMAN.cls = cls; HUMAN.img = sm.material.map.image;
             for (const pose of ['SEAT', 'STAND']) HUMAN.poses[pose] = humanBake(sm, pose);
-            { const B = humanBake(sm, 'BIND'); B.geo.setAttribute('skinIndex', sm.geometry.attributes.skinIndex); B.geo.setAttribute('skinWeight', sm.geometry.attributes.skinWeight); HUMAN.skinGeo = B.geo; HUMAN.root = scene;
+            { const B = humanBake(sm, 'BIND'); B.geo.setAttribute('skinIndex', sm.geometry.attributes.skinIndex); B.geo.setAttribute('skinWeight', sm.geometry.attributes.skinWeight); HUMAN.skinGeo = B.geo; HUMAN.root = scene; try { visageMorphs(B.geo); } catch (e) { console.warn('visage', e); }
               // (v9.92) le galbe de la cuisse habillée, du haut au genou (8 tranches) : la jupe de la redingote s'en écarte à chaque image au lieu de se laisser traverser
               HUMAN.legV = legV; HUMAN.spineV = spineV; scene.updateMatrixWorld(true); const by = {}, BP = B.geo.attributes.position; bones.forEach(b => by[b.name] = b); HUMAN.thighR = {};
               // (v9.93) et par secteur autour de l'os (12 secteurs) : la cuisse n'est pas ronde — la fesse et l'ischio débordent derrière, le côté est plat ; un fût rond du rayon de la fesse repoussait le drap sur les hanches (la cloche vue de dos)
@@ -15578,6 +15578,10 @@ void main() { vT = uv;
             const uk = !U.normalized ? 1 : U.array instanceof Uint16Array ? 65535 : U.array instanceof Uint8Array ? 255 : 1;
             const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d'); o.drawImage(img, 0, 0, W, H);
             if (C.hair != null && HUMAN.headV && HUMAN.skinGeo) humanHairPaint(o, W, H, C.hair, U, uk, I);
+            // (v10.79) les yeux bruns du modèle tiraient sur le rouge : ramenés au brun
+            for (const L of (HUMAN.skinGeo && HUMAN.skinGeo.userData.yeux) || []) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const i of L) { const u = U.getX(i) / uk * W, v = U.getY(i) / uk * H; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); } x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); const w = Math.min(W - x0, Math.ceil(x1) - x0), h = Math.min(H - y0, Math.ceil(y1) - y0); if (w < 2 || h < 2) continue;
+                const D = o.getImageData(x0, y0, w, h), d = D.data; for (let k = 0; k < d.length; k += 4) { const r = d[k], g2 = d[k + 1], b2 = d[k + 2]; if (r > 12 && r < 190 && r > g2 * 1.5 && r > b2 * 1.5) { d[k + 1] = g2 + (r * 0.66 - g2) * 0.9; d[k + 2] = b2 + (r * 0.4 - b2) * 0.9; } } o.putImageData(D, x0, y0); }
+            { const B = HUMAN.skinGeo && HUMAN.skinGeo.userData.bouche, nT0 = I ? I.count / 3 : 0; if (B && nT0) { o.fillStyle = 'rgba(38,10,8,0.85)'; o.beginPath(); for (let t = 0; t < nT0; t++) { const a = I.getX(t * 3), b = I.getX(t * 3 + 1), c = I.getX(t * 3 + 2); if (!B.has(a) || !B.has(b) || !B.has(c)) continue; o.moveTo(U.getX(a) / uk * W, U.getY(a) / uk * H); o.lineTo(U.getX(b) / uk * W, U.getY(b) / uk * H); o.lineTo(U.getX(c) / uk * W, U.getY(c) / uk * H); o.closePath(); } o.fill('nonzero'); } }   // (le fond de la bouche, dans l'ombre)
             const lay = document.createElement('canvas'); lay.width = W; lay.height = H; const x = lay.getContext('2d'); x.lineJoin = 'round'; x.lineWidth = 3;
             const col = [null, C.coat, C.cuffs, C.gilet, C.cravat, C.glove, C.breech, C.boot].map(h => h == null ? null : '#' + new THREE.Color(h).getHexString());
             let vel = null, vx = null; if (C.velours) { vel = document.createElement('canvas'); vel.width = W; vel.height = H; vx = vel.getContext('2d'); vx.fillStyle = vx.strokeStyle = '#000'; vx.lineJoin = 'round'; vx.lineWidth = 3; }
@@ -15729,6 +15733,72 @@ void main() { vT = uv;
             }
         }
         function visibleChain(o) { while (o) { if (o.visible === false) return false; o = o.parent; } return true; }
+        // (v10.79) LE VISAGE : huit mouvements taillés dans le visage même du modèle (les mêmes muscles que les nôtres), dosés pour chaque personne :
+        //     0 le sourire, 1 les paupières, 2 les sourcils levés, 3 la bouche entrouverte, 4 les sourcils froncés, 5 les joues gonflées du sonneur, 6 et 7 le regard (de côté, en hauteur)
+        function visageMorphs(geo) {
+            const P = geo.attributes.position, n = P.count, V = THREE.Vector3, M = Array.from({ length: 8 }, () => new Float32Array(n * 3)), G = (d, r) => Math.exp(-d * d / (r * r)), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+            // les yeux et les sourcils sont des pièces à part (48 et 63 points de chaque côté) : on les retrouve par leurs liaisons
+            const key = new Map(), rep = new Int32Array(n), par = new Int32Array(n); for (let i = 0; i < n; i++) { par[i] = i; if (P.getY(i) < 0.8) { rep[i] = i; continue; } const k = Math.round(P.getX(i) * 1e5) + ',' + Math.round(P.getY(i) * 1e5) + ',' + Math.round(P.getZ(i) * 1e5); let r = key.get(k); if (r === undefined) key.set(k, r = i); rep[i] = r; }
+            const f = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }, I = geo.index; if (!I) return null; for (let t = 0; t < I.count; t += 3) { const a = f(rep[I.getX(t)]); par[f(rep[I.getX(t + 1)])] = a; par[f(rep[I.getX(t + 2)])] = f(a); }
+            const T = new Map(); for (let i = 0; i < n; i++) { const c = f(rep[i]); if (!T.has(c)) T.set(c, []); T.get(c).push(i); }
+            const boite = L => { const b = new THREE.Box3(), v = new V(); for (const i of L) b.expandByPoint(v.fromBufferAttribute(P, i)); return b; }, yeux = [], sour = []; let peau = null; for (const L of T.values()) { if (L.length > 5000) { peau = L; continue; } if (L.length < 30 || L.length > 120) continue; const b = boite(L), s = b.getSize(new V()); (s.y > 0.012 ? yeux : sour).push({ L, b, c: b.getCenter(new V()), r: s.y / 2 }); }
+            if (!peau || yeux.length !== 2) return null; const ey = (yeux[0].c.y + yeux[1].c.y) / 2, ez = Math.abs(yeux[0].c.z);
+            // la bouche : la ligne des lèvres (le creux entre elles, au milieu), et les coins
+            // (les quatre corps ont le même maillage : 554, le bas de la lèvre du haut ; 694, le haut de celle du bas ; 448, le coin) ; chaque point est de la lèvre dont il est le plus proche en suivant la peau
+            const yL = (P.getY(554) + P.getY(694)) / 2, yC = P.getY(448), a = Math.abs(P.getZ(448)) + 0.0003; if (Math.abs(yL - (ey - 0.0395)) > 0.008 || a < 0.01 || a > 0.016) return null;
+            const nbr = new Map(); for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map(k => rep[I.getX(t + k)]); if (P.getX(q[0]) < 0.04 || P.getY(q[0]) < 0.8) continue; for (const u of q) { let s = nbr.get(u); if (!s) nbr.set(u, s = new Set()); for (const v of q) if (v !== u) s.add(v); } }
+            const DB = new Map(), marche = s0 => { const D = new Map([[s0, 0]]); let F2 = [s0]; for (let k = 1; k < 26 && F2.length; k++) { const N2 = []; for (const u of F2) for (const v of nbr.get(u) || []) if (!D.has(v)) { D.set(v, k); N2.push(v); } F2 = N2; } return D; }, DH = marche(rep[554]), DL = marche(rep[694]); const estBas = (i, y) => { const h = DH.get(rep[i]), l = DL.get(rep[i]); return h == null && l == null || h === l ? y < yL : h == null ? true : l == null ? false : l < h; };
+            const put = (m, i, x, y, z) => { m[i * 3] += x; m[i * 3 + 1] += y; m[i * 3 + 2] += z; };
+            for (const i of peau) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < yL - 0.05 || x < 0.035) continue; const s = z < 0 ? -1 : 1, az = Math.abs(z), face = sm(0.045, 0.06, x);
+                // le sourire : les coins s'écartent, montent et reculent le long des dents ; les lèvres s'étirent ; la pommette se gonfle et remonte ; la paupière du bas suit
+                { const dc = Math.hypot(y - yC, az - a), w = G(dc, a * 0.8) * face, e = sm(0, a, az); put(M[0], i, -0.0018 * w, 0.0044 * w, s * 0.0038 * w);
+                  const wl = G(y - yL, a * 0.45) * G(az, a * 0.75) * face; put(M[0], i, -0.0011 * wl, 0.0010 * wl, 0);
+                  const dp = Math.hypot((y - (yL + 0.019)) * 0.9, az - ez * 1.22), wp = G(dp, 0.0095) * face; put(M[0], i, 0.0016 * wp, 0.0021 * wp, s * 0.0008 * wp);
+                  const dn = Math.hypot((y - (yL + 0.0095)) * 0.8, az - a * 1.05), wn = G(dn, 0.0042) * face; put(M[0], i, -0.0007 * wn, 0.0011 * wn, s * 0.0016 * wn); }
+                // la bouche qui s'ouvre : la lèvre du bas et le menton descendent, celle du haut à peine
+                { const k = Math.sqrt(Math.max(0, 1 - Math.pow(az / (a * 1.02), 2))), bas = estBas(i, y), w = bas ? (1 - sm(0.028, 0.045, yL - y)) * (k * G(Math.max(0, yL - y - 0.003), 0.014) * 0.7 + 0.3 * G(az, a * 1.9) * sm(0, a * 0.5, Math.hypot(az - a, y - yC))) * face : 0; if (bas) put(M[3], i, -0.0007 * w, -0.0048 * w, 0); else { const wu = k * G(y - yL, 0.0045) * face; put(M[3], i, 0, 0.0012 * wu, 0); } }
+                // les joues gonflées, les lèvres serrées : il sonne
+                { const dj = Math.hypot((y - (yL + 0.004)) * 0.9, az - a * 1.75), w = G(dj, 0.0105) * sm(0.03, 0.05, x); put(M[5], i, 0.0024 * w, 0, s * 0.0042 * w); const wc = G(Math.hypot(y - yL, az - a), a * 0.5) * face; put(M[5], i, 0.0005 * wc, 0, -s * 0.0024 * wc); }
+                // le front et la racine du nez
+                { const db = Math.hypot((y - (ey + 0.0125)) * 0.9, az - ez), w = G(db, 0.0095) * face; put(M[2], i, 0, 0.0034 * w, 0); const di = Math.hypot(y - (ey + 0.0105), az - ez * 0.45), wi = G(di, 0.0065) * face; put(M[4], i, 0.0005 * wi, -0.0021 * wi, -s * 0.0018 * wi); }
+            }
+            for (const e of yeux) { const C = e.c, r = e.r, L = []; for (const i of peau) { const dx = P.getX(i) - C.x, dy = P.getY(i) - C.y, dz = P.getZ(i) - C.z; if (dx > -r * 0.2 && Math.hypot(dx, dy, dz) < r * 2.1) L.push([i, dx, dy, dz]); }
+                // le bord des paupières : par tranche, le premier point au-dessus et au-dessous du milieu de la fente, devant le globe
+                const bord = L.filter(q => q[1] > r * 0.45 && Math.hypot(q[1], q[2], q[3]) < r * 1.28), NB = 9, hi = new Float32Array(NB).fill(1e9), lo = new Float32Array(NB).fill(-1e9), w0 = r * 0.82, yF = -r * 0.22; for (const q of bord) { const b = Math.round((q[3] / w0 + 1) / 2 * (NB - 1)); if (b < 0 || b >= NB) continue; if (q[2] > yF) hi[b] = Math.min(hi[b], q[2]); else lo[b] = Math.max(lo[b], q[2]); }
+                const lisse = T2 => { let n0 = 0, S1 = 0, S2 = 0, S3 = 0, S4 = 0, Y0 = 0, Y1 = 0, Y2 = 0; for (let b = 0; b < NB; b++) { const v = T2[b], u = b / (NB - 1) * 2 - 1; if (Math.abs(v) > 1) continue; n0++; S1 += u; S2 += u * u; S3 += u ** 3; S4 += u ** 4; Y0 += v; Y1 += v * u; Y2 += v * u * u; } if (n0 < 5) return; const m = new THREE.Matrix3().set(S4, S3, S2, S3, S2, S1, S2, S1, n0).invert(), q = new V(Y2, Y1, Y0).applyMatrix3(m); for (let b = 0; b < NB; b++) { const u = b / (NB - 1) * 2 - 1; T2[b] = q.x * u * u + q.y * u + q.z; } }; lisse(hi); lisse(lo);   // (une courbe lisse : la fente de l'œil)
+                const val = (T2, z, d) => { const u = Math.max(0, Math.min(NB - 1, (z / w0 + 1) / 2 * (NB - 1))), b = Math.floor(u), g = u - b, p = T2[b], q = T2[Math.min(NB - 1, b + 1)], ok = v => Math.abs(v) < 1; return ok(p) && ok(q) ? p * (1 - g) + q * g : ok(p) ? p : ok(q) ? q : d; };
+                for (const [i, dx, dy, dz] of L) { if (Math.abs(dz) > r * 1.5) continue; const h = val(hi, dz, r * 0.15), l = val(lo, dz, -r * 0.5), dans = 1 - sm(r * 0.75, r * 1.45, Math.abs(dz));
+                    if (dy > (h + l) / 2) { const pli = h + r * 0.62, w = dans * (dy <= h ? 1 : 1 - sm(h, pli, dy)); if (w > 0) { const ny = dy + (l - h) * 0.94 * w, R0 = Math.hypot(dx, dy), R1 = Math.max(R0, r * 1.06), nx = w > 0.3 ? Math.max(dx, Math.sqrt(Math.max(0, R1 * R1 - ny * ny - dz * dz * 0.25))) : dx; put(M[1], i, (nx - dx) * w, (ny - dy), 0); } }
+                    else { const w = dans * (1 - sm(0, r * 0.7, l - dy)); put(M[1], i, 0, (h - l) * 0.08 * w, 0); put(M[0], i, 0.0004 * w, (h - l) * 0.24 * w, 0); } }
+                // le regard : le globe tourne (16° au plus de côté, 11° en hauteur)
+                for (const i of e.L) { const dx = P.getX(i) - C.x, dy = P.getY(i) - C.y, dz = P.getZ(i) - C.z, t1 = 0.28, t2 = 0.19; put(M[6], i, dx * (Math.cos(t1) - 1), 0, -dx * Math.sin(t1)); put(M[7], i, dx * (Math.cos(t2) - 1), dx * Math.sin(t2), 0); } }
+            for (const b of sour) for (const i of b.L) { const az = Math.abs(P.getZ(i)), s = P.getZ(i) < 0 ? -1 : 1, k = 1 - sm(ez * 0.35, ez * 1.1, az); put(M[2], i, 0.0002, 0.0036 - 0.0008 * k, 0); put(M[4], i, 0.0006 * k, -0.0026 * k, -s * 0.0018 * k); put(M[0], i, 0, 0.0005, 0); }
+            // le bord des sourcils (une petite feuille posée sur la peau) rentre sous la peau : plus de liseré blanc
+            for (const b of sour) { const S0 = new Set(b.L), E2 = new Map(); for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map(k => I.getX(t + k)); if (!S0.has(q[0])) continue; for (let k = 0; k < 3; k++) { const u = rep[q[k]], v = rep[q[(k + 1) % 3]], c = Math.min(u, v) * 1e6 + Math.max(u, v); E2.set(c, (E2.get(c) || 0) + 1); } } const B2 = new Set(); for (const [c, k] of E2) if (k === 1) { B2.add(Math.floor(c / 1e6)); B2.add(c % 1e6); } for (const i of b.L) if (B2.has(rep[i])) P.setX(i, P.getX(i) - 0.0022); }
+            geo.userData.yeux = yeux.map(e => e.L); geo.userData.dents = { y: yL, x: P.getX(554) }; geo.userData.bouche = new Set(peau.filter(i => { const y = P.getY(i), z = P.getZ(i); return Math.abs(z) < a * 1.05 && Math.abs(y - yL) < 0.0125 && P.getX(i) < P.getX(554) - 0.0006 - 34 * z * z && P.getX(i) > 0.045; }));
+            geo.morphAttributes.position = M.map(m => new THREE.BufferAttribute(m, 3)); geo.morphTargetsRelative = true; return M;
+        }
+        // le visage d'une personne, à chaque image. hum : 'JOIE' (ravi), 'CONTENT' ; sinon son humeur du moment, qui change ; il cligne des yeux, ses yeux partent avant la tête
+        function visageTick(g, A, L, dt, o, wy, wp, kind) {
+            const sk = A.sk, I = sk && sk.morphTargetInfluences; if (!I || I.length < 8) return; const w = sk.getWorldPosition(_vsP); if ((w.x - camera.position.x) ** 2 + (w.z - camera.position.z) ** 2 > 900) return;
+            const F = L.vis || (L.vis = { hT: 0, h: 0, sT: 1 + Math.random() * 3, cT: Math.random() * 4, c: -1, gT: 0, gx: 0, gy: 0, b: 0, fr: Math.random() < 0.25 ? 0.25 : 0 }), to = (i, v, r) => { I[i] += (v - I[i]) * Math.min(1, dt * r); }, joie = o.humeur === 'JOIE', son = kind === 'SONNE' && L.sonK > 0.85, parle = kind === 'CAUSE' && o.cont === 'CAUSE';
+            F.hT -= dt; if (F.hT <= 0) { F.hT = 5 + Math.random() * 11; F.h = Math.random() < 0.45 ? 0.25 + Math.random() * 0.4 : Math.random() * 0.15; F.b = Math.random() < 0.3 ? 0.5 + Math.random() * 0.4 : 0; }
+            const t = L.t, rit = joie ? 0.5 + 0.5 * Math.sin(t * 0.9) : 0;
+            to(0, son ? 0 : joie ? 1.15 + 0.15 * rit : o.humeur === 'CONTENT' ? 0.45 + F.h * 0.5 : F.h, joie ? 3 : 1.6);
+            if ((joie || parle) && !A.dents) visageDents(A); if (A.dents) A.dents.visible = I[3] > 0.05;
+            to(3, son ? 0 : joie ? 0.35 + 0.3 * rit : parle ? Math.max(0, 0.45 * Math.sin(t * 11.3) + 0.35 * Math.sin(t * 7.1 + 1) + 0.15) : 0, parle ? 18 : 4);
+            to(2, joie ? 0.55 + 0.3 * rit : parle ? 0.35 * Math.max(0, Math.sin(t * 1.7)) : F.b * Math.max(0, Math.sin(t * 0.8)), 3); to(4, son ? 0.35 : joie ? 0 : F.fr, 2); to(5, son ? 0.75 + 0.25 * Math.sin(t * 5.3) : 0, 6);
+            F.cT -= dt; if (F.cT <= 0) { F.c = 0; F.cT = Math.random() < 0.15 ? 0.35 : 2.2 + Math.random() * 4; } let cl = 0; if (F.c >= 0) { F.c += dt; cl = F.c < 0.07 ? F.c / 0.07 : F.c < 0.11 ? 1 : Math.max(0, 1 - (F.c - 0.11) / 0.13); if (F.c > 0.25) F.c = -1; } I[1] = Math.max(cl, joie ? 0.12 : son ? 0.18 : 0.03);
+            F.gT -= dt; if (F.gT <= 0) { F.gT = 0.5 + Math.random() * 2.2; const k = o.look ? 0.22 : 0.6; F.gx = (Math.random() - 0.5) * 2 * k; F.gy = (Math.random() - 0.5) * k; }
+            const gx = Math.max(-1, Math.min(1, (wy - L.hy) / 0.28 + F.gx)), gy = Math.max(-1, Math.min(0.9, (wp - L.hp) / 0.19 + F.gy)); to(6, gx, 22); to(7, gy, 22);
+        }
+        const _vsP = new THREE.Vector3();
+        // les dents du haut, derrière les lèvres : posées sur l'os de la tête au premier rire ou à la première parole, de près seulement
+        function visageDents(A) {
+            const sk = A.sk, D = sk && sk.geometry.userData.dents, bi = sk && sk.skeleton.bones.findIndex(b => b.name === 'head'); if (!D || bi < 0) return A.dents = { visible: false }; const pos = [], idx = [], N = 22, x0 = D.x - 0.0016;
+            for (let j = 0; j <= N; j++) { const z = (j / N * 2 - 1) * 0.0128, r = 0.00012 * Math.abs(Math.sin(j / N * 11 * Math.PI)); for (const [dx, y] of [[0, D.y + 0.006], [r, D.y + 0.001], [r - 0.0002, D.y - 0.0013 + 0.0012 * (z / 0.0128) ** 2], [-0.0015, D.y - 0.001]]) pos.push(x0 - 36 * z * z + dx, y, z); if (j < N) for (let k = 0; k < 3; k++) { const a = j * 4 + k; idx.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); } }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.applyMatrix4(sk.skeleton.boneInverses[bi]); g.computeVertexNormals(); const m = new THREE.Mesh(g, visageDents.m || (visageDents.m = new THREE.MeshStandardMaterial({ color: 0xc9c0ab, roughness: 0.4, side: THREE.DoubleSide }))); sk.skeleton.bones[bi].add(m); return A.dents = m;
+        }
         // les os animés, et les axes de leurs rotations (autour des axes du modèle, exprimés dans le repère de leur parent, pris debout)
         function humanAnimSetup(by, root) {
             root.updateMatrixWorld(true); const qp = new THREE.Quaternion(), qr = new THREE.Quaternion(), A = { by, b: {}, ph: Math.random(), amp: 0, v: 0 };
@@ -16213,13 +16283,77 @@ void main() { vT = uv;
         }
         // les doigts repliés (autour de l'axe propre de chaque phalange), le pouce par-dessus ; a = 0 : la main au repos
         const _hcq = new THREE.Quaternion(), _hcx = new THREE.Vector3(1, 0, 0), _hcy = new THREE.Vector3(0, 1, 0);
-        function handCurl(A, sd, a) {
+        function handCurl(A, sd, a, pouce) {
             const K = 'fq_' + sd; if (!A[K]) { A[K] = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (let i = 1; i <= 3; i++) { const b = A.by && A.by[f + '_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 1 ? 0.95 : i === 2 ? 1.2 : 0.65]); }   // (v9.91) un vrai poing (a = 1,5) : 83° à la jointure, 100° au milieu, 57° au bout — le bout du doigt vient sur la paume, sans y entrer
-                for (let i = 1; i <= 3; i++) { const b = A.by && A.by['thumb_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 1 ? -0.02 : i === 2 ? 0.53 : 0.72, i === 1 ? (sd === 'r' ? -0.1 : 0.1) : 0]); } }   // (v10.79) le pouce se plie lui aussi : sa pulpe vient se poser en travers de l'index et du majeur
+                for (let i = 1; i <= 3; i++) { const b = A.by && A.by['thumb_0' + i + '_' + sd]; if (b) A[K].push([b, b.quaternion.clone(), i === 1 ? -0.02 : i === 2 ? 0.53 : 0.72, i === 1 ? (sd === 'r' ? -0.1 : 0.1) : 0, true]); } }   // (v10.79) le pouce se plie lui aussi : sa pulpe vient se poser en travers de l'index et du majeur
             if (!A.mounted && a < (A.mainR || 0)) a = A.mainR;
-            for (const [b, q, k, y] of A[K]) { b.quaternion.copy(q); if (a && y) b.quaternion.multiply(_hcq.setFromAxisAngle(_hcy, a * y)); if (a) b.quaternion.multiply(_hcq.setFromAxisAngle(_hcx, a * k)); }
+            for (const [b, q, k, y, th] of A[K]) { b.quaternion.copy(q); const a1 = a; if (th && pouce != null) a = pouce; if (a && y) b.quaternion.multiply(_hcq.setFromAxisAngle(_hcy, a * y)); if (a) b.quaternion.multiply(_hcq.setFromAxisAngle(_hcx, a * k)); a = a1; }
         }
         function armFor(C, x, y, z) { let b = null, bd = -9; for (const e of C.arm) { const d = e.d.x * x + e.d.y * y + e.d.z * z; if (d > bd) { bd = d; b = e; } } return b; }
+        // (v10.79) LES ATTITUDES : au repos, personne ne reste les bras le long du corps. Chacun a ses habitudes (les mains dans le dos, une main sur la hanche, à la boutonnière, les mains jointes devant,
+        //     les bras croisés), en change de temps en temps, et fait de petits gestes (la casquette, la montre, les mains qu'on frotte quand il fait froid) ; le poids passe d'une jambe sur l'autre
+        const ATT_BRAS = ['upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r'], ATT = { ok: false, P: {} }, _atq = new THREE.Quaternion(), _atq2 = new THREE.Quaternion();
+        function attitudesCal() {   // les poses, calculées une fois sur un corps debout : de combien tourne chaque os du bras, et le pli des doigts
+            if (ATT.ok) return ATT.P; ATT.ok = true;
+            try {
+                const g = buildPerson('TENUE', false, { trompe: false, body: 'piqueux' }), A = g.userData.anim, V = THREE.Vector3; if (!A || !A.by || !A.by.index_01_r) return ATT.P; humanAnim(g, 0, 1); g.updateMatrixWorld(true); POIDS.T = poidsCal(g, A); g.updateMatrixWorld(true); const a = _axes(g), w = n => A.b[n].b.getWorldPosition(new V()), e = w('upperarm_l').y / 1.53;
+                const pose = (nom, D, moi) => { for (const n of ATT_BRAS) hset(A, n, 0, 0, 0); handCurl(A, 'l', 0); handCurl(A, 'r', 0); const C = {}; for (const sd of ['l', 'r']) { const d = D[sd]; if (!d) continue; const s = sd === 'l' ? 1 : -1, o = w((d.de || 'thigh') + '_' + sd).addScaledVector(a.f, d.p[0] * e).addScaledVector(a.g, s * d.p[1] * e).addScaledVector(a.up, d.p[2] * e), dir = u => _dir(a, u[0], s * u[1], u[2]);
+                        poingTient(A, sd, o, dir(d.x), dir(d.y), dir(d.c), d.pli, d.pouce, (A2, s2) => A2.b['hand_' + s2].b.getWorldPosition(new V())); C[sd] = [d.pli, d.pouce == null ? d.pli : d.pouce]; }
+                    ATT.P[nom] = { q: ATT_BRAS.map(n => D[n.slice(-1)] ? A.b[n].b.quaternion.clone().multiply(A.b[n].q0.clone().invert()) : null), C, moi }; };
+                // p : le poignet, depuis la hanche (ou l'épaule) — devant, en dehors, en haut (m) ; x : où vont les doigts ; y : de l'auriculaire vers l'index ; c : le coude
+                pose('DOS', { l: { p: [-0.235, -0.03, 0.05], x: [-0.05, -0.95, -0.25], y: [0.1, -0.2, 1], c: [-0.45, 1, -0.2], pli: 0.55 }, r: { p: [-0.265, -0.04, 0.01], x: [-0.05, -0.95, -0.15], y: [0.1, -0.2, 1], c: [-0.45, 1, -0.2], pli: 0.9 } });
+                pose('HANCHE_R', { r: { p: [-0.02, 0.15, 0.12], x: [0.8, -0.25, -0.5], y: [0.45, 0.2, 0.85], c: [-0.45, 1, 0], pli: 0.5, pouce: 0 } });
+                pose('HANCHE_L', { l: { p: [-0.02, 0.15, 0.12], x: [0.8, -0.25, -0.5], y: [0.45, 0.2, 0.85], c: [-0.45, 1, 0], pli: 0.5, pouce: 0 } });
+                pose('DEUX_HANCHES', { l: { p: [-0.02, 0.15, 0.12], x: [0.8, -0.25, -0.5], y: [0.45, 0.2, 0.85], c: [-0.45, 1, 0], pli: 0.5, pouce: 0 }, r: { p: [-0.02, 0.15, 0.12], x: [0.8, -0.25, -0.5], y: [0.45, 0.2, 0.85], c: [-0.45, 1, 0], pli: 0.5, pouce: 0 } });
+                pose('BOUTONNIERE', { r: { de: 'upperarm', p: [0.2, -0.03, -0.25], x: [0.12, -0.85, 0.5], y: [0.2, 0.5, 0.85], c: [-0.2, 0.75, -0.8], pli: 0.75, pouce: 0.9 } });
+                pose('DEVANT', { l: { p: [0.255, 0.01, 0.02], x: [-0.02, -0.8, -0.55], y: [0.1, -0.55, 0.8], c: [-0.5, 0.85, -0.2], pli: 0.5 }, r: { p: [0.225, 0.0, 0.0], x: [-0.02, -0.8, -0.5], y: [0.1, -0.5, 0.8], c: [-0.5, 0.85, -0.2], pli: 0.95 } });
+                pose('CROISES', { l: { de: 'upperarm', p: [0.25, -0.24, -0.28], x: [-0.1, -1, 0.12], y: [0.05, 0.1, 1], c: [0.1, 0.9, -0.6], pli: 0.3 }, r: { de: 'upperarm', p: [0.285, -0.2, -0.235], x: [-0.25, -1, 0.05], y: [0.05, 0.1, 1], c: [0.1, 0.9, -0.5], pli: 0.3 } });
+                pose('CASQUETTE', { r: { de: 'upperarm', p: [0.15, -0.085, 0.175], x: [0.2, -0.75, 0.6], y: [0.35, -0.6, -0.7], c: [0.25, 1, -0.5], pli: 0.6, pouce: 0.5 } }, 2.4);
+                pose('MONTRE', { l: { de: 'upperarm', p: [0.27, -0.14, -0.2], x: [0.15, -1, 0.05], y: [0.75, 0.1, 0.55], c: [-0.1, 0.85, -0.7], pli: 0.7 } }, 3.2);
+                pose('FROTTE', { l: { p: [0.27, -0.02, 0.26], x: [0.85, -0.4, 0.2], y: [0.1, -0.1, 1], c: [-0.4, 0.8, -0.7], pli: 0.3 }, r: { p: [0.27, -0.02, 0.26], x: [0.85, -0.4, 0.2], y: [0.1, -0.1, 1], c: [-0.4, 0.8, -0.7], pli: 0.3 } }, 4);
+            } catch (e) { console.warn('attitudes', e); } return ATT.P;
+        }
+        // l'attitude d'une personne debout : ses bras glissent d'une pose à l'autre ; libre : ceux dont le bras est pris par un geste
+        function attitudeTick(g, A, L, dt, o, pris, marche) {
+            const P = attitudesCal(), T = L.att || (L.att = { t: Math.random() * 6, n: null, q: ATT_BRAS.map(() => new THREE.Quaternion()), W: { l: 0, r: 0 }, ge: null, gt: 8 + Math.random() * 20, pd: Math.random() < 0.5 ? 1 : -1, pk: 0, pt: 3 + Math.random() * 8, am: 0.75 + Math.random() * 0.5,
+                h: (() => { const H = Math.random() < 0.3 ? [] : ['DOS']; for (const n of ['DEVANT', 'HANCHE_R', 'HANCHE_L', 'BOUTONNIERE', 'CROISES', 'DEUX_HANCHES']) if (Math.random() < 0.45) H.push(n); return H.length > 1 ? H : H.concat(['DEVANT', 'HANCHE_L']); })() });
+            T.t -= dt; if (T.t <= 0) { T.t = 9 + Math.random() * 20; T.n = Math.random() < 0.16 ? null : T.h[Math.floor(Math.random() * T.h.length)]; }
+            T.gt -= dt; if (pris || marche) { T.ge = null; T.gt = Math.max(T.gt, 5); } else if (T.gt <= 0) { if (T.ge) { T.ge = null; T.gt = 14 + Math.random() * 30; } else { const froid = (typeof SNOW !== 'undefined' && !!SNOW) || !!(state.weather && /NEIGE|GEL|BRUME/.test(state.weather.key)); T.ge = Math.random() < (froid ? 0.6 : 0.15) ? 'FROTTE' : Math.random() < 0.55 && !o.nuTete ? 'CASQUETTE' : 'MONTRE'; T.gt = (P[T.ge] && P[T.ge].moi) || 2; } }
+            const D = P[T.ge || T.n], t = L.t, k = Math.min(1, dt * (T.ge ? 3.2 : 2)), W = T.W, lis = w => w * w * (3 - 2 * w);
+            if (o.arms) { W.l = W.r = 0; T.der = T.tou = null; }
+            else { for (let i = 0; i < 6; i++) { const q = D && D.q[i]; T.q[i].slerp(q || _atq2.identity(), k); }
+                // un geste (ou la marche) prend un bras : il part de l'attitude, sans saut ; l'autre bras garde la sienne
+                const M = pris ? T.tou || (T.tou = {}) : (T.tou = null); if (M && T.der) for (let i = 0; i < 6; i++) { const b = A.b[ATT_BRAS[i]]; if (b && b.b.quaternion.angleTo(T.der[i]) > 1e-4) M[i < 3 ? 'l' : 'r'] = true; }
+                for (const sd of ['l', 'r']) { const tenu = marche || (M && M[sd]), i0 = sd === 'l' ? 0 : 3; W[sd] = tenu ? (W[sd] < 0.02 ? 0 : W[sd] * Math.exp(-6 * dt)) : Math.min(1, W[sd] + dt * 1.1); const e = lis(W[sd]);
+                    for (let i = i0; i < i0 + 3; i++) { const b = A.b[ATT_BRAS[i]]; if (!b) continue; if (!tenu) { _atq.identity().slerp(T.q[i], e); b.b.quaternion.copy(b.q0).premultiply(_atq); continue; }
+                        if (!marche && T.der && b.b.quaternion.angleTo(T.der[i]) < 1e-5) b.b.quaternion.copy(b.q0); if (e > 0) b.b.quaternion.slerp(_atq.copy(T.q[i]).multiply(b.q0), e); }
+                    // rien n'est tout à fait immobile : un souffle dans les bras
+                    if (!tenu) { const s = T.am * e * (sd === 'l' ? 0.022 * Math.sin(t * 0.9) : 0.018 * Math.sin(t * 1.37 + 1)), u = A.b['upperarm_' + sd], v = A.b['lowerarm_' + sd]; if (u && v) { u.b.quaternion.premultiply(_atq.setFromAxisAngle(u.z, s + (T.ge === 'FROTTE' ? (sd === 'l' ? 0.1 : -0.1) * Math.sin(t * 11) : 0))); v.b.quaternion.premultiply(_atq.setFromAxisAngle(v.z, -0.8 * s)); } } }
+                if (!T.der) T.der = ATT_BRAS.map(() => new THREE.Quaternion()); for (let i = 0; i < 6; i++) { const b = A.b[ATT_BRAS[i]]; if (b) T.der[i].copy(b.b.quaternion); }
+                // les doigts bougent un peu
+                T.ft = (T.ft || 0) - dt; if (T.ft <= 0 && !pris && !marche) { T.ft = 0.07; for (const sd of ['l', 'r']) { const c = (D && D.C[sd]) || [A.mainR || 0.3, null], i = sd === 'l' ? 'cl' : 'cr', j = i + 'p'; T[i] = T[i] == null ? 0.3 : T[i] + (c[0] + 0.07 * Math.sin(t * 0.7 + (sd === 'l' ? 0 : 2)) - T[i]) * 0.2; T[j] = T[j] == null ? 0.3 : T[j] + ((c[1] == null ? c[0] : c[1]) - T[j]) * 0.2; handCurl(A, sd, T[i], T[j]); } L.armDirty = true; } }
+            // le poids du corps d'une jambe sur l'autre : la hanche descend du côté qui se repose, ce genou se plie, les épaules font l'inverse ; les pieds ne bougent pas (angles calculés une fois, attitudesPoids)
+            T.pt -= dt; if (T.pt <= 0) { T.pt = 6 + Math.random() * 13; T.pd = Math.random() < 0.15 ? 0 : T.pd > 0 ? -1 : T.pd < 0 ? 1 : Math.random() < 0.5 ? 1 : -1; }
+            const sonne = L.sonK > 0.001; T.pk += ((marche || o.arms || sonne ? 0 : T.pd * T.am) - T.pk) * Math.min(1, dt * (marche ? 5 : 1.6)); poidsPose(A, T.pk, !marche);
+            if (A.skirt && !marche && Math.abs(T.pk - (T.sk == null ? 9 : T.sk)) > 0.02) { T.sk = T.pk; humanSkirtTick(A); }
+        }
+        const POIDS = { n: 6, max: 1.3, T: null };   // une ligne par valeur du report : hauteur du corps, jambe d'appui (écart), jambe au repos (cuisse, écart, genou)
+        function poidsPose(A, K, pose, essai) {
+            const q = Math.min(POIDS.max, Math.abs(K)), d = K < 0 ? -1 : 1, plus = (n, ax, v) => { const b = A.b[n]; if (b && v) b.b.quaternion.premultiply(_atq.setFromAxisAngle(b[ax], v)); };
+            if (pose) { for (const n of ['pelvis', 'spine_01', 'spine_02', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r']) hset(A, n, 0, 0, 0); humanLegSet(A, 0); }
+            if (!essai && !POIDS.T) return; let c = essai; if (!c) { const u = q / POIDS.max * POIDS.n, i = Math.min(POIDS.n - 1, Math.floor(u)), a = POIDS.T[i], b = POIDS.T[i + 1]; c = a.map((v, j) => v + (b[j] - v) * (u - i)); }
+            const ro = -0.055 * q * d, S = A.body ? A.body.scale.y * 0.5 : 0.5, re = d > 0 ? 'l' : 'r', ap = d > 0 ? 'r' : 'l';
+            if (q > 0.001 || essai) { plus('pelvis', 'x', ro); plus('spine_01', 'x', -ro * 0.9); plus('spine_02', 'x', -ro * 0.6); plus('thigh_' + ap, 'x', -ro + d * c[1]); plus('foot_' + ap, 'x', -d * c[1]); plus('thigh_' + re, 'z', c[2]); plus('thigh_' + re, 'x', -ro + d * c[3]); plus('calf_' + re, 'z', c[4]); plus('foot_' + re, 'x', -d * c[3]); plus('foot_' + re, 'z', -c[2] - c[4]); }
+            if (A.body) { if (A.x0 == null) A.x0 = A.body.position.x; A.body.position.x = A.x0 + 0.02 * q * d * S * 2; if (pose) A.body.position.y = A.y0 + (A.dy0 || 0) + c[0] * S * 2; }
+        }
+        function poidsCal(g, A) {   // trouver les angles qui laissent les deux chevilles où elles sont
+            const V = THREE.Vector3, me = () => { g.updateMatrixWorld(true); return ['r', 'l'].map(s => g.worldToLocal(A.b['foot_' + s].b.getWorldPosition(new V()))); }; poidsPose(A, 0, true, [0, 0, 0, 0, 0]); const z = me(), R = [[0, 0, 0, 0, 0]]; let c = [0, 0, 0.1, 0, -0.2];
+            for (let i = 1; i <= POIDS.n; i++) { const K = i / POIDS.n * POIDS.max, err = c2 => { poidsPose(A, K, true, c2); const m = me(); return [m[0].y - z[0].y, m[0].x - z[0].x, m[1].y - z[1].y, m[1].x - z[1].x, m[1].z - z[1].z]; };
+                for (let it = 0; it < 12; it++) { const e = err(c), J = c.map((_, j) => { const d2 = c.slice(); d2[j] += 1e-4; return err(d2).map((v, k) => (v - e[k]) / 1e-4); }), N = 5, M = e.map((v, r) => J.map(x => x[r]).concat(-v));
+                    for (let a = 0; a < N; a++) { let p = a; for (let r = a + 1; r < N; r++) if (Math.abs(M[r][a]) > Math.abs(M[p][a])) p = r; [M[a], M[p]] = [M[p], M[a]]; if (Math.abs(M[a][a]) < 1e-9) return null; for (let r = 0; r < N; r++) if (r !== a) { const f = M[r][a] / M[a][a]; for (let q = a; q <= N; q++) M[r][q] -= f * M[a][q]; } } c = c.map((v, j) => v + Math.max(-0.15, Math.min(0.15, M[j][N] / M[j][j]))); }
+                if (Math.hypot(...err(c)) > 0.002 || Math.abs(c[4]) > 1) return null; R.push(c.slice()); }
+            poidsPose(A, 0, true, [0, 0, 0, 0, 0]); return R;
+        }
         function personsOf(o) { const L = []; o.traverse(x => { if (x.userData && x.userData.human && x.userData.anim) L.push(x); }); return L; }
         // un geste, pour un temps : 'POINT' (montrer, vers p), 'SALUE' (lever la main)
         function lifeGesture(g, k, p, dur) { if (!g || !g.userData.anim) return; if (k === 'SONNE' && !g.userData.trompeObj) k = 'POINT'; const L = g.userData.life || (g.userData.life = {}); L.gest = { k, p, t: 0, dur: (dur || (k === 'SALUE' ? 1.6 : 3.5)) + (k === 'SONNE' ? 2.6 : 0) }; }   // (v9.90) sonner : le temps de passer la trompe et de la rendre
@@ -16238,6 +16372,7 @@ void main() { vT = uv;
             } else { L.gT -= dt; if (L.gT <= 0) { L.gT = 2 + Math.random() * 4.5; L.gy = (Math.random() - 0.5) * 1.6; L.gp = (Math.random() - 0.65) * 0.3; } wy = L.gy; wp = L.gp; }
             wy = Math.max(-1.15, Math.min(1.15, wy)); wp = Math.max(-0.55, Math.min(0.35, wp));
             const k = Math.min(1, dt * (o.look ? 5 : 2.5)); L.hy += (wy - L.hy) * k; L.hp += (wp - L.hp) * k;
+            const vwy = wy, vwp = wp;   // (v10.79) où va le regard : les yeux y sont avant la tête
             // les gestes
             let nod = 0, tilt = 0, armSet = false; const G = L.gest;
             L.cw += ((o.cont ? 1 : 0) - L.cw) * Math.min(1, dt * 3);
@@ -16249,7 +16384,7 @@ void main() { vT = uv;
                 const w = G ? Math.max(0, Math.min(1, G.t / 0.35, (G.dur - G.t) / 0.45)) : L.cw;
                 if (kind === 'POINT' && G && G.p) {   // le bras tendu vers ce qu'il montre
                     const sh = A.b.upperarm_r.b.getWorldPosition(_vv), d = _vv2.set(G.p.x - sh.x, (G.p.y != null ? G.p.y : sh.y) - sh.y, G.p.z - sh.z).applyQuaternion(gqi).normalize(), e = armFor(C, d.x, d.y, d.z);
-                    hset(A, 'upperarm_r', e.rz * w, e.ry * w, 0); hset(A, 'lowerarm_r', 0.15 * w, 0, 0);
+                    hset(A, 'upperarm_r', e.rz, e.ry, 0); { const ub = A.b.upperarm_r, Q = ub.b.quaternion; if (!G.q) G.q = Q.clone(); else G.q.slerp(Q, Math.min(1, dt * 7)); Q.copy(ub.q0).slerp(G.q, w * w * (3 - 2 * w)); } hset(A, 'lowerarm_r', 0.15 * w, 0, 0);   // (v10.79) le bras suit en douceur : d'une direction étalonnée à l'autre, il sautait
                 } else if (kind === 'SALUE') { const e = armFor(C, -0.35, 0.92, 0.15); hset(A, 'upperarm_r', e.rz * w, e.ry * w, 0); hset(A, 'lowerarm_r', (0.55 + 0.25 * Math.sin(L.t * 9)) * w, 0, 0); }
                 else if (kind === 'CAUSE') { const e = armFor(C, -0.25, -0.4, 0.88), s2 = Math.sin(L.t * 2.6), s3 = Math.sin(L.t * 1.9 + 1.3);
                     hset(A, 'upperarm_r', e.rz * 0.55 * w, e.ry * 0.55 * w, 0); hset(A, 'lowerarm_r', (0.6 + 0.35 * s2) * w, 0, 0);
@@ -16275,12 +16410,15 @@ void main() { vT = uv;
                 armSet = true; L.armDirty = true;
                 if (G) { G.t += dt; if (G.t >= G.dur) L.gest = null; }
             }
-            if (!armSet && L.armDirty && !o.arms) { L.armDirty = false; for (const n of ['upperarm_r', 'lowerarm_r', 'upperarm_l', 'lowerarm_l']) hset(A, n, 0, 0, 0); }   // le geste fini : les bras retombent
+            const pied = o.breathe && !A.mounted && A.by && A.by.index_01_r, va = A.v >= 0.12, repos = pied && (!va || (L.att && (L.att.W.l > 0 || L.att.W.r > 0 || Math.abs(L.att.pk) > 0.004)));
+            if (repos) attitudeTick(g, A, L, dt, o, armSet, va);
+            if (!armSet && L.armDirty && !o.arms && !repos) { L.armDirty = false; for (const n of ['upperarm_r', 'lowerarm_r', 'upperarm_l', 'lowerarm_l']) hset(A, n, 0, 0, 0); }   // le geste fini : les bras retombent
             if (L.curl && !(kind === 'SONNE' && L.sonK > 0.001)) { L.curl = false; handCurl(A, 'l', 0); handCurl(A, 'r', 0); }   // les mains se rouvrent
             if (L.clav && !(kind === 'SONNE' && L.sonK > 0.001)) { L.clav = false; hset(A, 'neck_01', 0, 0, 0); hset(A, 'clavicle_l', 0, 0, 0); hset(A, 'clavicle_r', 0, 0, 0); hset(A, 'hand_l', 0, 0, 0); hset(A, 'hand_r', 0, 0, 0); }   // les épaules et les poignets reviennent
             { const ls = g.userData.lash; if (ls && ls.tip) { const vis = !(kind === 'SONNE' && L.sonW > 0.3); if (ls.tip.parent.visible !== vis) ls.tip.parent.visible = vis; } }   // pour sonner, le fouet passe dans la main des rênes (on ne le voit plus)
             // (v10.06) le regard : pendant le passage de tête il est tout au geste (un coup d'œil au hasard, 45° de côté ou 20° en l'air, mettait la bombe dans le tube) ; il s'efface et revient en douceur
             { let gz = 1; if (kind === 'SONNE') { const m = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, k = L.sonK || 0; gz = Math.max(1 - m(k / 0.08), 0.08 * m((k - 0.6) / 0.25)); } hset(A, 'head', (L.hp * gz + nod) / C.kP, L.hy * gz / C.kY, tilt); }
+            visageTick(g, A, L, dt, o, vwy, vwp, kind);
             if (o.breathe && kind !== 'SONNE') hset(A, 'spine_03', 0.014 * Math.sin(L.t * 1.6), 0, 0);   // il respire
             if (kind === 'SONNE' && L.sonK > 0.001) { if (!L.trDone) trompeSonne(g, A, L, L.sonK); L.trDone = false; L.trDirty = true; }
             else if (L.trDirty) { trompeSonne(g, A, L, 0); L.trDirty = false; }
@@ -16354,10 +16492,10 @@ void main() { vT = uv;
             let rig = null;
             if (HUMAN.skinGeo && opts.anim !== false) {   // un vrai squelette : à pied, animé au pas, au petit trot, au sprint ; en selle, au rythme du cheval
                 const root = THREE.SkeletonUtils.clone(HUMAN.root); let skm = null; root.traverse(o => { if (o.isSkinnedMesh) skm = o; });
-                skm.geometry = HUMAN.skinGeo; { const m0 = humanMat(C); skm.material = m0.userData.sk || (m0.userData.sk = Object.assign(m0.clone(), { skinning: true })); }   // (cette version de Three.js demande une matière « skinning »)
+                skm.geometry = HUMAN.skinGeo; { const m0 = humanMat(C); skm.material = m0.userData.sk || (m0.userData.sk = Object.assign(m0.clone(), { skinning: true, morphTargets: !!HUMAN.skinGeo.morphAttributes.position })); skm.updateMorphTargets(); }   // (cette version de Three.js demande une matière « skinning »)
                 skm.castShadow = !!GFX.shadows;   // (v9.81) était avalé par le commentaire : le corps des personnages ne portait pas d'ombre
                 const by = {}; root.traverse(o => { if (o.isBone) by[o.name] = o; }); root.updateMatrixWorld(true);
-                humanPoseBones(by, mounted ? 'SEAT' : 'STAND'); rig = humanAnimSetup(by, root); rig.mounted = mounted; body.add(root); rig.mainR = 0.26 + Math.random() * 0.2; if (!mounted) { handCurl(rig, 'l', 0); handCurl(rig, 'r', 0); }   // (v10.79) au repos, des doigts à demi fléchis, un peu différents d'une personne à l'autre
+                humanPoseBones(by, mounted ? 'SEAT' : 'STAND'); rig = humanAnimSetup(by, root); rig.sk = skm; rig.mounted = mounted; body.add(root); rig.mainR = 0.26 + Math.random() * 0.2; if (!mounted) { handCurl(rig, 'l', 0); handCurl(rig, 'r', 0); }   // (v10.79) au repos, des doigts à demi fléchis, un peu différents d'une personne à l'autre
                
             } else { const mesh = new THREE.Mesh(PZ.geo, humanMat(C)); mesh.castShadow = !!GFX.shadows; body.add(mesh); }
             const tagB = (m, b) => { if (m) m.userData.bone = b; return m; };
@@ -32644,16 +32782,21 @@ void main() { vT = uv;
             if (H.held) halHeldPose(dt);
         }
         // celui qui tient l'animal le remet à un autre (le piqueux au valet, avant les honneurs)
-        function halHeldGive(g) { const S = HAL.held; if (!S || !g || S.holder === g) return; const A = S.holder.userData.anim; if (A) for (const n of ['upperarm_r', 'lowerarm_r']) hset(A, n, 0, 0, 0); S.holder = g; }
-        function halHeldEnd() { const S = HAL.held; if (!S) return; halHeldGive(null); const A = S.holder.userData.anim; if (A) for (const n of ['upperarm_r', 'lowerarm_r']) hset(A, n, 0, 0, 0); VIEW.priseArmOn = false; HAL.held = null; if (HAL.whip) HAL.whip.group.visible = true; }
-        // le bras droit levé, la main au-dessus de la tête ; l'animal pend de la main par les pattes de derrière, et se balance un peu quand il le brandit
+        function halHeldGive(g) { const S = HAL.held; if (!S || !g || S.holder === g) return; const A = S.holder.userData.anim; if (A) { for (const n of ['upperarm_r', 'lowerarm_r', 'hand_r']) hset(A, n, 0, 0, 0); handCurl(A, 'r', 0); } S.holder = g; }
+        function halHeldEnd() { const S = HAL.held; if (!S) return; halHeldGive(null); const A = S.holder.userData.anim; if (A) { for (const n of ['upperarm_r', 'lowerarm_r', 'hand_r']) hset(A, n, 0, 0, 0); handCurl(A, 'r', 0); } VIEW.priseArmOn = false; HAL.held = null; if (HAL.whip) HAL.whip.group.visible = true; }
+        // (v10.79) l'animal tenu haut : le bras presque tendu, levé devant ; le poing fermé sur les deux pattes de derrière, qui le traversent de bas en haut — elles ne courent plus le long de la manche
+        function tientHaut(g, t) {
+            const A = g.userData.anim; if (!A || !A.b.upperarm_r || !A.by.index_01_r) return null; g.updateMatrixWorld(true); const a = _axes(g), S = A.b.upperarm_r.b.getWorldPosition(new THREE.Vector3()), L = S.distanceTo(A.b.lowerarm_r.b.getWorldPosition(new THREE.Vector3())) + A.b.lowerarm_r.b.getWorldPosition(new THREE.Vector3()).distanceTo(A.b.hand_r.b.getWorldPosition(new THREE.Vector3()));
+            const c = S.clone().add(_dir(a, 0.92 * L, -0.16 * L, (0.62 + 0.06 * Math.sin(t * 1.9)) * L)); return poingTient(A, 'r', c, _dir(a, 0.8, 0.55, 0.12), _dir(a, -0.12, 0, 1), _dir(a, -0.1, -0.7, -1), 1.42);
+        }
+        // le bras droit levé devant ; l'animal pend de la main par les pattes de derrière, et se balance un peu quand il le brandit
         function halHeldPose(dt) {
             const S = HAL.held, g = S.holder, gp = g.position, f = g.getWorldDirection(_pv2), rx = -f.z, rz = f.x, t = S.t;
-            const F = new THREE.Vector3(gp.x + f.x * 0.26 + rx * 0.16, gp.y + 2.0 + 0.05 * Math.sin(t * 1.9), gp.z + f.z * 0.26 + rz * 0.16);
-            const off = priseAvatarArm(g, F); VIEW.priseArmOn = false; S.hand.copy(F); if (off) S.hand.add(off);
+            const c0 = tientHaut(g, t);
+            if (c0) S.hand.copy(c0); else { const F = new THREE.Vector3(gp.x + f.x * 0.26 + rx * 0.16, gp.y + 2.0 + 0.05 * Math.sin(t * 1.9), gp.z + f.z * 0.26 + rz * 0.16), off = priseAvatarArm(g, F); VIEW.priseArmOn = false; S.hand.copy(F); if (off) S.hand.add(off); }
             animateGait(animObj, 0, dt, 'HANG');
-            const c = camera.position, fx = S.hand.x - c.x, fz = S.hand.z - c.z, l = Math.hypot(fx, fz) || 1;
-            _pq.setFromEuler(_pE.set(0, Math.atan2(-fz / l, fx / l), 0)); _pq2.setFromAxisAngle(AX_X, Math.PI / 2); _pq.multiply(_pq2);   // pendu, le flanc vers la caméra
+            const tw = 0.22 * Math.sin(t * 0.8), fx = -f.x * Math.cos(tw) + f.z * Math.sin(tw), fz = -f.z * Math.cos(tw) - f.x * Math.sin(tw), l = Math.hypot(fx, fz) || 1;
+            _pq.setFromEuler(_pE.set(0, Math.atan2(-fz / l, fx / l), 0)); _pq2.setFromAxisAngle(AX_X, Math.PI / 2); _pq.multiply(_pq2);   // pendu, le flanc vers la meute (v10.79 : il tourne un peu avec le poing, et non plus avec la caméra, ce qui faisait glisser les pattes dans la main)
             _pq2.setFromUnitVectors(_pDown, _pv.set(0.12 * Math.sin(t * 2.3), -1, 0.09 * Math.sin(t * 1.7 + 1)).normalize()); _pq.premultiply(_pq2);
             animalGroup.visible = true; animalGroup.quaternion.copy(_pq); animalGroup.updateMatrixWorld(true);
             priseGrip(S.P, _pv); animalGroup.position.add(S.hand).sub(_pv);
@@ -33245,13 +33388,14 @@ void main() { vT = uv;
                 const mounted = !!(p.userData.anim && p.userData.anim.mounted), me = ho && ho.g === p;
                 const look = me && O ? (() => { const q = O.pq.position; return { x: q.x, y: q.y + 1.5, z: q.z }; })() : O && O.st === 'CHOIX' && H.candsG.includes(p) ? { x: O.pq.position.x, y: O.pq.position.y + 1.5, z: O.pq.position.z } : focus;
                 const sonne = !me && H.people.includes(p) && (H.sonneUntil || 0) > H.t && p.userData.trompeObj && !(H.held && H.held.holder === p);   // (celui qui tient l'animal haut ne sonne pas)   // les sonneurs sonnent tant que dure la fanfare
-                lifeTick(p, dt, { look: sonne ? null : look, breathe: !mounted, cont: me ? (ho.pied ? 'TIENT' : 'RECOIT') : sonne ? 'SONNE' : null, arms: mounted });
+                lifeTick(p, dt, { look: sonne ? null : look, breathe: !mounted, cont: me ? (ho.g.userData.anim && ho.g.userData.anim.by && ho.g.userData.anim.by.index_01_r ? null : ho.pied ? 'TIENT' : 'RECOIT') : sonne ? 'SONNE' : null, arms: mounted || me || !!(H.held && H.held.holder === p), humeur: me ? 'JOIE' : H.hon || H.held ? 'CONTENT' : null });
             }
             if (H.valet && H.held) lifeTick(H.valet, dt, { look: { x: a.x + Math.cos(H.ang) * 2.5, y: gy + 0.3, z: a.z + Math.sin(H.ang) * 2.5 }, breathe: true });   // le valet ne quitte pas la meute des yeux (le fouet en main, c'est poseVenerieWhip qui l'anime)
+            if (ho && !ho.pied && ho.g.userData.anim) honRecoit(ho, O, dt);   // (v10.79) la main va au pied
             if (ho && ho.pied && ho.g.userData.anim) {   // le pied, tenu d'une main par la personne honorée, droit, le sabot en bas
                 const A = ho.g.userData.anim; ho.g.updateMatrixWorld(true);
                 const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(ho.g.getWorldQuaternion(new THREE.Quaternion())); fw.y = 0; fw.normalize(); ho.t = (ho.t || 0) + dt;
-                handCurl(A, 'r', 1.5 * Math.min(1, ho.t / 0.45)); mainDebout(A, 'r', 1); ho.g.updateMatrixWorld(true);   // la main se ferme dessus (dans la main, plus au poignet)
+                if (!honRecoit(ho, O, dt)) { handCurl(A, 'r', 1.5 * Math.min(1, ho.t / 0.45)); mainDebout(A, 'r', 1); ho.g.updateMatrixWorld(true); }   // la main se ferme dessus (dans la main, plus au poignet)
                 if (ho.PH && piedEnMain(ho.PH, A, 'r', fw)) { const k = Math.min(1, ho.t / 0.55), e = k * k * (3 - 2 * k);   // de la coiffure à la main : la peau suit, sans saut
                     if (e < 1 && ho.de) ho.PH.parts.forEach((p, i) => { const O = p.geo.attributes.position.array, D = ho.de[i], up = 0.05 * Math.sin(Math.PI * e); for (let j = 0; j < O.length; j++) O[j] = D[j] + (O[j] - D[j]) * e + (j % 3 === 1 ? up : 0); if (!p.nor) p.geo.computeVertexNormals(); }); }
                 else { const f = poing(A, 'r'), q = f ? f.c : A.b.hand_r.b.getWorldPosition(new THREE.Vector3()); ho.pied.position.set(q.x, q.y - 0.05, q.z); ho.g.getWorldQuaternion(ho.pied.quaternion); }
@@ -33437,19 +33581,20 @@ void main() { vT = uv;
             if (O.st === 'MARCHE') {   // il va à pas comptés, le pied sur sa bombe
                 const d = Math.hypot(O.to.x - P.x, O.to.z - P.z), st = Math.min(d, 1.25 * dt);
                 if (d > 0.05) { P.x += (O.to.x - P.x) / d * st; P.z += (O.to.z - P.z) / d * st; P.y = groundHeight(P.x, P.z); pq.lookAt(O.to.x, P.y, O.to.z); }
-                if (A) { humanAnim(pq, d > 0.05 ? 1.25 : 0, dt); honBras(A, Math.min(1, (O.t - (O.t0 || 0)) / 0.7)); }
+                if (A) { humanAnim(pq, d > 0.05 ? 1.25 : 0, dt); O.bk = Math.min(1, (O.t - (O.t0 || 0)) / 0.9); O.br = 0; }
                 if (d <= 0.05) { O.st = 'PRESENTE'; O.t1 = O.t; pq.lookAt(tg.x, P.y, tg.z); O.c.g.lookAt(P.x, tg.y, P.z);
                     const f = FANFARES.HONNEURS, fd = playFanfare('HONNEURS', null, null, true) || 6; O.endAt = O.t + Math.max(6, (f ? fd : 4) + 1.5); H.sonneUntil = H.t + fd; O.donne = Math.min(O.endAt - 3.4, O.t + 8);   // (v10.75) une fanfare longue (la vôtre) : le pied est remis sans attendre la fin, et l'on reste tête nue jusqu'à la dernière note
                     cureeText(`Le piqueux, tête nue, présente le pied d'honneur ${aQui(O.c.who)}, ${O.PH && O.PH.tresse ? 'tressé, ' : ''}posé sur ${petiteVenerie() ? 'sa casquette' : 'sa bombe'}.${f ? ` Les trompes sonnent « ${f.name} ».` : ''}`); }
             } else if (O.st === 'PRESENTE') {
-                if (A) { humanAnim(pq, 0, dt); const q = H.honored && H.honored.pied ? Math.min(1, (H.honored.t || 0) / 0.7) : 0; honBras(A, 1, q * q * (3 - 2 * q)); }   // le pied donné, il ramène sa coiffure contre lui
+                if (A) { humanAnim(pq, 0, dt); const q = H.honored && H.honored.pied ? Math.min(1, (H.honored.t || 0) / 0.7) : 0; O.bk = 1; O.br = q * q * (3 - 2 * q); }   // le pied donné, il ramène sa coiffure contre lui
                 if (!H.honored && O.t > O.donne) H.honored = { g: O.c.g };   // elle tend les mains…
                 if (H.honored && !H.honored.pied && O.t > O.donne + 1.2) { if (O.PH) { O.hat.updateMatrixWorld(true); const v = new THREE.Vector3(); H.honored.de = O.PH.verts().map(D => { for (let j = 0; j < D.length; j += 3) { v.set(D[j], D[j + 1], D[j + 2]).applyMatrix4(O.pied.matrixWorld); D[j] = v.x; D[j + 1] = v.y; D[j + 2] = v.z; } return D; }); }
                     O.hat.remove(O.pied); H.group.add(O.pied); O.pied.position.set(0, 0, 0); O.pied.rotation.set(0, 0, 0); H.honored.pied = O.pied; H.honored.PH = O.PH; }   // … et reçoit le pied
                 if (O.t > O.endAt) { afterHonneurs(); return; }
             }
             // la coiffure et le pied, portés à deux mains, à plat, le dessus en haut
-            if (O.hat && A && A.b.hand_r) { pq.updateMatrixWorld(true); const a1 = poing(A, 'r'), a2 = poing(A, 'l'), m = (a1 ? a1.c : A.b.hand_r.b.getWorldPosition(new THREE.Vector3())).clone().add(a2 ? a2.c : A.b.hand_l.b.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+            if (O.hat && A && A.by && A.by.index_01_r && A.by.thumb_03_r) honPorte(pq, A, O.hat, O.bk || 0, O.br || 0);
+            else if (O.hat && A && A.b.hand_r) { pq.updateMatrixWorld(true); const a1 = poing(A, 'r'), a2 = poing(A, 'l'), m = (a1 ? a1.c : A.b.hand_r.b.getWorldPosition(new THREE.Vector3())).clone().add(a2 ? a2.c : A.b.hand_l.b.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
                 O.hat.position.set(m.x, m.y + 0.02, m.z); O.hat.quaternion.copy(pq.quaternion); }
             else if (O.hat) { O.hat.position.set(P.x, P.y + 1.15, P.z); }
         }
@@ -33459,7 +33604,7 @@ void main() { vT = uv;
             const H = HAL, O = H.hon; WINDU.uDeg.value = 0; if (!O) return; H.hon = null;
             document.getElementById('hon-choix').style.display = 'none';
             for (const g of O.hid || []) g.visible = true;
-            const pq = O.pq; setHat(pq, true); if (pq.userData.anim) { const A = pq.userData.anim; for (const n of ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r']) hset(A, n, 0, 0, 0); humanAnim(pq, 0, 0.1); }
+            const pq = O.pq; setHat(pq, true); if (pq.userData.anim) { const A = pq.userData.anim; for (const n of ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']) hset(A, n, 0, 0, 0); handCurl(A, 'l', 0); handCurl(A, 'r', 0); humanAnim(pq, 0, 0.1); }
             if (O.hat) H.group.remove(O.hat);
             if (O.c) {
                 const V = honVerdict(O.cands, O.c), strip = c => ({ who: c.who, why: c.why, renom: c.renom || 0, tags: c.tags || {}, eff: c.eff || null });
@@ -33734,6 +33879,40 @@ void main() { vT = uv;
             } catch (e) { console.warn('tête sur la nappe', e); return null; }
         }
         function teteClip(T) { T.holder.updateMatrixWorld(true); T.P[0].set(T.n.clone(), 0).applyMatrix4(T.holder.matrixWorld); }   // la découpe suit la tête : rien sous le cou
+        // (v10.79) la main tournée tout entière : X, où vont les doigts ; Y, de l'auriculaire vers l'index. L'avant-bras fait une partie du tour, le poignet le reste
+        function mainOriente(A, sd, X, Y, part) {
+            const V = THREE.Vector3, Q = THREE.Quaternion, la = A.b['lowerarm_' + sd], hn = A.b['hand_' + sd], m1 = A.by && A.by['middle_01_' + sd], i1 = A.by && A.by['index_01_' + sd], p1 = A.by && A.by['pinky_01_' + sd]; if (!la || !hn || !m1 || !i1 || !p1) return;
+            const wp = b => b.getWorldPosition(new V()), rep = () => { hn.b.updateWorldMatrix(true, true); const h = wp(hn.b), x = wp(m1).sub(h).normalize(), y = wp(i1).sub(wp(p1)); y.addScaledVector(x, -y.dot(x)).normalize(); return { x, y, h }; };
+            const tx = X.clone().normalize(), ty = Y.clone().addScaledVector(tx, -Y.dot(tx)).normalize(), tourne = (bn, q) => { const pq = bn.parent.getWorldQuaternion(new Q()); bn.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); bn.updateMatrixWorld(true); };
+            { const r = rep(), d = r.h.clone().sub(wp(la.b)).normalize(), pr = v => v.clone().addScaledVector(d, -v.dot(d)).normalize(), u = pr(ty), y = pr(r.y); let an = Math.atan2(d.dot(new V().crossVectors(y, u)), y.dot(u)) * (part == null ? 0.6 : part); an = Math.max(-1.2, Math.min(1.2, an)); tourne(la.b, new Q().setFromAxisAngle(d, an)); }
+            const r = rep(), M1 = new THREE.Matrix4().makeBasis(r.x, r.y, new V().crossVectors(r.x, r.y)), M2 = new THREE.Matrix4().makeBasis(tx, ty, new V().crossVectors(tx, ty)); tourne(hn.b, new Q().setFromRotationMatrix(M2.multiply(M1.transpose())));
+        }
+        // (v10.79) une main amenée sur ce qu'elle tient : c, le point serré ; X, Y, l'orientation ; pole, le côté du coude ; prise(A, sd) : le point de la main qui doit y être (par défaut le creux du poing)
+        function poingTient(A, sd, c, X, Y, pole, curl, pouce, prise) {
+            handCurl(A, sd, curl, pouce); const V = THREE.Vector3, hb = A.b['hand_' + sd].b, pt = prise || ((a, s) => { const f = poing(a, s); return f ? f.c : hb.getWorldPosition(new V()); }); let T = c.clone();
+            for (const n of ['upperarm_', 'lowerarm_', 'hand_']) hset(A, n + sd, 0, 0, 0);
+            for (let i = 0; i < 3; i++) { if (i) { const d = pt(A, sd).sub(hb.getWorldPosition(new V())); T = c.clone().sub(d); } else T.addScaledVector(X.clone().normalize(), -0.085); hset(A, 'lowerarm_' + sd, 0, 0, 0); hset(A, 'hand_' + sd, 0, 0, 0); membreIK(A, 'upperarm_' + sd, 'lowerarm_' + sd, 'hand_' + sd, T, pole); mainOriente(A, sd, X, Y); }
+            return pt(A, sd);
+        }
+        const _axes = g => { const V = THREE.Vector3, f = new V(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())); f.y = 0; f.normalize(); return { f, up: new V(0, 1, 0), g: new V(f.z, 0, -f.x) }; };   // (devant, le haut, la gauche du personnage)
+        const _dir = (a, f, g, u) => new THREE.Vector3().addScaledVector(a.f, f).addScaledVector(a.g, g).addScaledVector(a.up, u);
+        // (v10.79) la coiffure portée à deux mains : les doigts dessous, le pouce sur le bord ; les mains vont à la coiffure, et non l'inverse. k : il la monte devant lui ; r : le pied donné, il la ramène contre lui
+        const _bordPris = (A, sd) => { const p = n => A.by[n + '_' + sd].getWorldPosition(new THREE.Vector3()); return p('thumb_03').add(p('index_02')).add(p('middle_02')).multiplyScalar(1 / 3); };
+        function honPorte(pq, A, hat, k, r) {
+            pq.updateMatrixWorld(true); const a = _axes(pq), V = THREE.Vector3, sl = A.b.upperarm_l.b.getWorldPosition(new V()), sr = A.b.upperarm_r.b.getWorldPosition(new V()), e = k * k * (3 - 2 * k), M = sl.clone().add(sr).multiplyScalar(0.5);
+            if (!hat.userData.demi) { const bb = new THREE.Box3(), g0 = hat.clone(); hat.children.forEach(o => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().compose(o.position, o.quaternion, o.scale))); } }); hat.userData.demi = Math.max(0.06, (bb.max.x - bb.min.x) / 2); }
+            hat.position.copy(M).add(_dir(a, (0.2 + 0.2 * e) * (1 - 0.3 * r), 0, -0.52 + 0.17 * e - 0.07 * r)); hat.quaternion.copy(pq.getWorldQuaternion(new THREE.Quaternion())); const w = hat.userData.demi - 0.006;
+            for (const sd of ['l', 'r']) { const s = sd === 'l' ? 1 : -1, c = hat.position.clone().add(_dir(a, -0.015, s * w, 0.006)); poingTient(A, sd, c, _dir(a, 0.72, -s * 0.5, 0.1), _dir(a, 0.3, s * 0.45, 0.75), _dir(a, -0.45, s * 0.55, -1), 0.62, 0.75, _bordPris); }
+        }
+        // (v10.79) la personne honorée : elle avance la main vers le pied, referme les doigts dessus, le ramène devant sa poitrine, le regarde, puis regarde le piqueux — et se réjouit
+        function honRecoit(ho, O, dt) {
+            const g = ho.g, A = g.userData.anim, V = THREE.Vector3, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; if (!A || !A.by || !A.by.index_01_r) return false; g.updateMatrixWorld(true); const a = _axes(g), S = A.b.upperarm_r.b.getWorldPosition(new V()), ec = (S.y - g.position.y) / 1.53;
+            ho.tr = (ho.tr || 0) + dt; const repos = S.clone().add(_dir(a, 0.16 * ec, -0.1 * ec, -0.5 * ec)), tenu = S.clone().add(_dir(a, 0.33 * ec, 0.1 * ec, -0.2 * ec + 0.008 * Math.sin(ho.tr * 1.7)));
+            if (!ho.pied && O && O.hat) { O.hat.updateMatrixWorld(true); ho.P = O.hat.position.clone().add(new V(0, (O.hat.userData.haut || 0.06) * 0.8 + 0.02, 0)).add(_dir(a, -(O.hat.userData.demi || 0.1) * 1.25, 0, 0)); }
+            const P = ho.P || tenu, t = ho.pied ? ho.t || 0 : 0, va = sm(ho.tr / 1.0), ra = sm((t - 0.35) / 0.9), c = repos.clone().lerp(P, va).lerp(tenu, ra); c.y += 0.05 * Math.sin(Math.PI * va) * (1 - ra);
+            const X = _dir(a, 0.85, 0.35, -0.2).lerp(_dir(a, 0.45, 0.85, 0.05), ra), Y = _dir(a, 0.25, 0.25, 0.9).lerp(_dir(a, 0.1, 0, 1), ra), ferme = ho.pied ? 0.55 + 0.9 * sm(t / 0.35) : 0.35;
+            poingTient(A, 'r', c, X, Y, _dir(a, -0.45, -0.55, -1), ferme, ho.pied ? ferme : 0.2); g.updateMatrixWorld(true); return true;
+        }
         // un membre (bras ou jambe) plié pour que son bout vienne en T ; pole : de quel côté va le coude (ou le genou)
         function membreIK(A, n1, n2, n3, T, pole) {
             const V = THREE.Vector3, Q = THREE.Quaternion, a = A.b[n1], b = A.b[n2], c = A.b[n3]; if (!a || !b || !c) return; a.b.updateWorldMatrix(true, true); const S = a.b.getWorldPosition(new V()), E = b.b.getWorldPosition(new V()), H = c.b.getWorldPosition(new V()), l1 = S.distanceTo(E), l2 = E.distanceTo(H);
